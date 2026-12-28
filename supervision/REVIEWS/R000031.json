@@ -1,0 +1,97 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000031",
+  "previous": "R000030",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "1a693caf537ef362ee61144227cc2d318fcecbb8",
+  "status_sha": "1a693caf537ef362ee61144227cc2d318fcecbb8",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G36_POINT_ESTIMATES_STAND_BLOCK_UNCERTAINTY_UNVERIFIED",
+  "scope": "Two commits on primary. Paths relative to swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet. Static audit and public block arithmetic only. Evaluated SHA covers r4, engine and recurse unchanged. No new run rows, training, private replay or live process verification. CPU_STATUS names another branch, not followed.",
+  "findings": [
+    {
+      "item": "F76",
+      "severity": "BLOCKS_GENERALIZATION_INTERVALS_FOR_SWAPPED_FEEDBACK",
+      "evidence": [
+        "donor.py:46-52,126-128,155-173",
+        "trials.py:41-55,104-107",
+        "why.py:29-30,51-72",
+        "public/rows_donor.json:1",
+        "LEDGER.md:635-650"
+      ],
+      "finding": "Donor shift 1 links every problem block j to j-1 mod 16. Typical averages all 64. Thus crossed intervals treat dependent columns as independent. If each difference equals one common random batch offset +.006, cross returns [.006,.006] even if offsets are equally likely ±.006. This affects wrong response too. Original-run fidelity is skipped when donor.json is absent.",
+      "task": "Preserve original estimates conditional on draws. For general intervals use independent groups with all exchanges and averaging inside each, or repeat whole independent batches. Publish group mapping and paired rows. Require first-run baseline for reproduction credit.",
+      "falsifier": "Perturb one group, no other group may change. One shared batch must not support a problem-population interval. Keep both .005 gates and positive lower bounds on independent units."
+    },
+    {
+      "item": "F77",
+      "severity": "CAN_FLIP_G35_TRIAL_USE",
+      "evidence": [
+        "trials.py:141-146,157-160,222-223,236,282-313",
+        "why.py:30",
+        "pool.py:81-87",
+        "test_trials.py:105-146"
+      ],
+      "finding": "Frozen probes now come from near before develop scoring. But follows averages batches of 12,12,8 equally. Only the final 8 reacting by .16 yields .0533 (passes) vs .0400 (fails). Also develop is loaded before freezing, and exact zips unequal inner traces silently.",
+      "task": "Aggregate per seed across settings then over 32 seeds before rounding. Export per-seed changes. Instantiate develop after freeze and require equal nonempty inner lengths.",
+      "falsifier": "The .16 fixture must withhold SHOWN even with all loss gates passing, invariant to batch partition. Drop the last trial action at identical loss and require replay failure."
+    },
+    {
+      "item": "F75",
+      "severity": "LIMITS_MATCHED_TRAINING_TIME",
+      "evidence": [
+        "orders.py:128-140,147-168,217-223",
+        "jobs.py:182-187",
+        "test_orders.py:87-113"
+      ],
+      "finding": "Both full courses are now checked but neighbours is validated only for length. Equal times with [0,0] for writers and [3,3] for older, or [-1,-1] after failed sampling, still pass. Queue allows overlap. This does not establish comparable load.",
+      "task": "Use isolated timed turns with device-specific occupancy checks throughout or label ratios conditional on contention. Withhold matched credit for missing or asymmetric load evidence.",
+      "falsifier": "Inject those neighbour records into eight otherwise equal turns. Neither may certify matched time. Clean isolated equal turns should pass."
+    }
+  ],
+  "next": "Keep development moving. Prioritize paired lineage replays and actual trial outcomes. No lower all-in acquisition cost, autonomous trial count, recursive gain or human/frontier comparison established.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77"
+  ],
+  "review_status": "R000030 blob matches. All pending pairs acknowledged. No bypass. F75/F77 partial, F76 in progress. Other dispositions unchanged.",
+  "resolved": [
+    "F76 residual attribution withdrawn and seed weighting repaired (donor.py:82-87,159-171, test_donor.py:38-59). F77 batch-mean control relabeled, probes replaced at action calls (trials.py:110-121,136-138,285-291). Remaining issues above."
+  ],
+  "checks": [
+    "Rebuilt all six donor minus own means in ledger order: .013506, .009085, .010305, .010786, .016383, .010257. Positive seeds 32,30,32,32,32,32 of 32. Published interval arithmetic reproduces, independence does not follow. Inspected original donor.py:112-135 at 2ba40aeb30caa40e424ac8680261ce4da1368fdb. Local runner identity unverified.",
+    "trials.py:327-338 -> learn.py:86-115 -> recurse.py:80-98,127-139,171-213 -> engine.py:282-305,490-574. J injected, GRU carries trial responses, meta-gradient through query and guarded auxiliary, two init(0) probes then init(1) with 16 fewer updates, kept minimum and query ratio. Reloaded controller, no standalone child export or learned fork count. outputs.py:64-75 and rows.py:52-63 wire receipts and exports.",
+    "F1 lab.py:255-261,272-294 and test_lab.py:27-62 support chosen-row continuation statically. Paired trajectory digests and end losses still pending."
+  ]
+}
