@@ -20,6 +20,17 @@ def ln(x):
     return math.log(x) if x > 0 else -1e9
 
 
+def courses(m, o, calls, cuts, most=48):
+    """factors.course for many (problem, first expectations) at once -> the same per call, without the rows"""
+    out = []
+    for c in range(0, len(calls), most):
+        some = calls[c:c + most]
+        ep = {q: torch.cat([e[q] for e, _ in some]) for q in ("X", "y", "Xq", "k")}
+        row, f, _ = FA.course(m, {q: torch.cat([f[q] for _, f in some]) for q in some[0][1]}, ep, cuts, m.tau.exp(), o.ledger.sharp.exp())
+        out += [([(a[i:i + 1], e[i:i + 1]) for a, e in row], {q: v[i:i + 1] for q, v in f.items()}) for i in range(len(some))]
+    return out
+
+
 class Shelf:
     """The memory of one origin of ONE life"""
 
@@ -73,11 +84,13 @@ class Sorter:
 
     def runs(self, shelf, ep):
         pops = shelf.populations(ep)
-        return pops, [FA.course(self.m, f, e, self.cuts, self.m.tau.exp(), self.o.ledger.sharp.exp()) for _, e, f, _ in pops]
+        return pops, courses(self.m, self.o, [(e, f) for _, e, f, _ in pops], self.cuts)
 
-    def helps(self, i, j):
-        pops, r = self.runs(self.single[i], self.eps[j])
-        return float(torch.logsumexp(torch.log_softmax(torch.cat([p[3] for p in pops], 1), 1) + torch.cat([x[0][-1][1] for x in r], 1), 1)) - float(self.by[j])
+    def helps(self, pairs):
+        """Nats by which the memory of problem i alone forecasts problem j better than the fresh learner, for every (i, j)"""
+        pops = [self.single[i].populations(self.eps[j]) for i, j in pairs]
+        r = iter(courses(self.m, self.o, [(e, f) for q in pops for _, e, f, _ in q], self.cuts))
+        return [float(torch.logsumexp(torch.log_softmax(torch.cat([p[3] for p in q], 1), 1) + torch.cat([next(r)[0][-1][1] for _ in q], 1), 1)) - float(self.by[j]) for q, (_, j) in zip(pops, pairs)]
 
     def worth(self, label):
         return sum(float(self.pair[i, j]) for i in range(len(label)) for j in range(i) if label[i] == label[j])
@@ -124,8 +137,8 @@ class Sorter:
         self.single.append(self.shelf((n,)))
         A = torch.zeros(n + 1, n + 1)
         A[:n, :n] = self.A
-        for i in range(n):
-            A[i, n], A[n, i] = self.helps(i, n), self.helps(n, i)
+        for (i, j), v in zip(both := [(i, n) for i in range(n)] + [(n, i) for i in range(n)], self.helps(both)):
+            A[i, j] = v
         self.A = A
         self.pair = (A + A.T) / 2 + self.near * torch.tensor([[float(abs(i - j) == 1) for j in range(n + 1)] for i in range(n + 1)])
         self.label = self.sort()
@@ -147,7 +160,7 @@ def one(ep, b):
 
 @torch.no_grad()
 def live(m, o, probs, cuts=(8, 16, 32), hazard=0.2, new=1.0, arm="shelves", tags=None, most=6, rest=None, near=1.0):
-    """One life (problems of batch one). ``arm``: "shelves"; "one" (everything on one shelf); "sorted" (Sorter: written again at rest whenever the evidence sorts the problems otherwise); "told" (the shelf of every problem is given for writing and reading: ``tags``); "dealt" (as many shelves as "told", but problems
+    """One life (problems of batch one). ``arm``: "shelves"; "one" (everything on one shelf); "sorted" (Sorter: written again at rest whenever the evidence sorts the problems otherwise); "told" (the shelf of every problem is given for writing and reading: ``tags``); "filed" (given for writing only); "dealt" (as many shelves as "told", but problems
     are written to them at random: ``tags`` shuffled) -> losses [T][cuts], shelf that each problem was written to, belief in every shelf before its rows and after them"""
     K, D, w0 = m.K, probs[0]["sd"].shape[1], torch.log_softmax(m.w0, 0)[None]
     S, L, put, belief, last, names = [], [], [], [], None, {}
@@ -171,7 +184,7 @@ def live(m, o, probs, cuts=(8, 16, 32), hazard=0.2, new=1.0, arm="shelves", tags
                 ran.append(None)
                 continue
             pops = s.populations(ep)
-            r = [FA.course(m, f, e, cuts, m.tau.exp(), o.ledger.sharp.exp()) for _, e, f, _ in pops]
+            r = courses(m, o, [(e, f) for _, e, f, _ in pops], cuts)
             w = torch.log_softmax(torch.cat([w0] + [q[3] for q in pops], 1), 1)              # within the shelf, its own share for the fresh population first
             ran.append((pops, r, w))
             first[0] = torch.logaddexp(first[0], w[:, :K] + p)
@@ -193,7 +206,7 @@ def live(m, o, probs, cuts=(8, 16, 32), hazard=0.2, new=1.0, arm="shelves", tags
                 S, last = sorter.add(ep, fresh, torch.logsumexp(w0 + e0, 1, keepdim=True))
             put = list(sorter.label)
             continue
-        if arm in ("told", "dealt"):
+        if arm in ("told", "dealt", "filed"):
             i = names.setdefault(tags[t], len(S))
         elif arm == "one":
             i = 0
