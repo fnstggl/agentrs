@@ -413,7 +413,7 @@ Twelve hidden functions in three levels, tasks of 32 rows. Loss on new tasks, me
 - **Lesson:** "it does not find the plan" was three different statements: is the value visible in the data, does the network represent it, does the choice follow. I had tested only histories and training length. The independent reader's question (is it the *right* key?) found it in ten minutes.
 - **Registered:** `PREREG_BOUND.md`, eight new seeds, with a control of the same number of weights that adds instead of multiplying.
 
-**V36, continued (2026-12-28 00:15 UTC).** The third failed seed (3) still fails with products (0.71; keys told apart in 53%), so two of three. In seed 2 the plan appeared only in the last 25 of 250 rounds; the step comes suddenly after a plateau, at a time that varies. Seed 3 with 1000 rounds is queued: training-limited or not. Eight new seeds were registered at 250 rounds before this was known; the registration stays as it is. **On real purchases the products bring nothing** (development exams, seed 0: mean -0.049 against -0.054 with the old network, -0.060 for the best fixed plan): there the difficulty is another one.
+**V36, continued (2026-12-28 00:15 UTC).** The third failed seed (3) still fails with products (0.71; keys told apart in 53%), so two of three. In seed 2 the plan appeared only in the last 25 of 250 rounds; the step comes suddenly after a plateau, at a time that varies. Seed 3 with 1000 rounds is queued: training-limited or not. Eight new seeds were registered at 250 rounds before this was known; the registration stays as it is. **Result (02:50 UTC): with 1000 rounds seed 3 finds the plan as well (0.007).** So it was training: with products all three formerly failed seeds are solved, without them none, not even after 1000 rounds. **On real purchases the products bring nothing** (development exams, seed 0: mean -0.049 against -0.054 with the old network, -0.060 for the best fixed plan): there the difficulty is another one.
 
 ## V37. The investigator was written off on an old exam and is good exactly where it should be; its opponents were tuned at the edge of their grid (2026-12-28 00:20 UTC, development)
 
@@ -459,4 +459,22 @@ Regret (mean log loss of the named update rule above the best of 256, fresh netw
 - **V33 is corrected:** in development recurrent networks showed no transfer (-0.04 on 8 targets); over 24 targets a small one.
 - **What the learner does not have:** it does not use what it sees on the target beyond picking the best tried rule. Its advantage is a better order of trying, learned elsewhere. A person's elimination plan does this slightly better.
 - **Cost:** to be as good as 16 random tries it needs 4 trainings per target; its 2304 trainings are paid back after 192 targets (`EFFICIENCY.md`).
-- **The part that concerns recursion:** at the same number of trainings learners end better the more the chooser knows: random choice 0.305, choices frozen after 48 targets 0.260, choices by growing knowledge 0.219. Improved knowledge improves the experiments that improve knowledge. The lower end over youths (0.002) is close to zero.
+- **The part that concerns recursion:** at the same number of trainings learners end better the more the chooser knows: random choice 0.305, choices frozen after 48 targets 0.260, choices by growing knowledge 0.219. The lower end over youths (0.002) is close to zero. *First version of this line, corrected 03:15 UTC: "improved knowledge improves the experiments that improve knowledge". The chooser with growing knowledge has also seen more trainings; V40 separates the two.*
+
+## V40. Research on real training improves once and then follows the amount of evidence, not itself (2026-12-28 03:20 UTC, development, 12 used youths, 40 orders each)
+
+A fresh learner learns from 576 trainings; only who chose them differs (`heirs.py`). Regret on unfamiliar networks after the third generation:
+
+| Chooser | regret | minus descendant, over youths |
+|---|---|---|
+| random | 0.300 | 0.043 [0.032, 0.053] |
+| frozen ancestor (knows 576 random trainings) | 0.270 | 0.013 [0.003, 0.022] |
+| ancestor's line with as many trainings as the descendant | 0.262 | 0.005 [-0.004, 0.013] |
+| knows as many trainings, all random | 0.260 | 0.002 [-0.006, 0.010] |
+| descendant (knows 1728 trainings, each part chosen by the generation before) | 0.257 | |
+| knows all outcomes of the earlier targets | 0.231 | -0.027 [-0.035, -0.019] |
+
+- **The frozen ancestor alone would have made a false positive:** the descendant beats it, and yet nothing recursive happened. Given as much evidence, the ancestor's choices or pure chance serve as well.
+- **Knowledge of the last generation only is worse than useless:** a learner that has seen only good rules takes untried ones for equally good and is back at random choice (0.30) in the second generation, better in the third, and so on. What was tried and dropped has to be inherited too.
+- **Binding limitation:** not the choice (with complete knowledge there are still 0.027 to gain), and not the learner, but how little 16 trainings per target tell about 256 rules. More evidence helps whoever collected it. In a fixed set of rules there is nothing for better research to open up; compare the ladder (V26), where every discovery makes new ones possible.
+- **Registered** on twelve fresh youths: `PREREG_HEIRS.md`.

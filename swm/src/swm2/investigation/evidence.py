@@ -980,6 +980,47 @@ def claim_tryouts(rivals, arm, margin, equal=False):
     return f
 
 
+# ---- generations of experimenters on real training (PREREG_HEIRS.md). Units: 12 youths, and the 88 targets of the examination; a claim needs both.
+HEIR_SEEDS, HEIR_ARMS, HEIR_SET = tuple(range(1101, 1113)), ("random choice", "frozen ancestor", "descendant", "equal ancestor", "random experience", "told"), {"orders": 40, "exam_seed": 2000, "parts": 4, "tries": 16}
+
+
+def heirs(runs, seeds=HEIR_SEEDS):
+    """-> {chooser: [youths, generations 1 to 3, targets]}, kind of every target"""
+    X = [load(runs, f"heirs_{s}") for s in seeds]
+    one_version(X, "heirs")
+    for x, s in zip(X, seeds):
+        if x["seed"] != s or any(x[k] != v for k, v in HEIR_SET.items()) or {k: v["targets"] for k, v in x["exam"].items()} != TRY_AWAY:
+            raise Contaminated(f"heirs {s}: not the registered experiment")
+    if len({json.dumps(x["exam"], sort_keys=True) for x in X}) != 1 or len({x["youth"] for x in X}) != len(X):
+        raise Contaminated("heirs: another examination, or one youth under two names")
+    out = {}
+    for w in HEIR_ARMS:
+        if any(w not in x["regret"] or set(x["regret"][w]) != {"1", "2", "3"} for x in X):
+            raise Missing(f"heirs: no complete line of {w}")
+        out[w] = np.array([[np.concatenate([numbers(x["regret"][w][g][k], f"heirs {w} {g} {k}", n) for k, n in TRY_AWAY.items()]) for g in "123"] for x in X])
+        if out[w].shape[2] != sum(TRY_AWAY.values()) or (out[w] < 0).any():
+            raise Contaminated(f"heirs {w}: another set of targets, or better than the best rule")
+    if len({v.tobytes() for v in out.values()}) != len(out):
+        raise Contaminated("heirs: one chooser under two names")
+    return out, np.concatenate([[k] * n for k, n in TRY_AWAY.items()])
+
+
+def claim_heirs(steps, margin):
+    """``steps``: [((worse, generation), (better, generation)), ...]; every one of them has to hold over youths and over targets, every kind of network counts the same."""
+    def f(runs):
+        D, kind = heirs(runs)
+        w = np.array([len(kind) / (len(TRY_AWAY) * (kind == k).sum()) for k in kind])
+        res = []
+        for (a, i), (b, j) in steps:
+            d = (D[a][:, i - 1] - D[b][:, j - 1]) * w
+            res.append([verdict(v, margin) for v in (d.mean(1), d.mean(0))])
+        r, low = [q for x in res for q, _ in x], min(res, key=lambda x: x[0][1]["mean"])
+        n = {"mean": low[0][1]["mean"], "over_youths": {k: v for k, v in low[0][1].items() if k != "mean"}, "over_targets": {k: low[1][1][k] for k in ("mean", "low", "high", "units")},
+             "choosers": {a: np.round((v * w).mean((0, 2)), 4).tolist() for a, v in D.items()}}
+        return ("SUPPORTED" if set(r) == {"SUPPORTED"} else "UNSUPPORTED" if "UNSUPPORTED" in r else "INCONCLUSIVE"), n
+    return f
+
+
 # ---- networks written by a network (PREREG_SPEC.md). Units: training seeds of the writer, and sources of problems (a real table, a family of mechanisms); a claim needs both.
 SPEC_SEEDS, SPEC_BLIND, SPEC_SALTS, SPEC_KINDS, SPEC_EACH = (1, 2, 3, 4), (1, 2), (1001, 1002, 1003), ("tables", "mech", "newmech"), 128
 SPEC_STEPS, SPEC_USE = 3000, {"8": "own_4", "32": "own_8"}                                    # updates of the written networks, chosen on salt 0
@@ -1228,6 +1269,12 @@ MANIFEST = {"research loop: constructed algorithms beat the best fixed rule on u
             "discovery: and solve new tasks its ancestor cannot": claim_grow("solve", "given", 0.3),
             "discovery: experience in another domain does not": claim_grow("found", "other", 0.15), "discovery: experience with false answers does not": claim_grow("found", "exchanged", 0.15),
             "discovery: it finds more than with the best usual kernel": claim_grow("found", "chosen", 0.05),
+            "research generations: the third descendant's experiments teach more than random ones": claim_heirs([(("random choice", 3), ("descendant", 3))], 0.02),
+            "research generations: more than its frozen ancestor's": claim_heirs([(("frozen ancestor", 3), ("descendant", 3))], 0.01),
+            "research generations: more than an ancestor's with as many trainings": claim_heirs([(("equal ancestor", 3), ("descendant", 3))], 0.01),
+            "research generations: experience it chose itself makes a better chooser than as much random experience": claim_heirs([(("random experience", 3), ("descendant", 3))], 0.01),
+            "research generations: every generation is better than the one before": claim_heirs([(("random choice", 1), ("descendant", 1)), (("descendant", 1), ("descendant", 2)), (("descendant", 2), ("descendant", 3))], 0.01),
+            "research generations: there is still something to gain": claim_heirs([(("descendant", 3), ("told", 3))], 0.01),
             "written networks: at 8 rows as good as the strongest conventional learner": claim_written("equal"), "written networks: at 8 rows better than the strongest conventional learner": claim_written("better"),
             "written networks: at 32 rows as good as the strongest conventional learner": claim_written("equal", "32"), "written networks: reading the evidence matters": claim_written("blind"),
             "written networks: a new problem costs 20 times less computation": claim_written_cost(20),

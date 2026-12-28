@@ -88,6 +88,13 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         for a, v in {"full7": (0.1, 0.1), "noclue7": (0.70, 0.71), "myopic7": (0.71, 0.71), "shuffled7": (1.3, 1.3), "noclue": (1.15, 1.15)}.items():
             t = {k: {"loss": q, "per_problem": n(q, 600)} for k, q in (("learned", v[0]), ("explorer", v[1]), ("myopic_exact", 0.7), ("fixed_peek", 0.7))}
             json.dump({"made_by": "v1", "arm": a, "seed": s, "train": {"rounds": 250}, "trained": t}, open(d / f"twins_{a}_{s}.json", "w"))
+    much = np.concatenate([np.random.default_rng(17).uniform(0.2, 0.4, n) for n in V.TRY_AWAY.values()])
+    for s in V.HEIR_SEEDS:
+        level = {"random choice": (0.1, 0.1, 0.1), "frozen ancestor": (0.06, 0.06, 0.06), "descendant": (0.06, 0.04, 0.02), "equal ancestor": (0.06, 0.055, 0.05), "random experience": (0.06, 0.055, 0.05), "told": (0, 0, 0)}
+        cut = np.cumsum([0, *V.TRY_AWAY.values()])
+        json.dump({"made_by": "v1", "seed": s, "youth": f"y{s}", **V.HEIR_SET, "exam": {k: {"targets": n, "outcomes": k} for k, n in V.TRY_AWAY.items()},
+                   "regret": {w: {str(g + 1): {k: np.round(much[cut[i]:cut[i + 1]] + v + 0.01 * r.normal(size=n) + 0.003 * r.normal(), 5).tolist() for i, (k, n) in enumerate(V.TRY_AWAY.items())} for g, v in enumerate(L)}
+                              for w, L in level.items()}}, open(d / f"heirs_{s}.json", "w"))
     pairs = [(k, q) for k in V.SPEC_KINDS for q in (0, *V.SPEC_SALTS)]
     json.dump({**{f"{a[0]}.{a[1]} {b[0]}.{b[1]}": {"problems": 0, "sources": 3} for i, a in enumerate(pairs) for b in pairs[i + 1:]}, "within": {f"{k}.{q}": 0 for k, q in pairs},
                "content": {f"{k}.{q}": f"{k}{q}" for k, q in pairs}}, open(d / "spec_common.json", "w"))
@@ -927,3 +934,38 @@ def test_no_name_of_the_claim_code_is_defined_twice():
     import ast
     names = [n for x in ast.parse(open(V.__file__).read()).body for n in ([x.name] if hasattr(x, "name") else [y.id for t in getattr(x, "targets", []) for y in ast.walk(t) if isinstance(y, ast.Name)])]
     assert len(names) == len(set(names)), {n for n in names if names.count(n) > 1}
+
+
+def test_claims_on_generations_of_research_catch_mere_experience_and_a_lucky_first_step(runs):
+    names = [n for n in V.MANIFEST if n.startswith("research generations: ")]
+    text = {s: open(runs / f"heirs_{s}.json").read() for s in V.HEIR_SEEDS}
+
+    def after(f=lambda x: None, seeds=V.HEIR_SEEDS):
+        for s in V.HEIR_SEEDS:
+            x = json.loads(text[s])
+            f(x) if s in seeds else None
+            json.dump(x, open(runs / f"heirs_{s}.json", "w"))
+        out = []
+        for n in names:
+            try:
+                out.append(V.MANIFEST[n](str(runs))[0])
+            except (V.Missing, V.Contaminated) as e:
+                out.append(type(e).__name__)
+        return out
+
+    def like(a, b, i="3", j="3", by=0.0):
+        def f(x):
+            r = np.random.default_rng(x["seed"])
+            x["regret"][a][i] = {k: np.round(np.array(v) + by + 0.002 * r.normal(size=len(v)), 5).tolist() for k, v in x["regret"][b][j].items()}
+        return f
+    assert after() == ["SUPPORTED"] * 6
+    assert after(like("equal ancestor", "descendant"))[2] == "UNSUPPORTED"                   # more trainings, not better research
+    assert after(like("random experience", "descendant"))[3] == "UNSUPPORTED"
+    assert after(like("frozen ancestor", "descendant"))[1] == "UNSUPPORTED"
+    assert after(like("descendant", "descendant", "3", "2"))[4] == "UNSUPPORTED"             # one lucky step is no chain of generations
+    assert after(like("told", "descendant"))[5] == "UNSUPPORTED"
+    assert after(lambda x: x["regret"]["descendant"].update({"3": {k: ([v[0] - 0.19] + [y + 0.04 for y in v[1:]]) for k, v in x["regret"]["descendant"]["3"].items()}}))[1] != "SUPPORTED"      # one target per kind
+    assert set(after(lambda x: x.update(orders=16))) == {"Contaminated"} and set(after(lambda x: x.update(youth="y1101"), (1102,))) == {"Contaminated"}
+    assert set(after(lambda x: x["regret"].pop("told"), (1105,))) == {"Missing"}
+    assert set(after(lambda x: x["regret"].update({"equal ancestor": x["regret"]["descendant"]}))) == {"Contaminated"}
+    after()
