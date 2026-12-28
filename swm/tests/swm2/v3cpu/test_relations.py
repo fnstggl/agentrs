@@ -127,3 +127,12 @@ def test_the_state_in_bytes_is_the_same_learner_as_in_training(ep):
         s, _ = c.start(xy[:8], 0)
         z, _ = c.predict(s, [x for x, _ in xy[8:16]])
         assert np.isfinite(ST.unpack(c.update(s, z, xy[8:16], True)[0])["a"]).all()
+
+
+def test_problems_without_any_varying_input_are_survived(ep):
+    """Real tables contain them: then only the shares of the classes can be learned"""
+    m, X = model(), ep["X"].clone()
+    X[0] = 0
+    l, _ = RE.lesson(m, dict(ep, X=X, Xq=torch.where(torch.arange(3)[:, None, None] == 0, 0 * ep["Xq"], ep["Xq"])), CUTS)
+    l.backward()
+    assert torch.isfinite(l) and all(torch.isfinite(p.grad).all() for p in m.parameters() if p.grad is not None)

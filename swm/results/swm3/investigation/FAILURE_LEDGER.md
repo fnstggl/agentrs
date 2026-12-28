@@ -604,3 +604,23 @@ One persistent state after eight rows, continued with 24 new rows, with replayed
 - **"Locked structure" equals the unlocked arm by construction:** this learner has no operation that changes the structure of a child (one hidden layer of 48 units). Nothing here may be cited as evidence about structural revision, except the variant with a rewritten child.
 - **Decision:** no further work on beliefs, moments or schedules of this writer. The next learner represents hypotheses differently (`relations.py`: competing similarities of rows, each revised by its own leave-one-out failures) and is trained on nested acquisition from 8 to 64 rows.
 
+## V49. The writer lacks a sense of axes: turn the inputs and the forest's lead over it is gone (development, 2026-12-28 10:32 UTC, campaign `axes-dev`, review R000032/F78, 192 new problems, 29 sources, 4 writers)
+
+- **Design of the review, screen written before the first number:** the same forks after bringing the rows into the coordinates of rows 1 to 8, then a random rotation of the inputs with at least six different values, or a permutation of them as placebo, or nothing; the same rows, labels and judging rows for every learner.
+- **Result over all kinds at 32 rows:** rotation takes **0.028 [0.015, 0.041]** from the lead of the forest over the freshly started writer (0.030 [0.018, 0.043] over the carried one); permutation -0.001 [-0.004, 0.003]. Unseen mechanisms: forest 0.965, writer 1.028; rotated 1.025 and 1.028. Mechanisms: 1.078 / 1.094, rotated 1.128 / 1.094. Tables: little to take (0.006 [-0.003, 0.015]; 17 of 64 problems have fewer than two inputs to turn).
+- **Who feels it:** forest (+0.051, +0.058 on mechanisms) and the mixture that contains it (+0.042, +0.047). Not the writer, not the tuned network, not the process with one common scale, not logistic regression: all of them treat every direction alike.
+- **Decision by the screen:** coordinate-sensitive structure comes first. A weaker forest alone earns no gain; the learner has to become better in the original view. The second branch (fresh start over carried state) is +0.017 [0.000, 0.035] here and comes after it.
+- **What it says about earlier work:** V45's writer was compared with networks and looked strong; its children share the networks' blindness. The children's family was never questioned because all of them were networks.
+
+**Privileged replacement in the new learner (`relations.py`, 600 training steps, 192 practice problems a kind, practice sources, loss at 32 rows).** Which part is missing: the form (which inputs matter, at what scale, in which combination) or the rows?
+
+| form found from ... rows, solved with 32 | mechanisms | tables |
+|---|---|---|
+| 8 (form locked) | 1.042 | 0.940 |
+| 32 (the learner) | 0.945 | 0.885 |
+| 64 (privileged) | 0.899 | 0.863 |
+| 128 (privileged) | 0.877 | 0.859 |
+| 128, and solved with 128 | 0.688 | 0.797 |
+
+Revising the form is worth 0.10 and 0.055. Knowing the form beforehand would be worth another 0.07 and 0.03: that is what a memory of forms from earlier problems could give, and the target of the next experiment on abstractions (part 6).
+

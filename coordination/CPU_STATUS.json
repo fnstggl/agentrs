@@ -3,7 +3,7 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T09:43:21Z",
+ "updated_utc": "2026-12-28T10:32:21Z",
  "phase": "Contract v3.1 installed; AR31-01 evidence forks of the trained writer running; axes test of R000032/F78 planned",
  "last_review_id": "R000032",
  "last_review_blob": "8d622f0e92e3ff874911a62373c0d1946008c11e",
@@ -1048,11 +1048,16 @@
   {
    "review_id": "R000032",
    "item": "F78",
-   "state": "IN_PROGRESS",
-   "reason": "Accepted and planned before the first number (swm/results/swm3/v3cpu/plans/axes-dev.json): the trained writers' eight-row forks in original, permuted and rotated coordinates of the continuous inputs, same support, judging rows and labels; carry, replay, fresh start, tuned forest, tuned mixture and dense refit; the screen of the review is the written decision rule. New development problems (salt 2003). Runs after the first fork campaign (fork-dev), which is computing. Agreed that V45 does not establish why the writer falls behind.",
-   "evidence_path": "swm/results/swm3/v3cpu/plans/axes-dev.json",
-   "evidence_sha": "fe8f32b33307",
-   "earlier": []
+   "state": "ADDRESSED",
+   "reason": "Computed as proposed (campaign axes-dev, development, swm/results/swm3/v3cpu/RESULT_axes-dev.json; ledger V49). At 32 rows a rotation takes 0.028 [0.015, 0.041] from the lead of the forest over the freshly started writer, 0.030 [0.018, 0.043] over the carried one; permutation -0.001 [-0.004, 0.003]. The writer, the tuned network and a process with one common scale do not feel the rotation. By the written screen coordinate-sensitive structure comes first. The next learner of this worker (relations.py) has a scale of its own for every input and revises it by leave-one-out failures; it is in training. The first fork campaign (V48) shows positive learning with declining relative performance, stated as such.",
+   "evidence_path": "swm/results/swm3/v3cpu/RESULT_axes-dev.json",
+   "evidence_sha": "7dede5fa7f47",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted and planned before the first number (swm/results/swm3/v3cpu/plans/axes-dev.json): the trained writers' eight-row forks in original, permuted and rotated coordinates of the continuous inputs, same support, judging rows and labels; carry, replay, fresh start, tuned forest, tuned mixture and dense refit; the screen of the review is the written decision rule. New development problems (salt 2003). Runs after the first fork campaign (fork-dev), which is computing. Agreed that V45 does not establish why the writer falls behind."
+    }
+   ]
   }
  ],
  "compute": {

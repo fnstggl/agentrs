@@ -25,10 +25,10 @@ FORM = ("a", "s", "l", "part", "noise")
 
 
 class Relations(nn.Module):
-    def __init__(self, K=6, M=3, H=24, first=4, again=2, rule="learned"):
+    def __init__(self, K=6, M=3, H=24, first=4, again=2, rule="learned", D=D):
         super().__init__()
-        self.cfg = dict(K=K, M=M, H=H, first=first, again=again, rule=rule)
-        self.rule = rule
+        self.cfg = dict(K=K, M=M, H=H, first=first, again=again, rule=rule, D=D)
+        self.rule, self.D = rule, D
         self.K, self.M, self.H, self.first, self.again = K, M, H, first, again
         r = torch.Generator().manual_seed(1)
         self.a0, self.s0 = nn.Parameter(-2.5 + torch.randn(K, M, generator=r) * 0.7), nn.Parameter(-3.0 + torch.randn(K, M, generator=r) * 0.7)
@@ -52,13 +52,13 @@ class Relations(nn.Module):
     # ---- one hypothesis
     def start(self, B):
         e = lambda p, *s: p[None].expand(B, *p.shape).reshape(B, *p.shape, *s)
-        x = lambda p: p[None, ..., None].expand(B, *p.shape, D)
-        return {"a": x(self.a0), "s": x(self.s0), "l": x(self.l0), "part": e(self.part0), "noise": e(self.noise0), "h": self.h0[None, :, :, None].expand(B, self.K, self.M, D, self.H),
+        x = lambda p: p[None, ..., None].expand(B, *p.shape, self.D)
+        return {"a": x(self.a0), "s": x(self.s0), "l": x(self.l0), "part": e(self.part0), "noise": e(self.noise0), "h": self.h0[None, :, :, None].expand(B, self.K, self.M, self.D, self.H),
                 "logw": torch.log_softmax(self.w0, 0)[None].expand(B, -1)}
 
     def similar(self, f, dist, dot):
         """dist = (|x - x'|, (x - x')^2) [B, n, m, D], dot = products [B, n, m, D] -> similarity [B, K, n, m]"""
-        B, n, m, _ = dot.shape
+        B, n, m, D = dot.shape
         A = torch.cat([f["a"].exp(), f["s"].exp()], -1).reshape(B, -1, 2 * D)
         g = torch.exp(-(torch.cat(dist, -1).reshape(B, n * m, 2 * D) @ A.transpose(1, 2))).reshape(B, n, m, self.K, self.M)
         G = (g * f["part"].exp()[:, None, None]).sum(-1) + self.const.exp()
@@ -68,7 +68,7 @@ class Relations(nn.Module):
     def level(self, f, live):
         """Summary of a hypothesis [B, K, H]"""
         m = live[:, None, None, :, None]
-        return (f["h"] * m).sum((2, 3)) / (m.sum((2, 3)) * self.M)
+        return (f["h"] * m).sum((2, 3)) / (m.sum((2, 3)) * self.M).clamp(min=1)
 
     def calibrated(self, f, live, mean, var, n, mask):
         """Means [B, K, m, C] and variances [B, K, m] of the scores -> log probabilities; how much a score counts is learned from its uncertainty and the state of the hypothesis"""
@@ -130,7 +130,7 @@ class Relations(nn.Module):
                        torch.full_like(ga, math.log(n) / 4)[..., None]], -1)
         e = self.look(x)
         fail = torch.stack([own.mean(2), own.std(2), own.min(2)[0], torch.full_like(own[..., 0], math.log(n) / 4)], -1)
-        u = torch.cat([(e * live).sum((2, 3)) / (live.sum((2, 3)) * self.M), fail], -1)       # what this hypothesis as a whole has failed at
+        u = torch.cat([(e * live).sum((2, 3)) / (live.sum((2, 3)) * self.M).clamp(min=1), fail], -1)       # what this hypothesis as a whole has failed at
         c = self.pool(u)[:, :, None, None].expand_as(e)
         h = self.cell(torch.cat([e, c], -1).reshape(-1, 2 * self.H), f["h"].reshape(-1, self.H)).reshape(f["h"].shape)
         o = self.out(h) * live
