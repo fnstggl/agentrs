@@ -94,6 +94,13 @@ def test(archive, folder):
     except ValueError:
         L += [f"- audit in the clone failed: {o[-300:]}"]
         ok = False
+    for m, f in (("second", "SECOND.json"), ("encounters", "ENCOUNTERS.json"), ("bridge", "BRIDGE.json"), ("crowd", "CROWD.json"), ("arrangements", "ARRANGEMENTS.json")):
+        os.remove(os.path.join(root, f))                                                     # so that an old file cannot pass for a new one
+        c, o, s = sh([py, "-m", "swm2.discovery2." + m], swm, env)
+        there = R.read_json(os.path.join(root, f)) if os.path.exists(os.path.join(root, f)) else None
+        good = there == R.read_json(os.path.join(SWM, RES, f))
+        L += [f"- {f}, computed again from the archived records: {'identical' if good else 'DIFFERENT ' + o[-200:]}"]
+        ok &= good
     L += ["", f"Result: {'passed' if ok else 'NOT passed'}."]
     open(os.path.join(SWM, RES, "CLEAN_CHECKOUT.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
