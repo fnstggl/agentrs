@@ -317,6 +317,36 @@ def fig_experience():
     save(fig, "experience")
 
 
+def fig_memory(names=None):
+    """E18 and E21 side by side: earlier worlds of the same kind; earlier other kinds, unlike ones (E20) or ones that share parts (E21)."""
+    from . import arrangements as A
+    read = lambda n: R.read_json(os.path.join(R.ROOT, n)) if os.path.exists(os.path.join(R.ROOT, n)) else {}
+    e18, e20 = read("ENCOUNTERS.json"), read("CROWD.json")
+    names = names or (R.read_json(A.DRAWN)["alphabets"] if os.path.exists(A.DRAWN) else [])
+    if not (e18 and e20 and names) or any(not R.done(f"E21.{a}.{s}.{f}") for a in names for s, q in (("exam", 1), ("big", 2)) for f in A.kinds(a)[q]):
+        raise LookupError("E18, E20 or E21")
+    from .sustain import cost
+    X, f = A.tables(names)[0]
+    B, g = A.tables(names)[1]
+    to = lambda M, k: float(np.exp(mean_by(np.array([np.log(cost([0.01, *e], [0, *A.KS], -2)) for e in M]), k)))
+    fig, ax = axes(w=10.4, h=4.5, n=2, sharey=True)
+    c = {k.split()[1]: v for k, v in e18["experiments to 12.5 % (geometric mean, 24 = not reached)"]["new kinds"].items() if k.startswith("met ")}
+    n = sorted(c, key=int)
+    ax[0].plot(range(len(n)), [c[k] for k in n], color=COL[0], lw=2), ax[0].plot(len(n) - 1, c[n[-1]], "o", ms=8, color=COL[0], mec="white", mew=2)
+    ax[0].set_xticks(range(len(n)), n), ax[0].set_xlabel("earlier worlds of the same kind"), ax[0].set_ylabel("experiments to 12.5 % unexplained")
+    ax[0].set_title("Meeting the same kind again (E18)", fontsize=10, loc="left", color=INK)
+    q = e20["experiments to 12.5 %"]
+    L_ = [("unlike kinds (E20)", [int(k) for k in q], list(q.values()), 1), ("shared parts (E21)", list(A.LEVELS), [to(X[str(k)], f) for k in A.LEVELS], 0), ("shared parts, larger worlds", list(A.LEVELS), [to(B[str(k)], g) for k in A.LEVELS], 2)]
+    for t, x, y, i in L_:
+        ax[1].plot(x, y, color=COL[i], lw=2), ax[1].plot(x[-1:], y[-1:], "o", ms=8, color=COL[i], mec="white", mew=2)
+    ax[1].set_ylim(0, 1.1 * max(max(y) for _, _, y, _ in L_)), ax[1].set_xlabel("other kinds met before, this one never"), ax[1].tick_params(labelleft=True)
+    ax[1].set_title("Kinds never met before", fontsize=10, loc="left", color=INK)
+    fig.subplots_adjust(left=0.06, right=0.80, top=0.78, bottom=0.13, wspace=0.12)
+    ends(ax[1], [(x[-1], y[-1], t, COL[i]) for t, x, y, i in L_], 0.42)
+    title(fig, "When does experience make a new mechanism cheaper?", "Geometric mean of the experiments needed, 24 = goal not reached. Unlike kinds and kinds with shared parts are different test worlds")
+    save(fig, "memory")
+
+
 def fig_surprise():
     from . import labs as L
     R_, f, _ = C.surprises(L.families("surprise_confirm") if C.PRE == "C" else L.families("surprise"))
@@ -388,7 +418,7 @@ def fig_adequacy():
     lines("adequacy", "Was training long enough?", "Validation error of the longest training of every architecture", c, "training steps", YLAB, room=0.76)
 
 
-FIG = [fig_histories, fig_kinds, fig_experience, fig_surprise, fig_training, fig_improvers, fig_diversity, fig_adequacy]
+FIG = [fig_histories, fig_kinds, fig_experience, fig_memory, fig_surprise, fig_training, fig_improvers, fig_diversity, fig_adequacy]
 
 
 def dependence():
