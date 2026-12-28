@@ -63,6 +63,11 @@ def expected(cmd):
         return [("cells_terms" if "terms" in a else "cells", whole, False)]
     if p == "orders.py":
         return [("orders", whole, False)] if a[0] == "read" else expected(a[1:])
+    if p == "trials.py":
+        if a[0] == "read":
+            return [("trials", whole, False)]
+        t = expected(a[1:])
+        return t + [(t[0][0] + "_trials", lambda d: d["trials"] == int(a[0]) and d["arguments"] == a[1:], False)]
     if p == "scaled.py":
         return [("scaled", whole, False)]
     if p == "join.py":

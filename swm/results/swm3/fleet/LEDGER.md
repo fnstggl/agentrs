@@ -571,3 +571,13 @@ Runner of the search: `opponents_line.py` and `match.py` at commit `e0225b139`; 
 **Test (`orders.py`).** Six other orders of lessons, 8 seeds each, both forms; the interval is over the six orders. And 12 numbers with 1024 steps (seeds 0-31) against written functions with 256. Home, `develop`, new draws, margin 0.005. Rules in the file.
 
 **Prediction.** The lead over the 12 numbers holds for other orders (0.85) and so does that over the fixed rule (0.85). At equal machine time it holds (0.7); longer practice adds less than 0.005 to the 12 numbers (0.6).
+
+## G35. Does a researcher learn to try before it trains, and does it use what came out? (written 2026-12-28 05:47 UTC, before any practice with trials)
+
+**Occasion.** No researcher on this engine has ever practised with trials (J = 0 everywhere), although learning from the outcome of one's own actions is the second priority of this program. r4 shows where it would pay: far from home the usual steps are up to ten times too large, seeing the training does not repair it, one number does. A researcher that tries first could find that number itself.
+
+**Test (`trials.py`).** Two trials of 8 steps on copies with other start weights before every training, paid from the same budget (the training is 16 steps shorter). Practice on varied trainings, 12 numbers, seeds 0-31, the recipe of `48_v`, which is the arm without trials. Causal controls on the same researchers: in the trials everybody is shown the outcome of another network's trial; and trials left out. Outside comparison at equal cost: what a person would write, a fixed rule that tries two factors and goes on with the better one, rule and factors picked on `near` over all three conditions together, and one constant factor picked the same way. Nobody is told the condition. Rules in the file; "learned to investigate" needs both that trying pays (at least 0.005) and that the outcome is used (at least 0.005).
+
+**Prediction.** `changed`: trying pays (0.35), the outcome is used (0.45), both (0.3); better than the given protocol (0.4). At home trying does not pay (0.85), because 16 of 48 to 80 steps are spent on it. If the outcome is used but trying does not pay, the trials are too expensive or too short; next would be trials whose networks go on into the training. If it is not used, practice does not reward it: next would be practice on trainings that differ more in the step they need.
+
+*Before the run:* the reader was tried with the arm without trials standing in for both (small samples, scratch folder). Trials that nobody practised cost 0.003 to 0.005 and their outcome makes no difference, as it should be.

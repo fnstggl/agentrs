@@ -136,8 +136,12 @@ def main():
         p = f"{RD.RUNS}/learn_wide_{w}_{tag}.json"
         if not os.path.exists(p):
             continue
-        j, d = json.load(open(p)), RD.load(f"learn_wide_{w}_{tag}")
+        j = json.load(open(p))
         planned = 1024 if tag == "caplong" else 256
+        if j["planned"] == planned and str(planned) not in j["curve"]:
+            print(k, "still practises, left out", flush=True)
+            continue
+        d = RD.load(f"learn_wide_{w}_{tag}")
         lr, at, near = checked(j, d, planned)
         if j["width"] != w or j["pools"] != {"near": near_digest, "develop": dev.digest}:
             raise SystemExit(f"{tag}: another width or other pools")
