@@ -1,0 +1,257 @@
+{
+ "arms": [
+  "given",
+  "within",
+  "stream",
+  "grouped",
+  "pooled",
+  "recent",
+  "swap",
+  "told"
+ ],
+ "arms mean": "One stream of origins made with several operations the learner has no word for, in random order and without a label. Which origins belong together has to come out of prediction (results/swm3/v3cpu/DESIGN_STREAM.md).\n\ngiven, within, told    as in cultures.py\nstream     words of a Memory: every origin leaves its own invention as a candidate, a candidate becomes a word when it predicts a later origin better than all that is known\ngrouped    one Memory for every operation, the host sorts the origins (diagnostic)\npooled     the rule of cultures.py on the unsorted stream\nrecent     the last four inventions, unjudged\nswap       as many slots under the same names as in stream, filled from the partner stream, whose operations are the others",
+ "campaign": "stream",
+ "code": "1596d0c57e66c6e9",
+ "contract": "7be91ded8faa070829967f34deea04cdd273cc73",
+ "cuts": [
+  8,
+  16,
+  32
+ ],
+ "jobs": [
+  "world.0",
+  "world.1",
+  "world.2",
+  "world.3",
+  "world.4",
+  "world.5",
+  "world.6",
+  "world.7",
+  "world.8",
+  "world.9",
+  "world.10",
+  "world.11",
+  "world.12",
+  "world.13",
+  "world.14",
+  "world.15"
+ ],
+ "learner": [
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4,
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4
+ ],
+ "margin": 0.01,
+ "models": {
+  "relations.1": {
+   "name": "rel.learned.1",
+   "sha256": "ba1c86d6441ebdb69c61bfad00c1b2c532bfd56f8e9768c44d47a8973b52bb8e"
+  },
+  "relations.2": {
+   "name": "rel.learned.2",
+   "sha256": "fac447a4eced25f059f77ab9aa7999902896ce1c71e3f98e2680f4b3b9c8bd5c"
+  },
+  "relations.3": {
+   "name": "rel.learned.3",
+   "sha256": "897653a5af0dae1cbe14ed51c4e9ba726d0539ac02795d190f525fb37ff193f7"
+  },
+  "relations.4": {
+   "name": "rel.learned.4",
+   "sha256": "1f52e2b2a583ed7e391b06f555e93d3c10dc76c4439d91aa99efd5b0d406f4bf"
+  },
+  "space": {
+   "name": "space.0",
+   "sha256": "59e3ac8a805bc082f195adb53560f284ffdffcbb3e50cb5d1c7c0970c7642c77"
+  }
+ },
+ "name": "stream-dev",
+ "origins": 16,
+ "predictions": {
+  "against it": "stream like within while grouped is better: the host's sorting carried V56; swap does no harm: more functions, no knowledge; recent as good: keep the simpler rule",
+  "judging is worth its price": "stream over pooled and stream over recent, lower bounds above zero",
+  "reuse without labels": "stream over within at least 0.01 at 32 rows, problems 5 to 9 of origins 9 to 16, lower bound above zero, and stream over swap with a lower bound above zero",
+  "sorting by prediction is enough": "stream not worse than grouped by more than 0.01"
+ },
+ "problems": 9,
+ "question": "Without labels: which origins share an operation, is it kept, revised and told from others by prediction, and does the next origin cost less because of it?",
+ "run": "stream-dev",
+ "salt": 3601,
+ "streams": [
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ],
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ],
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ],
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ],
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ],
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ],
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ],
+  [
+   [
+    "length",
+    "angle"
+   ],
+   [
+    "wave",
+    "nearer"
+   ]
+  ],
+  [
+   [
+    "length",
+    "nearer"
+   ],
+   [
+    "wave",
+    "angle"
+   ]
+  ]
+ ],
+ "unit": "a stream; two partner streams a world, four worlds a training; intervals nested (READING_RULES_LIVES_CULTURES.md, 2)",
+ "worlds": 16,
+ "written": "2026-12-28 19:27"
+}
