@@ -252,6 +252,55 @@ A privileged learner is told the kind of a world and has to find only the number
 - **The practised learner saw 60 worlds of each of these 40 kinds, and the next one still costs it 5.3 experiments.** Knowing the kind would save a factor of 3.8 [2.6, 5.6]. The learner does not keep mechanisms; it has no place for them.
 - Before the test a factor of three had been set as the condition for building a learner that keeps them.
 
+### A learner that keeps mechanisms (E18, third confirmation)
+
+E17 said what is missing: a place where a whole mechanism is kept. The new learner has one.
+
+- **What it keeps.** Every kind of world it has met becomes a small space of whole laws. Inside such a space the law of a new world is found by exact calculation in milliseconds, including which channel plays which role.
+- **How it recognises.** It compares how well each kept kind and its general belief explain the first measurements. How far to trust each is learned from its own later experiments, as in E13.
+- **How it sorts.** Nobody has to name the kinds. From an unlabelled heap of worlds it forms groups by asking which worlds explain each other.
+
+Learner, trust, eight rules and judging code were frozen (commit `28bacaa4`), then twelve more kinds were written (`newerkinds.py`), then worlds were drawn: 150 worlds of 30 kinds, 18 from E14 and the 12 new ones, plus 80 new worlds of the practice kinds.
+
+| | Question | Verdict | Measurement (log ratio of experiments to 12.5 %, unless noted) |
+|---|---|---|---|
+| K1 | Cheaper in kinds it practised on? | **SUPPORTED** | +0.76 [0.51, 1.00]: 5.0 to 2.35 experiments |
+| K2 | No harm in kinds it never met? | **SUPPORTED** | error +0.11 [0.03, 0.20] |
+| K3 | Does it acquire a new kind by meeting it? | **SUPPORTED** | 16 worlds against none +0.81 [0.51, 1.12] |
+| K4 | Does it keep getting cheaper? | **SUPPORTED** | 16 worlds against 4: +0.41 [0.26, 0.55] |
+| K5 | Without being told the kinds? | **SUPPORTED** | +0.87 [0.66, 1.09] against no memory of the kind |
+| K6 | Does the sorting matter? | **SUPPORTED** | against groups of random worlds +0.40 [0.26, 0.54] |
+| K7 | Better than the network that goes on practising on the same worlds? | **SUPPORTED** | error +0.66 [0.21, 1.13], 12 kinds drawn by lot |
+| K8 | At least half of all experiments saved? | INCONCLUSIVE | factor 2.4 [1.7, 3.3]; the interval had to lie above 2 |
+
+Experiments to the goal in the 30 new kinds, by the number of worlds of the kind met before:
+
+| practised learner | 0 | 1 | 2 | 4 | 8 | 16 | heap sorted by itself |
+|---|---|---|---|---|---|---|---|
+| 5.3 | 5.0 | 4.3 | 3.5 | 2.9 | 2.4 | 2.2 | 2.1 |
+
+- **This is the clearest progress of the cycle.** The cost of a mechanism falls steadily with every earlier meeting, in kinds written after the learner was finished, and the learner finds out by itself what belongs together. The twelve newest kinds gain as much as the others (+0.99 [0.50, 1.46]).
+- **It is cheap.** Learning a kind from an unsorted heap took about 100 CPU seconds, the further practice of the network 960 per kind.
+- **How it works.** One experiment is enough to recognise the kind in 95 % of worlds after 16 earlier ones, in 40 % after a single one. The learned trust is worth +0.23 [0.08, 0.39] over following the best-fitting kind.
+- **A mechanism it has never met is hardly cheaper than before** (5.3 to 5.0). The learner acquires kinds; it does not yet acquire the ability to acquire unlike kinds faster. That is the part of the research question that stays open.
+- **The worlds help.** They come in separate kinds because a program makes them so. If mechanisms blended into each other, a memory of kinds would have less to hold on to. Simple statistics told the right number of kinds already sort the heaps fairly well (agreement 0.74 to 1.0; the learner 0.94 to 1.0 without being told).
+- **Where it fails.** After 16 worlds still no gain on `climber` (worse, 0.4 times), `siphon`, `tideclock` and `shaken`. 80 % of the kinds reach the goal after twelve experiments, 63 % without the memory.
+- **Known ideas used.** Mixtures of linear models, Bayesian model comparison, clustering by mutual prediction. The language of spaces, the sorting and the signs used for trust were designed by Claude; the spaces, groups and trust were learned.
+
+### Sequences: accuracy for little computation (E19)
+
+A small Transformer and a small GRU were trained from scratch on eight demonstrations of an unfamiliar rule; the practised learner digests the same eight in closed form. 60 worlds of the same 30 kinds, rules written before the first run.
+
+| Eight demonstrations | Error | CPU seconds per rule |
+|---|---|---|
+| better of Transformer and GRU, chosen by held-out demonstrations | -2.05 | 14.9 |
+| the learner without any practice | -2.08 | 0.35 |
+| **the practised learner** | **-2.52** | **0.24** |
+
+- **B1 SUPPORTED:** better by +0.47 [0.05, 0.87] at 1/67 [1/77, 1/59] of the CPU time. **B2 SUPPORTED:** practice lowers the error by +0.43 [0.17, 0.73]. **B3 INCONCLUSIVE:** fewer demonstrations to 12.5 %, log ratio +0.32 [-0.11, 0.74].
+- **The saving of computation is not an achievement of learning to learn.** The unpractised learner has it too. It comes from exact calculation instead of gradient descent, which is a known method. Practice buys accuracy.
+- **With 32 demonstrations the lead is gone** (GRU -3.12, practised learner -2.91). Practice (2,536 CPU seconds) has paid for itself after 173 rules. The kinds differ widely, from +2.3 (`turntable`) to -2.5 (`windup`).
+
 ### Development studies
 
 _Filled in when the open development jobs are finished._
