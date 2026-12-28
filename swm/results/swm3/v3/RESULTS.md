@@ -1,6 +1,6 @@
 # Results of v3 on the A40: what stands
 
-Development results on synthetic problems with 2048 labelled rows. Lower is better. Nothing here is registered; the sealed mechanisms have not been opened. "New" means four families of mechanisms nobody practised on (*twohop, select, order, waves*), "known" the eleven of practice. **All intervals: 95%, t over 8 blocks of consecutive problems** (12 blocks where marked). One training seed of everything that is trained. Recomputed from the raw records by an independent agent at 22:15 UTC on 2026-12-28; its corrections are in this version. History, rules written before each run and errata: `LEDGER.md`; records: `RESULTS.jsonl`.
+Development results on synthetic problems with 2048 labelled rows. Lower is better. Nothing here is registered; the sealed mechanisms have not been opened. "New" means four families of mechanisms nobody practised on (*twohop, select, order, waves*), "known" the eleven of practice. **All intervals: 95%, t over 8 blocks of consecutive problems** (12 blocks where marked). One training seed of everything that is trained. Recomputed from the raw records by an independent agent at about 22:10 UTC on 2026-12-28; its corrections are in this version. History, rules written before each run and errata: `LEDGER.md`; records: `RESULTS.jsonl`.
 
 ## 1. Absolute quality (the same 64 + 64 targets, seed 61)
 
