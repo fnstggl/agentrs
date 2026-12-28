@@ -128,7 +128,7 @@ def claims(L, fam):
 
 
 def registered(out):
-    """R1 to R6 of PREREG_RELATE_CONFIRM.md with its amendment, by rule; written 2026-12-28 22:30 UTC with the campaign almost done and none of its scores read. A bound has to hold in both intervals. Where the text leaves the
+    """R1 to R6 of PREREG_RELATE_CONFIRM.md with its amendment, by rule; written 2026-12-28 22:26 UTC with the campaign almost done and none of its scores read. A bound has to hold in both intervals. Where the text leaves the
     rival open (R2, "its lead"), it has to hold against both rivals"""
     M = [k for k in out if k.endswith("mech")]
     T = next(k for k in out if k not in M)

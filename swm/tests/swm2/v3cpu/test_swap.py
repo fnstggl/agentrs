@@ -47,9 +47,18 @@ def test_the_judge(packed):
                 w = {"learned": .5, "true": .8}.get(arm, .2)
                 p[h, c, a, :, :, :n] = (1 - w) / n
                 p[h, c, a, :, np.arange(SW.ASKED), prv["y"][h, c]] += w
+                if arm == "learned":                                                         # here the state is worth something beside the rows
+                    i = SW.STATES.index("new")
+                    p[h, c, a, i] *= .5
+                    p[h, c, a, i, np.arange(SW.ASKED), prv["y"][h, c]] += .5
     with np.errstate(divide="ignore"):
         o = SW.judge(pub, prv, {"logp": np.log(p)})
         assert o["over"]["learned over random"]["new"][1] > 0 and o["over"]["true over learned"]["new"][1] > 0 and o["over"]["random, again over random"]["8"] == [0, 0, 0]
+        s = o["what the state is worth (paired in every arm)"]
+        assert s["new over reset"]["learned"][1] > 0 and s["new over reset"]["random"] == [0, 0, 0] and s["new over replay"]["learned"][1] > 0 and o["decisions"] == {}
+        w = np.zeros(p.shape[:4], int)
+        w[:, :, :, SW.STATES.index("new")] = 1
+        assert set(SW.judge(pub, prv, {"logp": np.log(p), "decision": w})["decisions"]["first paid action differs, new and reset"].values()) == {1.0}
         with pytest.raises(ValueError):
             SW.judge(pub, prv, {"logp": np.log(p * 0.9)})
         with pytest.raises(ValueError):

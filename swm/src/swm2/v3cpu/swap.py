@@ -11,7 +11,9 @@ from scipy import stats
 
 ROWS, ASKED, GRID, HALF = 2048, 256, 65, 4.0
 ARMS = ("learned", "blind", "random", "random, again", "true", "other")
-STATES = ("8", "new", "replay", "restart", "all")
+STATES = ("8", "new", "replay", "reset", "restart", "all")
+"""8: deployed from the snapshot at eight rows. new: the same snapshot goes on with 24 further rows. replay: it goes on with its own eight rows three times. reset: the same 32 rows, operations, prices, remaining work and
+draws as new, but the state of the research (graphs, beliefs, memory) is emptied at the fork (R000045/F92). restart: 32 rows from the beginning under the whole budget. all: 2048 rows from the beginning"""
 
 
 def inputs(seed, d, n=ROWS + ASKED):
@@ -70,8 +72,8 @@ def pack(histories, key, recipients, fams, classes, score):
 
 
 def judge(pub, prv, answers):
-    """``answers["logp"]`` [H, R, A + 1, S, ASKED, classes]: log probabilities, arms in the order of the tables and last the same procedure WITHOUT any body; states: STATES. -> per state and contrast: difference of the
-    loss, the operations of a training averaged first, Student's t over trainings (R000043/F90)"""
+    """``answers["logp"]`` [H, R, A + 1, S, ASKED, classes]: log probabilities, arms in the order of the tables and last the same procedure WITHOUT any body; states: STATES. ``answers["decision"]`` [H, R, A + 1, S], if
+    given: a number for the first paid action after the fork. -> per state and contrast: difference of the loss, the operations of a training averaged first, Student's t over trainings (R000043/F90)"""
     lp = np.asarray(answers["logp"], np.float64)
     if lp.ndim != 6 or lp.shape[4] != ASKED or lp.shape[5] < pub["k"].max():
         raise ValueError("shape of the answers")
@@ -89,11 +91,23 @@ def judge(pub, prv, answers):
     loss[:, :, -1] = raw[:, :, -1]
     names, T = [*ARMS, "none"], sorted(set(prv["training"].tolist()))
 
-    def over(a, b, s):
-        d = (loss[:, :, names.index(b), s] - loss[:, :, names.index(a), s]).mean(1)
+    def blocks(d):
         c = np.array([d[prv["training"] == t].mean() for t in T])
         h = float(stats.t.ppf(.975, len(c) - 1) * c.std(ddof=1) / len(c) ** .5)
         return [round(float(c.mean()), 4), round(float(c.mean()) - h, 4), round(float(c.mean()) + h, 4)]
-    return {"loss": {n: dict(zip(STATES, np.round(loss[:, :, i].mean((0, 1)), 4).tolist())) for i, n in enumerate(names)},
+    over = lambda a, b, s: blocks((loss[:, :, names.index(b), s] - loss[:, :, names.index(a), s]).mean(1))
+    at = STATES.index
+    fork = {f"{x} over {y}": {n: blocks((loss[:, :, i, at(y)] - loss[:, :, i, at(x)]).mean(1)) for i, n in enumerate(names)} for x, y in (("new", "8"), ("new", "replay"), ("new", "reset"), ("new", "restart"))}
+    moved = {}
+    if "decision" in answers:
+        w = np.asarray(answers["decision"])
+        if w.shape != (H, R, A, S):
+            raise ValueError("shape of the decisions")
+        v = np.zeros_like(w)
+        for i in range(H):
+            v[i][:, prv["arm"][i]] = w[i][:, :-1]
+        v[:, :, -1] = w[:, :, -1]
+        moved = {f"first paid action differs, new and {y}": {n: round(float((v[:, :, i, at("new")] != v[:, :, i, at(y)]).mean()), 3) for i, n in enumerate(names)} for y in ("replay", "reset")}
+    return {"what the state is worth (paired in every arm)": fork, "decisions": moved, "loss": {n: dict(zip(STATES, np.round(loss[:, :, i].mean((0, 1)), 4).tolist())) for i, n in enumerate(names)},
             "over": {f"{a} over {b}": {s: over(a, b, i) for i, s in enumerate(STATES)} for a, b in (("learned", "blind"), ("learned", "random"), ("random, again", "random"), ("learned", "none"), ("learned", "other"), ("true", "none"), ("true", "learned"))},
             "by operation at new": {o: {n: round(float(loss[prv["operation"] == o][:, :, i, 1].mean()), 4) for i, n in enumerate(names)} for o in sorted(set(prv["operation"].tolist()))}}
