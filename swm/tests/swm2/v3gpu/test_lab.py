@@ -1,0 +1,88 @@
+"""The research loop where trainings are scarce: every problem spends its own purse, what cannot be paid never counts, proposers see no private number."""
+import pytest
+import torch
+
+from swm2.v3gpu import graph as G, keyed as KE, lab as LAB, teach as T, worlds as W
+
+pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs the card")
+
+
+def world(B=4, n=256):
+    key, w, env, _ = T.problems("lab test", B, W.TRAIN, most=n)
+    return key, w, env, W.Judge(w, 64), G.randomly(KE.sub(key, 8), name="first")
+
+
+def test_every_problem_spends_its_own_purse_and_unpaid_graphs_never_count():
+    key, w, env, J, first = world()
+    plan = LAB.Plan(updates=10, batch=32, final=10, top=2, purse=60.0)
+    N = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=12, J=J)
+    used = N.spent - N.start
+    assert bool((used <= plan.purse).all()) and bool((used > 0).all())
+    off = N.held == LAB.NEVER
+    assert bool((N.loss[off] == -LAB.NEVER).all()) and bool(torch.isfinite(N.held).all())
+    paid = (~off).sum(1)
+    assert int(paid.min()) >= 8 and int(paid.max()) > int(paid.min())                        # cheap graphs buy more trials
+    assert not bool(off.gather(1, N.held.topk(2, 1).indices).any())
+    d = LAB.deploy(N, J)
+    assert torch.isfinite(d.mix).all() and d.each.shape == (4, 2)
+
+
+def test_a_problem_does_not_depend_on_its_neighbours_and_no_proposer_needs_the_judge():
+    key, w, env, J, first = world()
+    plan = LAB.Plan(updates=10, batch=32, purse=200.0)
+    a = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=2, J=J)
+    i = torch.tensor([2], device="cuda")
+    b = LAB.run(env.pick(i), 256, key[i], plan, first.pick(torch.arange(16, 24, device="cuda")), LAB.evolution(), kids=8, rounds=2)
+    assert torch.allclose(a.held[2], b.held[0], atol=2e-2)
+    assert [a.graphs.text(int(x)) for x in a.at(torch.arange(a.N, device="cuda").expand(4, -1))[2]] == [b.graphs.text(int(x)) for x in b.at(torch.arange(b.N, device="cuda")[None])[0]]
+
+
+def test_screened_children_are_charged_for_their_solves():
+    key, w, env, J, first = world()
+    plan = LAB.Plan(updates=10, batch=32, purse=1e9)
+    N = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=1)
+    S = LAB.run(env, 256, key, plan, first, LAB.screened(times=4, rows=64), kids=8, rounds=1)
+    assert bool((S.spent - S.start > N.spent - N.start).all()) and S.N == N.N == 16
+
+
+def agent_and_notes(kids=8):
+    from swm2.v3gpu import workspace as WS
+    torch.manual_seed(0)
+    a = WS.Investigator(d=64, blocks=2, heads=1, dr=32, cards=True, notes=True).cuda()
+    torch.nn.init.normal_(a.gain[2].weight)
+    key, w, env, J, first = world()
+    plan = LAB.Plan(updates=10, batch=32, purse=1e9)
+    return a, key, env, J, first, plan
+
+
+def test_the_investigator_proposes_pays_for_thinking_and_forecasts_before_it_sees():
+    a, key, env, J, first, plan = agent_and_notes()
+    run = lambda **k: LAB.run(env, 256, key, plan, first, LAB.scouted(a, times=4, n=32, **k), kids=8, rounds=2, J=J, notes=LAB.Notes(env, 256, key, plan, read=32))
+    N = run()
+    assert N.N == 24 and [x[0] for x in N.said_before] == [1, 2] and [x[1] for x in N.said_before] == [8, 16] and N.said_before[0][2].shape == (4, 8, 2)
+    bare = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=0, J=J)
+    assert bool((N.spent > bare.spent).all())
+    # private losses do not reach it: the same proposals without a judge
+    J_ = J
+    M = LAB.run(env, 256, key, plan, first, LAB.scouted(a, times=4, n=32), kids=8, rounds=2, J=None, notes=LAB.Notes(env, 256, key, plan, read=32))
+    assert torch.equal(N.graphs.op, M.graphs.op) and torch.equal(N.parent, M.parent)
+    # what it is told matters, and an outcome of the future does not reach the past
+    swap = lambda x: {**x, "notes": type(x["notes"])(**{**vars(x["notes"]), "said": x["notes"].said.flip(1)})}
+    Q = run(tell=swap)
+    assert not torch.equal(N.said_before[0][2], Q.said_before[0][2])
+
+
+def test_what_is_hidden_changes_nothing():
+    a, key, env, J, first, plan = agent_and_notes()
+    N = LAB.run(env, 256, key, plan, first, LAB.evolution(), kids=8, rounds=1, notes=LAB.Notes(env, 256, key, plan, read=32))
+    x, back = LAB.shown(N, a, 32)
+    g, p, c = LAB.children(N, key, 6)
+    from types import SimpleNamespace
+    kids = SimpleNamespace(whole=a.writer.encode(g)[1].view(4, 6, -1), parent=back.gather(1, p), cut=c, flops=G.Plan(g, torch.arange(4, device="cuda").repeat_interleave(6), 4).flops.view(4, 6))
+    say = lambda x, **h: a.study(x["X"], x["y"], x["k"], x["notes"], kids, **h)
+    other = {**x, "X": x["X"].flip(1), "y": x["y"].flip(1), "notes": SimpleNamespace(**{**vars(x["notes"]), "said": x["notes"].said.flip(2)})}
+    assert torch.allclose(say(x), say(other), atol=1e-3)                                     # the order of the rows says nothing
+    wrong = {**x, "notes": SimpleNamespace(**{**vars(x["notes"]), "said": x["notes"].said.flip(1)})}
+    assert not torch.allclose(say(x), say(wrong), atol=1e-3) and torch.allclose(say(x, errors=False), say(wrong, errors=False), atol=1e-4)
+    held = {**wrong, "X": x["X"] * 2, "notes": SimpleNamespace(**{**vars(wrong["notes"]), "held": x["notes"].held.flip(1)})}
+    assert torch.allclose(say(x, rows=False, heard=False), say(held, rows=False, heard=False), atol=1e-4)

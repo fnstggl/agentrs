@@ -93,10 +93,10 @@ FEED = 1 + C + 1                                                                
 class Investigator(nn.Module):
     """phi. Persistent state: typed slots and a token for every labelled row."""
 
-    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128, cards=False):
+    def __init__(self, d=384, blocks=4, depth=2, kind="shared", types=None, K=8, heads=None, dr=128, cards=False, notes=False):
         super().__init__()
         types = {**TYPES, "hypotheses": K, **(types or {})}
-        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr, **(dict(cards=True) if cards else {}))
+        self.cfg = dict(d=d, blocks=blocks, depth=depth, kind=kind, types=types, K=K, heads=heads or d // 64, dr=dr, **(dict(cards=True) if cards else {}), **(dict(notes=True) if notes else {}))
         self.d, self.depth, self.kind, self.K, self.types = d, depth, kind, K, types
         at, self.where = 0, {}
         for k, n in types.items():
@@ -123,6 +123,62 @@ class Investigator(nn.Module):
             self.card, self.rate = nn.Linear(self.writer.e, d), nn.Linear(d, 2)
             nn.init.zeros_(self.rate.weight)
             nn.init.zeros_(self.rate.bias)
+
+        if notes:                                                                            # graphs that were trained on this problem, and children that were not (lab.py)
+            e = self.writer.e
+            self.note, self.sign, self.kin, self.scene = nn.Linear(e + NOTE + dr, d), nn.Linear(2 * FEED, dr, bias=False), nn.Linear(e + KIN, d), nn.Linear(4, d)
+            self.child, self.gain = nn.Linear(e, d), nn.Sequential(nn.Linear(d, d), nn.SiLU(), nn.Linear(d, 2))
+            for l in (self.kin, self.scene, self.gain[2]):
+                nn.init.zeros_(l.weight)
+                nn.init.zeros_(l.bias)
+
+    def study(self, X, y, k, notes, kids, depth=None, rows=True, heard=True, errors=True):
+        """What would unpaid children of trained graphs lose on this problem?
+        X [B, n, ..], y [B, n]: labelled rows that were held back from all trainings; k [B] classes. ``notes``: whole [B, G, e], held [B, G], said [B, G, n, C] (log probabilities of the trained graphs on these rows), parent [B, G] (-1: none),
+        flops [B, G], on [B, G]. ``kids``: whole [B, m, e], parent [B, m], cut [B, m], flops [B, m]. -> [B, m, 2]: forecast of (loss - loss of the graph that is best by held rows) / GAIN, log spread.
+        ``rows``, ``heard``, ``errors`` False: the rows, everything about the outcomes, or only the errors row by row are not shown."""
+        B, G_, n = *notes.held.shape, y.shape[1]
+        E = self.label(X, y, torch.full(y.shape, torch.nan, device=y.device))
+        on, big = notes.on, torch.finfo(torch.float32).max
+        h = notes.held.float()
+        best = h.masked_fill(~on, -big).max(1, keepdim=True).values
+        mean = (h * on).sum(1, keepdim=True) / on.sum(1, keepdim=True)
+        dev = (((h - mean) * on) ** 2).sum(1, keepdim=True).div(on.sum(1, keepdim=True)).sqrt().clamp(min=1e-3)
+        up = lambda v, j: v.gather(1, j.clamp(min=0)) * (j >= 0)                                # of the parent; 0 if there is none
+        rank = (h[:, :, None] < h.masked_fill(~on, -big)[:, None]).float().sum(2) / on.sum(1, keepdim=True)
+        lf = torch.log10(notes.flops.float().clamp(min=1)) - 3
+        st = torch.stack([(h - best).clamp(min=-1.5), h + torch.log(k.float())[:, None], ((h - mean) / dev).clamp(-4, 4), rank, ((h - up(h, notes.parent)) * (notes.parent >= 0)).clamp(-1, 1), (notes.parent >= 0).float(), lf], -1)
+        a = notes.said.float()
+        t = y[:, None].expand(B, G_, n)
+        l = -a.gather(3, t[..., None])[..., 0].clamp(max=7)
+        f = torch.cat([l[..., None], torch.nn.functional.one_hot(t, C).float() - a.exp(), torch.ones_like(l)[..., None]], -1)
+        m = (f * on[..., None, None]).sum(1, keepdim=True) / on.sum(1)[:, None, None, None]
+        sig = torch.einsum("bnr,bgnr->bgr", self.mine(norm(E)).float(), self.sign(torch.cat([f, f - m], -1)).float()) / n      # which rows a graph gets wrong, and wrong in its own way
+        if not errors:
+            sig = sig * 0
+        N = self.note(torch.cat([notes.whole, st.to(notes.whole.dtype), norm(sig).to(notes.whole.dtype)], -1))
+        j = kids.parent.clamp(min=0)
+        has = (kids.parent >= 0).float()
+        kst = torch.stack([up(st[..., i], kids.parent) for i in (0, 1, 2, 3)] + [has, kids.cut.float() / G.N, torch.log10(kids.flops.float().clamp(min=1)) - 3, torch.log10(kids.flops.float().clamp(min=1)) - 3 - up(lf, kids.parent)], -1)
+        if not heard:
+            kst = kst * torch.tensor([0, 0, 0, 0, 1, 1, 1, 1], device=kst.device)
+        q = self.child(kids.whole) + self.kin(torch.cat([notes.whole.gather(1, j[..., None].expand(-1, -1, notes.whole.shape[2])) * has[..., None], kst.to(notes.whole.dtype)], -1))
+        if heard:
+            q = q + N.gather(1, j[..., None].expand(-1, -1, self.d)) * has[..., None]
+        info = torch.zeros(B, 6, device=y.device)
+        scene = torch.stack([torch.log(k.float()), torch.full_like(h[:, 0], n).log() / 5, on.sum(1).float().log() / 5 * heard, (best[:, 0] + torch.log(k.float())) * heard], 1)
+        Z = self.slots[None].expand(B, -1, -1) + self.scene(scene)[:, None]
+        see = torch.cat([torch.ones(B, n, dtype=torch.bool, device=y.device) & rows, on & heard], 1)
+        _, _, q = self.think(Z, torch.cat([E, N], 1), see, info, q, depth)
+        return self.gain(norm(q)).float()
+
+    def study_flops(self, n, notes, kids, depth=None):
+        """Of ``study``: the state is thought through once, every child is one question to it; embeddings of the graphs and of the errors included."""
+        T, m = self.S + n + notes, sum(p.numel() for p in self.net[0].parameters())
+        enc = 2 * G.N * (sum(p.numel() for p in self.writer.arg.parameters()) + self.writer.e * 4)
+        dr = self.mine.out_features
+        return ((T * 2 * m + 4 * T * T * self.d) * self.blocks * (depth or self.depth) + kids * (2 * m + 4 * T * self.d) * self.blocks + n * 2 * G.L * sum(p.numel() for p in self.rows.net.parameters())
+                + (notes + kids) * (enc + 2 * self.note.weight.numel()) + notes * n * 2 * dr * (2 * FEED + 1))
 
     def label(self, X, y, before):
         """Tokens of new labelled rows; ``before`` [B, n]: what the investigator itself had lost on them when it answered them unlabelled (nan: was not asked)."""
@@ -173,6 +229,7 @@ class Investigator(nn.Module):
 
 
 TRIED = 10
+NOTE, KIN, GAIN = 7, 8, 0.1                                                                  # numbers about a trained graph, about an unpaid child; the unit in which its loss is forecast
 
 
 # ---------------------------------------------------------------- writing graphs, weights and rules

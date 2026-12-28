@@ -18,6 +18,7 @@ from . import learn as LE
 from . import solve as SO
 
 M = 1e6
+NEVER = -1e4                                                                                # held score of a graph that nobody could pay for
 RULE = dict(lr=0.01, wd=0.5, cool=0.1)                                                       # grow.py, mb: known mechanisms
 
 
@@ -29,16 +30,21 @@ class Plan:
     held: float = 0.25
     final: int = 1000
     top: int = 4
+    chunk: int = 1536                                                                        # trainings side by side; changes nothing but memory and time
     purse: float = 200000.0                                                                  # millions of operations for proposals and trials; deployment is charged on top and is the same for all
 
 
 class Notes:
-    def __init__(self, env, n, key, plan):
+    def __init__(self, env, n, key, plan, read=0):
         self.env, self.key, self.plan, self.B, self.n = env, key, plan, env.B, n
         self.X, self.y, _ = env.rows(torch.full((env.B,), n, device=env.dev))
         self.w = (KE.uniform(key, "held back", n).argsort(1).argsort(1) >= int(n * plan.held)).float()
         self.graphs, self.held, self.loss, self.parent, self.cut, self.born, self.spent = None, None, None, None, None, None, torch.zeros(env.B, device=env.dev)
         self.sizes = []
+        k = int((1 - self.w).sum(1).max())
+        self.back = (1 - self.w).argsort(dim=1, descending=True, stable=True)[:, :k]         # the held rows, and what the graphs answered on the first ``read`` of them: errors row by row, for a proposer that reads
+        self.Xh, self.yh = (v.gather(1, self.back.view(self.B, k, *(1,) * (v.dim() - 2)).expand(-1, -1, *v.shape[2:])) for v in (self.X, self.y))
+        self.read, self.said = read, None
 
     @property
     def N(self):
@@ -56,45 +62,50 @@ class Notes:
     def pick(self, j):
         return self.graphs.pick(self.at(j).flatten())
 
-    def add(self, g, parent, cut, held, loss, work, t):
+    def add(self, g, parent, cut, held, loss, work, t, said=None):
         m = len(g) // self.B
         cat = lambda a, b: b if a is None else torch.cat([a, b], 1)
         self.graphs = g if self.graphs is None else G.Graphs.cat([self.graphs, g])
         self.held, self.loss, self.parent, self.cut = cat(self.held, held.view(self.B, m)), cat(self.loss, loss.view(self.B, m)), cat(self.parent, parent), cat(self.cut, cut)
+        if said is not None:
+            self.said = cat(self.said, said.view(self.B, m, *said.shape[1:]))
         self.born = cat(self.born, torch.full((self.B, m), t, device=held.device))
         self.spent = self.spent + work.view(self.B, m).sum(1) / M
         self.sizes.append(m)
 
 
-def train(g, prob, X, y, w, classes, key, name, updates, batch, rule=None, chunk=1536):
-    """Children of the graphs g [N] with fresh weights -> a list of trained batches (positions, child)"""
-    for i in torch.arange(len(g), device=X.device).split(chunk):
+def train(g, prob, X, y, w, classes, key, name, updates, batch, rule=None, chunk=1536, some=None):
+    """Children of the graphs g [N], or of the positions ``some``, with fresh weights -> batch after batch (positions, trained child). ``g``: equally many a problem, one problem after the other;
+    a child's weights follow from its problem and its place there, not from the neighbours."""
+    for i in (torch.arange(len(g), device=X.device) if some is None else some).split(chunk):
         r = LE.rule(len(i), X.device, **{**RULE, **(rule or {})})
-        c = LE.start(g.pick(i), prob[i], len(X), classes, KE.mix(key[prob[i]] + KE.phase(name) + 7919 * i), r, "lab")
+        c = LE.start(g.pick(i), prob[i], len(X), classes, KE.mix(key[prob[i]] + KE.phase(name) + 7919 * (i % (len(g) // len(X)))), r, "lab")
         c.learn(X, y, w, r, updates, batch=batch, key=KE.mix(key + KE.phase(name)))
         yield i, c
 
 
-def attempt(notes, g, parent, cut, t, J=None):
-    """The host trains the proposed graphs and writes down what came out."""
+def attempt(notes, g, parent, cut, t, J=None, pays=None):
+    """The host trains the proposed graphs and writes down what came out. ``pays`` [B]: problems that still can; graphs of the others are not trained, cost nothing and never count."""
     B, m, p = notes.B, len(g) // notes.B, notes.plan
     prob = torch.arange(B, device=notes.X.device).repeat_interleave(m)
-    held, loss, work = (torch.zeros(len(g), device=notes.X.device) for _ in range(3))
-    b = 1 - notes.w
-    k = int(b.sum(1).max())
-    back = b.argsort(dim=1, descending=True, stable=True)[:, :k]                                 # only the held rows are answered
-    Xh, yh = (v.gather(1, back.view(B, k, *(1,) * (v.dim() - 2)).expand(-1, -1, *v.shape[2:])) for v in (notes.X, notes.y))
-    for i, c in train(g, prob, notes.X, notes.y, notes.w, notes.env.classes, notes.key, f"trial {t}", p.updates, p.batch):
-        held[i] = -c.nll(Xh, yh).mean(1)
+    held, loss, work = (torch.full((len(g),), v, device=notes.X.device) for v in (NEVER, -NEVER, 0.0))
+    on = torch.arange(len(g), device=notes.X.device) if pays is None else torch.nonzero(pays[prob])[:, 0]
+    said = torch.zeros(len(g), notes.read, notes.env.classes.shape[1], device=notes.X.device, dtype=torch.half) if notes.read else None
+    for i, c in train(g, prob, notes.X, notes.y, notes.w, notes.env.classes, notes.key, f"trial {t}", p.updates, p.batch, chunk=p.chunk, some=on):
+        a = c.logp(notes.Xh)                                                                 # only the held rows are answered
+        held[i] = a.gather(2, notes.yh[prob[i]][..., None])[..., 0].mean(1)
+        if notes.read:
+            said[i] = a[:, :notes.read].clamp(min=-20).half()
         work[i] = c.work
         if J is not None:
             loss[i] = c.nll(J.X, J.y).mean(1)
-    notes.add(g, parent, cut, held, loss, work, t)
+    notes.add(g, parent, cut, held, loss, work, t, said)
     return held.view(B, m)
 
 
 def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=None, watch=None):
-    """``first`` [B * m] graphs that everybody starts from. Stops when the next round could not be paid by every problem. -> Notes"""
+    """``first`` [B * m] graphs that everybody starts from. Every problem spends its own purse: one that cannot pay for its next round stops for good, the
+    others go on. A proposer's own operations are charged when it has proposed, paid trials or not. -> Notes"""
     notes = notes or Notes(env, n, key, plan)
     none = lambda m: torch.full((env.B, m), -1, device=env.dev)
     if notes.N == 0:
@@ -103,13 +114,15 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
         notes.start = notes.spent.clone()
         if watch:
             watch(notes, 0)
+    notes.pays = torch.ones(env.B, dtype=torch.bool, device=env.dev)
     for t in range(1, rounds + 1):
         g, parent, cut, cost = propose(notes, t, KE.mix(key + KE.phase(("round", t))), kids)
-        price = 3 * G.Plan(g, torch.arange(env.B, device=env.dev).repeat_interleave(kids), env.B, check=False).flops.view(env.B, kids).sum(1) * plan.updates * plan.batch / M
-        if bool((notes.spent - notes.start + cost + price > plan.purse).any()):
+        price = G.Plan(g, torch.arange(env.B, device=env.dev).repeat_interleave(kids), env.B, check=False).flops.view(env.B, kids).sum(1) * (3 * plan.updates * plan.batch + int(n * plan.held)) / M      # training and answers to the held rows
+        notes.pays = notes.pays & (notes.spent - notes.start + cost + price <= plan.purse)
+        if not bool(notes.pays.any()):
             break
-        notes.spent = notes.spent + cost
-        attempt(notes, g, parent, cut, t, J)
+        notes.spent = notes.spent + cost * notes.pays
+        attempt(notes, g, parent, cut, t, J, notes.pays)
         if watch:
             watch(notes, t)
     return notes
@@ -161,11 +174,55 @@ def screened(times=8, rows=128, starts=4, best=12):
         X, y = notes.X[at, i], notes.y[at, i]
         on, s, w = torch.ones_like(y, dtype=torch.bool), [], []
         for j in torch.arange(len(g), device=key.device).split(2048):
-            f_ = SO.Fit(g.pick(j), prob[j], X, y, on, notes.env.classes, KE.mix(key[prob[j]] + 7919 * j), "screen", X[:, :0], E=starts)
+            f_ = SO.Fit(g.pick(j), prob[j], X, y, on, notes.env.classes, KE.mix(key[prob[j]] + 7919 * (j % big)), "screen", X[:, :0], E=starts)
             s.append(f_.score)
             w.append(f_.work)
         j = torch.cat(s).view(B, big).topk(m, 1).indices
         return g.pick((at * big + j).flatten()), p.gather(1, j), c.gather(1, j), torch.cat(w).view(B, big).sum(1) / M
+    return f
+
+
+def shown(notes, agent, n, most=160):
+    """What the investigator is told: ``most`` of the trained graphs (the best by held rows and some of the others, parents of both not guaranteed) with their answers to the first n held rows. Private losses are not in it.
+    -> input of ``study`` without the children, [B, N] place of every note in it (-1: not shown)"""
+    B, N, dev = notes.B, notes.N, notes.X.device
+    if getattr(notes, "whole", None) is None or notes.whole.shape[1] < N:                    # what a graph looks like is computed once
+        a = 0 if getattr(notes, "whole", None) is None else notes.whole.shape[1]
+        w = agent.writer.encode(notes.pick(torch.arange(a, N, device=dev).expand(B, -1)))[1].view(B, N - a, -1).float()
+        fl = G.Plan(notes.pick(torch.arange(a, N, device=dev).expand(B, -1)), torch.arange(B, device=dev).repeat_interleave(N - a), B, check=False).flops.view(B, N - a)
+        notes.whole, notes.flops = (w, fl) if a == 0 else (torch.cat([notes.whole, w], 1), torch.cat([notes.flops, fl], 1))
+    real = notes.held > NEVER / 2
+    m = min(most, N)
+    keep = notes.held.masked_fill(~real, -1e9)
+    lead = torch.zeros_like(keep).scatter(1, keep.topk(max(1, m * 4 // 5), 1).indices, 1.0)
+    j = (lead * 2 + KE.uniform(notes.key, ("shown", N), N) - 10.0 * ~real).topk(m, 1).indices.sort(1).values
+    on = real.gather(1, j)
+    back = torch.full((B, N), -1, device=dev).scatter(1, j, torch.where(on, torch.arange(m, device=dev).expand(B, -1), -1))
+    p = notes.parent.gather(1, j)
+    return dict(X=notes.Xh[:, :n], y=notes.yh[:, :n], k=notes.env.k, notes=SimpleNamespace(whole=notes.whole.gather(1, j[..., None].expand(-1, -1, notes.whole.shape[2])), held=notes.held.gather(1, j), said=notes.said[torch.arange(B, device=dev)[:, None], j, :n],
+                parent=torch.where(p >= 0, back.gather(1, p.clamp(min=0)), -1), flops=notes.flops.gather(1, j), on=on)), back
+
+
+def scouted(agent, times=8, n=128, best=12, most=160, tell=None, **hear):
+    """The investigator names the children: ``times`` as many are written as can be paid for, it forecasts for every one how it will do against the present best, and the most promising are trained. The forecasts are written into
+    ``notes.said_before`` before anything is trained. ``tell``(x) -> x: an experimenter's hand in what it is told. Its operations are charged."""
+    @torch.no_grad()
+    def f(notes, t, key, m):
+        B, big = notes.B, times * m
+        g, p, c = children(notes, key, big, best)
+        x, back = shown(notes, agent, n, most)
+        fl = G.Plan(g, torch.arange(B, device=key.device).repeat_interleave(big), B, check=False).flops.view(B, big)
+        x = tell(x) if tell else x
+        with torch.autocast("cuda", torch.bfloat16):
+            kids = SimpleNamespace(whole=agent.writer.encode(g)[1].view(B, big, -1), parent=back.gather(1, p), cut=c, flops=fl)
+            said = agent.study(x["X"], x["y"], x["k"], x["notes"], kids, **hear)
+        j = (-said[..., 0]).topk(m, 1).indices
+        if not hasattr(notes, "said_before"):
+            notes.said_before = []
+        notes.said_before.append((t, notes.N, said.gather(1, j[..., None].expand(-1, -1, 2)).cpu()))
+        at = torch.arange(B, device=key.device)[:, None]
+        cost = agent.study_flops(n if hear.get("rows", True) else 0, x["notes"].held.shape[1] if hear.get("heard", True) else 0, big) / M
+        return g.pick((at * big + j).flatten()), p.gather(1, j), c.gather(1, j), torch.full((B,), float(cost), device=key.device)
     return f
 
 
