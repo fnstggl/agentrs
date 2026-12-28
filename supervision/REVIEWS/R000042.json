@@ -1,0 +1,96 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000042",
+  "previous": "R000041",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "d20d8d9a4a24aedb89c5231e048c231f1a10bddc",
+  "status_sha": "d20d8d9a4a24aedb89c5231e048c231f1a10bddc",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "MEMORY_HELPS_LIVE_EDITOR_FAILS_TEST_LEARNED_PROPOSALS_ON_TRANSFER_LOSS",
+  "scope": "GitHub only. Both heads checked against base, R41 and status revisions. V2 and v3 pins read, eleven matching v3 files and static launch/reader wiring. Public development records, no execution or sealed results.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "125735acd84bc371ac97c1255b46eb2654e53499",
+      "evaluated_sha": "fa0122dbc9fe085f519e0af8b74c70d31a08ad89",
+      "last_review_id": "R000041",
+      "disposition": "F88 in progress. stream.py matches evaluated revision. lives-dev e8eede9db776877c, reader 10b57885 lives logic matches head. stream-dev planned, no outcome assumed."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "d20d8d9a4a24aedb89c5231e048c231f1a10bddc",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000041",
+      "disposition": "Status revision legacy. are5 c238378b69cc405e negative. Preserve are4, dsc1, are6 and registered work. dsc1 uses fixed evolution. F88 awaits CPU. T1 forecasts alone do not establish a shared-state fork."
+    }
+  },
+  "decision": "Preserve stream-dev as the random-start test of unlabelled reuse. In the F88 handoff isolate whether a learned proposal improves future prediction. Drop further forecast-only or posterior-only optimization. Keep are6 as a diagnostic of joint tuning. Require it to beat rules alone as well before crediting graph changes.",
+  "findings": [
+    {
+      "item": "F89",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/results/swm3/investigation/FAILURE_LEDGER.md:811-813, swm/experiments/swm3/v3cpu/campaigns.py:268-295, swm/src/swm2/v3cpu/stream.py:105-139, programs.py:89-108,150-161, space.py:165-174, propose.py:82-101,115-131",
+        "GPU swm/experiments/swm3/v3/arena.py:47-69,93-94, swm/src/swm2/v3gpu/lab.py:205-225,295-327,344-369"
+      ],
+      "finding": "V55 wins on log posterior. The committed stream-dev caller loads relations and space, passes no effort.ask, so space.find never adds V55 candidates. Its swap arm also learns separate Taste counts. Even with identical slot names, different prior selections change future prices. The current comparison measures whole histories, not an isolated operation swap.",
+      "task": "One fresh paired F88 extension, no change to the frozen stream. CPU pass a pinned Asker through effort['ask'] on disjoint donor histories versus independently trained blind and cost-matched random starts in the same space. Log calls and candidate to retained-body lineage. Fork one recipient state at eight with identical Taste, keys, slots and graph. Exchange only a retained body before new 24 vs replay. Include unchanged and no-retention cases. Hand paired bodies and parity vectors to GPU for the same comparison through research_episode and lab.fresh with the update rule fixed. Charge probes, failed searches and refits. Score on held-out recipients by source.",
+      "falsifier": "Identical body swap must reproduce choices. If true probes only improve posterior or prices explain the gain, keep simpler search and drop learned-proposal credit. Advance learned bodies if 32-row loss drops >=.01 versus both blind and random with positive paired lower bounds and the gain disappears on replacement. Credit improved evidence use separately only if new vs replay beats the strongest rival from the common fork and report restart32."
+    }
+  ],
+  "next": "Use results to determine which operations enter live research. No recursion claim from a memory change or six hand-set parameter ladders.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89"
+  ],
+  "review_status": "Both acknowledge R41. F88 screen in progress. No closure inferred.",
+  "resolved": [],
+  "checks": [
+    "Recomputed are5 64 fresh problem losses. Evolution .55086, writes .56251 (31 wins), blurts .55588. Mean trials 461 vs 219 for writes. Same cap, different actual work. This rejects a demonstrated net benefit, not all value of feedback.",
+    "V57 one operation, problems 8 and 12 at 32 rows from rounded means: .9956 to .8245 vs conventional 1.03255 to .87065, incremental advantage .0092. Conventional rival selected retrospectively. Unknown operation invented vs programs edge .0279 at 8 and .0301 at 32, difference .0022 without paired uncertainty. No verified all-in savings."
+  ]
+}
