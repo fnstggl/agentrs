@@ -1,0 +1,85 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000026",
+  "previous": "R000025",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "719d3a8213e73c0362bdca860769af084e92143b",
+  "status_sha": "719d3a8213e73c0362bdca860769af084e92143b",
+  "evaluated_code_sha": "3fd045a080c804299c3889c9893983c36c70af8c",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G32_SELECTION_REPRODUCED_CEILING_UNPROVED_F73_CLOSED_F72_PARTIAL",
+  "scope": "Dec 27 ET. Three commits. GitHub source and public arithmetic only. Paths relative to swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet. evaluated_code_sha is r2, 102 commits behind with changed runner and engine. G32 made_by covers core files only (records.py:12-20). No execution, private receipts, tensor or GPU replay.",
+  "findings": [
+    {
+      "item": "F74",
+      "severity": "G32_INTERPRETATION",
+      "evidence": [
+        "LEDGER.md:15-19,540-544",
+        "public/opponents_line_wide_700ef4f672.json:1",
+        "opponents_line.py:82-106",
+        "prepare.py:90-101",
+        "match.py:69-88"
+      ],
+      "finding": "Rule 46 beats 12 on only 6/14 shared editors for worth. Baseline uses 16 editors per call. Each stage uses 32/32/16. Rule 46 gets 4 in the small batch and 10 in large, rule 12 all large. A hypothetical +.0008 bias to small-batch gains on those four alone raises 46's shrunk score by .000200, more than its .00019826 lead. G3 flags shape sensitivity, not the size or presence of this bias. A selected fixed-rule mean cannot bound adaptive editing headroom.",
+      "task": "Keep the frozen rules. Qualify G32 as observed fixed-rule development gains only. Link the exact runner commit. Before using the ranking as evidence of superiority, replay development finalists and identity on shared editors in matched batch shapes with identical streams, then permute rows. Charge replay separately.",
+      "falsifier": "Identity must give zero within declared tolerance. Inject +.0008 on 46's four small-batch rows into a fixture with that amount removed first. The winner flips. Flag unstable ordering if shape or permutation changes the winner. Do not retune on registered outcomes."
+    },
+    {
+      "item": "F72",
+      "severity": "RECOVERY_PARTIAL",
+      "evidence": [
+        "jobs.py:80-102,135-152",
+        "test_jobs_book.py:86-110",
+        "costs.py:89-94",
+        "LEDGER.md:538"
+      ],
+      "finding": "Missing, torn and stale notes now hold children and unresolved hours count separately. But test lines 104-110 explicitly release a result-dependent child with only an exit note and a progress log. settle also accepts any nonempty reason. Two legacy completions reported, r4 and width 48 still need reconciliation.",
+      "task": "Separate process success from validated output for result-producing jobs. Bind the reader verdict to attempt and output before release, including manual settlement. Record legacy dispositions without reruns.",
+      "falsifier": "Extend the exit-zero fixture with missing, truncated and previous-attempt results. All must hold consumers until the current result passes its reader, then release once."
+    }
+  ],
+  "next": "Await r4 challenge traces, actual size panels and paired future improvements. No new evidence of lower cost to fixed quality, held-out architecture transfer, recursive gain, acceleration or human/frontier efficiency.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000016/F48",
+    "R000020/F60",
+    "R000021/F61",
+    "R000025/F72",
+    "R000026/F74"
+  ],
+  "review_status": "R000025 blob matches. F1-F73 acknowledged. F28/F31 search arithmetic checked only, F33/F48 and F60/F61 await scored records. Other pending unchanged.",
+  "resolved": [
+    "F73 closed in source. size.py:107-118,160 and test_size.py:215-232 gate both growth outputs on 48/384 replay and preserve 192 isolation. Stored .002 minus .010 gives -.008, alternate stored .020 minus .010 gives +.010 (correction to R000025)."
+  ],
+  "checks": [
+    "Reconstructed all 240 unique pairs in order from gains and both rankings. Winners 46 worth +.00218215 and 49 networks +.00478643 on 14 each, AdamW 12 both. 240 x 3,633,152 + 3,670,016 = 875,626,496 target updates. No all-in bill. test_match.py:40-82,107-157 checks selection and receipts, not numerical replay.",
+    "opponents_line.py:85-105 uses fixed outer rules. recurse.py:80-139,171-213 carries moments and hidden state, path gradients with end=0. engine.py:214-233,282-306,500-535,562-574 maps observations via GRU to updates, picks by kept loss and scores fresh starts. J=0 here. No demonstrated experimental fork or independent export. lineages.py:179,220 consumes matched rules."
+  ]
+}
