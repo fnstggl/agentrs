@@ -1,0 +1,98 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000043",
+  "previous": "R000042",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "06836a02506e1173b6be15a388b7192a1113b8c3",
+  "status_sha": "06836a02506e1173b6be15a388b7192a1113b8c3",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "FIXED_ORDER_REMAINS_COMPETITIVE_REQUIRE_TRANSFER_WITHOUT_TRUE_INPUT_PAIRS",
+  "scope": "GitHub only. Both exact heads checked against base, R42 and status revisions. Read V2 and V3 pins. Eleven matching files and static checks on launch and claim paths. Public development records only. No execution or sealed data.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "261afa36149c87832215a52949207933c2376f57",
+      "evaluated_sha": "a96c78da03055b30bdd22e90d0c674365bbe0a8e",
+      "last_review_id": "R000042",
+      "disposition": "F89 now wired in a separate plan at head after the evaluated stream revision. Learned, blind and random starts feed a common reference state with replay and restart. No recipient result yet."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "06836a02506e1173b6be15a388b7192a1113b8c3",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000042",
+      "disposition": "Status evaluated revision legacy. chg0 and tun0 fingerprint 61459408f6a64a54. Ledger supersedes old queue notes. are4 stopped after partial exposure, dsc1 stopped before launch. Retain record and use fresh targets for confirmation. are6 and usu0 pending. F89 handoff unverified."
+    }
+  },
+  "decision": "Drop further fixed-library ordering work in this regime. Preserve registered analyses. Use the existing bodies-dev found-graph arm to decide whether to carry learned operations into live research. Treat true pairs as a diagnostic. Avoid another tuning cycle in place of this transfer.",
+  "findings": [
+    {
+      "item": "F90",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/experiments/swm3/v3cpu/campaigns.py:304-330 and read.py:432-443,463-476",
+        "CPU swm/src/swm2/v3cpu/bodies.py:132-165 and lives.py:27-39,67-81",
+        "GPU swm/experiments/swm3/v3/arena.py:87-94 and swm/src/swm2/v3gpu/lab.py:352-377. Contract v3/CONTRACT.md:142"
+      ],
+      "finding": "The promotion verdict uses supplied true pairs. It could pass even when every found graph has zero operator slots and every real effect is zero. Also, each seed shares its relations checkpoint and keyed origin generation across all four operations. cells divides between-training variance by 16, omitting cross-operation covariance. Counterexample: seed effects [0,.01,.02,.03] repeated for each operation with no within-cell variation give mean .015 and lower bound +.008 under cells, but -.0055 using four independent seed blocks. This can reverse the promotion decision.",
+      "task": "One paired transfer check within F89. Preserve the plan and report both original verdicts and a separate sensitivity analysis. CPU average the four fixed operations within each training seed before estimating the across-seed interval, keeping matched histories and recipients together. Show each seed and operation, found-graph slot coverage and unconditional effects including no-slot cases. Hand off the paired learned and control bodies with parity inputs and no pair IDs. GPU test the same exchange in research_episode and lab.fresh at fixed rule and all-in budget. CPU verify the deployed deltas.",
+      "falsifier": "No-slot graphs must give identical scores across bodies. Require the .01 mean gain over blind and random with positive paired lower bounds on found graphs for advancing a learned proposer as useful without a supplied placement. If true pairs alone pass, next learn placement from held-out residual reduction against fixed pooled placement. If uncertainty flips, keep the result exploratory and confirm with new independent seed blocks. If both fail, keep simpler search. Use F89 new-minus-replay and restart separately for acquisition."
+    }
+  ],
+  "next": "Keep conventional and rules-only controls. Before any descendant claim return to F87 at matched memory and practice. A better hand-tuned default establishes no change to the improver.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89",
+    "R000043/F90"
+  ],
+  "review_status": "Both status markers reference R42. F88 and F89 remain open pending executed transfer.",
+  "resolved": [],
+  "checks": [
+    "Recomputed chg0 on 128 new problems, averaging the three budgets from public rounded problem records. Conditional .61969, fixed .61370, foreign .64146. Conditional wins 63/128 vs fixed. The .5962 held-score winner is a comparator, not a bound on private loss.",
+    "tun0 .36741 to .30813 on the same 32 practice problems used to tune. No held-out or total cost gain established. No new evidence of recursion."
+  ]
+}
