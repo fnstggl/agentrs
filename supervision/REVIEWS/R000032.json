@@ -1,0 +1,86 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000032",
+  "previous": "R000031",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "2d0862ad0e5fb91671f450b685a2b3d6a186237c",
+  "status_sha": "2d0862ad0e5fb91671f450b685a2b3d6a186237c",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "V45_GAP_DEPENDS_ON_RIVAL_AR31_01_TEST_REPRESENTATION",
+  "scope": "First joint review. GitHub only, static paths and arithmetic on public group means. No run, source-level intervals or compute parity inferred. Contract 7be91ded8faa070829967f34deea04cdd273cc73.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "2e3fcd2c3a0c940a5a90ae696cb4d2f773a2547c",
+      "evaluated_sha": "d2c81dd56ffc910988f9fae449d9012e49ad623c",
+      "last_review_id": "R000030",
+      "disposition": "All 11 contract files match. First CPU review uses last pre-install snapshot 9d6124799265f2c9a2ac4d729a8dc9844121aad0 for comparison. V3_CPU.md says fork in preparation. No launcher or v3 measurements in the change."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "2d0862ad0e5fb91671f450b685a2b3d6a186237c",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000031",
+      "disposition": "R31 revisions inspected. V3 adoption pending, no V3_GPU.md. Preserve old registered jobs separately."
+    }
+  },
+  "decision": "Keep AR31-01. Separate a missing representation from inadequate sequential updating before scaling the editor. Legacy researcher gain cannot establish AR31-02.",
+  "findings": [
+    {
+      "item": "F78",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/results/swm3/investigation/public/written.jsonl:2-13,20-55",
+        "CPU swm/src/swm2/investigation/{evidence.py:1134-1135,1197-1211,classic.py:136-152,investigator.py:71-82,96-101,episodes.py:207-218,246-262}",
+        "GPU swm/experiments/swm3/fleet/{lineages.py:131-163,trials.py:284-305} and swm/src/swm2/fleet/{recurse.py:197-207,engine.py:562-570}"
+      ],
+      "finding": "With 8 then 32 rows the writer lead over the tuned four-network rival grows +.03098 to +.04623 while that over forest falls +.05789 to -.01450. On unseen mechanisms at 32, forest alone recovers .04742 of the .05688 mixture gap. This motivates an axis/interaction bias test. It does not establish why the writer falls behind or that state retention failed.",
+      "task": "AR31-01 paired coordinate test on fresh development tasks. CPU fork after 8 within each view, compare anchored original vs random orthogonal rotation of active continuous dimensions after preprocessing, same support and query rows, permutation placebo. Pair new/replay, carry/restart, forest, tuned mixture and dense refit. Hand GPU a synthetic parity example and frozen transform spec. GPU in the shared paid episode allow the generator to compose projections, products and routing from residuals. Cross own vs replaced graph with equal fresh refits, fixed update and a trained blind proposer. Keep held-out real sources separate.",
+      "falsifier": "Predeclare a development screen. If rotation reduces the forest advantage by >=.01 loss with paired family interval above zero and permutation does not, prioritize coordinate-sensitive structure. A weaker forest alone earns no gain. Require absolute improvement over matched fixed refit and blind, lost on graph replacement. Otherwise if restart beats carry by >=.01 with positive lower bound, isolate stale beliefs vs moments. If neither, check best-child headroom before more scaling. Preserve weak and null results."
+    }
+  ],
+  "next": "One joint AR31-01 result at the shared budget, with CPU handoff SHA, GPU executed trace and independent refit. Keep early and late performance separate. No acquisition-cost, recursion or human-level claim.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78"
+  ],
+  "review_status": "GPU acknowledged R31. R31 code now groups donor exchanges within 16 blocks, averages changes per researcher and checks sampled timing isolation. Original pending IDs retained until relevant measurements can be verified. CPU checkpoint newer than status.",
+  "resolved": [],
+  "checks": [
+    "Mean of writer seeds 1-4 and three equal 128-task batches per kind. Equal kind weights. Registered own_4/own_8 losses 1.12757/1.01015 vs best by kind 1.12957/.97809. Newmech 32 writer 1.05425 vs network 1.10962, forest 1.00683, mixture .99737. All 12 seed-by-batch means beat network and lose to forest, with shared tasks. Exploratory, no independent 12-unit inference.",
+    "measure.py:28-34 rebuilds per size. GPU lineages call RC.evaluate without J, default 0 skips investigation. trials.py requires 12 outputs. No evidence of an integrated generated topology under recursion. No attribution to new v3 work."
+  ]
+}
