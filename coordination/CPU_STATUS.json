@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T15:48:21Z",
- "phase": "V3: relate-dev, lives-dev and cultures-dev running; T1 handed over",
- "last_review_id": "R000038",
- "last_review_blob": "01a4942e74e3497ddf8e8ca0eb2479ecde2425bc",
- "evaluated_code_sha": "32e20cf8862277d3c10b702162aee02cd131abea",
+ "updated_utc": "2026-12-28T16:48:12Z",
+ "phase": "V3: lives-dev and cultures-dev running, relate-confirm planned",
+ "last_review_id": "R000039",
+ "last_review_blob": "7ee7412e4e5dda55115202823776b0074005b65e",
+ "evaluated_code_sha": "8bb9a097316de30ea32c3801d089a1c37edac7db",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -56,7 +56,7 @@
    "state": "IN_PROGRESS",
    "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "22b43a2af5e2",
+   "evidence_sha": "c139ab7a0db2",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -122,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "22b43a2af5e2",
+   "evidence_sha": "c139ab7a0db2",
    "earlier": [
     {
      "state": "OPEN",
@@ -527,7 +527,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Ledger V22 concluded from three failed repairs that few labels on real tables do not hold the information. Title and conclusion now cover the three repairs only; the measured ceiling is named beside them.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "22b43a2af5e2",
+   "evidence_sha": "c139ab7a0db2",
    "earlier": []
   },
   {
@@ -563,7 +563,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. My intervals for the same experiment treated 768 problems as independent although they come from 43 tables and families. Decisions now need seeds and sources; ledger V24 reports the corrected intervals. No registered run was affected.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "22b43a2af5e2",
+   "evidence_sha": "c139ab7a0db2",
    "earlier": []
   },
   {
@@ -644,7 +644,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "22b43a2af5e2",
+   "evidence_sha": "c139ab7a0db2",
    "earlier": []
   },
   {
@@ -698,7 +698,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "22b43a2af5e2",
+   "evidence_sha": "c139ab7a0db2",
    "earlier": []
   },
   {
@@ -833,7 +833,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here check that no two seeds share an examination and report shared sources, but none counted problems in common between development and confirmation. The registration of written specialists that is in preparation publishes such a count over the learning rows of every problem and is refused without it.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "22b43a2af5e2",
+   "evidence_sha": "c139ab7a0db2",
    "earlier": []
   },
   {
@@ -1071,11 +1071,16 @@
   {
    "review_id": "R000034",
    "item": "F80",
-   "state": "IN_PROGRESS",
-   "reason": "Accepted: the arms silent and swap act from the first row and leave the summaries of failures and the beliefs untouched, so they do not isolate late feedback. They stay, named as what they are. Added before anything of relate-dev is planned or computed: five arms from the bytes of the intact eight-row state (own messages open and with locked beliefs, whole messages of the most similar problem of another source, of the next hypothesis, none); rows, solve and coordinates are the same, the forecast of rows 9 to 16 is checked to be identical and the size of the exchange is recorded. A rival trained without any message after row 8 (rel.blind.1-4) is in the training queue. The falsifier (0.01 at 32 rows over the stronger of no revision and descent, interval above zero, harm by the late exchange, credit for investigation only over the blind rival) is written into the plan and computed by the reader. The leave-one-out scores never select a reported form: beliefs come from forecasts before labels, except the first eight rows. Per-source results on the GPU problems follow with FOREIGN_headroom.json when its controls are trained.",
-   "evidence_path": "swm/src/swm2/v3cpu/panel.py",
-   "evidence_sha": "424cc0f66000",
-   "earlier": []
+   "state": "ADDRESSED",
+   "reason": "Measured in relate-dev (registered development, four trainings of each rule, 192 problems of 29 sources; recomputed from raw rows by an independent results verifier, V54 corrected accordingly). By the rule of the review INCONCLUSIVE: the trained revision beats ordinary descent at 32 rows with the state carried by .011 [-.004, .026] (tables), .003 [-.009, .014] (mechanisms), .006 [-.010, .022] (new ones), so .01 is neither shown nor excluded. Messages after row 8 matter: a donor's cost .035, .094, .115, all lower bounds above zero; the rival trained without them is behind by .002, .028 [-.002, .058], .043 [.004, .083]. From a fresh start with ten rounds the trained rule is ahead by .006, .038 [.004, .072], .033 [-.003, .069]: it gets further in the same number of rounds. Confirmation on 576 fresh problems (relate-confirm) is planned with a stronger conventional rival and stricter intervals, amended before computing.",
+   "evidence_path": "swm/results/swm3/v3cpu/RESULT_relate-dev.json",
+   "evidence_sha": "4d6930bcb496",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Accepted: the arms silent and swap act from the first row and leave the summaries of failures and the beliefs untouched, so they do not isolate late feedback. They stay, named as what they are. Added before anything of relate-dev is planned or computed: five arms from the bytes of the intact eight-row state (own messages open and with locked beliefs, whole messages of the most similar problem of another source, of the next hypothesis, none); rows, solve and coordinates are the same, the forecast of rows 9 to 16 is checked to be identical and the size of the exchange is recorded. A rival trained without any message after row 8 (rel.blind.1-4) is in the training queue. The falsifier (0.01 at 32 rows over the stronger of no revision and descent, interval above zero, harm by the late exchange, credit for investigation only over the blind rival) is written into the plan and computed by the reader. The leave-one-out scores never select a reported form: beliefs come from forecasts before labels, except the first eight rows. Per-source results on the GPU problems follow with FOREIGN_headroom.json when its controls are trained."
+    }
+   ]
   },
   {
    "review_id": "R000035",
@@ -1121,6 +1126,15 @@
    "evidence_path": "swm/src/swm2/v3cpu/transfer.py",
    "evidence_sha": "ab64264e8172",
    "earlier": []
+  },
+  {
+   "review_id": "R000039",
+   "item": "F86",
+   "state": "IN_PROGRESS",
+   "reason": "CPU part done: the skipped-child test as a function a runner can be put into (every offered and unpaid child gets the best outcome; trace and deployment must stay identical, outcomes read without payment are counted; it catches a stand-in that sees recorded pools whole), an independent judge for paired owner/target rows (late, early, fixed, practice, blind, evolution, restored; memory matched and empty apart; owners and sources crossed, unequal work, missing rows and different parents refused), and 54 sealed targets of nine mechanisms nobody has used (D1), losses computed here from forecasts. Open: the live run of the GPU worker and the skipped-child test on its development traces. No recursion is claimed anywhere on this branch.",
+   "evidence_path": "swm/src/swm2/v3cpu/descendants.py",
+   "evidence_sha": "2b1fa9ba6b02",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1129,5 +1143,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "read relate-dev (F80), then lives-dev and cultures-dev"
+ "next_test": "read lives-dev and cultures-dev, run relate-confirm"
 }
