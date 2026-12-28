@@ -443,6 +443,14 @@ def cells(d):
     return [round(g, 4), round(g - h, 4), round(g + h, 4)]
 
 
+def blocks(d):
+    """The same with the operations averaged within each training first (they share its learner and its keys): t over trainings (R000043/F90)"""
+    from scipy import stats
+    c = d.mean((0, 2, 3))
+    h = float(stats.t.ppf(.975, len(c) - 1) * c.std(ddof=1) / len(c) ** .5)
+    return [round(float(c.mean()), 4), round(float(c.mean()) - h, 4), round(float(c.mean()) + h, 4)]
+
+
 def bodies(plan, rows, receipt):
     """Only the body exchanged (DESIGN_BODIES.md)"""
     R = [r for x in rows.values() for r in x]
@@ -459,6 +467,11 @@ def bodies(plan, rows, receipt):
         raise Refused("holes")
     if any((L[g, "unchanged"] != L[g, "unchanged, other name"]).any() for g in G):
         raise Refused("the same body under two names did not give the same numbers")
+    none = [(r["operation"], r["seed"], r["recipient"], r["problem"]) for r in R if r.get("graph") == "found" and r.get("arm") == "unchanged" and r["slots"] == 0]
+    for o, x, b, t in none:                                                                  # a graph without a slot cannot tell bodies apart
+        v = np.concatenate([L["found", a][O.index(o), S.index(x), :, b, T.index(t)].reshape(-1, 4) for a in plan["arms"] + plan["once"]])
+        if (v != v[0]).any():
+            raise Refused("a graph without a slot gave different numbers for different bodies")
     out = {"cells": len(O) * len(S)}
     for g in G:
         n = [r["slots"] for r in R if r.get("graph") == g and r.get("arm") == "unchanged"]
@@ -474,6 +487,19 @@ def bodies(plan, rows, receipt):
     p = lambda c, m=0.0: {"interval": J[c], "verdict": part(J[c], m)}
     out["predictions"] = {"learned proposals serve the next problem": whole({"over blind": p("learned over blind", .01), "over random": p("learned over random", .01)}), "searching again is worth its seconds": whole({"random, again over random, long": p("random, again over random, long", .01)}),
                           "the proposer is still needed then": whole({"learned, again over random, again": p("learned, again over random, again")}), "the body matters": whole({"over the wrong operation": p("learned over wrong operation")})}
+    want = {"learned over blind": .01, "learned over random": .01, "random, again over random, long": .01, "learned, again over random, again": 0.0}
+    sharp = {}
+    for g in G:
+        for c, m in want.items():
+            a, b = c.split(" over ")
+            d = (L[g, b] - L[g, a])[..., 1].mean(4)
+            i = blocks(d)
+            sharp[f"{g}: {c}"] = {"interval": i, "verdict": part(i, m), "by training": np.round(d.mean((0, 2, 3)), 4).tolist(), "by operation": dict(zip(O, np.round(d.mean((1, 2, 3)), 4).tolist()))}
+    k = lambda c: whole({q: {"interval": sharp[f"found: {q}"]["interval"], "verdict": sharp[f"found: {q}"]["verdict"]} for q in c})
+    out["trainings as units, operations averaged within them (added before any number was read, R000043/F90)"] = sharp
+    out["advance without a supplied placement (F90)"] = {"learned proposals": k(["learned over blind", "learned over random"]), "searching again": k(["random, again over random, long"])}
+    slot = {o: round(float(np.mean([r["slots"] > 0 for r in R if r.get("graph") == "found" and r.get("arm") == "unchanged" and r["operation"] == o])), 3) for o in O}
+    out["found graphs with a slot, by operation"] = slot
     s = [r for r in R if r.get("search")]
     out["searches"] = {a: {k: round(float(np.mean([r[k] for r in s if r["arm"] == a])), 1) for k in ("seconds", "nats")} for a in plan["arms"]}
     out["cpu hours"] = round(sum(r["seconds"] for r in R if "run" in r and "arm" not in r and "seconds" in r) / 3600, 2)

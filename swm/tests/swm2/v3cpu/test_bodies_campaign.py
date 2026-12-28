@@ -44,3 +44,20 @@ def test_two_names_for_one_body_and_holes():
     rows["wave.2"].pop(5)
     with pytest.raises(RD.Refused):
         RD.bodies(plan, rows, None)
+
+
+def test_operations_of_one_training_are_not_independent():
+    """The counterexample of R000043/F90: the same effect of a training in all four operations"""
+    d = np.zeros((4, 4, 3, 6)) + np.array([0, .01, .02, .03])[None, :, None, None]
+    assert RD.cells(d)[1] > 0 > RD.blocks(d)[1] and RD.cells(d)[0] == RD.blocks(d)[0] == .015
+
+
+def test_no_slot_no_difference():
+    plan, rows = made({"learned": .04})
+    for r in rows["length.3"]:
+        if r.get("graph") == "found":
+            r["slots"] = 0
+    with pytest.raises(RD.Refused):
+        RD.bodies(plan, rows, None)
+    v = RD.bodies(*made({"learned": .04}), None)
+    assert v["advance without a supplied placement (F90)"]["learned proposals"]["verdict"] == "SUPPORTED" and v["found graphs with a slot, by operation"]["wave"] == 1
