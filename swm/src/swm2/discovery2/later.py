@@ -147,7 +147,18 @@ def define(add):
         school, parts = tuple(f"L_E18.school.{q}.pkl" for q in range(12)), 12
         for q in range(parts):
             add(f"E18.school.{q}", "recall.school", Q, dict(name=school[q], part=q, parts=parts, **big), needs=("G.build.train",), reads=("g_train.pkl",), writes=(school[q],), experiment="E18", prio=1, mem=1, split="train", category="training")
-        add("E18.school.dev", "recall.school", Q, dict(name="L_E18.school.dev.pkl", part=0, parts=1, levels=(1, 2, 4, 8), dataset="dev", **big), needs=("G.build.dev",), reads=("g_dev.pkl",), writes=("L_E18.school.dev.pkl",), experiment="E18", prio=1, mem=1, split="dev", category="training")
+        # First version of this job took all development kinds with the 12 worlds of the pack "dev" and never ended: ``old_power`` has 8 channels, 322560 assignments of roles. It is left out (limit ``encounters.ROLES``), the others get 16 worlds of their own.
+        E = [f for f in labs.families("dev") if f != "old_power"]
+        add("E18.pack.dev", "encounters.pack", ("families", "engines", "extras", "labs", "packs", "newkinds", "encounters"), dict(name="e18_dev", split="dev", kinds=E, per=16, first=20000), writes=("g_e18_dev.pkl",), experiment="E18", prio=1, mem=1, split="dev", category="environment")
+        dev = tuple(f"L_E18.school.dev.{q}.pkl" for q in range(5))
+        for q in range(5):
+            add(f"E18.school.dev.{q}", "recall.school", Q, dict(name=dev[q], part=q, parts=5, levels=(1, 2, 4, 8, 16), dataset="e18_dev", **big), needs=("E18.pack.dev",), reads=("g_e18_dev.pkl",), writes=(dev[q],), experiment="E18", prio=1, mem=1, split="dev", category="training")
+        # Second step: the 160 worlds as one heap without names of kinds; the learner sorts them itself (``sorting``).
+        SIZES, heaps = ((2, 2), (3, 1), (3, 2), (4, 2)), {}
+        for a in ("sorted", "exchanged"):
+            heaps[a] = tuple(f"L_E18.{a}.dev.{x}{y}.pkl" for x, y in SIZES)
+            for (x, y), h in zip(SIZES, heaps[a]):
+                add(f"E18.sleep.dev.{a}.{x}{y}", "sorting.sleep", (*Q, "packs", "newkinds", "sorting"), dict(dataset="e18_dev", size=(x, y), name=h, exchanged=a == "exchanged", **big), needs=("E18.pack.dev",), reads=("g_e18_dev.pkl",), writes=(h,), experiment="E18", prio=2, mem=1, split="dev", category="training")
         K = labs.families("train")
         for q in range(8):
             add(f"E18.harvest.{q}", "recall.harvest", Q, dict(families=K[q::8], net=NET, memory=school, name=f"D_E18.harvest.{q}.pkl"), needs=("E4.train.kernel.s0", *(f"E18.school.{z}" for z in range(parts))), reads=(f"P_{NET}.pkl", *school), writes=(f"D_E18.harvest.{q}.pkl",),
@@ -161,11 +172,18 @@ def define(add):
         for f in K:
             add(f"E18.dev.known.{f}", "recall.exam", Q, dict(family=f, split="train", net=NET, memory=school, trusts=T, first=12000), needs=need, reads=(f"P_{NET}.pkl", *school, *T.values()), experiment="E18", prio=4, mem=1, split="dev")
         for f in labs.families("dev"):
-            for a, kw in (("a", {}), ("b", dict(lr=2e-3))):
-                add(f"E18.tune.{a}.{f}", "recall.tune", Q, dict(tag=f"E18.tune.{a}.{f}", family=f, dataset="dev", worlds=8, **kw), needs=("G.build.dev", "E4.train.kernel.s0"), reads=("g_dev.pkl", f"P_{NET}.pkl"), writes=(f"P_E18.tune.{a}.{f}.pkl",), experiment="E18", prio=3, mem=2, split="dev", category="training")
+            for a, kw in (("a", {}), ("b", dict(lr=2e-3)), ("c", dict(steps=1000))) if f in ("gate3", "allee", "vardelay", "melt", "burst") else ():    # 25 to 80 minutes each: five kinds are enough to choose a setting
+                if a == "c" and f not in ("gate3", "melt"):
+                    continue
+                add(f"E18.tune.{a}.{f}", "encounters.tune", (*Q, "newkinds", "nets", "encounters"), dict(tag=f"E18.tune.{a}.{f}", family=f, dataset="e18_dev", worlds=16, **kw), needs=("E18.pack.dev", "G.build.dev", "E4.train.kernel.s0"), reads=("g_e18_dev.pkl", "g_dev.pkl", f"P_{NET}.pkl"),
+                    writes=(f"P_E18.tune.{a}.{f}.pkl",), experiment="E18", prio=3, mem=2, split="dev", category="training")
                 add(f"E18.dev.tuned.{a}.{f}", "fields.exam", (*Q, "newkinds", "fields"), dict(family=f, nets={"tuned": f"E18.tune.{a}.{f}", "practised": NET}, first=7000, split="dev", n=3), needs=(f"E18.tune.{a}.{f}",), reads=(f"P_E18.tune.{a}.{f}.pkl", f"P_{NET}.pkl"), experiment="E18", prio=4, mem=1, split="dev")
-            add(f"E18.dev.new.{f}", "recall.exam", Q, dict(family=f, split="dev", net=NET, memory=(*school, "L_E18.school.dev.pkl"), trusts=T, first=7000, n=3, levels=(0, 1, 2, 4, 8)), needs=(*need, "E18.school.dev"), reads=(f"P_{NET}.pkl", "L_E18.school.dev.pkl", *school, *T.values()),
-                experiment="E18", prio=4, mem=1, split="dev")
+            if f in E:
+                for a in ("sorted", "exchanged"):
+                    add(f"E18.dev.{a}.{f}", "recall.exam", Q, dict(family=f, split="dev", net=NET, memory=(*school, *heaps[a]), trusts=T, first=7000, n=3, levels=(0,)), needs=(*need, *(f"E18.sleep.dev.{a}.{x}{y}" for x, y in SIZES)), reads=(f"P_{NET}.pkl", *heaps[a], *school, *T.values()),
+                        experiment="E18", prio=4, mem=1, split="dev")
+                add(f"E18.dev.new.{f}", "recall.exam", Q, dict(family=f, split="dev", net=NET, memory=(*school, *dev), trusts=T, first=7000, n=3, levels=(0, 1, 2, 4, 8, 16)), needs=(*need, *(f"E18.school.dev.{q}" for q in range(5))), reads=(f"P_{NET}.pkl", *dev, *school, *T.values()),
+                    experiment="E18", prio=4, mem=1, split="dev")
 
 
 def main():
