@@ -111,6 +111,10 @@ def with_selection(reading, selection):
         hit = [k for k in bad if k in arms]
         if part in reading and hit:
             reading[part] = dict(reading[part], **{k: "OPEN" for k in ("as written first, ceiling 0.010", "within 0.005")}, better=[], unresolved=f"the step size of {', '.join(hit)} is not picked again by the same weights", **{"before this check": reading[part]})
+    hit = [k for k in bad if k in ("48", "384")]
+    if "holds beyond 256 steps" in reading and hit:                                          # the comparison of growth rests on these two picks and on no other (R000025/F73)
+        reading["before this check, growth"] = {k: reading.pop(k) for k in ("384 still improves faster than 48", "holds beyond 256 steps")}
+        reading["384 still improves faster than 48"], reading["holds beyond 256 steps"] = "OPEN", f"OPEN: the step size of {', '.join(hit)} is not picked again by the same weights"
     return reading
 
 

@@ -4,6 +4,7 @@ put to sleep while another job computes on the GPU and go on while the others co
 
 python jobs.py add NAME GB [--after a,b] [--filler] -- script.py args ..      python jobs.py run      python jobs.py show      python jobs.py stop NAME ..
 python jobs.py first NAME ..     these waiting jobs come next, in this order          python jobs.py last NAME ..
+python jobs.py settle NAME done|failed "what shows it"     after a restart of the queue an ended job without a written exit code is UNRESOLVED and holds back what waits for it (R000025/F72)
 python jobs.py set NAME [gb=6.4] [after=a,b] [state=waiting]                          never edit queue.json by hand: on 2026-12-28 an edit without the lock took the runner down
 
 Compiled shapes are reused between jobs: networks per call G = rows x problems should be 384, 1024 or 1280 (warm.py), a new shape costs minutes of processor time."""
@@ -68,6 +69,39 @@ def smi(q):
     return subprocess.run(["nvidia-smi", f"--query-{q}", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout.strip().splitlines()
 
 
+def group(pid):
+    """A job and everything it starts are one process group, named after its first process."""
+    try:
+        return os.getpgid(int(pid))
+    except OSError:
+        return None
+
+
+def ended(j):
+    """Exit code that this very attempt wrote when it ended, or None: a missing, unreadable or older note says nothing."""
+    try:
+        d = json.load(open(j["end_note"]))
+        return d["code"] if d["attempt"] == j["attempt"] else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def child(note, attempt, cmd):
+    """Runs the program, waits, and writes its exit code beside the attempt it belongs to. Whatever kills this process or the whole group leaves no note."""
+    code = subprocess.Popen([sys.executable, "-u", *cmd]).wait()
+    with open(note + ".tmp", "w") as f:
+        json.dump({"attempt": attempt, "code": code, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
+    os.replace(note + ".tmp", note)
+    return code
+
+
+def settle(jobs, name, state, why):
+    j = jobs[name]
+    if j["state"] != "unresolved" or state not in ("done", "failed") or not why.strip():
+        raise SystemExit("only an unresolved job, as done or failed, with what shows it")
+    j.update(state=state, settled=why)
+
+
 def alive(pid):
     try:
         return open(f"/proc/{pid}/stat").read().split()[2] != "Z"
@@ -84,7 +118,8 @@ def share(on):
     for x in subprocess.run(["nvidia-smi", "pmon", "-c", "2", "-s", "u"], capture_output=True, text=True).stdout.splitlines():
         w = x.split()
         if w and w[0] != "#" and len(w) > 3 and w[3].isdigit():
-            sm[int(w[1])] = max(sm.get(int(w[1]), 0), int(w[3]))
+            g = group(w[1])
+            sm[g] = max(sm.get(g, 0), int(w[3]))
     busy = any(sm.get(j["pid"], 0) >= 10 for j in on if not j.get("filler"))
     for j in low:
         try:
@@ -99,11 +134,9 @@ def run():
         with Book(always=True) as J:
             for n, j in J.items():
                 if j["state"] == "running":
-                    code = live[n].poll() if n in live else (None if alive(j["pid"]) else -1)   # after a restart of the queue the exit code is unknown: judged by the log
-                    if code is not None:
-                        if n not in live:
-                            code = 0 if "Traceback" not in open(j["log"]).read()[-4000:] else 1
-                        j.update(state="done" if code == 0 else "failed", code=code, end=time.time(), hours=round((time.time() - j["start"]) / 3600, 3))
+                    if live[n].poll() is not None if n in live else not alive(j["pid"]):
+                        code = live[n].poll() if n in live else ended(j)                     # after a restart of the queue only the note of this attempt counts; a quiet log is no success
+                        j.update(state="unresolved" if code is None else "done" if code == 0 else "failed", code=code, end=time.time(), hours=round((time.time() - j["start"]) / 3600, 3))
                         print(time.strftime("%H:%M:%S"), n, j["state"], j["hours"], "h", flush=True)
             for n, j in J.items():
                 if j["state"] == "waiting" and any(J.get(a, {}).get("state") in ("failed", "blocked", None) for a in j["after"]):
@@ -113,13 +146,18 @@ def run():
             for n, j in J.items():
                 if j["state"] == "waiting" and len(on) < MOST and j["gb"] <= free and all(J[a]["state"] == "done" for a in j["after"]):
                     j["log"] = f"{RUNS}/log_{n}.txt"
-                    p = subprocess.Popen([sys.executable, "-u", *j["cmd"]], cwd=HERE, stdout=open(j["log"], "w"), stderr=subprocess.STDOUT, env=dict(os.environ, FLEET_GB=str(j["gb"])), start_new_session=True)
+                    os.makedirs(f"{RUNS}/ends", exist_ok=True)
+                    j["attempt"] = f"{n}@{time.time_ns()}"
+                    j["end_note"] = f"{RUNS}/ends/{j['attempt']}.json"
+                    p = subprocess.Popen([sys.executable, "-u", os.path.abspath(__file__), "child", j["end_note"], j["attempt"], "--", *j["cmd"]], cwd=HERE, stdout=open(j["log"], "w"), stderr=subprocess.STDOUT, env=dict(os.environ, FLEET_GB=str(j["gb"])), start_new_session=True)
                     live[n] = p
                     j.update(state="running", pid=p.pid, start=time.time(), seen=0)
                     on.append(j)
                     free -= j["gb"]
                     print(time.strftime("%H:%M:%S"), n, "started", j["gb"], "GB", flush=True)
-            mem = {int(a): float(b) / 1024 for a, b in (x.split(",") for x in smi("compute-apps=pid,used_memory") if "," in x and "N/A" not in x)}
+            mem = {}
+            for a, b in (x.split(",") for x in smi("compute-apps=pid,used_memory") if "," in x and "N/A" not in x):
+                mem[group(a)] = mem.get(group(a), 0) + float(b) / 1024
             for j in on:
                 j["seen"] = round(max(j.get("seen", 0), mem.get(j["pid"], 0)), 2)
         share(on)
@@ -135,6 +173,14 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "run":
         run()
+    elif a[0] == "child":
+        code = child(a[1], a[2], a[4:])
+        sys.exit(code if code >= 0 else 1)
+    elif a[0] == "settle":
+        with Book() as J:
+            settle(J, *a[1:4])
+        with open(f"{RUNS}/queue_log.txt", "a") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {a[1]} settled {a[2]}: {a[3]}\n")
     elif a[0] == "stop":                                                                     # only jobs this queue started: it leads their process group
         with Book() as J:
             for n in a[1:]:

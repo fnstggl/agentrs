@@ -86,8 +86,8 @@ def report(files, rosters=(), log=""):
         b["no_count"] += [n] * (r["how"] == "no count")
         names = r.get("records", [n])
         b["for_rejected"] += (r["total"] or 0) if r["what"] == IS["prepare"] and not set(names) & set(rosters) else 0
-    hours, count = {"done": 0.0, "failed": 0.0}, {"done": 0, "failed": 0}
-    for m in re.finditer(r"(?m)^\S+ (\S+) (done|failed) ([\d.]+) h", log):
+    hours, count = {"done": 0.0, "failed": 0.0, "unresolved": 0.0}, {"done": 0, "failed": 0, "unresolved": 0}      # an adopted job that ended without a note stays apart, whatever is found out later (R000025/F72)
+    for m in re.finditer(r"(?m)^\S+ (\S+) (done|failed|unresolved) ([\d.]+) h", log):
         hours[m[2]] += float(m[3])
         count[m[2]] += 1
     return dict(books=book, total=sum(b["updates"] for b in book.values()), total_is="a lower bound: runs without a count and the judging of those marked training only are missing", runs=runs, queue_hours={k: round(v, 2) for k, v in hours.items()}, queue_jobs=count,

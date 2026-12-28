@@ -48,3 +48,79 @@ def test_many_writers_lose_nothing(J, tmp_path):
     env = dict(os.environ, FLEET_RUNS=str(tmp_path))
     ps = [subprocess.Popen([sys.executable, os.path.join(HERE, "jobs.py"), "add", f"j{i}", "1", "--", "x.py"], env=env) for i in range(12)]
     assert all(p.wait() == 0 for p in ps) and len(json.load(open(J.FILE))) == 12 and not [f for f in os.listdir(tmp_path) if f.endswith(".tmp")]
+
+
+class Stop(Exception):
+    pass
+
+
+def turn(J, monkeypatch, rounds=1):
+    """The runner for some rounds, without a card."""
+    left = [rounds]
+
+    def sleep(_):
+        left[0] -= 1
+        if left[0] <= 0:
+            raise Stop
+    monkeypatch.setattr(J, "smi", lambda q: ["40000"] if "free" in q else [] if "apps" in q else ["1,2,3"])
+    monkeypatch.setattr(J, "share", lambda on: None)
+    monkeypatch.setattr(J.time, "sleep", sleep)
+    with pytest.raises(Stop):
+        J.run()
+    return json.load(open(J.FILE))
+
+
+def gone():
+    p = subprocess.Popen([sys.executable, "-c", ""])
+    p.wait()
+    return p.pid
+
+
+def adopted(J, tmp_path, **more):
+    (tmp_path / "log_a.txt").write_text("step 300 of 512\n")
+    with J.Book() as b:
+        b["a"] = dict(gb=1.0, after=[], cmd=["x.py"], state="running", filler=False, pid=gone(), start=0, seen=0, log=str(tmp_path / "log_a.txt"), **more)
+        b["next"] = dict(gb=1.0, after=["a"], cmd=["-c", ""], state="waiting", filler=False)
+
+
+def test_an_adopted_job_with_a_quiet_log_is_not_done(J, tmp_path, monkeypatch, capsys):
+    """R000025/F72."""
+    note = tmp_path / "end.json"
+    for text in (None, "{", json.dumps({"attempt": "a@1", "code": 0})):                      # nothing, a torn note, the note of an earlier attempt
+        if text is not None:
+            note.write_text(text)
+        adopted(J, tmp_path, attempt="a@2", end_note=str(note))
+        q = turn(J, monkeypatch)
+        out = capsys.readouterr().out
+        assert q["a"]["state"] == "unresolved" and q["next"]["state"] == "waiting" and " done " not in out and "started" not in out
+    with J.Book() as b:
+        for bad in (("a", "done", " "), ("a", "fine", "x"), ("next", "done", "x")):
+            with pytest.raises(SystemExit):
+                J.settle(b, *bad)
+        J.settle(b, "a", "failed", "no record")
+    assert turn(J, monkeypatch)["next"]["state"] == "blocked"
+
+
+def test_the_note_of_this_attempt_releases_the_next_job_once(J, tmp_path, monkeypatch, capsys):
+    note = tmp_path / "end.json"
+    note.write_text(json.dumps({"attempt": "a@2", "code": 0}))
+    adopted(J, tmp_path, attempt="a@2", end_note=str(note))
+    q = turn(J, monkeypatch, 3)
+    out = capsys.readouterr().out
+    assert q["a"]["state"] == "done" and out.count("next started") == 1
+
+
+def test_a_job_writes_its_exit_code_and_a_killed_one_does_not(J, tmp_path):
+    import signal
+    import time
+    env = dict(os.environ, FLEET_RUNS=str(tmp_path))
+    go = lambda name, code: subprocess.Popen([sys.executable, os.path.join(HERE, "jobs.py"), "child", str(tmp_path / name), name, "--", "-c", code], env=env, start_new_session=True)
+    assert go("good", "pass").wait() == 0 and J.ended({"end_note": str(tmp_path / "good"), "attempt": "good"}) == 0
+    assert go("bad", "raise SystemExit(3)").wait() == 3 and J.ended({"end_note": str(tmp_path / "bad"), "attempt": "bad"}) == 3
+    assert J.ended({"end_note": str(tmp_path / "good"), "attempt": "other"}) is None
+    p = go("killed", "import time; print(1, flush=True); time.sleep(60)")
+    time.sleep(1.5)
+    os.killpg(p.pid, signal.SIGKILL)
+    p.wait()
+    assert J.ended({"end_note": str(tmp_path / "killed"), "attempt": "killed"}) is None
+

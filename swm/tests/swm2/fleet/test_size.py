@@ -210,3 +210,24 @@ def test_a_pick_that_turns_round_when_scored_again_is_unresolved():
     good = {"width 48": {"within 0.005": "ADEQUATE", "as written first, ceiling 0.010": "ADEQUATE", "better": []}, "256 steps": {"within 0.005": "OPEN", "better": ["1024"]}}
     y = Z.with_selection(dict(good), {"48": {"verified": True}, "192": x, "12": x})
     assert y["width 48"]["within 0.005"] == "OPEN" and "192" in y["width 48"]["unresolved"] and "12" not in y["width 48"]["unresolved"].split() and y["256 steps"] == good["256 steps"]
+
+
+def test_growth_is_open_if_one_of_its_two_picks_turns_round():
+    """R000025/F73: at 384 the stored pick grows by .002, the pick after scoring again by .019; width 48 by .010. Only 48 and 384 matter for this sentence."""
+    b, v = [.8 + .005 * s for s in range(16)], np.array([.004, -.004, .004, -.004])
+    rows, end = [[True, l, s] for l in Z.RATES for s in range(16)], [x + v for x in b] + [x + .001 - v for x in b]
+    half = [r + (.002 if i < 16 else .020) for i, r in enumerate(end)]
+    x = Z.same_pick(rows, end, [r + (.001 if i < 16 else -.001) for i, r in enumerate(end)])
+    lr, at = Z.pick(rows, end)
+    r, near = np.random.default_rng(0), {128: half, 256: end}
+    wide = {"48": [.010] * 16, "384": Z.growth_of(near, at[lr], 256)}
+    assert np.allclose(np.mean(wide["384"]), .002) and np.allclose(np.mean(Z.growth_of(near, at[1e-2], 256)), .020)
+    loss = {k: .8 + r.normal(0, .004, (16, 16)) for k in ("48", *Z.LARGER)}
+    read = Z.read(loss, wide)
+    assert np.isclose(read["384 still improves faster than 48"][0], -.008) and read["holds beyond 256 steps"].startswith("no sign")
+    ok = {"verified": True}
+    y = Z.with_selection(dict(read), {"48": ok, "384": x})
+    assert y["holds beyond 256 steps"].startswith("OPEN") and y["384 still improves faster than 48"] == "OPEN" and y["before this check, growth"]["384 still improves faster than 48"] == read["384 still improves faster than 48"]
+    z = Z.with_selection(dict(read), {"48": ok, "384": ok, "192": x})
+    assert z["holds beyond 256 steps"] == read["holds beyond 256 steps"] and z["width 48"]["within 0.005"] == "OPEN"
+
