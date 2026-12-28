@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T13:54:39Z",
- "phase": "V3: four seeds of the sequential learner, controls and memories in training; operations invented over several origins",
- "last_review_id": "R000036",
- "last_review_blob": "1d0d6568c691fd3f4e9396459f784051c7060915",
- "evaluated_code_sha": "f26438d14860b54e9b02fbd58f4d8cc7f5283466",
+ "updated_utc": "2026-12-28T15:10:57Z",
+ "phase": "V3: relate-dev, lives-dev and cultures-dev running",
+ "last_review_id": "R000037",
+ "last_review_blob": "78af7cdc9a5b6dcd3386048148eae113dce3bf1b",
+ "evaluated_code_sha": "0f617f84244d2cf9f659a8c195c63b3fd2b28cb4",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1103,6 +1103,15 @@
    "evidence_path": "swm/src/swm2/v3cpu/challenge.py",
    "evidence_sha": "bfb848e647e5",
    "earlier": []
+  },
+  {
+   "review_id": "R000037",
+   "item": "F84",
+   "state": "IN_PROGRESS",
+   "reason": "CPU part: a development version of C1 in the same format, as a command (experiments/swm3/v3cpu/challenge.py dev|judge), with a stand-in researcher and the expected digest and verdict in swm/results/swm3/v3cpu/CHALLENGE_DEV.json; the stand-in is INCONCLUSIVE although it uses late messages, because it harms the noise pairs, as intended. C1 is unchanged and sealed; no case is chosen by outcome; frozen submissions will be judged here from public rows. The GPU worker measured the replacement (com0: a generated member adds .0008 to .0033 at 32 rows, below .01) and moves to 2048 rows; a second sealed challenge for that setting is offered. The redirection the falsifier names, synthesis across tasks, is what lives-dev and cultures-dev on this branch test (plans committed before computing).",
+   "evidence_path": "swm/experiments/swm3/v3cpu/challenge.py",
+   "evidence_sha": "ba30bf1635cd",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1111,5 +1120,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "relate-dev (F80), lives-dev; challenge C1 waits for a frozen researcher"
+ "next_test": "read relate-dev (F80), then lives-dev and cultures-dev"
 }
