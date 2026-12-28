@@ -57,16 +57,22 @@ def group(key, fams):
 class Host:
     """Sells lots. A learner gets no other access to labels after the first eight rows"""
 
-    def __init__(self, host, crossed=False):
-        """``crossed``: every recipient hears the answers of its neighbour in the group"""
-        self.y, self.bought, self.crossed = host, np.zeros((4, 2), int), crossed
+    def __init__(self, host, source=None):
+        """``source`` [4]: whose answers a recipient hears instead of its own (feedback crossed)"""
+        self.y, self.bought, self.source = host, np.zeros((4, 2), int), np.arange(4) if source is None else np.asarray(source)
 
     def buy(self, recipient, lot):
         n = self.bought[recipient, lot]
         if n >= LOTS:
             raise Refused("no more lots of this kind")
         self.bought[recipient, lot] += 1
-        return self.y[(recipient + 1) % 4 if self.crossed else recipient, lot, n * LOT:(n + 1) * LOT].copy()
+        return self.y[self.source[recipient], lot, n * LOT:(n + 1) * LOT].copy()
+
+
+def crossed(kind):
+    """Whom a recipient hears when feedback is crossed: always one with another law outside (*reversed* and *no value* share theirs, so neither ever hears the other)"""
+    at, hears = {KINDS[j]: i for i, j in enumerate(kind)}, {"holds": "reversed", "reversed": "other", "other": "holds", "no value": "holds"}
+    return np.array([at[hears[KINDS[j]]] for j in kind])
 
 
 def loss(p, y):

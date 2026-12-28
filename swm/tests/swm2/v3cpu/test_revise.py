@@ -27,8 +27,10 @@ def test_the_group():
 
 def test_the_host_sells_and_counts():
     pub, host, prv = RV.group(("test", 3), E.HELD_FAM)
-    h, x = RV.Host(host), RV.Host(host, crossed=True)
-    assert (h.buy(2, 1) == host[2, 1, :4]).all() and (h.buy(2, 1) == host[2, 1, 4:8]).all() and h.bought.sum() == 2 and (x.buy(2, 1) == host[3, 1, :4]).all()
+    src = RV.crossed(prv["kind"])
+    h, x, t = RV.Host(host), RV.Host(host, src), int(prv["telling"])
+    assert (src != np.arange(4)).all() and all((host[i, t] != host[src[i], t]).any() for i in range(4))   # whoever is heard has another law
+    assert (h.buy(2, 1) == host[2, 1, :4]).all() and (h.buy(2, 1) == host[2, 1, 4:8]).all() and h.bought.sum() == 2 and (x.buy(2, 1) == host[src[2], 1, :4]).all()
     for _ in range(4):
         h.buy(2, 1)
     with pytest.raises(RV.Refused):
@@ -40,3 +42,29 @@ def test_price_and_groups():
     L["b"][:, 0] += np.arange(5) * .01
     o = RV.compare(L, n, "a", "b")
     assert abs(o["all"][0] - .085) < 1e-6 and o["reversed"] == [.08, .08, .08] and o["all"][1] > 0
+
+
+def test_a_policy_that_does_not_listen_gains_nothing_from_its_own_answers():
+    """R000047/F94: zero purchases, zero effect of crossing; the pair is chosen on practice groups and only applied elsewhere"""
+    import importlib.util
+    import json
+    import os
+    here = os.path.join(os.path.dirname(__file__), "..", "..", "..", "experiments", "swm3", "v3cpu", "revise.py")
+    spec = importlib.util.spec_from_file_location("revise_room", here)
+    M = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(M)
+    r = [M.group(("test", i), E.TRAIN_FAM) for i in range(2)]
+    for g in r:
+        for kind, a in g["policies"].items():
+            v = a["diagnostic 0"]
+            assert v[0] == v[2] and v[1] == v[3] == v[4] == 0 and a["diagnostic placebo 4"][0] == a["diagnostic placebo 4"][2]
+            assert a["diagnostic 4"][4] > 0                                                  # crossed replies are other ones, for every kind
+        assert g["policies"]["no value"]["diagnostic as the first lot says"][1] == 0
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        f = os.path.join(t, "a.jsonl")
+        open(f, "w").write("".join(json.dumps(g) + "\n" for g in r))
+        k = M.lock(f)
+        assert k["diagnostic"].startswith("diagnostic") and not k["cheap"].startswith(("diagnostic", "told"))
+        o = M.read(f, {"cheap": k["cheap"], "diagnostic": "diagnostic 0"})
+        assert o["diagnostic over itself with crossed feedback"]["all"] == [0, 0, 0] and not o["room"]["listening is needed (lead over cheap gone when the same rule hears another recipient)"]
