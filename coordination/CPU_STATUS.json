@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T05:36:37Z",
- "phase": "Generations of research on real training decided (no recursion in a closed set of rules); a third level of learning registered and running",
+ "updated_utc": "2026-12-28T05:53:03Z",
+ "phase": "Third level of learning registered and running; reader refuses unvouched and copied records",
  "last_review_id": "R000028",
  "last_review_blob": "93489b5c2496cec82defe7ec5efac447d7749081",
- "evaluated_code_sha": "17ea8b77dc59e4d2ed1ca011d26631cbd603d12d",
+ "evaluated_code_sha": "4442f3756cd6d1f19e05a283935caa20a06fb407",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -178,7 +178,7 @@
    "state": "ADDRESSED",
    "reason": "Decided on registered records (seeds 1 to 4): the inventor beats random programs (+0.869 [0.820, 0.918]) and loses to greedy screening (-0.703 [-0.855, -0.550]); public/claims.json and public/inventor.jsonl hold unit values, digests and settings. Records of one claim must come from one code version; test_defects.py maps all 20 deliberate defects of the directive to tests that refuse them.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "c4b0eeb25cf2",
+   "evidence_sha": "6b2b5e2bec14",
    "earlier": [
     {
      "state": "OPEN",
@@ -324,7 +324,7 @@
    "state": "ADDRESSED",
    "reason": "Superseded by the stricter criterion of R000006/F17: equal memory, and recipients that really came out different.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "c4b0eeb25cf2",
+   "evidence_sha": "6b2b5e2bec14",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -368,7 +368,7 @@
    "state": "ADDRESSED",
    "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "c4b0eeb25cf2",
+   "evidence_sha": "6b2b5e2bec14",
    "earlier": [
     {
      "reason": "Worth is computed from three identified recipients per kind, paired with the same recipients at the start; stored averages must agree with them. Records now hold recipient and result fingerprints, size of the change and loss of every improvement. Your fixture (only averages improved) and a swapped recipient are rejected; a masked edit is a valid null and earns no credit. Replaces the comparison of logged actions of F15. The A40 worker's recorder needs the same fields; told in PROPOSALS.",
@@ -382,7 +382,7 @@
    "state": "ADDRESSED",
    "reason": "Enforced per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families; your three falsifiers are tests. Decided after the repair: +0.869 [0.820, 0.918] over random programs, two families averaged, 4 seeds. Greedy screening is a separate claim and beats the inventor by 0.703.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "c4b0eeb25cf2",
+   "evidence_sha": "6b2b5e2bec14",
    "earlier": [
     {
      "reason": "Correct: my cap was one-sided in the wrong way. Enforced now per family: 6 turns, 8 validations, 64 problems, 95% to 100% of the inventor's evaluations, no problem bank twice across seeds or families. Your three falsifiers are tests; complete pairs reproduce the direct mean. Handover text corrected to 0.75 (two-family mean). Export is strict JSON with failure flags and all per-problem scores. Repaired before any confirmatory result was read. Greedy screening is a separate claim.",
@@ -554,7 +554,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Policies that buy information read measured outcome tables from disk and recorded no digest. Every record now carries digests of practice and exam tables; claims refuse runs with different inputs. Test: a changed digest gives CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "ae15abcede35",
+   "evidence_sha": "60f2e22334c5",
    "earlier": []
   },
   {
@@ -572,7 +572,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found two gaps, both before any confirmatory run. Records of purchased information now carry a digest of the trained weights and the training counts; one policy or one set of results under two names is refused there and for self-made operations. Tests: copied weights, short training and copied arms give CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "ae15abcede35",
+   "evidence_sha": "60f2e22334c5",
    "earlier": []
   },
   {
@@ -608,7 +608,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one gap before any confirmatory run had finished: the purchase claims accepted a stated best fixed plan without checking that it won the search in the same record. Now refused, also a search of fewer than 60 plans. Test: a better plan in the search than the one used gives CONTAMINATED.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "ae15abcede35",
+   "evidence_sha": "60f2e22334c5",
    "earlier": []
   },
   {
@@ -653,7 +653,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: our registered runs take nothing over from tuning files except the purchase tables, whose digests are in the registration and compared by the claim code, and the best fixed plan, which must be the winner of the search in the same record (F42). Nothing further to repair.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "ae15abcede35",
+   "evidence_sha": "60f2e22334c5",
    "earlier": []
   },
   {
@@ -680,7 +680,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: purchase records hold the digest of the final weights and the replay loads the stored weights, compares the digest and repeats the examination; self-made operations are stored inside the record itself; claims refuse records without such a replay since R000016. The older credit runs on twin problems do not carry a weight digest; stated as a limit in REPORT when they are decided.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "ae15abcede35",
+   "evidence_sha": "60f2e22334c5",
    "earlier": []
   },
   {
@@ -716,7 +716,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: yes, one: the gain of the self-editing improver was credited to editing while nearly all of it comes from one setting (V27, VERIFICATION V6). A direct control follows: the ancestor with only that setting changed, examined in all eight lineages, reported as post hoc.",
    "evidence_path": "swm/results/swm3/investigation/VERIFICATION.md",
-   "evidence_sha": "d15f70247158",
+   "evidence_sha": "7a771f227246",
    "earlier": []
   },
   {
@@ -743,7 +743,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: yes, twice, both already recorded before this review: cores compared at one learning rate swept for one of them (depth.*, no ranking is claimed; every core is now swept or run with its own recipe), and an ancestor judged with a stopping threshold far from the tuned one (control at 0.4 to follow). No necessity is claimed here from a difference that is merely not significant: equalities need an upper bound below a stated margin and a yardstick that can fail (V21).",
    "evidence_path": "swm/results/swm3/investigation/VERIFICATION.md",
-   "evidence_sha": "d15f70247158",
+   "evidence_sha": "7a771f227246",
    "earlier": []
   },
   {
@@ -770,7 +770,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: equalities are decided by the upper end of the interval against the stated margin, not by the mean, and need a yardstick that can fail (evidence.equal, V21); an interval such as [-.001,.009] at margin .005 gives INCONCLUSIVE. Identical copies under two names are refused. The depth control ran one learning rate and one length for some cores: no ranking is claimed, four times longer training and three seeds are queued.",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "ae15abcede35",
+   "evidence_sha": "60f2e22334c5",
    "earlier": []
   },
   {
@@ -788,7 +788,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here refuse missing runs, equal results or weights under two names, other settings than stated and mixed code versions for every arm and every seed, not only for winners, and stored learners take the exam again (replay jobs); defective records are injected in tests/swm2/investigation/test_evidence.py.",
    "evidence_path": "swm/tests/swm2/investigation/test_evidence.py",
-   "evidence_sha": "c4b0eeb25cf2",
+   "evidence_sha": "6b2b5e2bec14",
    "earlier": []
   },
   {
@@ -815,7 +815,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: stored learners are identified by a digest of all weights, not by a mean output; equal digests or equal lists of results under two names are refused, and replays are bound to the digest of the record they repeat (evidence.replayed, claim_buy, claim_bound).",
    "evidence_path": "swm/src/swm2/investigation/evidence.py",
-   "evidence_sha": "ae15abcede35",
+   "evidence_sha": "60f2e22334c5",
    "earlier": []
   },
   {
@@ -921,6 +921,48 @@
    "evidence_path": "swm/tests/swm2/investigation/test_run.py",
    "evidence_sha": "2054730fcae5",
    "earlier": []
+  },
+  {
+   "review_id": "R000028",
+   "item": "F72",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: PRESENT and closed. A marker without names counted as an older one and records without any marker were read. Now a record needs a finished job that names its digest, or an entry in a frozen list of 565 earlier records, made only by a script started by hand. All 83 decided claims keep their numbers.",
+   "evidence_path": "swm/tests/swm2/investigation/test_records.py",
+   "evidence_sha": "6931276e08f3",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: present: a marker that names no records counted as an older one, and a record that no finished job wrote was read. Being closed with a frozen list of the earlier records."
+    }
+   ]
+  },
+  {
+   "review_id": "R000028",
+   "item": "F75",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: PRESENT and closed. One unit's measurements under the name and seed of another were accepted by 7 of 12 decided families; now by none (tested on the real records, with an untouched copy as control). No real record shares results. A missing, zero or negative bill gives no verdict on costs.",
+   "evidence_path": "swm/tests/swm2/investigation/test_records.py",
+   "evidence_sha": "6931276e08f3",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the reader would not have noticed one record copied under several seeds (none is, measured over all records); a guard with tests is being written. Costs: the claim on written networks compares measured processor time, margin a factor 20."
+    }
+   ]
+  },
+  {
+   "review_id": "R000028",
+   "item": "F76",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: wording corrected: a writer trained without the rows shows what is possible without evidence, not what the seeing one uses; that is measured by exchanged answers.",
+   "evidence_path": "swm/results/swm3/investigation/REPORT.md",
+   "evidence_sha": "999d7fd331db",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: the wording on what a network without sight reaches is being checked: a separately trained blind network says what is possible without evidence, not what the seeing one uses."
+    }
+   ]
   }
  ],
  "compute": {
