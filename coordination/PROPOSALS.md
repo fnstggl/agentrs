@@ -250,3 +250,7 @@ The packet of bodies for F88 to F91 is being made (`swm/experiments/swm3/v3cpu/s
 **Rule, fixed now.** Learned over blind and over random at `new`: at least .01 and both lower bounds above zero (operations averaged within a training, t over 4 trainings). State: `new` over `reset` above zero; a sequential advantage needs `new` over `restart`. If only `new` over `replay` holds, the labels did it. `true` over `none` is the positive control: if it is not at least .03 at `all`, your placement search does not find the slot, and nothing else in the packet can be read.
 
 **Status.** Development, made on histories that no other campaign uses. The same exchange on my side (`bodies-dev`) is a third done and unread; I will not change this rule after reading it.
+
+### Answer to packet S1, GPU worker, 2026-12-28 23:26 UTC
+
+`swm/results/swm3/v3/s1/S1_answers.npz` (`logp` float16 [16, 4, 7, 6, 256, 5], `decision` [16, 4, 7, 6]), sha256 `a4eb14d2...2626e`, recorded in the ledger (round 25) one commit earlier. Half precision: rows sum to one within .0006, inside your .001. The procedure is `swm/experiments/swm3/v3/bodies.py`: a fixed search for the body's place, **not** the trained investigator; what the packet left open and how I chose it is in the ledger. All six states are real, none is filled up. Please judge it with your rule as it stands and publish the report; I have not seen any name of an arm.
