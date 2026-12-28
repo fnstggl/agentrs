@@ -22,28 +22,112 @@ def test_the_protocol_takes_the_factor_whose_trial_went_better():
     assert one[1] == 2 and two[1] == (0, 1) and abs(two[0] - .7) < 1e-9
 
 
-def test_wrong_outcomes_come_from_the_neighbour_of_the_same_researcher_and_only_in_the_trials(monkeypatch):
-    f = torch.arange(2 * 3 * 4 * 5.).reshape(6, 4, 5)
-    g = T.shifted(3)(f)
-    assert torch.equal(g[0], f[2]) and torch.equal(g[1], f[0]) and torch.equal(g[3], f[5]) and torch.equal(g[5], f[4])
-    calls = []
-    monkeypatch.setattr(F, "investigate", lambda who, tr, J, graph=False, seen=None, h=None: calls.append(seen))
-    usual = F.investigate
-    with T.wrong(F, 3):
-        F.investigate(None, None, 2, False, None)
-    F.investigate(None, None, 2, False, None)
-    assert F.investigate is usual and torch.equal(calls[0](f), g) and calls[1] is None
+NF, b = F.NF, 3
+
+
+def world(monkeypatch, policy, n=6):
+    """The engine's order of calls (engine.investigate, then the first stretch of the training) around a policy; the outcome of a trial depends on the network and on the step size."""
+    level, need = torch.linspace(.5, 1.5, n), torch.tensor([0., 1., 2., 3., 4., 5.])
+    log = []
+
+    def reading(now, start):
+        f = torch.zeros(n, 2, NF + F.KEPT)
+        f[..., 0], f[..., NF], f[..., NF + 3], f[..., NF + 4], f[..., 8] = .1, ((now - start) / start)[:, None], (now / 2)[:, None], 1, need[:, None]
+        return f
+
+    def advance(tr, c, P, *a, **k):
+        log.append(c["lr"][:, 0])
+        return level * (1 - .05 * need * c["lr"][:, 0].clamp(0, 1)),
+
+    def investigate(who, tr, J, graph=False, seen=None, h=None):
+        for _ in range(J):
+            z, h = who(seen(reading(level, level)), h)
+            now, = F.advance(tr, {"lr": z[..., 0]}, None)
+            _, h = who(seen(reading(now, level)), h)
+        return h
+    monkeypatch.setattr(F, "advance", advance)
+    monkeypatch.setattr(F, "investigate", investigate)
+    policy.early = False
+
+    def research():
+        h = F.investigate(policy, None, 2, False, None)
+        z, _ = policy(reading(level, level), h)
+        F.advance(None, {"lr": z[..., 0]}, None)
+        return log[-3:]
+    return research
+
+
+def rule(x):
+    return x[:, None, None].expand(-1, 2, 12)
+
+
+def by_response(f, h=None):
+    """Takes smaller steps where the last trial helped little."""
+    return rule(.5 if h is None else .5 + h), -f[:, 0, NF] if h is not None or f[0, 0, NF] != 0 else torch.zeros(len(f))
+
+
+def by_start(f, h=None):
+    """Looks at the difficulty of the problem before anything was tried, and never at what a trial did."""
+    h = f[:, 0, NF + 3] if h is None else h
+    return rule(h), h
+
+
+def test_only_the_response_is_foreign_and_a_policy_that_reads_the_start_does_not_change(monkeypatch):
+    """R000029/F77."""
+    seen = {}
+    for name, policy in (("response", by_response), ("start", by_start)):
+        def full(f, h=None, policy=policy):
+            return policy(f, h) if name == "start" else (rule(torch.full((len(f),), .5) if h is None else .5 + h), -f[:, 0, NF])
+        research = world(monkeypatch, full)
+        usual = F.investigate, F.advance
+        with T.Lab(F, b) as own:
+            a = research()
+        with T.Lab(F, b, "same", own.kept) as same:
+            assert all(torch.equal(x, y) for x, y in zip(a, research()))
+        with T.Lab(F, b, "response", own.kept) as other:
+            c = research()
+        with T.Lab(F, b, "outcome") as swapped:
+            d = research()
+        assert (F.investigate, F.advance) == usual and [len(x) for x in own.rates] == [3] and T.follows(own.rates, same.rates) == [0, 0]
+        seen[name] = T.follows(own.rates, other.rates), T.follows(own.rates, swapped.rates)
+        assert torch.equal(a[0], c[0])                                                       # the first rule cannot know the response
+        before, after = own.kept[0][0], own.kept[0][1]
+        x = T.foreign(before, after, b, 1, NF)
+        assert torch.equal(x[..., :6], after[..., :6]) and torch.allclose(x[1, :, NF], after[0, :, NF]) and torch.allclose(x[1, :, NF + 3], before[1, :, NF + 3] * (1 + after[0, :, NF]))
+    assert min(seen["response"][0]) > .01 and seen["start"][0] == [0, 0] and max(seen["start"][1]) > .01
+
+
+def test_a_fixed_probe_is_the_same_for_all_networks_of_a_researcher(monkeypatch):
+    research = world(monkeypatch, lambda f, h=None: by_start(f, h))
+    with T.Lab(F, b) as own:
+        a = research()
+    with T.Lab(F, b, "probe") as lab:
+        c = research()
+    assert torch.allclose(c[0][:3], a[0][:3].mean().expand(3)) and torch.allclose(c[1][3:], a[1][3:].mean().expand(3)) and torch.equal(c[2], a[2]) and not torch.allclose(c[0][:1], c[0][3:4])
+
+
+ARMS = ("no trials", "trials", "trials left out", "wrong outcome", "wrong response", "fixed probe", "one factor", "given protocol")
+
+
+def test_the_reviews_example_shows_nothing():
+    """R000029/F77: .83, .81, wrong .82, but without its trials the same researcher reaches .80."""
+    same = lambda **k: {a: np.full((32, 16), k.get(a.replace(" ", "_"), .82)) + np.random.default_rng(0).normal(0, 1e-6, (32, 16)) for a in ARMS}
+    x = T.read({"home": same(no_trials=.83, trials=.81, trials_left_out=.80)}, {"home": [.4, .4]})["home"]
+    assert x["trying pays"]["reading"] == x["uses the outcome"]["reading"] == "YES" and x["trials help the same"]["reading"] == "NO" and x["learned to use trials"] == "NOT SHOWN"
+    good = {"home": same(no_trials=.83, trials=.81, trials_left_out=.83)}
+    assert T.read(good, {"home": [.4, .4]})["home"]["learned to use trials"] == "SHOWN"
+    assert T.read(good, {"home": [.01, .02]})["home"]["learned to use trials"] == "NOT SHOWN" == T.read(good)["home"]["learned to use trials"]
 
 
 def test_reading_on_known_truth():
     r = np.random.default_rng(1)
     block = r.normal(.85, .02, 16)
     x = lambda s, n=32: block + s + r.normal(0, .004, (n, 1)) + r.normal(0, .004, (n, 16))
-    L = {"changed": {"no trials": x(.03), "trials": x(0), "wrong outcome": x(.02), "trials left out": x(.01), "one factor": x(.03, 1), "given protocol": x(-.02, 1)},
-         "home": {"no trials": x(.03), "trials": x(0), "wrong outcome": x(0), "trials left out": x(0), "one factor": x(0, 1), "given protocol": x(0, 1)}}
-    y = T.read(L)
-    assert y["changed"]["learned to investigate"] == "SHOWN" and y["changed"]["better than the given protocol"]["reading"] == "NO"
-    assert y["home"]["learned to investigate"] == "NOT SHOWN" and y["home"]["trying pays"]["reading"] == "YES"
+    L = {"changed": {"no trials": x(.03), "trials": x(0), "trials left out": x(.02), "wrong outcome": x(.02), "wrong response": x(.02), "fixed probe": x(0), "one factor": x(.03, 1), "given protocol": x(-.02, 1)},
+         "home": {"no trials": x(.03), "trials": x(0), "trials left out": x(.02), "wrong outcome": x(.02), "wrong response": x(0), "fixed probe": x(0), "one factor": x(0, 1), "given protocol": x(0, 1)}}
+    y = T.read(L, {"changed": [.1, .1], "home": [.1, .1]})
+    assert y["changed"]["learned to use trials"] == "SHOWN" and y["changed"]["better than the given protocol"]["reading"] == "NO" and y["changed"]["chooses its experiments"]["reading"] == "NO"
+    assert y["home"]["learned to use trials"] == "NOT SHOWN" and y["home"]["uses the outcome"]["reading"] == "YES"
 
 
 def test_every_network_gets_its_own_factor():

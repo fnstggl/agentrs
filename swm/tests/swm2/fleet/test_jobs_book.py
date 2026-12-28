@@ -237,3 +237,25 @@ def test_nothing_overtakes_an_urgent_job_that_does_not_fit_yet(J, tmp_path, monk
             J.change(b, "big", urgent=urgent)
         q = turn(J, monkeypatch, 1)
         assert q["small"]["state"] == state and q["big"]["state"] == "waiting"
+
+
+def test_a_note_with_nothing_but_the_exit_code_settles_no_new_attempt(J, tmp_path, monkeypatch):
+    """R000029/F72: a known program over whole older files; the note names the attempt and code 0, but neither the command nor any digest."""
+    import outputs as O
+    note = tmp_path / "end.json"
+    (tmp_path / "prepare_x.json").write_text(record())
+    (tmp_path / "prepare_x.pt").write_bytes(b"old")
+    files = O.digests(ASKED, str(tmp_path))
+    good = {"attempt": "a@2", "code": 0, "cmd": ASKED, "before": {f: None for f in files}, "after": files}
+    for bad in ({k: good[k] for k in ("attempt", "code")}, {k: v for k, v in good.items() if k != "before"}, dict(good, cmd=ASKED[:-1] + ["400"]), dict(good, after={})):
+        note.write_text(json.dumps(bad))
+        adopted(J, tmp_path, attempt="a@2", end_note=str(note), receipt=J.RECEIPT)
+        with J.Book() as b:
+            b["a"]["cmd"] = ASKED
+        assert turn(J, monkeypatch)["a"]["state"] == "unresolved"
+        with J.Book() as b, pytest.raises(SystemExit):
+            J.settle(b, "a", "done", "the files are whole")
+    note.write_text(json.dumps(good))
+    with J.Book() as b:
+        J.settle(b, "a", "done", "its note")
+        assert b["a"]["state"] == "done" and b["a"]["records"] == files

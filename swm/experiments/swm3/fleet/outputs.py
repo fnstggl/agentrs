@@ -62,7 +62,10 @@ def expected(cmd):
     if p == "cells.py":
         return [("cells_terms" if "terms" in a else "cells", whole, False)]
     if p == "orders.py":
-        return [("orders", whole, False)] if a[0] == "read" else [("orders_cost", whole, False)] if a[0] == "cost" else expected(a[1:])
+        if a[0] in ("read", "cost"):
+            return [("orders" if a[0] == "read" else "orders_cost", whole, False)]
+        t = expected(a[1:])
+        return t + [(t[0][0] + "_order", lambda d: d["order"] == int(a[0]) and d["arguments"] == a[1:] and len(d["trace"]) == int(a[4]), False)]
     if p == "donor.py":
         return [("donor_typical" if "typical" in a else "donor", whole, False)]
     if p == "trials.py":

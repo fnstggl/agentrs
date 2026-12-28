@@ -105,6 +105,7 @@ def faithful(own, again, lo, la, sightless, donated):
 
 def main(shift=1, record=NAME):
     import torch
+    from learn import mark
     from why import AT_ONCE, B, blocks, conditions
 
     from swm2.fleet import engine as F, pool as PO, records as RD, recurse as RC
@@ -116,6 +117,8 @@ def main(shift=1, record=NAME):
         row = {r[2]: i for i, r in enumerate(j["rows"]) if bool(r[0]) == sees and abs(r[1] - 1e-2) < 1e-9}
         if d["a"] != j["planned"] or j["planned"] != 256 or not set(range(32)) <= set(row) or (int(j.get("write") or 12) > 12) != write:
             raise SystemExit(f"{tag}: not the researchers of this comparison")
+        if "weights" in j and [mark(x) for x in d["P"]] != j["weights"]["rows"]:
+            raise SystemExit(f"{tag}: other weights than its record says")
         c = F.Controller(48, write=write)
         return c, d["P"][[row[s] for s in range(32)]].cuda(), F.sight([sees] * 32, c.nf, "cuda")
 

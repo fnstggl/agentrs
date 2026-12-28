@@ -108,26 +108,34 @@ def verdict(j, note):
     """(state, digests of the files, what is wrong). Done needs the note of this attempt with exit code 0 and, for every program known to outputs.py, the files that this attempt wrote."""
     code = note["code"] if note else None
     good, bad = outputs.made(j["cmd"], RUNS, note)
+    if code == 0 and j.get("receipt") and not whole(note, j["cmd"]):
+        bad = (bad or []) + ["the receipt is not complete, or of another command"]
     if code is None or code == 0 and bad:
         return "unresolved", good, bad
     return "done" if code == 0 else "failed", good, bad
+
+
+def whole(note, cmd):
+    """A receipt that may say done: exit code 0, this very command, digests before and after for every file that the command leaves."""
+    f = outputs.files(cmd)
+    return bool(note) and note.get("code") == 0 and note.get("cmd") == list(cmd) and all(isinstance(note.get(k), dict) and set(f) <= set(note[k]) for k in ("before", "after"))
 
 
 def settle(jobs, name, state, why, historical=False):
     """By hand, for a job that ended ``unresolved``. An attempt that was started under receipts (``receipt`` in the book) is done only with its own note and exit code 0, whatever lies in its files:
     without one it has failed and is run again. ``historical``: the separate way for attempts of before, whose files alone are looked at; it refuses all others (R000028/F72)."""
     j = jobs[name]
-    if historical and j.get("receipt"):
-        raise SystemExit("this attempt was started under receipts: only its note can say done")
-    if state == "done" and j["state"] == "unresolved" and not historical and (ended(j) or {}).get("code") != 0:
-        raise SystemExit("not done: no note of this attempt with exit code 0; if it was started before there were receipts: jobs.py historical NAME done EVIDENCE")
-    note = ended(j)
-    note = note if note and "cmd" in note else None                                          # notes of before 05:10 UTC hold the exit code only
-    good, bad = outputs.made(j["cmd"], RUNS, note) if j["state"] == "unresolved" else ({}, None)
-    if state == "done" and bad:
-        raise SystemExit(f"not done: {bad}")
     if j["state"] != "unresolved" or state not in ("done", "failed") or not why.strip():
         raise SystemExit("only an unresolved job, as done or failed, with what shows it")
+    if historical and j.get("receipt"):
+        raise SystemExit("this attempt was started under receipts: only its note can say done")
+    note = ended(j)                                                                          # read once: what is judged here is what decides (R000029/F72)
+    if state == "done" and not historical and not whole(note, j["cmd"]):
+        raise SystemExit("not done: no complete note of this attempt with exit code 0, its command and the digests of its files; if it was started before there were receipts: jobs.py historical NAME done EVIDENCE")
+    note = None if historical else note
+    good, bad = outputs.made(j["cmd"], RUNS, note)
+    if state == "done" and bad:
+        raise SystemExit(f"not done: {bad}")
     j.update(state=state, settled=why, records=good, legacy=note is None)
 
 

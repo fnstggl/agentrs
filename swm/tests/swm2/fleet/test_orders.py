@@ -36,17 +36,48 @@ def test_the_unit_is_the_order():
     y = O.read(L)
     assert y["four times the updates"]["holds"] == "NO" and y["four times the updates"]["what longer practice adds to the 12 numbers"][0] > .01
     assert y["equal machine time"].startswith("not said") and O.read(L, ratio=1.0)["equal machine time"] == "NO" and O.read(L, ratio=1.5)["equal machine time"].startswith("not said")
-    assert O.dear(.45, "YES").startswith("not said") and O.dear(1.5, "YES") == "YES" and O.dear(None, "YES").startswith("not said")
+    assert O.dear(.45, "YES").startswith("not said") and O.dear(1.5, "YES").startswith("one-sided: YES") and O.dear(.45, "NO").startswith("one-sided: NO") and O.dear(None, "YES").startswith("not said") and O.dear(1.05, "YES") == "YES"
     assert "withheld" in O.read(L, bad=["x"])["orders"]
 
 
-def test_every_record_belongs_to_its_own_order():
-    """R000028/F75: one pair of runs copied under six names, or shapes that do not match, says nothing about orders."""
+def test_every_score_belongs_to_its_own_order_step_by_step():
+    """R000028/F75, R000029/F75: a pair copied under six names, reversed lessons with the same total, other problems, exchanged weights."""
     def run(o, form, rows=8):
-        return {"rows": [0] * rows, "target_steps": sum(T + 16 for _, T in O.sequence(o)) * 16 * rows, "practice": "p", "weights": {"rows": [f"{form}{o}{i}" for i in range(rows)]}}
-    good = {o: {k: run(o, k) for k in ("written", "12 numbers")} for o in range(7)}
-    assert O.bound(good) == []
-    assert sum(T + 16 for _, T in O.sequence(0)) * 16 * 64 == 16973824 and sum(T + 16 for _, T in O.sequence(1)) * 16 * 8 == 2064384      # the runs 48_write and 48_o1w
-    assert len(O.bound({o: good[1] for o in range(7)})) >= 6
-    assert O.bound(good | {2: {"written": run(2, "written"), "12 numbers": run(3, "12 numbers")}})
-    assert O.bound(good | {2: {"written": run(2, "written"), "12 numbers": dict(run(2, "12 numbers"), practice="q")}})
+        w = {"step": 256, "rows": [f"{form}{o}{i}" for i in range(rows)]}
+        return [{"practice": "p", "weights": w}, {"order": o, "weights": w, "trace": [[1, a, l, T, f"{o}-{a}"] for a, (l, T) in enumerate(O.sequence(o))]}, list(w["rows"])]
+    good = lambda: {o: {k: run(o, k) for k in ("written", "12 numbers")} for o in range(1, 7)}
+    assert O.bound(good()) == []
+    assert len(O.bound({o: good()[1] for o in range(1, 7)})) >= 5
+
+    def spoiled(change):
+        g = good()
+        change(g[2]["written"])
+        return O.bound(g)
+
+    def reverse(r):
+        r[1]["trace"] = [[1, a, x[2], x[3], x[4]] for a, x in enumerate(r[1]["trace"][::-1])]
+
+    def swap(r):
+        r[2][0], r[2][1] = r[2][1], r[2][0]
+
+    def problems(r):
+        r[1]["trace"][7][4] = "others"
+
+    def depth(r):
+        r[1]["trace"][3][2] += 1
+    for change in (reverse, swap, problems, depth, lambda r: r.__setitem__(1, None), lambda r: r[0].update(practice="q")):
+        assert spoiled(change)
+    assert sum(T + 16 for _, T in O.sequence(0)) * 16 * 64 == 16973824 and sum(T + 16 for _, T in O.sequence(1)) * 16 * 8 == 2064384      # the updates of 48_write and of the first run of order 1
+
+
+def test_the_trace_is_what_the_engine_drew(monkeypatch):
+    import torch
+
+    def init(self, pool, streams, shape, *a):
+        self.layers, self.T, self.ix = 2, 32 + shape[-1], torch.arange(3)
+    monkeypatch.setattr(F.Targets, "__init__", init)
+    with O.traced(F) as t:
+        F.Targets(None, [], ("shape", "practice", 1, 0))
+        F.Targets(None, [], ("orders", 4))
+        F.Targets(None, [], ("shape", "practice", 1, 8))
+    assert F.Targets.__init__ is init and [x[:4] for x in t] == [[1, 0, 2, 32], [1, 8, 2, 40]] and t[0][4] == t[1][4]

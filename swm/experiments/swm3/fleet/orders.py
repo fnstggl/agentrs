@@ -5,15 +5,21 @@
 Everything is judged at home on ``develop``, new draws. RULES, fixed before the runs, margin 0.005, positive = the written function is better:
  the lead holds for other orders      mean over the six new orders at least 0.005 and its 95% interval over orders above 0; for the 12 numbers and for the fixed rule of 15 numbers
  four times the updates               the same for 12 numbers with 1024 steps minus written with 256, seeds 0-31, researchers and blocks of problems crossed
-After R000028/F75, before any score was read:
- bound            the orders are new draws of the sequence, not permutations: how often a depth or length comes varies too. The sequence of each run is computed again and must give the number of
-                  updates in its record; both forms of an order must agree; seven different sequences and weights nobody else has. Otherwise nothing is said about orders
- machine time     measured, not counted in steps (``cost``): both practices in turn in one process, 32 researchers each, same steps, same card, same neighbours. "At equal machine time" is said only if
-                  1024 steps of the older form cost at least 0.9 of 256 of the writer (for YES) and at most 1.1 (for NO); otherwise only "four times the updates"
+After R000028/F75 and R000029/F75, before any score was read:
+ bound            the orders are new draws of the sequence, not permutations: how often a depth or length comes varies too. Every run writes down, step by step, the depth, the length and the digest of the
+                  problems that it really practised (``.._order``), with the marks of its weights. The reader asks for the sequence that belongs to the order, the same steps and problems in both forms, the
+                  weights that are really loaded to be those of the record and of the trace, and seven different sequences. Otherwise nothing is said about orders. Runs without a trace (the usual order,
+                  made earlier) are shown for information and marked so
+ machine time     measured on the compiled path that practice uses (``cost``): half of both practices, 128 steps of the writer and 512 of the older form, 32 researchers each, in four turns in one process,
+                  compiling included. "At equal machine time" is said only if the older form's cost is 0.9 to 1.1 of the writer's; outside of that a YES against a dearer or a NO against a cheaper one
+                  is said as what it is, one-sided; everything else is only "four times the updates"
 python orders.py ORDER learn.py ARGS ..      practice under another order (0: the usual one)          python orders.py cost          python orders.py read"""
+import contextlib
+import hashlib
 import json
 import os
 import runpy
+import subprocess
 import sys
 import time
 
@@ -40,29 +46,51 @@ def sequence(o, steps=256, family="wide"):
     return out
 
 
-def bound(runs, B=16):
-    """``runs`` {order: {form: record}} -> what is wrong; empty: every record belongs to its own order, both forms of an order practised the same, and no weights appear twice."""
-    bad, marks, seqs = [], {}, {o: sequence(o) for o in runs}
-    if len({tuple(s) for s in seqs.values()}) < len(seqs):
-        bad.append("two orders are the same sequence")
+@contextlib.contextmanager
+def traced(F):
+    """Inside, every practice step leaves [pass, step, depth, length, digest of the problems of all rows], as the engine really drew them."""
+    usual, trace = F.Targets.__init__, []
+
+    def init(self, pool, streams, shape, *a, **k):
+        usual(self, pool, streams, shape, *a, **k)
+        if tuple(shape[:2]) == ("shape", "practice"):
+            trace.append([*(int(x) for x in shape[2:]), self.layers, self.T, hashlib.sha256(self.ix.cpu().numpy().tobytes()).hexdigest()[:12]])
+    F.Targets.__init__ = init
+    try:
+        yield trace
+    finally:
+        F.Targets.__init__ = usual
+
+
+def bound(runs):
+    """``runs`` {order: {form: (record, trace record, marks of the weights that were loaded)}} -> what is wrong; empty: every score belongs to its own order, step by step."""
+    bad, seen = [], {}
     for o, forms in runs.items():
-        want = sum(T + 16 for _, T in seqs[o]) * B
-        for k, j in forms.items():
-            if j["target_steps"] != want * len(j["rows"]):
-                bad.append(f"{k} {o}: {j['target_steps']} updates, its order has {want * len(j['rows'])}")
-            for m in j.get("weights", {}).get("rows", []):
-                if marks.setdefault(m, (o, k)) != (o, k):
-                    bad.append(f"{k} {o}: the weights of {marks[m]}")
-        if o and len({j.get("practice") for j in forms.values()}) != 1:
-            bad.append(f"{o}: the two forms practised on different files")
+        want = [[1, a, l, T] for a, (l, T) in enumerate(sequence(o))]
+        for k, (j, t, marks) in forms.items():
+            if not t or t["order"] != o or [x[:4] for x in t["trace"]] != want:
+                bad.append(f"{k} {o}: not the steps of its order, one by one")
+            if marks != j["weights"]["rows"] or not t or t["weights"] != j["weights"]:
+                bad.append(f"{k} {o}: other weights than the record or the trace says")
+            for m in marks:
+                if seen.setdefault(m, (o, k)) != (o, k):
+                    bad.append(f"{k} {o}: the weights of {seen[m]}")
+        if len(forms) != 2 or len({json.dumps(t and [x[4] for x in t["trace"]]) for _, t, _ in forms.values()}) != 1 or len({j["practice"] for j, _, _ in forms.values()}) != 1:
+            bad.append(f"{o}: the two forms did not practise the same problems")
+    if len({json.dumps(sequence(o)) for o in runs}) < len(runs):
+        bad.append("two orders are the same sequence")
     return bad
 
 
 def dear(ratio, holds):
     """What may be said about machine time. ``ratio``: cost of the older form with 1024 steps over that of the writer with 256; None: not measured."""
-    if ratio is not None and (holds == "YES" and ratio >= 0.9 or holds == "NO" and ratio <= 1.1 or holds == "OPEN" and 0.9 <= ratio <= 1.1):
+    if ratio is None:
+        return "not said: only four times the updates, cost not measured"
+    if 0.9 <= ratio <= 1.1:
         return holds
-    return "not said: only four times the updates" + ("" if ratio is None else f", {ratio:.2f} of the machine time")
+    if holds == "YES" and ratio > 1.1 or holds == "NO" and ratio < 0.9:
+        return f"one-sided: {holds}, with {ratio:.2f} times the writer's machine time for the older form"
+    return f"not said: only four times the updates, {ratio:.2f} of the machine time"
 
 
 def over(x):
@@ -85,30 +113,38 @@ def read(L, bad=(), ratio=None):
     return out
 
 
-def cost(steps=24, turns=4, n=32):
-    """Seconds per practice step of both forms, in turn, after one turn that is not counted (compiling)."""
+def cost(turns=4, n=32, part=2):
+    """Seconds that 1/``part`` of both practices takes, in turn, on the path and with the switches of learn.py."""
     import torch
     from swm2.fleet import engine as F, pool as PO, recurse as RC, records as RD
     from swm2.investigation import rule as R
-    pool, t, F.MADE[0] = PO.Pool("practice"), {"written": [], "12 numbers": []}, 0
-    for turn in range(turns + 1):
-        for k in (t if turn % 2 else list(t)[::-1]):
-            F.FAST["again"] = k == "written"                                                 # as each of them practised
-            c = F.Controller(48, write=k == "written")
-            q = RC.Pupils(c, c.fresh(*[("learn", s) for s in range(n)]), [("learn", s) for s in range(n)], RC.World(family="wide", guard=(0.3, 0.1)), pool, 256, sees=F.sight([True] * n, c.nf, "cuda"))
-            with RC.Clock() as w:
-                RC.course(F.fixed(torch.stack([R.inverse(lr=1e-2, wd=1e-4, warmup=0.05, cool=1.0)] * n).cuda()), q, 256, stop=steps)
-            if turn:
-                t[k].append(w.s / steps)
-            print(turn, k, round(w.s / steps, 3), "s per step", flush=True)
-    each = [4 * a / b for a, b in zip(t["12 numbers"], t["written"])]
-    RD.save("orders_cost", dict(seconds_per_step=t, ratio=4 * sum(t["12 numbers"]) / sum(t["written"]), each_turn=each, researchers=n, steps=steps, sequence=sequence(0)[:steps], complete=True))
-    print("1024 steps of the 12 numbers cost", round(4 * sum(t["12 numbers"]) / sum(t["written"]), 3), "of 256 of the writer; turns", np.round(each, 3).tolist())
+    pool, rows, state, note = PO.Pool("practice"), [("learn", s) for s in range(n)], {}, {"written": [], "12 numbers": []}
+    neighbours = lambda: len(subprocess.run(["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"], capture_output=True, text=True).stdout.split()) - 1
+    with traced(F) as trace:
+        for turn in range(turns):
+            for k, T in (("written", 256), ("12 numbers", 1024))[::1 if turn % 2 else -1]:
+                F.FAST["on"], F.FAST["again"] = True, k == "written"
+                if k not in state:
+                    c = F.Controller(48, write=k == "written")
+                    state[k] = [RC.Pupils(c, c.fresh(*rows), rows, RC.World(family="wide", guard=(0.3, 0.1)), pool, T, sees=F.sight([True] * n, c.nf, "cuda")), None]
+                q, s = state[k]
+                before = neighbours()
+                with RC.Clock() as w:
+                    state[k][1] = RC.course(F.fixed(torch.stack([R.inverse(lr=1e-2, wd=1e-4, warmup=0.05, cool=1.0)] * n).cuda()), q, T, state=s, stop=(turn + 1) * T // part // turns)
+                note[k].append(dict(seconds=round(w.s, 2), steps=T // part // turns, neighbours=[before, neighbours()], switches={x: F.FAST[x] for x in ("on", "again")}))
+                print(turn, k, note[k][-1], flush=True)
+    total = {k: sum(x["seconds"] for x in v) for k, v in note.items()}
+    if any(state[k][1]["a"] != T // part for k, T in (("written", 256), ("12 numbers", 1024))):
+        raise SystemExit("not the parts that were to be measured")
+    ratio, each = total["12 numbers"] / total["written"], [round(a["seconds"] / b["seconds"], 3) for a, b in zip(note["12 numbers"], note["written"])]
+    RD.save("orders_cost", dict(turns=note, seconds=total, ratio=ratio, each_turn=each, researchers=n, part=f"1/{part} of both practices", trace=trace, updates={k: state[k][0].targets for k in state}, complete=True))
+    print("1024 steps of the 12 numbers cost", round(ratio, 3), "of 256 of the writer; turn by turn", each)
 
 
 def main():
     import torch
     from decay import Terms, terms
+    from learn import mark
     from why import AT_ONCE, B, blocks, conditions, judged
 
     from swm2.fleet import engine as F, pool as PO, records as RD
@@ -130,8 +166,12 @@ def main():
         x = d["P"][[row[s] for s in range(n)]].cuda()
         loss[k] = np.concatenate([judged(c.bind(y), home, dev, ["common"] * len(y), B, "orders") for y in x.split(AT_ONCE // 2)]).round(5)
         if k.split()[-1].isdigit():
-            runs.setdefault(int(k.split()[-1]), {})[k.rsplit(" ", 1)[0]] = j
-        about[k] = dict(tag=tag, updates=j["target_steps"], wall_s=j["wall_s"])
+            p = f"{RD.RUNS}/learn_wide_{tag}_order.json"
+            if int(k.split()[-1]):
+                runs.setdefault(int(k.split()[-1]), {})[k.rsplit(" ", 1)[0]] = (j, json.load(open(p)) if os.path.exists(p) else None, [mark(x) for x in d["P"]])
+        if "weights" in j and [mark(x) for x in d["P"]] != j["weights"]["rows"]:
+            raise SystemExit(f"{tag}: other weights than its record says")
+        about[k] = dict(tag=tag, weights="those of the record" if "weights" in j else "made before records named their weights: conditional", updates=j["target_steps"], wall_s=j["wall_s"])
         print(k, round(float(loss[k].mean()), 4), round(time.time() - t0), "s", flush=True)
     with terms():
         z = torch.tensor(json.load(open(f"{RD.RUNS}/fixed15.json"))["rule"], dtype=torch.float32).cuda()[None]
@@ -152,5 +192,9 @@ if __name__ == "__main__":
         from swm2.investigation import sources as S
         S.usual = getattr(S, "usual", S.rng)                                                # several runs in one process: each starts from the usual names
         S.rng = other(S.usual, int(sys.argv[1]))
-        sys.argv = sys.argv[2:]
-        runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), sys.argv[0]), run_name="__main__")
+        from swm2.fleet import engine as F, records as RD
+        order, sys.argv = int(sys.argv[1]), sys.argv[2:]
+        with traced(F) as trace:
+            runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), sys.argv[0]), run_name="__main__")
+        tag = f"learn_{sys.argv[2]}_{sys.argv[1]}_{sys.argv[4]}"
+        RD.save(f"{tag}_order", {"order": order, "arguments": sys.argv, "trace": trace, "weights": json.load(open(f"{RD.RUNS}/{tag}.json"))["weights"]})
