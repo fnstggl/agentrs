@@ -120,3 +120,30 @@ def test_the_name_of_a_computation_ignores_what_does_not_compute():
     assert a == t(nodes=[["flat", "x", 1], ["abs", "x"], ["flat", "x", 0], ["mul", "n0", "n2"]], out="n3", rounds=4, v="n0", s="s")
     assert a != t(nodes=[["flat", "x", 0], ["mul", "n0", "n0"]], out="n1")                      # one tensor used twice is another computation
     assert t(nodes=[["now", "x"], ["add", "n0", "v"]], out="n1", rounds=8, v="n1", s="s") != t(nodes=[["now", "x"], ["add", "n0", "v"]], out="n1", rounds=8, v="n0", s="s")
+
+
+def test_small_changes_are_sentences_and_change_what_they_say():
+    key = KE.keys("edits", 4096)
+    base, other = G.randomly(key, name="base"), G.randomly(key, name="other")
+    g, kind, at = G.mutate(key, base, other)
+    assert not g.wrong().any()
+    F = G.Graphs.F
+    same = torch.stack([(getattr(g, f) == getattr(base, f)).view(len(g), -1).all(1) for f in F]).all(0)
+    assert float(same.float().mean()) < 0.03
+    n = lambda x: (x.op > 0).sum(1)
+    assert set(kind.tolist()) == set(range(len(G.EDITS)))
+    d = n(g) - n(base)
+    assert float((d[kind == 2] == 1).float().mean()) > 0.95 and float((d[kind == 3] == -1).float().mean()) > 0.75      # where the last vector went, one is read off again
+    assert bool((d[kind == 3] <= 0).all())
+    pt = kind == 1
+    diff = sum((getattr(g, f) != getattr(base, f)).sum(1) for f in ("op", "a", "b", "c", "slot"))
+    assert float(diff[pt].float().median()) <= 2 and bool((n(g) == n(base))[pt].float().mean() > 0.85)
+    assert bool((g.rounds != base.rounds)[kind == 4].all()) and bool((g.rounds == base.rounds)[kind != 4].all())
+    before = torch.arange(G.N, device="cuda")[None] < at[:, None]
+    for i in (0, 1, 2, 3, 5):                                                                # nothing before the place changes
+        assert bool(((g.op == base.op) | ~before)[kind == i].all())
+
+
+def test_nodes_that_matter():
+    g = G.parse(['{"nodes": [["lin", "x", 0], ["relu", "x"], ["mean", "n0"]], "rounds": 1}', '{"nodes": [["mean", "x"], ["tanh", "v"], ["add", "n0", "n1"]], "rounds": 2, "v": "n2", "s": "s"}']).to("cuda")
+    assert G.alive(g)[:, :3].tolist() == [[True, False, True], [True, True, True]]

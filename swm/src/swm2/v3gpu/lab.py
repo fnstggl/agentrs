@@ -129,18 +129,22 @@ def run(env, n, key, plan, first, propose, kids=48, rounds=99, J=None, notes=Non
 
 
 # ---------------------------------------------------------------- proposers
-def children(notes, key, m, best=12, power=2.0, name="child"):
-    """Graphs of the ``best`` held scores, better ones more often, rewritten by chance from some node on. -> graphs, parent, cut"""
+def children(notes, key, m, best=12, power=2.0, name="child", edits=True):
+    """Graphs of the ``best`` held scores, better ones more often, with one small change each (graph.py: mutate), or, without ``edits``, rewritten by chance from some node on. -> graphs, parent, place of the change"""
     k = KE.sub(key, m)
     top = notes.held.topk(min(best, notes.N), 1).indices
     pick = top.gather(1, (KE.uniform(k, (name, "parent")).view(notes.B, m) ** power * top.shape[1]).long().clamp(max=top.shape[1] - 1))
+    if edits:
+        mate = top.gather(1, (KE.uniform(k, (name, "mate")).view(notes.B, m) * top.shape[1]).long().clamp(max=top.shape[1] - 1))
+        g, _, at = G.mutate(k, notes.pick(pick), notes.pick(mate), name)
+        return g, pick, at.view(notes.B, m)
     cut = 1 + KE.integers(k, (name, "cut"), G.N - 1)
     return G.randomly(k, name=name, base=notes.pick(pick), cut=cut), pick, cut.view(notes.B, m)
 
 
-def evolution(best=12, power=2.0):
+def evolution(best=12, power=2.0, edits=True):
     def f(notes, t, key, m):
-        g, p, c = children(notes, key, m, best, power)
+        g, p, c = children(notes, key, m, best, power, edits=edits)
         return g, p, c, torch.zeros(notes.B, device=key.device)
     return f
 

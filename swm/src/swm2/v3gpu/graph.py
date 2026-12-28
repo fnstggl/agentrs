@@ -607,6 +607,87 @@ def randomly(key, looped=0.4, stop=0.12, name="chance", base=None, cut=None):
     return w.g
 
 
+def alive(g):
+    """[G, N] nodes on which the result depends (what is carried counts when the body is repeated)."""
+    dev, M = g.op.device, len(g)
+    live = torch.zeros(M, REG + N, dtype=torch.bool, device=dev).scatter(1, g.out()[:, None], True)
+    for r in (g.nv, g.ns):
+        live |= torch.zeros_like(live).scatter(1, r[:, None], (g.rounds > 1)[:, None])
+    ar = fixed("arity", dev)[g.op]
+    for t in range(N - 1, -1, -1):
+        for i, x in enumerate((g.a, g.b, g.c)):
+            live |= torch.zeros_like(live).scatter(1, x[:, t:t + 1], (live[:, REG + t] & (ar[:, t] > i))[:, None])
+    return live[:, REG:] & (g.op > 0)
+
+
+EDITS = ("tail", "point", "insert", "delete", "loop", "cross")
+
+
+def mutate(key, base, other=None, name="edit", kinds=(0.2, 0.3, 0.2, 0.12, 0.08, 0.1)):
+    """One small change of every graph ``base``, for every key: its tail written anew | one operation, input or slot | a node put into an edge | a node taken out | rounds and what is carried | the tail of ``other``. Everything else is
+    said again word by word, and where a word no longer fits it is chosen by chance among those that do; so the child is always a sentence of the language. Places are drawn among nodes that matter. -> graphs, kind [G], place [G]"""
+    M, dev = len(key), key.device
+    n, pos, every = (base.op > 0).sum(1), torch.arange(N, device=dev)[None], torch.arange(M, device=dev)
+    p = torch.tensor(kinds, device=dev).expand(M, -1).clone()
+    p[:, 2] *= n < N
+    p[:, 3] *= n > 1
+    p[:, 5] *= other is not None
+    kind = KE.choose(p, key, (name, "kind"))
+    at = KE.choose(alive(base).float(), key, (name, "place"))
+    F = {f: getattr(base, f) for f in ("op", "a", "b", "c", "slot")}
+    k = lambda i: (kind == i)[:, None]
+    # nodes after the place move by one; what they read moves with them
+    src = torch.where(k(2) & (pos > at[:, None]), pos - 1, torch.where(k(3) & (pos >= at[:, None]), pos + 1, pos.expand(M, -1)))
+    D = {f: torch.where(src < N, v.gather(1, src.clamp(max=N - 1)), 0) for f, v in F.items()}
+    gone, first = REG + at[:, None], F["a"].gather(1, at[:, None])
+    for f in "abc":
+        x = D[f]
+        D[f] = torch.where(k(2) & (x >= gone), x + 1, torch.where(k(3), torch.where(x == gone, first, torch.where(x > gone, x - 1, x)), x))
+    here = pos == at[:, None]
+    D["a"] = torch.where(k(2) & here, first, torch.where(k(2) & (pos == at[:, None] + 1), gone, D["a"]))      # the new node reads what the next one read, the next one reads it
+    if other is not None:
+        for f in D:
+            D[f] = torch.where(k(5) & (pos >= at[:, None]), getattr(other, f), D[f])
+    what = KE.choose(torch.tensor([0.5, 0.2, 0.12, 0.05, 0.13], device=dev).expand(M, -1), key, (name, "what"))      # of a point: operation, inputs, slot
+    ar, kn = fixed("arity", dev)[F["op"].gather(1, at[:, None])[:, 0]], fixed("kinds", dev)[F["op"].gather(1, at[:, None])[:, 0]]
+    what = torch.where(((what >= 1) & (what <= 3) & (ar < what)) | ((what == 4) & (kn < 0)), 0, what)
+    new = (k(0) & (pos >= at[:, None]))
+    fresh = {f: new | (k(1) & here & (what[:, None] == i)) for i, f in enumerate(("op", "a", "b", "c", "slot"))}
+    fresh["op"] = fresh["op"] | (k(2) & here)
+    loop = 1 + KE.integers(key, (name, "rounds"), len(ROUNDS) - 1)                           # another number of rounds than before
+    was = torch.searchsorted(fixed("rounds", dev), base.rounds)
+    w = Grammar(M, dev, torch.where(kind == 4, fixed("rounds", dev)[(was + loop) % len(ROUNDS)], base.rounds))
+
+    def say(f, t, p):
+        """The old word where it is to stay and still fits, else one by chance; a word that was to change does change if there is another."""
+        o = D[f][:, t].clamp(max=p.shape[1] - 1)
+        fits = p.gather(1, o[:, None])[:, 0] > 0
+        q = p.scatter(1, o[:, None], 0.0)
+        q = torch.where(((q.sum(1) > 0) & (k(1) & here)[:, t] & fresh[f][:, t])[:, None], q, p)
+        return torch.where(fits & ~fresh[f][:, t], o, KE.choose(q, key, (name, t, f)))
+    for t in range(N):
+        m = w.ops()
+        p = m.float()
+        p[:, 1:] /= p[:, 1:].sum(1, keepdim=True).clamp(min=1)
+        p[:, 0] *= torch.where(m[:, 1:].any(1), torch.where((kind == 0), 0.12 / 0.88, 0.0), 1.0)       # only a new tail may end where it likes; the others end where they ended
+        p[:, 0] = torch.where((D["op"][:, t] == 0) & m[:, 0], p[:, 0].clamp(min=1e-6), p[:, 0])
+        read = torch.zeros_like(p).index_fill(1, torch.tensor([OP[x] for x in ("flat", "mean", "top", "now")], device=dev), 1.0) * m
+        p = torch.where(((D["op"][:, t] == 0) & ~m[:, 0] & (kind != 0))[:, None], read, p)   # it should end here but no vector is left: one is read off at once
+        op = say("op", t, p)
+        ch = []
+        for f in "abc":
+            q = w.inputs(op, ch).float()
+            q[:, REG:] *= 1 + torch.arange(N, device=dev)
+            ch.append(say(f, t, q))
+        w.put(op, *ch, say("slot", t, w.slots(op).float()))
+    move = lambda r: torch.where(r < REG, r, torch.where((kind == 2) & (r >= gone[:, 0]), r + 1, torch.where((kind == 3) & (r >= gone[:, 0]), r - 1, r)))
+    for f, c in (("nv", V), ("ns", S)):
+        m, r = w.carried(c).float(), move(getattr(base, f)).clamp(0, REG + N - 1)
+        fits = (m.gather(1, r[:, None])[:, 0] > 0) & (kind != 4)
+        setattr(w.g, f, torch.where(fits, r, KE.choose(m, key, (name, f))))
+    return w.g, kind, at
+
+
 def canon(text):
     """The computation of a graph without names, order of writing, unused nodes and numbers: nested tuples of what the output is made of. Equal means the same syntax tree with the same sharing."""
     d = json.loads(text) if isinstance(text, str) else text

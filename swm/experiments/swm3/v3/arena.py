@@ -1,5 +1,5 @@
 """Everybody does research on the same new problems with the same purse; only the proposer differs. python arena.py NAME SEED CHOICE arms=.. [rows=2048 problems=64 P=16 purse=200000 updates=150 batch=128 kids=96 parts=known,new]
-Arms: evolution | screened | chance | library | WHO@RECORD[@CONTROL], RECORD a network of scout.py (v3_scout_NAME), CONTROL one of
+Arms: evolution | tails (it only rewrites tails) | few, many (4 or 32 parents instead of 12) | screened | chance | library | WHO@RECORD[@CONTROL], RECORD a network of scout.py (v3_scout_NAME), CONTROL one of
   foreign   it is told the rows and outcomes of another problem with as many classes (its own graphs stay)
   mute      it is told nothing about outcomes (same network)
 The purse pays for proposals and trials after the 64 first graphs; an investigator pays for its own thinking. In the end everybody deploys alike: the four graphs with the best held scores, new weights, 1000 updates on all rows, private judge.
@@ -37,7 +37,7 @@ def foreign(k):
 def proposer(arm, lib, rest, env, times, nets):
     who, *more = arm.split("@")
     if not more:
-        return dict(evolution=LAB.evolution, chance=lambda: LAB.chance, library=lambda: LAB.shelf(lib.graphs.pick(rest)), screened=LAB.screened)[who]()
+        return dict(evolution=LAB.evolution, tails=lambda: LAB.evolution(edits=False), few=lambda: LAB.evolution(best=4), many=lambda: LAB.evolution(best=32, power=1.5), chance=lambda: LAB.chance, library=lambda: LAB.shelf(lib.graphs.pick(rest)), screened=LAB.screened)[who]()
     if more[0] not in nets:
         nets[more[0]] = network(more[0])
     a, hear, n = nets[more[0]]
