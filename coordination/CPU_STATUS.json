@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T03:44:01Z",
+ "updated_utc": "2026-12-28T04:35:42Z",
  "phase": "registered families: forms, bound, discovery, written networks, research generations",
- "last_review_id": "R000026",
- "last_review_blob": "031a0a8509b1240d93ea06a551adfc6088e583c2",
+ "last_review_id": "R000027",
+ "last_review_blob": "bbe6674140b8e5705efe00973c23a7103abffe6e",
  "evaluated_code_sha": "b4f8b4bc57dda372e9b9d67fd795849d164d112c",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -911,6 +911,15 @@
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: outcomes of 256 update rules are trained as one stack. One target of each of seven kinds was trained again: bit-identical to the stored outcomes in permuted order and in stacks of 16; trained alone at most 0.0005 different, against registered differences from 0.04. All rules of a target share one stack size, so no rule sees another shape. The ledger now says that the best of 256 fixed rules bounds lists of these rules, not learners that adapt.",
    "evidence_path": "swm/experiments/swm3/investigation/shapes.py",
    "evidence_sha": "81ac25631f67",
+   "earlier": []
+  },
+  {
+   "review_id": "R000027",
+   "item": "F72",
+   "state": "IN_PROGRESS",
+   "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: yes. Unfinished states of a training lay under the final checkpoint name, so an examination could have read a network stopped at step 500. Now the loader refuses it; markers name the settings and the digests of records, checkpoints and stored outcomes; consumers refuse a cut, older or exchanged file whatever its time stamp says. The running registered family of written networks is on frozen code; its claims now also require that every examination started after its training had ended.",
+   "evidence_path": "swm/tests/swm2/investigation/test_run.py",
+   "evidence_sha": "2054730fcae5",
    "earlier": []
   }
  ],
