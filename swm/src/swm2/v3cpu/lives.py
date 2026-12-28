@@ -53,3 +53,83 @@ def life(key, B, T, n=32, q=48, fams=E.TRAIN_FAM, foreign=0.0, turned=False):
             k.append(dom["k"])
         out.append({"X": torch.as_tensor(X), "y": torch.as_tensor(y), "Xq": torch.as_tensor(Xq), "yq": torch.as_tensor(yq), "k": torch.tensor(k), "sd": torch.as_tensor(scale)})
     return out, doms, home
+
+
+_TABS = {}
+
+
+def tables(split):
+    if split not in _TABS:
+        _TABS[split] = E.Bank(split)
+    return _TABS[split].tabs
+
+
+def features(t, r):
+    """Inputs of a life in one table, fixed without looking at any label: numbers as they are, names as yes or no for their (at most five) most frequent values. -> [(column, value or None)], at most D"""
+    out = []
+    for i in r.permutation(len(t["cols"])):
+        kd, u = t["cols"][i]
+        if kd == "num":
+            if np.nanstd(u) > 1e-9:
+                out.append((int(i), None))
+        else:
+            top, m = np.unique(u[u >= 0], return_counts=True)
+            if len(top) > 1:
+                out += [(int(i), x) for x in top[np.argsort(-m, kind="stable")][:5 if len(top) != 2 else 1]]
+    return out[:E.D]
+
+
+def real_life(key, B, T, split="train", n=32, q=48, same=None):
+    """Lives in real tables. Every problem of a life has new rows (none is ever used twice in a life) and new names and limits of classes. ``same`` True: always the same column is asked for;
+    False: another column every time, the asked column is then missing among the inputs; None: every second life. -> as ``life``; tags: table and kind"""
+    tabs, out, lives = tables(split), [], []
+    for b in range(B):
+        for a in range(200):
+            r = S.rng("v3 real life", *key, b, a)
+            i = b % len(tabs) if split == "held" else int(r.integers(len(tabs)))
+            t, one = tabs[i], bool(b // len(tabs) % 2) if same is None and split == "held" else bool(r.integers(2)) if same is None else same
+            feats, rows, ps = features(t, r), r.permutation(len(t["block"])), []
+            if len({i for i, _ in feats}) < 3 or len(rows) < T * (n + q):
+                continue
+            ask, at = r.permutation(len(t["cols"])), 0
+            for u in range(T):
+                for z in range(40):
+                    j = int(ask[a % len(ask)]) if one else int(ask[(u + z) % len(ask)])
+                    kind, v = t["cols"][j]
+                    there = np.isfinite(v) if kind == "num" else v >= 0
+                    pool = rows[at:]
+                    pool = pool[there[pool]]
+                    if z:
+                        pool = pool[r.permutation(len(pool))]
+                    apart = pool[~np.isin(t["block"][pool], t["block"][pool[:n]])]           # questions about other persons or groups than those learned from
+                    if len(apart) < q:
+                        break
+                    ix = np.concatenate([pool[:n], apart[:q]])
+                    f = E._question(kind, v[ix[:n]], int(r.integers(2, E.C + 1)))
+                    if f is None:
+                        if one:
+                            break
+                        continue
+                    y, k = f(v[ix]), f.k
+                    if len(np.unique(y[:n])) >= 2 and np.bincount(y[:n], minlength=k).max() <= 0.86 * n and len(np.unique(y[:8])) >= 2:
+                        X = np.stack([np.zeros(n + q) if i == j else t["cols"][i][1][ix] if x is None else (t["cols"][i][1][ix] == x).astype(float) for i, x in feats], 1)
+                        ps.append((X, r.permutation(k)[y], k))
+                        used = np.isin(rows, ix)
+                        rows, at = np.concatenate([rows[used], rows[~used]]), at + n + q      # used rows in front, whatever is behind ``at`` is new
+                        break
+                if len(ps) <= u:
+                    break
+            if len(ps) == T:
+                lives.append((ps, dict(table=t["name"], same=one, d=len(feats))))
+                break
+        else:
+            raise RuntimeError("no life found")
+    for u in range(T):
+        X, y, Xq, yq, sc = np.zeros((B, n, E.D), np.float32), np.zeros((B, n), np.int64), np.zeros((B, q, E.D), np.float32), np.zeros((B, q), np.int64), np.zeros((B, E.D), np.float32)
+        for b, (ps, _) in enumerate(lives):
+            x, c, _ = ps[u]
+            mu, sd = CO.fit(x[:8])
+            z = CO.apply(x, mu, sd, E.D)
+            sc[b, :len(sd)], X[b], y[b], Xq[b], yq[b] = sd, z[:n], c[:n], z[n:], c[n:]
+        out.append({"X": torch.as_tensor(X), "y": torch.as_tensor(y), "Xq": torch.as_tensor(Xq), "yq": torch.as_tensor(yq), "k": torch.tensor([ps[u][2] for ps, _ in lives]), "sd": torch.as_tensor(sc)})
+    return out, [i for _, i in lives], np.ones((B, T), bool)

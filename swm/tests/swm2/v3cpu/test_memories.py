@@ -104,3 +104,41 @@ def test_later_problems_never_reach_earlier_ones(m, life):
         for f in (lambda p: FA.live_through(m, fa, p, (8, 16))[0], lambda p: ME.live_through(m, bd, p, (8, 16), graph=False)[0]):
             a, b = f(P), f(Q)
             assert all(torch.equal(x, y) for t in range(2) for x, y in zip(a[t], b[t]))
+
+
+def test_lives_in_real_tables_use_every_row_once(monkeypatch):
+    seen = []
+    real = LI.CO.fit
+    monkeypatch.setattr(LI.CO, "fit", lambda x: (seen.append(x.copy()), real(x))[1])
+    P, I, home = LI.real_life(("test", 0), 6, 4, "held", n=16, q=24)
+    assert len(P) == 4 and len({i["table"] for i in I}) == 6 and home.all()
+    names = {t["name"] for t in LI.tables("train")}
+    assert not names & {i["table"] for i in I}
+    for b, i in enumerate(I):
+        t = next(t for t in LI.tables("held") if t["name"] == i["table"])
+        r = [P[u]["sd"][b] > 0 for u in range(4)]
+        assert all(2 <= int(P[u]["k"][b]) <= E.C and int(P[u]["y"][b].max()) < int(P[u]["k"][b]) and len(P[u]["y"][b][:8].unique()) >= 2 for u in range(4))
+        assert i["same"] or len(t["cols"]) < 4 or any(not torch.equal(r[0], x) for x in r[1:]) or i["d"] >= E.D
+    Q, J, _ = LI.real_life(("test", 0), 6, 4, "held", n=16, q=24)
+    assert I == J and all(torch.equal(p[k], q[k]) for p, q in zip(P, Q) for k in p)
+
+
+def test_rows_of_a_real_life_are_disjoint_and_groups_stay_apart(monkeypatch):
+    """A table whose first column is the number of the row: no number may come back, and the groups of questions are not those of the learning rows"""
+    n, r = 3000, np.random.default_rng(0)
+    group = np.repeat(np.arange(n // 3), 3)
+    tab = dict(name="own", block=group, cols=[("num", np.arange(n) * 1.0), ("num", r.normal(size=n)), ("num", r.normal(size=n)), ("num", r.normal(size=n)), ("cat", r.integers(0, 3, n))])
+    monkeypatch.setitem(LI._TABS, "own", type("T", (), dict(tabs=[tab]))())
+    raw = []
+    fit = LI.CO.fit
+    monkeypatch.setattr(LI.CO, "fit", lambda x: (raw.append(None), fit(x))[1])
+    keep = LI.CO.apply
+    rows = []
+    monkeypatch.setattr(LI.CO, "apply", lambda x, *a, **k: (rows.append(x.copy()), keep(x, *a, **k))[1])
+    P, I, _ = LI.real_life(("own", 1), 1, 6, "own", n=16, q=24, same=False)
+    feats = next(LI.features(tab, LI.S.rng("v3 real life", "own", 1, 0, a)) for a in range(1))
+    at = [i for i, _ in feats].index(0) if any(i == 0 for i, _ in feats) else None
+    assert at is not None and len(rows) == 6
+    ids = [x[:, at].astype(int) for x in rows if np.any(x[:, at])]                            # where the number itself is asked for (at most twice in six) it is missing
+    assert len(ids) >= 4 and len(np.unique(np.concatenate(ids))) == 40 * len(ids)
+    assert all(not set(group[i[:16]]) & set(group[i[16:]]) for i in ids)

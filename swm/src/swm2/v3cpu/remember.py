@@ -13,7 +13,7 @@ from . import practice as PR
 ARMS = ("none", "memory", "fixed", "shuffled", "misleading")
 
 
-def train(name, base, steps=400, B=16, T=4, lr=3e-3, seed=0, foreign=0.25, cuts=(8, 16, 32), log=25, kind="Boundary", T_most=None):
+def train(name, base, steps=400, B=16, T=4, lr=3e-3, seed=0, foreign=0.25, cuts=(8, 16, 32), log=25, kind="Boundary", T_most=None, real=0):
     m = PR.load(base, True).eval()
     for p in m.parameters():
         p.requires_grad_(False)
@@ -22,7 +22,8 @@ def train(name, base, steps=400, B=16, T=4, lr=3e-3, seed=0, foreign=0.25, cuts=
     par, hist, t0, c0 = list(bd.parameters()), [], time.time(), time.process_time()
     o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=1e-4)
     for s in range(steps):
-        P, _, home = LI.life(("practice", seed, s), B, T if T_most is None else T + s % (T_most - T + 1), foreign=foreign)
+        t = T if T_most is None else T + s % (T_most - T + 1)
+        P, _, home = LI.real_life(("practice", seed, s), B, t) if real and s % real == real - 1 else LI.life(("practice", seed, s), B, t, foreign=foreign)      # every ``real``-th lesson: lives in training tables
         L, share = ME.live_through(m, bd, P, cuts)
         l = torch.stack([x.mean() for y in L[1:] for x in y]).mean()
         o.zero_grad()
@@ -43,7 +44,7 @@ def train(name, base, steps=400, B=16, T=4, lr=3e-3, seed=0, foreign=0.25, cuts=
     import os
     p = PR.path(name)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    torch.save({"state": bd.state_dict(), "cfg": bd.cfg, "info": dict(kind=kind, base=base, steps=steps, planned=steps, B=B, T=T, lr=lr, seed=seed, foreign=foreign, cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
+    torch.save({"state": bd.state_dict(), "cfg": bd.cfg, "info": dict(kind=kind, real=real, T_most=T_most, base=base, steps=steps, planned=steps, B=B, T=T, lr=lr, seed=seed, foreign=foreign, cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
     return bd
 
 
@@ -67,7 +68,7 @@ def examine(m, bd, key, B=64, T=6, fams=E.TRAIN_FAM, foreign=0.0, cuts=(8, 16, 3
     return out, sh, home, [d["fam"] for d in D]
 
 
-def train_factors(name, base, steps=300, B=12, T=(3, 7), lr=5e-3, seed=0, turned=2, foreign=0.0, cuts=(8, 16, 32), log=25):
+def train_factors(name, base, steps=300, B=12, T=(3, 7), lr=5e-3, seed=0, turned=2, foreign=0.0, cuts=(8, 16, 32), log=25, real=0):
     """The numbers that translate discovered directions into first expectations, trained by the loss in later problems; every ``turned``-th life is a rotated one"""
     from . import factors as FA
     m = PR.load(base, True).eval()
@@ -78,7 +79,8 @@ def train_factors(name, base, steps=300, B=12, T=(3, 7), lr=5e-3, seed=0, turned
     par, hist, t0, c0 = list(fa.parameters()), [], time.time(), time.process_time()
     o = torch.optim.AdamW(par, lr=lr, betas=(0.9, 0.98), weight_decay=1e-4)
     for s in range(steps):
-        P, D, home = LI.life(("factors", seed, s), B, T[0] + s % (T[1] - T[0]), foreign=foreign, turned=turned)
+        t, table = T[0] + s % (T[1] - T[0]), real and s % real == real - 1
+        P, D, home = LI.real_life(("factors", seed, s), B, t) if table else LI.life(("factors", seed, s), B, t, foreign=foreign, turned=turned)
         L, share, G = FA.live_through(m, fa, P, cuts, graph=True)
         l = torch.stack([x.mean() for y in L[1:] for x in y]).mean()
         o.zero_grad()
@@ -88,8 +90,8 @@ def train_factors(name, base, steps=300, B=12, T=(3, 7), lr=5e-3, seed=0, turned
             g["lr"] = lr * min(1, (s + 1) / 20) * (0.5 + 0.5 * math.cos(math.pi * s / steps)) + 1e-6
         if math.isfinite(gn):
             o.step()
-        c = np.array(FA.caught(G[-1], D))
-        tw = np.array([not np.array_equal(d["turn"], np.eye(d["d"])) for d in D])
+        c = np.array([]) if table else np.array(FA.caught(G[-1], D))                          # what is truly behind a real table nobody knows
+        tw = np.array([], bool) if table else np.array([not np.array_equal(d["turn"], np.eye(d["d"])) for d in D])
         hist.append([s, round(float(l.detach()), 4), round(gn, 4), round(float(share[-1][0].mean().detach()), 3), round(float(c[tw].mean()), 3) if tw.any() else None, round(float(c[~tw].mean()), 3) if (~tw).any() else None])
         if s % log == log - 1:
             h = hist[-log:]
@@ -98,7 +100,7 @@ def train_factors(name, base, steps=300, B=12, T=(3, 7), lr=5e-3, seed=0, turned
     import os
     p = PR.path(name)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    torch.save({"state": fa.state_dict(), "cfg": fa.cfg, "info": dict(kind="Factors", base=base, steps=steps, planned=steps, B=B, T=list(T), lr=lr, seed=seed, turned=turned, foreign=foreign, cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
+    torch.save({"state": fa.state_dict(), "cfg": fa.cfg, "info": dict(kind="Factors", real=real, base=base, steps=steps, planned=steps, B=B, T=list(T), lr=lr, seed=seed, turned=turned, foreign=foreign, cpu_s=round(time.process_time() - c0, 1)), "history": hist}, p)
     return fa
 
 
