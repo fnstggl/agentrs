@@ -678,3 +678,37 @@ In a rotated world no single input matters, only two to four directions. The lea
 - **Cheaper with experience of OTHER origins, a little:** where a part of the world is made of two operations only, the prior probabilities learned from origins lived through before (`Taste`) bring .016 / .021 / .014 / .011 at 32 rows after 1 / 2 / 3 / 4 to 7 problems of a new origin (origins 5 to 10, 12 parts of the world, standard error .003 to .005); the taste of another part of the world costs .003 / .016 / .013 / .005. The exact programs are found 3 to 5 points more often.
 - **Limits, plainly:** the operations are given by people and are the very ones the worlds of the first two rows are made of. The third row is the honest one for an unfamiliar world: half the gain, by approximation. A conventional rival with the same operations, the same memory of all problems and forest importance as judge is part of the campaign; whether the learner's own evidence is needed is therefore open.
 - **Next:** all memories together under one track record (`origins.py`), four seeds, campaign `lives-dev`.
+
+## V53. An operation nobody gave the learner: a hundred free weights need twelve origins, a point of a learned space needs one (development, 2026-12-28 13:30 to 15:10 UTC, learner `rel.learned.2`)
+
+**Binding limitation (V52, third row):** where an origin is made with an operation the learner has no word for, its programs gain half. *Existence:* the true operation explains 34 to 68 nats an origin of eight problems on its two pairs of inputs, the best given one 3 to 37; the right pairs are among the six candidates in 69 to 91% of the cases.
+
+**First mechanism, rejected:** an operation as a small function with about a hundred free weights (`invent.Operation`), fitted by gradient to the pooled leave-one-out evidence of several origins, the pair of inputs in each origin unknown. Training and new origins agree, single starts stick (length: 20 to 50 of 53 nats), the best of six is good, but only with twelve origins of eight problems; with one or two it is worth nothing (-7 to 21). In a sequence of origins (`inv2`) words were first kept after ten origins and hardly used. *Limit: data.*
+
+**Second mechanism:** a *learned space of operations* (`space.py`): coordinates for functions of two inputs, trained in two minutes on random sums of ridges; to invent is to find a point with ten coordinates and a prior.
+
+| nats explained on the true pairs of four origins never seen | 1 origin | 2 | 4 | 8 |
+|---|---|---|---|---|
+| length (true operation 52.8, best given 19.9): learned space | 47, 18, 39 | 49, 47, 49 | 48, 47, 49 | 47 |
+| free weights | -7, 0 | -2, 21 | 22, 42 | 40 |
+| wave (34.1; 3.2), over the best given one on any pair: learned space | 25, 7, 18 | 21, 29, 21 | 27, 27, 27 | 30 |
+| free weights | 13, 21 | 1, 12 | 27, 23 | 24 |
+
+From ONE origin the invented operation explains 24 (length) and 15 to 18 (wave) nats more than the best given one on origins never seen, 15 of 16 draws above zero.
+
+**What is lost on the way to the loss** (controlled replacement, eight origins of each operation, four further problems, 32 rows):
+
+| | given | invented | the operation told | told, and the pairs | invented operation on the true pairs |
+|---|---|---|---|---|---|
+| length | .811 | .770 | .701 | .632 | .728 |
+| wave | .987 | .980 | .751 | .729 | .961 |
+| angle | .828 | .845 | .771 | .749 | .931 |
+| nearer (jumps) | 1.228 | 1.213 | .885 | .811 | 1.284 |
+
+So the *quality of the operation* binds, not the choice of the pairs. One cause was the objective: only the best single pair counted, so an operation could fit one quantity of the origin and miss the other. Judging both together gives .97 agreement with the true function from three origins of length instead of .72. For wave, sin(2a+b), the learner finds another representation, the direction 2a+b: valid, but harder to learn from in 32 rows. The space itself cannot say "nearer" (64% unexplained).
+
+**An error of mine on the way:** a word was compared with what had been fitted to the same origin, so none was ever kept. Now it has to beat what was known before (test `test_what_was_fitted_to_an_origin_is_not_counted_as_known_there`).
+
+**In a sequence** (two worlds, four cultures each, seven origins, one learner): an own operation inside an origin is worth .03 at 32 rows, words carried over a little more from the third origin on; words of another culture nothing. Registered as `cultures-dev` (32 cultures, plan committed before computing).
+
+**The conventional rival of V52** (16 origins a row, after 5 and 11 problems, 32 rows): one operation: learner on its programs .905, forest-chosen programs .981, *a conventional learner on the learner's own programs .895*; two operations .964, **.923**, .998; unknown .948, .974 (all together .959), .961; straight .818, .912 (.904), .876. So with one operation the library makes the difference and not the sequential learner that reads it, and with two operations the forest's choice was better here. `lives-dev` decides.
