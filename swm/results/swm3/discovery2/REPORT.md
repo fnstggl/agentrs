@@ -287,6 +287,40 @@ Experiments to the goal in the 30 new kinds, by the number of worlds of the kind
 - **Where it fails.** After 16 worlds still no gain on `climber` (worse, 0.4 times), `siphon`, `tideclock` and `shaken`. 80 % of the kinds reach the goal after twelve experiments, 63 % without the memory.
 - **Known ideas used.** Mixtures of linear models, Bayesian model comparison, clustering by mutual prediction. The language of spaces, the sorting and the signs used for trust were designed by Claude; the spaces, groups and trust were learned.
 
+### Kinds never met, made of parts that were met (E21, fourth confirmation)
+
+E20 left the main part of the question open: remembering kinds does not make *unlike* kinds cheaper. There the kinds had nothing in common. In E21 every kind is a new arrangement of a few laws of single channels, and the learner keeps laws channel by channel.
+
+- **What it is told:** which practice worlds belong to the same kind. **What it is not told:** that there are parts, how many, what they are, or how a new world is wired.
+- **What it learns besides the laws:** how readily to believe in a familiar part. It treats each kind it remembers as if it had never met it and looks at how well its own later experiments are predicted.
+- **Test.** Learner, eight rules and rival were frozen (`767e6a46`). Then three alphabets of ten new laws each were written (mechanics and flow, life and chemistry, signals and decisions), then worlds were drawn. For each alphabet: 40 practice arrangements with 16 worlds, 10 arrangements that never occurred, 5 larger ones with five channels instead of three.
+
+| | Question | Verdict | Measurement (log ratio of experiments to 12.5 %, unless noted) |
+|---|---|---|---|
+| P1 | Are kinds never met cheaper with 40 known arrangements than with none? | **SUPPORTED** | +0.75 [0.44, 1.06]; against the practised learner +0.89 [0.59, 1.20]; all three alphabets (+0.84, +0.71, +0.70) |
+| P2 | Does more experience make them cheaper? | **SUPPORTED** | 40 against 5 known: +0.40 [0.10, 0.70] |
+| P3 | Is it parts, not whole kinds? | **SUPPORTED** | against recognising whole kinds +0.45 [0.19, 0.71] |
+| P4 | Better than more practice on the same 640 worlds? | **SUPPORTED** | error +0.56 [0.37, 0.75] |
+| P5 | Also in larger worlds than any it met? | **SUPPORTED** | +0.72 [0.19, 1.32] |
+| P6 | Does it matter that the parts are the right ones? | **SUPPORTED** | against parts of unlike kinds +0.95 [0.64, 1.27] |
+| P7 | No harm where nothing is shared? | **SUPPORTED** | error 0.00 [0.00, 0.00], see below |
+| P8 | At least half of the experiments saved? | INCONCLUSIVE | factor 2.1 [1.6, 2.9]; the interval had to lie above 2 |
+
+Experiments to the goal in kinds never met, by the number of *other* arrangements known:
+
+| | 0 | 5 | 10 | 20 | 40 | network that practised on the same worlds | told the kind |
+|---|---|---|---|---|---|---|---|
+| three channels, as practised | 5.1 | 3.6 | 3.0 | 2.9 | 2.4 | 4.3 | 1.4 |
+| five channels | 8.0 | 5.6 | 4.6 | 4.2 | 3.9 | 6.5 | |
+
+![Experiments needed after earlier experience](figures/memory.png)
+
+- **This answers a part of the research question with yes.** In an environment whose mechanisms share parts, the learner gets cheaper at mechanisms it has never met, the more so the more it has met. It gains on 25 of 30 kinds, the median kind as much as the mean, and without the best kind the gain is +0.71. The memory costs 610 to 750 CPU seconds per alphabet, the rival's further practice 3,600.
+- **P7 holds only trivially.** In a life among unlike kinds the learner finds out that familiar parts are not to be trusted and stops using them at all, so it behaves exactly as without them.
+- **Its main weakness: it cannot tell the two situations apart from world to world.** After a life in *both* environments it trusts familiar parts everywhere. In worlds of shared parts that costs nothing (+0.70 [0.38, 1.02] against no memory), in unlike worlds it does harm: error -0.35 [-0.54, -0.19], 6.8 instead of 5.2 experiments.
+- **The worlds were made for this.** Each channel obeys exactly one law of a small set, and the learner's memory has the same form: one law per channel. Claude chose both. Parts that are not aligned with channels, or that blend, are not tested.
+- **Known ideas used.** Reusing modules in new combinations and choosing between them by Bayesian evidence are known. The parts, their number of uses and the readiness to believe in them were learned; the form "one law per channel" was not.
+
 ### Sequences: accuracy for little computation (E19)
 
 A small Transformer and a small GRU were trained from scratch on eight demonstrations of an unfamiliar rule; the practised learner digests the same eight in closed form. 60 worlds of the same 30 kinds, rules written before the first run.
