@@ -127,6 +127,33 @@ def claims(L, fam):
     return {k: {"bootstrap": interval(x, fam), "t": strict(x, fam)} for k, x in d.items()}
 
 
+def registered(out):
+    """R1 to R6 of PREREG_RELATE_CONFIRM.md with its amendment, by rule; written 2026-12-28 22:30 UTC with the campaign almost done and none of its scores read. A bound has to hold in both intervals. Where the text leaves the
+    rival open (R2, "its lead"), it has to hold against both rivals"""
+    M = [k for k in out if k.endswith("mech")]
+    T = next(k for k in out if k not in M)
+    q = lambda k, c: out[k]["claims"][c]
+    two = lambda x, yes, no: "SUPPORTED" if yes(x["bootstrap"]) and yes(x["t"]) else "UNSUPPORTED" if no(x["bootstrap"]) and no(x["t"]) else "INCONCLUSIVE"
+    above, below = (lambda x: x[1] > 0, lambda x: x[2] <= 0), (lambda x: x[2] < 0, lambda x: x[1] >= 0)
+    say = lambda c, k, rule: {"verdict": two(q(k, c), *rule), **q(k, c)}
+    every = lambda parts: whole(parts)
+    rivals = ("the mixture", "mixture with fitted scales")
+    hard = {k: min(rivals, key=lambda t: q(k, f"lead of learned at 32 over {t}")["t"][0]) for k in out}      # the stronger rival is the one with the smaller lead
+    o = {"R1 lead at 32 rows over the stronger rival": every({f"{k}, {hard[k]}": say(f"lead of learned at 32 over {hard[k]}", k, above) for k in out}),
+         "R2 the lead grows from 8 to 32 rows in mech": every({t: say(f"extra progress of learned 8 to 32 over {t}", "mech", above) for t in rivals}),
+         "R3 the lead shrinks on tables (positive learning, declining relative performance)": every({"the mixture": say("extra progress of learned 8 to 32 over the mixture", T, below)})}
+    o["R2 the lead grows from 8 to 32 rows in mech"]["reported, newmech"] = {t: q("newmech", f"extra progress of learned 8 to 32 over {t}") for t in rivals}
+    o["R3 the lead shrinks on tables (positive learning, declining relative performance)"]["reported"] = {t: q(T, f"extra progress of learned 8 to 32 over {t}") for t in ("the fixed network", "mixture with fitted scales")}
+    c = "descent over none, active32"
+    o["R4 revision by own failures is worth .01"] = every({k: say(c, k, (lambda x: x[0] >= .01 and x[1] > 0, lambda x: x[2] < .01)) for k in M}) | {"reported": {T: q(T, c)}}
+    c = "learned over descent, active32"
+    small = {k: q(k, c)["t"][2] < .015 for k in out}
+    o["R5a the trained rule adds less than .015 to a carried state"] = {"verdict": "SUPPORTED" if sum(small.values()) >= 2 else "UNSUPPORTED" if sum(q(k, c)["t"][1] > .015 for k in out) >= 2 else "INCONCLUSIVE", "parts": {k: q(k, c) for k in out}}
+    o["R5b from a fresh start the trained rule is ahead"] = every({f"{k}, {a}": say(f"learned over descent, {a}", k, above) for k in M for a in ("restart32 long", "restart128")})
+    o["R6 a donor's messages after row 8 cost"] = every({k: say("harm by a donor's messages, learned", k, above) for k in out})
+    return o
+
+
 def verdict(q, margin=0.0):
     return "SUPPORTED" if q[1] > margin else "UNSUPPORTED" if q[2] < max(margin, 1e-9) else "INCONCLUSIVE"
 
@@ -238,6 +265,8 @@ def fork(plan, rows, receipt):
                     o["privileged"][f"{v} {w[4:]}"] = {x: round(float(pick(v, "active32" if (v, "active32", w) in more else "active24", w, lambda q: q[x]).mean()), 4) for x in ("mixture", "best_child", "best_mixture", "mean_child")}
             o["privileged"]["restart 32"] = {x: round(float(pick("", "restart32", x).mean()), 4) for x in ("best_child", "best_mixture")}
             o["privileged"]["best mixture of the children over the conventional learner at 32"] = interval(L["", "baseline32"] - pick("", "restart32", "best_mixture"), fam)
+    if plan["run"] == "relate-confirm":
+        out = {"registered": registered(out), **out}
     return out
 
 
