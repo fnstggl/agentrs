@@ -62,16 +62,21 @@ PRACTICE = {"ridges": practice, "rich": rich}
 
 
 class Space(torch.nn.Module):
-    def __init__(self, d=10, width=96):
+    def __init__(self, d=10, width=96, waves=0):
+        """``waves``: the decoder also sees the inputs through so many sines and cosines of fixed random directions; without them it cannot follow a function that turns more than once"""
         super().__init__()
-        self.d, self.width = d, width
+        self.d, self.width, self.waves = d, width, waves
+        self.register_buffer("turn", torch.randn(2, waves, generator=torch.Generator().manual_seed(1)) * 1.5)
         L, a = torch.nn.Linear, torch.nn.SiLU
         self.enc = torch.nn.Sequential(L(len(G), 128), a(), L(128, 128), a(), L(128, 2 * d))
-        self.one, self.two = torch.nn.Sequential(L(2, width), a(), L(width, width)), torch.nn.Sequential(L(d, width), a(), L(width, width))
+        self.one, self.two = torch.nn.Sequential(L(2 + 2 * waves, width), a(), L(width, width)), torch.nn.Sequential(L(d, width), a(), L(width, width))
         self.out = torch.nn.Sequential(a(), L(width, width), a(), L(width, 1))
 
     def forward(self, x, z):
         """x [.., n, 2], z [.., d] -> [.., n]"""
+        if self.waves:
+            t = x @ self.turn
+            x = torch.cat([x, torch.sin(t), torch.cos(t)], -1)
         p, q = self.one(x), self.two(z)[..., None, :]
         return self.out(p * (1 + q) + q)[..., 0]
 
@@ -107,14 +112,14 @@ def train(seed=0, steps=6000, B=128, lr=2e-3, kl=2e-3, world="ridges", **cfg):
 
 def save(s, name):
     from . import practice as PR
-    torch.save({"d": s.d, "width": s.width, "state": s.state_dict()}, PR.path(name))
+    torch.save({"d": s.d, "width": s.width, "waves": s.waves, "state": s.state_dict()}, PR.path(name))
 
 
 def load(name):
     from . import practice as PR
     b = torch.load(PR.path(name), weights_only=True)
-    s = Space(d=b["d"], width=b.get("width", 96))
-    s.load_state_dict(b["state"])
+    s = Space(d=b["d"], width=b.get("width", 96), waves=b.get("waves", 0))
+    s.load_state_dict({**b["state"], **({} if "turn" in b["state"] else {"turn": s.turn})})                       # spaces saved before there were waves
     return s.requires_grad_(False).eval()
 
 
