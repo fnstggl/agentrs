@@ -175,8 +175,8 @@ def fit(K, obs, spec, top=1):
     return float(torch.logsumexp(s, 0)) - math.log(len(s)), out
 
 
-def predict(K, belief, spec, y0, U, T):
-    """Course of the most probable law."""
+def predict(K, belief, spec, y0, U, T, rest=None):
+    """Course of the most probable law, with what the kind does not explain."""
     _, t, c, _ = belief
     sc = torch.tensor(np.asarray(spec["size"]), dtype=torch.float32)
     z, V = turn(torch.tensor(np.asarray(y0), dtype=torch.float32) / sc, torch.tensor(np.asarray(U), dtype=torch.float32), t)
@@ -186,8 +186,104 @@ def predict(K, belief, spec, y0, U, T):
         for q in range(T):
             x = torch.cat([z, V[:, q]], -1)
             m = m + a * (x[..., None] - m)
-            z = (z + spec["dt"] * (K.fields(torch.cat([x, m[..., 0], m[..., 1]], -1)) @ w)).clamp(-20, 20)
+            v = torch.cat([x, m[..., 0], m[..., 1]], -1)
+            z = (z + spec["dt"] * (K.fields(v) @ w + (rest(v) if rest else 0.0))).clamp(-20, 20)
             out.append(z)
     Y = torch.stack(out, 1)
     back = torch.argsort(t[0])
     return (Y[..., back] * sc).numpy().astype(float)
+
+
+# ---- a new world: recognition, and what the kind does not explain ----------------------------------------------------------------------------------------------------------------
+LEVELS = [(v, l, q) for v in (-1.0, -3.0, -5.0) for l in (0.5, 1.5) for q in (0.0, 1.5)]          # of the rest: log variance, log length, log factor on the noise
+
+
+class Rest:
+    """What the kind leaves unexplained, as a smooth function of everything visible (Gaussian process per channel). Size, length and noise per channel by the probability of the evidence; "nothing is left" is one of the alternatives."""
+
+    def __init__(self, K, belief, obs, spec):
+        y, U, sig, live = pad(obs, spec)
+        _, t, c, _ = belief
+        Y, V = turn(y, U, t)
+        with torch.no_grad():
+            x = traces(Y[:, :-1], V, spec["dt"], K.ltau.exp())
+            r = (Y[:, 1:] - Y[:, :-1]) / spec["dt"] - K.fields(x) @ torch.cat([torch.ones(1), c])
+            on = live.flatten() > 0
+            self.x, r = x.flatten(0, 1)[on].double(), r.flatten(0, 1)[on].double()
+            s2 = torch.exp(K.logs).double() + 2 * (sig[t[0]].double() / spec["dt"]) ** 2
+            D, n = ((self.x[:, None] - self.x[None]) ** 2).sum(-1) / self.x.shape[1], len(r)
+            self.a, self.way, self.gain = torch.zeros(n, K.N, dtype=torch.double), [], []
+            for i in range(K.N):
+                best = [(float(-0.5 * (r[:, i] ** 2).sum() / (s2[i] * math.exp(q)) - 0.5 * n * torch.log(s2[i] * math.exp(q))), None, None, q) for q in (0.0, 1.5)]
+                zero = best[0][0]
+                for v, l, q in LEVELS:
+                    C = torch.linalg.cholesky(math.exp(v) * torch.exp(-0.5 * D * math.exp(-2 * l)) + (s2[i] * math.exp(q) + 1e-9) * torch.eye(n, dtype=torch.double))
+                    a = torch.cholesky_solve(r[:, i:i + 1], C)[:, 0]
+                    best.append((float(-0.5 * (a * r[:, i]).sum() - torch.log(torch.diagonal(C)).sum()), (v, l), a, q))
+                top = max(best, key=lambda b: b[0])
+                self.gain.append(top[0] - zero)
+                self.way.append(top[1])
+                if top[1] is not None:
+                    self.a[:, i] = top[2]
+
+    def __call__(self, x):
+        x = x.double()
+        D = ((x[:, None] - self.x[None]) ** 2).sum(-1) / x.shape[1]
+        return torch.stack([torch.zeros(len(x), dtype=torch.double) if w is None else math.exp(w[0]) * torch.exp(-0.5 * D * math.exp(-2 * w[1])) @ self.a[:, i] for i, w in enumerate(self.way)], 1).float()
+
+
+def general(base, obs, spec):
+    """Log probability of the same evidence under the general belief (``grown.Base``: learned functions of pairs and Gaussian processes), same units; the formulas are those of ``grown.Evident``."""
+    from . import hybrid as H
+    C, V, dt, sc = spec["N"], spec["N"] + spec["M"], spec["dt"], np.asarray(spec["size"])
+    P = [base.traces((o["y"] / sc).astype(np.float32), o["U"].astype(np.float32), dt) for o in obs]
+    x, m = np.concatenate([p[0] for p in P]), np.concatenate([p[1] for p in P])
+    X, r = base.feats(x, m, C).astype(float), np.concatenate([np.diff(o["y"] / sc, axis=0) / dt for o in obs])
+    sens, n = 2 * (np.asarray(obs[0]["sigma"]) / sc / dt) ** 2, len(x)
+    node = x * np.exp(-base.g["lall"]) / np.sqrt(V)
+    DJ, lv, total = base.dist(node, node), np.log(H.Prior.variances(base, V)), 0.0
+    for i in range(C):
+        z = np.swapaxes(base.geo(x, m, i), 0, 1)
+        DP, s = base.dist(z, z), base.senders(i, C, V)
+        K = [base.cov(q, DP, DJ, s) for q in range(base.ways)]
+        A = (X[:, i] * np.exp(lv)) @ X[:, i].T + K[0] + np.eye(n) * (np.exp(base.logs + base.g["quiet"][0]) + sens[i] + 1e-6)
+        c = np.exp(lv) * (X[:, i].T @ np.linalg.solve(A, r[:, i]))
+        l2 = lv + np.clip(np.concatenate([np.repeat(H.Prior.tighten(base, c, V), base.k), [0.0]]), -8, 4)
+        K0, ml = (X[:, i] * np.exp(l2)) @ X[:, i].T, []
+        for q in range(base.ways):
+            Lc = np.linalg.cholesky(K0 + K[q] + np.eye(n) * (np.exp(base.logs + base.g["quiet"][q]) + sens[i] + 1e-6))
+            a = np.linalg.solve(Lc, r[:, i])
+            ml.append(-0.5 * a @ a - np.log(np.diag(Lc)).sum())
+        o = base.g["odds"] - np.log(np.exp(base.g["odds"]).sum())
+        top = max(ml)
+        total += top + np.log(np.exp(o + np.array(ml) - top).sum())
+    return float(total)
+
+
+class Memory:
+    """All kinds met so far."""
+
+    def __init__(self, kinds, net):
+        from . import grown
+        self.kinds, self.base = kinds, grown.Base(net)                                       # {name: Kind}
+
+    def recognise(self, obs, spec):
+        """[(log probability, name, belief)] of the general belief and of every kind of the right size, best first."""
+        out = [(general(self.base, obs, spec), None, None)]
+        for name, K in self.kinds.items():
+            if (K.N, K.M) == (spec["N"], spec["M"]):
+                s, b = fit(K, obs, spec)
+                out.append((s, name, b[0]))
+        return sorted(out, key=lambda q: -q[0])
+
+
+def save(tag, kinds, info=None):
+    pickle.dump({"kinds": {n: {"size": (K.N, K.M, K.R, K.net[0].out_features), "state": K.state_dict()} for n, K in kinds.items()}, "info": info}, open(art(f"L_{tag}.pkl"), "wb"), 4)
+
+
+def load(tag):
+    out = {}
+    for n, q in pickle.load(open(art(f"L_{tag}.pkl"), "rb"))["kinds"].items():
+        out[n] = Kind(*q["size"])
+        out[n].load_state_dict(q["state"])
+    return out
