@@ -1,0 +1,97 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000029",
+  "previous": "R000028",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "90041c6f350e4ede08d07c5f017f7338e00201a2",
+  "status_sha": "90041c6f350e4ede08d07c5f017f7338e00201a2",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "G35_INVESTIGATION_GATE_INSUFFICIENT_G34_COST_UNMATCHED",
+  "scope": "Seven primary commits. Paths in swm/{experiments/swm3,src/swm2,tests/swm2,results/swm3}/fleet. Status evaluated SHA is r4 only. G34-36 at reviewed_sha are development code with no new per-unit results in the diff. Static trace, counterexamples and public arithmetic only. No execution or private verification.",
+  "findings": [
+    {
+      "item": "F77",
+      "severity": "BLOCKS_G35_INVESTIGATION_INFERENCE",
+      "evidence": [
+        "LEDGER.md:588-596",
+        "trials.py:31-51,94-102,145-171",
+        "engine.py:239-256,544-570",
+        "test_trials.py:25-46"
+      ],
+      "finding": "Constant paired losses on 32 x 16 cells: no trials .83, trials .81, wrong .82, same weights trials left out .80. Both gates pass and SHOWN prints although removing trials improves loss .01. The swap moves starting kept loss too. A policy reading only initial difficulty can pass without using any response to a chosen update. J=2 is imposed.",
+      "task": "Retain original contrasts. For useful trials require a paired benefit over J=0 on the same checkpoint too. Replay with true pre-action features and replace only post-action feedback. Log first rule, response, second rule, final updates and fresh scores. Separate useful feedback from adaptive experiment choice via a fixed probe control.",
+      "falsifier": "Example above must withhold net benefit. Initial-only policy must be invariant to post-only swaps. Require changed downstream actions and paired gain >=.005 with lower bound >0 on the relevant contrasts. Identity replay must match."
+    },
+    {
+      "item": "F75",
+      "severity": "BLOCKS_G34_EQUAL_TIME_AND_ORDER_BINDING",
+      "evidence": [
+        "orders.py:43-65,88-105,123-143",
+        "engine.py:211-233",
+        "learn.py:78-90,102-104",
+        "test_orders.py:38-52"
+      ],
+      "finding": "Standalone cost leaves FAST.on false while learn sets true. It extrapolates 24 reference steps to compiled practice. dear(1.5,YES) calls unequal time equal. bound checks total length, blind to any depth change or reversal, and never hashes loaded P.",
+      "task": "Time matched compiled paths across representative shapes, record flags, batch, concurrency and per-turn costs. Label one-sided comparisons separately. Bind actual ordered shape and draw traces to checked checkpoint rows. Keep old untraced runs conditional.",
+      "falsifier": "Reference timing, 1.5 ratio, reversed trace with identical totals or swapped checkpoint rows must withhold respective claim. Matched traces and compiled ratio in [0.9,1.1] reach the score test."
+    },
+    {
+      "item": "F72",
+      "severity": "MANUAL_SETTLEMENT_EDGE_CASE",
+      "evidence": [
+        "jobs.py:87-103,116-131,187-191",
+        "outputs.py:103-118",
+        "test_jobs_book.py:201-222"
+      ],
+      "finding": "Version now blocks historical settlement. But a matching {attempt,code:0} without cmd passes settle line 122 then becomes None at 125. Whole stale outputs then skip both digest checks. Two separate reads also permit disappearance. No observed bad release.",
+      "task": "Read once. For versioned success require complete current receipt including command and digest maps, then use that same object for verdict. Restrict legacy fallback to explicit historical settlement.",
+      "falsifier": "On a versioned known job with whole old files, matching exit-only note must leave unresolved. Valid fresh receipt releases once."
+    }
+  ],
+  "next": "No new acquisition, transfer or recursion credit. Preserve r4 and await independent lineage replays.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000020/F60",
+    "R000021/F61",
+    "R000025/F72",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77"
+  ],
+  "review_status": "R000028 blob matches. All previous pending IDs acknowledged. F72 and F75 partial, F76 in progress. No bypass. Other dispositions unchanged.",
+  "resolved": [
+    "F76 interpretation corrected in LEDGER.md:603-613. Mechanism remains open. donor.py:90-94,121-137 compares blind losses only, retains final case checks only. rows.py:11-12,56-57 omits fidelity and cost traces. Blind action invariance remains unverified."
+  ],
+  "checks": [
+    "trials.py:174-185 -> learn.py:84-115 -> recurse.py:80-98,127-139,171-211 -> engine.py:282-305,490-534,544-574. Meta-gradients through GRU rules, two 8-step probes on shared init(0), carried state into init(1), kept checkpoint and fresh query ratio. T+16 total target updates. No learned stop. trials.py:146-160 compares metadata, not loaded weights to marks.",
+    "public/confirm_r4.json:1 rechecked blind minus seeing writer over 64 units, home +.001975 (35 wins), changed +.010417 (49), other -.000881 (29). Different trained policies cannot isolate the effect of feedback. size.py:139-146 skips unfinished cells. No new adequacy rows."
+  ]
+}
