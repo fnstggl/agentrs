@@ -1,0 +1,25 @@
+{
+ "what": "development test R000038/F85: is structure found on a source with 2048 rows of use for a recipient with 8 or 32 rows",
+ "public": "TRANSFER_T1_public.npz",
+ "public_digest": "fadc317b46eb57752bdf0c3c32a7db8f69404be30a58498c215410cb7c95c21b",
+ "laws_sha256": "0fecdc42885c85e30cf8fb5dd2fd416d84f65c1f4a999fa57d71b2751b8370b7",
+ "key_sha256": "8ae698059fff2a85a3de22ad87c34519f910e368501d02480ef4514b2f120203",
+ "private_digest": "43fedeffb3ddcf2be7176377ced5e0713a5e4cac0970f977b97cfe6ae23f32f1",
+ "sources": 64,
+ "recipients": 96,
+ "rows_digest": "fb6fe96d7a2fbd19db6628a83feda774dc564a65a99e84ede2e50097d88e84ba",
+ "positive control (24 other problems of the same families, not of T1; posterior over 3000 draws of the coefficients, so a lower bound of the use)": {
+  "8 rows": {
+   "right structure told": 1.01,
+   "another structure told": 1.103,
+   "forest": 1.283
+  },
+  "32 rows": {
+   "right structure told": 0.88,
+   "another structure told": 1.175,
+   "forest": 1.084
+  },
+  "log k": 1.059
+ },
+ "rule": "SUPPORTED if at 32 rows the related offer beats the other offer AND the strongest rival without a source by .01 or more, both lower bounds above zero; fixed before any forecast"
+}
