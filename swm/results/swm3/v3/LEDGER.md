@@ -382,3 +382,26 @@ The rule asked for .02. So with exact solves on random inner weights no generato
 
 **Added to round 11 before its run (16:27 UTC).** *A habit or research?* `rec0b` is `rec0` with rows from which everything that came out of a training is removed (`mirror.py: blind`): improvers and deciders see what a child is, how it differs from its parent and where it was changed. Same histories, owners, purse, keys. What `rec0` finds is credited to reading outcomes only if its deciders beat the blind ones of the same generation (J, owners as units, lower bound above zero). If they do not, what was found is a good general habit of mutation, and it is reported as that. In the paid loop the same decider also gets the scores of the paid graphs exchanged among each other (`@shuffled`): it has to lose its lead over evolution.
 `cdev0` failed after 14 minutes in its printing (the library entered twice); nothing had been read but the library's own loss at 8 rows on known mechanisms, 1.0286. Restarted with the same problems.
+
+### The rival's round size and parents (`riv0`, read 16:30 UTC; 32 known + 32 new problems, purse 200000, one seed)
+
+Loss of four deployed graphs, known / new / mean: rounds of 96 from the best 12 .4659 / .5430 / .5045; rounds of 48 .4582 / .5528 / .5055; **rounds of 24 .4531 / .5468 / .5000**; 48 from the best 4 .4651 / .5593 / .5122; 48 from the best 32 .4579 / .5475 / .5027. No difference to rounds of 96 has a bound on one side of zero (24: +.013 [-.004, .030] known, -.004 [-.019, .011] new). By the rule written before (best mean over both parts) the rival is evolution in rounds of 24. Because this is within noise, the paid comparisons carry rounds of 24 and of 96, and whoever claims to be better has to beat the one that does better there. The four best parents alone are the worst choice: too narrow.
+
+### Round 11 (B): improvement does not make improvement better (`rec0`, read 16:45 UTC)
+
+Eight owners with disjoint histories, three generations, frozen ancestors on the same new histories, purse 100000. Private loss after picks of 6, 12 and 24 of 96, mean; chance .4574 known / .6557 new, all 96 trained .4388 / .6404.
+
+| generation | improver | known | new | over I_0, known | over I_0, new | trainings |
+|---|---|---|---|---|---|---|
+| 1 | I_0 | .4467 | .6466 | | | 334 |
+| 2 | I_0 | .4468 | .6467 | | | 268 |
+| 2 | I_1 | .4462 | .6462 | +.0006 [.0001, .0010] | +.0005 [-.0000, .0010] | 208 |
+| 3 | I_0 | .4463 | .6465 | | | 292 |
+| 3 | I_1 | .4467 | .6465 | -.0004 [-.0009, .0001] | +.0000 [-.0005, .0006] | 190 |
+| 3 | I_2 | .4468 | .6466 | -.0004 [-.0008, -.0001] | -.0000 [-.0005, .0005] | 196 |
+
+By the rule: the first step has a bound above zero on known mechanisms only, the second is none. **No recursive improvement.** What holds: every improver, the untouched one included, makes a decider that picks better than chance by .011 [.008, .013] known and .009 [.006, .012] new, half of what training everything gives.
+
+**Two explanations.** (s) *No room*: with 12288 rows a mirror problem is solved equally well by any reasonable graph, so the quality of the improver cannot show. (t) *A decider that is no help there*: it learned from research on ordinary problems, picks larger graphs (190 to 208 trainings instead of 268 to 292 for the same purse) and finds nothing better on a problem of another kind. **Cheapest test:** `rec0s`, same histories and keys, nobody searches: the four best of the 64 first graphs are deployed. If they are as good as what I_0 makes (difference below .001), it is (s), and a recursion needs a problem T on which the graph matters; if I_0 gains .002 or more over them, there was room and it is (t), and the price of a child has to enter what the decider is asked.
+
+**Round 11 (A), fixed before the run (16:45 UTC):** `are1`, seed 12, purse 200000, 64 new and 64 known problems nobody has used. Main comparison: the decider of generation 1, owner 0, rounds of 24, on the new problems, against the better of evolution in rounds of 24 and of 96. Next to it the same decider with the scores of the paid graphs exchanged (`@shuffled`). What it says about reading holds only if the exchange costs it its lead.

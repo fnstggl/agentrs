@@ -1,5 +1,5 @@
 """The researcher improves the part of itself that chooses its next experiment, and the improved one does it again.
-python recur.py NAME SEED CHOICE FIELD [owners=8 per=64 purse=100000 kids=48 times=8 generations=3 see=all|blind]
+python recur.py NAME SEED CHOICE FIELD [owners=8 per=64 purse=100000 kids=48 times=8 generations=3 see=all|blind search=1|0]
 R   the research loop (lab.py): chance changes the best graphs, a decider D (a graph of the same language with its weights; at first nobody: chance) says which children are trained.
 T   for the improver: the mirror problem (mirror.py), "which child will do well?", made from histories of research on practice problems. Every owner (lineage) has histories of problems nobody else sees, new ones in every generation.
 I_g R with the decider D_g does research on T with a fixed purse and deploys the four best graphs with new weights: that is a new decider. I_0 = R with chance.
@@ -114,9 +114,9 @@ if __name__ == "__main__":
         far = tests["known"][1]
         q = MI.judge(torch.cat([x.flatten(0, 1) for x, _ in far])[:2048].expand(O, -1, -1, -1), torch.cat([y.flatten() for _, y in far])[:2048].expand(O, -1))
         made = {}
-        for i, D in enumerate(deciders):
+        for i, D in enumerate([None] if num("search", 1) == 0 else deciders):
             prop = LAB.evolution() if D is None else LAB.guided(MI.Decide(D.learners, env.k, O, torch.arange(O, device="cuda"), blind=dark), times)
-            art, _, N = E.research_episode(None, env, plan, key, policy=prop, memory=first, kids=kids, J=q)
+            art, _, N = E.research_episode(None, env, plan, key, policy=prop, memory=first, kids=kids, J=q, rounds=99 if num("search", 1) else 0)      # search=0: nobody improves anything, the best of the first graphs are deployed
             d = LAB.fresh(art, env, env.most, plan, key, q)
             made[i] = (d, J(d, tests, O))
             r = dict(generation=g + 1, improver=i, J=show(made[i][1]), rows_loss=round(float(d.mix.mean()), 4), held=round(float(N.held.max(1).values.mean()), 4), tried=round(float((N.held > LAB.NEVER / 2).sum(1).float().mean())), spent=round(float((N.spent - N.start).mean())),
