@@ -10,6 +10,7 @@ E14  Second confirmation, on kinds written after everything above was fixed (``s
 E15  What does practice teach: numbers, what smooth systems have in common, or more? (``fields``)
 E16  Repair of E15: numbers, textbook functions, or something practice alone gives? (``origins``)
 E17  Upper bound for practice: what would it be worth to know the kind of mechanism? (``known``)
+E18  A learner that keeps mechanisms: spaces of laws, one per kind met, and learned trust in recognition (``laws``, ``recall``)
 
 python -m swm2.discovery2.later       writes LATER_CONTRACT.json (exact jobs, sealed) and checks all records of these experiments
 """
@@ -139,6 +140,32 @@ def define(add):
             for a, T in arms.items():
                 add(f"E15.more.{a}.{f}", "fields.exam", (*M, "ceiling", "newkinds", "fields"), dict(family=f, nets=T, first=40000, split="confirm", n=6), needs=tuple({"E15": "E15.train.", "E16": "E16.make."}.get(t[:3], "E4.train.") + t.split(".", 1)[1] for t in T.values()),
                     reads=tuple(f"P_{t}.pkl" for t in T.values()), experiment="E15", prio=4, mem=1, split="confirm")
+
+        # E18, development (2026-12-28; follows from the rule of E17). Practice kinds and development kinds only; the confirmation is registered by ``recall`` after its own freeze.
+        Q = (*M, "ceiling", "steady", "laws", "recall")
+        big = dict(R=12, h=64, steps=100)
+        school, parts = tuple(f"L_E18.school.{q}.pkl" for q in range(12)), 12
+        for q in range(parts):
+            add(f"E18.school.{q}", "recall.school", Q, dict(name=school[q], part=q, parts=parts, **big), needs=("G.build.train",), reads=("g_train.pkl",), writes=(school[q],), experiment="E18", prio=1, mem=1, split="train", category="training")
+        add("E18.school.dev", "recall.school", Q, dict(name="L_E18.school.dev.pkl", part=0, parts=1, levels=(1, 2, 4, 8), dataset="dev", **big), needs=("G.build.dev",), reads=("g_dev.pkl",), writes=("L_E18.school.dev.pkl",), experiment="E18", prio=1, mem=1, split="dev", category="training")
+        K = labs.families("train")
+        for q in range(8):
+            add(f"E18.harvest.{q}", "recall.harvest", Q, dict(families=K[q::8], net=NET, memory=school, name=f"D_E18.harvest.{q}.pkl"), needs=("E4.train.kernel.s0", *(f"E18.school.{z}" for z in range(parts))), reads=(f"P_{NET}.pkl", *school), writes=(f"D_E18.harvest.{q}.pkl",),
+                experiment="E18", prio=2, mem=2, split="train", category="practice")
+        H, T = tuple(f"D_E18.harvest.{q}.pkl" for q in range(8)), {}
+        for s in range(3):
+            for a, kw in (("trust", {}), ("exchanged", dict(exchanged=True))):
+                T[f"{a}{s}"] = f"T_E18.{a}.s{s}.pkl"
+                add(f"E18.{a}.s{s}", "recall.fit", Q, dict(parts=H, name=T[f"{a}{s}"], seed=s, **kw), needs=tuple(f"E18.harvest.{q}" for q in range(8)), reads=H, writes=(T[f"{a}{s}"],), experiment="E18", prio=3, mem=3, split="train", category="training")
+        need = ("E4.train.kernel.s0", *(f"E18.{a}.s{s}" for s in range(3) for a in ("trust", "exchanged")))
+        for f in K:
+            add(f"E18.dev.known.{f}", "recall.exam", Q, dict(family=f, split="train", net=NET, memory=school, trusts=T, first=12000), needs=need, reads=(f"P_{NET}.pkl", *school, *T.values()), experiment="E18", prio=4, mem=1, split="dev")
+        for f in labs.families("dev"):
+            for a, kw in (("a", {}), ("b", dict(lr=2e-3))):
+                add(f"E18.tune.{a}.{f}", "recall.tune", Q, dict(tag=f"E18.tune.{a}.{f}", family=f, dataset="dev", worlds=8, **kw), needs=("G.build.dev", "E4.train.kernel.s0"), reads=("g_dev.pkl", f"P_{NET}.pkl"), writes=(f"P_E18.tune.{a}.{f}.pkl",), experiment="E18", prio=3, mem=2, split="dev", category="training")
+                add(f"E18.dev.tuned.{a}.{f}", "fields.exam", (*Q, "newkinds", "fields"), dict(family=f, nets={"tuned": f"E18.tune.{a}.{f}", "practised": NET}, first=7000, split="dev", n=3), needs=(f"E18.tune.{a}.{f}",), reads=(f"P_E18.tune.{a}.{f}.pkl", f"P_{NET}.pkl"), experiment="E18", prio=4, mem=1, split="dev")
+            add(f"E18.dev.new.{f}", "recall.exam", Q, dict(family=f, split="dev", net=NET, memory=(*school, "L_E18.school.dev.pkl"), trusts=T, first=7000, n=3, levels=(0, 1, 2, 4, 8)), needs=(*need, "E18.school.dev"), reads=(f"P_{NET}.pkl", "L_E18.school.dev.pkl", *school, *T.values()),
+                experiment="E18", prio=4, mem=1, split="dev")
 
 
 def main():
