@@ -62,11 +62,11 @@ def exchanged(f, live):
                 else v.gather(3, ix[:, None, None, :, None].expand(-1, v.shape[1], v.shape[2], -1, v.shape[4])) if q == "h" else v) for q, v in f.items()}, ix
 
 
-def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth=None, rest=None, maps=None, written=None):
+def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth=None, rest=None, maps=None, written=None, hazard=0.0):
     """``arm``: "none" (fresh population alone), "inputs", "directions" and "programs" (one memory only), "unwritten" (all but the programs), "memory" (all), "fixed" (as they were after the first problem), "shuffled" (all of another life), "misleading"
     (inputs in another order), "sir" (directions by classical inverse regression, averaged over problems), "rehearsed" (instead of the inputs' record: forms refitted on all raw rows), "told" (privileged: the
     true directions), "untracked" (all memories, without the track record). ``rest``: settings of the shared map; ``maps``: its results, if they are known already (they depend on the rows and the first
-    expectations only, not on the arm); ``written``: the same for the libraries (programs.written). -> losses [T][cuts] [B], shares of (inputs, directions) [T][cuts], metrics of every rest"""
+    expectations only, not on the arm); ``written``: the same for the libraries (programs.written). ``hazard``: share of the first expectation kept for "the origin has changed", whatever the track record says. -> losses [T][cuts] [B], shares of (inputs, directions) [T][cuts], metrics of every rest"""
     K, w0 = m.K, torch.log_softmax(m.w0, 0)[None]
     B, D = probs[0]["sd"].shape
     kept, rec, u, G, L, shares, found, past = None, None, None, truth if arm == "told" else None, [], [], [], []
@@ -99,9 +99,13 @@ def live_through(m, o, probs, cuts=(8, 16, 32), graph=False, arm="memory", truth
         for name, e, f, _ in pops:
             with torch.set_grad_enabled(graph and name == "directions"):
                 ran.append(FA.course(m, f, e, cuts, m.tau.exp(), o.ledger.sharp.exp(), graph and name == "directions"))
+        first = torch.log_softmax(torch.cat([w for *_, w in pops], 1), 1)
+        if hazard and len(pops) > 1:
+            new = torch.cat([w0.expand(B, -1), torch.full((B, K * (len(pops) - 1)), -1e9)], 1)
+            first = torch.logaddexp(first + math.log(1 - hazard), new + math.log(hazard))
         row, sh = [], []
         for i in range(len(cuts)):
-            lw = torch.log_softmax(torch.cat([w + r[0][i][1] for (*_, w), r in zip(pops, ran)], 1), 1)
+            lw = torch.log_softmax(first + torch.cat([r[0][i][1] for r in ran], 1), 1)
             row.append(-RE.right(torch.logsumexp(torch.cat([r[0][i][0] for r in ran], 1) + lw[:, :, None, None], 1), ep["yq"]).mean(1))
             part = lw.exp().view(B, len(pops), K).sum(2)
             sh.append({n: part[:, j] for j, (n, *_) in enumerate(pops)})

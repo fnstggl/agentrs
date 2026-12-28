@@ -230,3 +230,15 @@ def test_a_library_finds_a_product_in_foreign_units(m):
     assert any(PG.uses(p) == {0, 1} for p in l.kept)
     z = l.quantities(X * unit + zero, m.D)
     assert z.shape == (32, m.D) and np.isfinite(z).all() and not z[:, len(l.kept):].any()
+
+
+def test_a_share_for_a_change_of_origin(m, origins, life):
+    """``hazard`` 0 changes nothing; all of it leaves the fresh learner alone; in between the first expectation of the memory shrinks"""
+    from swm2.v3cpu import origins as OR
+    P, quick = life[0], dict(steps=3)
+    with torch.no_grad():
+        run = lambda **k: OR.live_through(m, origins, P, (8, 16), rest=quick, **k)
+        a, none = run(arm="memory"), run(arm="none")[0]
+        zero, some, whole = run(arm="memory", hazard=0.0), run(arm="memory", hazard=0.3), run(arm="memory", hazard=1 - 1e-7)
+    assert all(torch.equal(x, y) for r, q in zip(a[0], zero[0]) for x, y in zip(r, q)) and all(torch.allclose(x, y, atol=1e-3) for r, q in zip(whole[0], none) for x, y in zip(r, q))
+    assert (some[1][1][0]["fresh"] >= a[1][1][0]["fresh"] - 1e-6).all() and (some[1][1][0]["fresh"] > a[1][1][0]["fresh"] + 1e-4).any()
