@@ -49,7 +49,7 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 
 - **Measurement.** Against hand-written terms with trained weighing +0.21 [0.04, 0.45], against random functions with trained weighing +0.21 [0.08, 0.35], against the same learner without practice +0.39 [0.22, 0.57]. All three trainings agree (0.19, 0.23, 0.20). The advantage grows with evidence: +0.13 after one experiment, +0.32 after twelve.
 - **Strongest alternative explanation.** Half of the mean comes from one kind. On `glycolysis` the hand-written terms end worse than a constant prediction (+2.51 in favour of the system). Without it the lead is +0.11 [0.02, 0.20], and the median kind gains +0.07.
-- **Limitations.** Growing with the evidence, the part of the learner that is new here, is worth only +0.04 [-0.02, 0.11] over fixed learned functions once `glycolysis` is left out. Baselines were tuned by the builder of the learner. A Transformer that reads all measurements and a recurrent learner were clearly worse (+0.74 and +0.72), which may say more about their training budget than about the idea.
+- **Limitations.** Growing with the evidence, the part of the learner that is new here, is worth only +0.04 [-0.02, 0.11] over fixed learned functions once `glycolysis` is left out. Baselines were tuned by the builder of the learner. A Transformer that reads all measurements and a recurrent learner were clearly worse (+0.74 and +0.72), but both were trained too little for a fair comparison: with several times the training they improved on the development kinds from -1.13 to -1.56 and from -1.10 to -1.65 (the learner: -2.1). They stay behind, by less than the confirmation says.
 - **Next decisive experiment.** Twice as many kinds of mechanisms, same frozen learners.
 
 ### 3. Does it independently choose more informative experiments? INCONCLUSIVE
@@ -85,9 +85,9 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 ### 7. Does previous experience improve acquisition efficiency after controlling for prior knowledge? INCONCLUSIVE
 
 - **Measurement.** All learners predict the same before the first experiment. The practised one needs 11.6 experiments to the goal, the unpractised 13.4, the one with a generous library written by a person 13.6. Log ratio +0.28 [-0.03, 0.63] and +0.34 [0.01, 0.70]. Over the whole curve the error is lower by +0.35 [0.13, 0.60].
-- **Strongest alternative explanation.** Practice may have tuned smoothness and noise level to this family of simulators rather than taught anything about acquiring mechanisms.
+- **Strongest alternative explanation.** Practice may have tuned smoothness and noise level to this family of simulators rather than taught anything about acquiring mechanisms. This was tested afterwards and is **largely true**: practice on random worlds without any mechanism gives about three quarters of the same advantage (E15, section 5).
 - **Limitations.** What was learned as explicit programs in earlier worlds makes the learner worse on average (-0.13 [-0.22, -0.04]), because it trusts them too early. Learned trust in explanations repairs part of it (+0.08 [0.02, 0.14]).
-- **Next decisive experiment.** Learn trust only on kinds the library has never seen.
+- **Next decisive experiment.** A learner that keeps whole mechanisms, E18 in section 5.
 
 ### 8. Does that advantage persist as previous experience increases? INCONCLUSIVE
 
@@ -100,9 +100,9 @@ How to read the numbers: the error is the logarithm of the unexplained share of 
 
 - **Measurement.** Practised against unpractised, same learner: +0.39 [0.22, 0.57], better on 83 % of 24 kinds, among them simulators written by others.
 - **Not the work of one kind.** Without its best kind +0.35 [0.19, 0.53], median kind +0.27.
-- **Strongest alternative explanation.** As in 7: a better prior about smoothness and noise is enough to explain it. The gain need not come from knowledge about mechanisms.
+- **Strongest alternative explanation.** As in 7: a better prior about smoothness and noise. Tested afterwards on 39 kinds (E15, E16): it explains about three quarters of the gain, not all of it. "Generalises to unfamiliar kinds" is therefore true mainly in a modest sense: the learner has learned what smooth systems have in common.
 - **Limitations.** Worse on `crucible_scm_delay_gate` (-0.24), `confidence` (-0.14), `phases` (-0.11).
-- **Next decisive experiment.** Practise on worlds with the same smoothness and noise but without any mechanism (random smooth fields), and compare.
+- **Next decisive experiment.** Done, see E15 in section 5. Next: practice whose kinds share building blocks with the kinds of the test, against practice whose kinds do not.
 
 ### 10. Does it transfer between independent environments? UNSUPPORTED
 
