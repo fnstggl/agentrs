@@ -1,4 +1,4 @@
-# relate-confirm: what is expected, written before anything of it is computed (2026-12-28 16:10 UTC)
+# relate-confirm: what is expected, written before anything of it is computed (2026-12-28 16:05 UTC)
 
 Fresh problems (salt 2102, 192 a kind, no overlap with relate-dev by hash of the rows), the same sixteen trainings (hashes in the plan), the same reader. Development gave the numbers in brackets (V54). Every line is judged by its 95% interval over problems, clustered by source, trainings as crossed units.
 

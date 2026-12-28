@@ -22,15 +22,15 @@ def read(f):
     return {k: str(z[k]) if z[k].ndim == 0 else z[k] for k in z.files}
 
 
-def seal(laws, key, public, private):
+def seal(laws, key, public, private, make=TR.make):
     s = importlib.util.spec_from_file_location("laws", laws)
     m = importlib.util.module_from_spec(s)
     s.loader.exec_module(m)
-    pub, priv = TR.make(m.mechanism, open(key, "rb").read())
+    pub, priv = make(m.mechanism, open(key, "rb").read())
     np.savez_compressed(public, **pub)
     np.savez_compressed(private, **priv)
     sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest()
-    return {"public_digest": digest(pub), "laws_sha256": sha(laws), "key_sha256": sha(key), "private_digest": digest(priv), "sources": len(pub["source_k"]), "recipients": len(pub["k"])}
+    return {"public_digest": digest(pub), "laws_sha256": sha(laws), "key_sha256": sha(key), "private_digest": digest(priv), "problems": len(pub["k"])}
 
 
 def rows(public, out):
