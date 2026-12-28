@@ -27,10 +27,18 @@ def test_weights_find_the_domain_and_never_make_the_tasks_less_likely():
     C = _three()
     for j, kind in enumerate(("waves", "plaids", "stripes")):
         E = P.experience(Q.rows_of(Q.tasks(kind, 5, ("t",), 12, 48)), P.Guess(C[j]))
-        w = A.weights(E, C)
+        K = A.parts(E, C)
+        w = A.weights(*K)
         assert w.argmax() == j and w[j] > 0.6 * w.sum()
-        L = [_likely(E, np.einsum("j,jmk->mk", A.weights(E, C, rounds=r), C)) for r in (0, 1, 2, 5, 20, 100)]
+        L = [_likely(E, np.einsum("j,jmk->mk", A.weights(*K, rounds=r), C)) for r in (0, 1, 2, 5, 20, 100)]
         assert all(b <= a + 1e-6 for a, b in zip(L, L[1:])) and L[-1] < L[0] - 5
+
+
+def test_a_pull_to_the_average_keeps_first_impressions_small():
+    C = _three()
+    K = A.parts(P.experience(Q.rows_of(Q.tasks("stripes", 5, ("t",), 1, 48)), P.Guess(C[2])), C)
+    far = [np.abs(A.weights(*K, trust=r) - 1 / 3).max() for r in (0.0, 0.3, 3.0, 1e4)]
+    assert far[0] > far[1] > far[2] > far[3] and far[3] < 1e-2
 
 
 def test_without_tasks_the_learner_expects_the_average_and_a_useless_list_shows():

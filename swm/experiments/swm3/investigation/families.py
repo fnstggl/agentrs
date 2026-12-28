@@ -16,17 +16,17 @@ from swm2.investigation import prior as P
 KINDS, SEEN = ("waves", "rings", "plaids", "stripes", "smooth"), (0, 1, 2, 4, 8, 16, 32, 64)
 
 
-def lived(kind, seed, k, amount=64, rows=48, false=False):
-    """What the learner expects after ``amount`` tasks in one old domain -> covariance (121 x 121). ``false``: the answers of every task dealt to other rows"""
-    T = Q.rows_of(Q.tasks(kind, 100000 + 1000 * seed + k, ("old",), amount, rows))           # the trait belongs to the number of the world, so every old domain has its own
-    r = F.S.rng("families", "false", kind, seed, k)
-    return P.learn(P.experience([(X, r.permutation(y)) for X, y in T] if false else T))[0].cov
+def past(name, seed, amount=64, rows=48, false=False):
+    """The tasks of one old domain. The trait belongs to the number of the world, so every old domain has its own. ``false``: the answers of every task dealt to other rows"""
+    kind, k = name.split()
+    T, r = Q.rows_of(Q.tasks(kind, 100000 + 1000 * seed + int(k), ("old",), amount, rows)), F.S.rng("families", "false", kind, seed, int(k))
+    return [(X, r.permutation(y)) for X, y in T] if false else T
 
 
 def life(seed, each=12, kinds=KINDS, false=False):
     """``each`` old domains of every kind -> artifacts/domains_{seed}.npz"""
     t = time.process_time()
-    C = {f"{k} {i}": lived(k, seed, i, false=false).astype(np.float32) for k in kinds for i in range(each)}
+    C = {f"{k} {i}": P.learn(P.experience(past(f"{k} {i}", seed, false=false)))[0].cov.astype(np.float32) for k in kinds for i in range(each)}
     np.savez_compressed(f"{M.ART}/domains_{seed}{'_false' * false}.npz", cpu=time.process_time() - t, **C)
     print("domains", seed, len(C), "false" * false, round(time.process_time() - t), "cpu s", flush=True)
 
@@ -44,30 +44,57 @@ def usual():
     return np.stack([P.as_coefficients(g) * 25 + 1e-6 * np.eye(P.M) for g in K]), [g.name for g in K]
 
 
-def weights(E, Cs, rounds=200, start=None):
-    """Which mixture of expectations makes these tasks most likely? K = rest + sum of w_j C_j; every round multiplies each weight by the root of (what it explains / what it costs), which never makes
-    the tasks less likely. The size of the noise is fitted. -> weights"""
-    w = np.full(len(Cs), 1.0 / len(Cs)) if start is None else start.copy()
-    f, B, y = np.stack([a for a, _, _ in E]), np.stack([b for _, b, _ in E]), np.stack([c for *_, c in E])
-    K = np.stack([np.einsum("tnm,mk,tlk->tnl", f, C, f, optimize=True) for C in Cs], 1)       # [T, J, n, n]
-    n = y.size
+def parts(E, Cs):
+    """The covariance each old expectation gives to the rows of every task: [tasks, J, rows, rows]; covariance of the rest; answers"""
+    f = np.stack([a for a, _, _ in E])
+    return np.stack([(f @ C) @ f.swapaxes(1, 2) for C in Cs], 1), np.stack([b for _, b, _ in E]), np.stack([c for *_, c in E])
+
+
+def weights(K, B, y, trust=0.0, rounds=200):
+    """Which mixture of expectations makes these tasks most likely? Covariance = B + sum of w_j K_j, size of the noise fitted. ``trust``: how hard the learner holds on to its average (every weight is
+    pulled to 1/J; 0: only the new tasks count). Every round solves the majorised problem exactly, so the tasks (with the pull) never become less likely. -> weights"""
+    J = K.shape[1]
+    w, n = np.full(J, 1.0 / J), y.size
     for _ in range(rounds):
         I = np.linalg.inv(B + np.einsum("j,tjnl->tnl", w, K))
         a = np.einsum("tnl,tl->tn", I, y)
         s2 = np.einsum("tn,tn->", y, a) / n
-        up, down = np.einsum("tn,tjnl,tl->j", a, K, a, optimize=True) / s2, np.einsum("tnl,tjnl->j", I, K, optimize=True)
-        new = w * np.sqrt(up / np.maximum(down, 1e-12))
+        up, down = np.einsum("tn,tjnl,tl->j", a, K, a, optimize=True) / s2, np.einsum("tnl,tjnl->j", I, K, optimize=True) + trust * J
+        new = (trust + np.sqrt(trust ** 2 + 4 * down * up * w ** 2)) / (2 * np.maximum(down, 1e-12))
         if np.abs(new - w).max() < 1e-4:
-            break
+            return new
         w = new
     return w
 
 
-def mix(T, Cs, readings=2):
+def surprise(w, K, B, y):
+    """-2 log likelihood per row of other tasks under a mixture, noise fitted per task"""
+    V = B + np.einsum("j,tjnl->tnl", w, K)
+    return float(np.mean([P.unlikely(v[None], q)[0] for v, q in zip(V, y)])) / y.shape[1]
+
+
+TRUST = (0.0, 0.03, 0.1, 0.3, 1.0, 3.0)
+
+
+def patience(Cs, names, tasks_of, counts=(1, 2, 4, 8), ask=16, most=16):
+    """How far should first impressions be trusted? Learned from the old domains: each in turn is met as if it were new, without the others of its kind; the pull under which other tasks of it are
+    foreseen best. ``tasks_of(name)`` -> its old tasks; ``most``: so many old domains, taken evenly. -> pull, table"""
+    kind, table = np.array([n.split()[0] for n in names]), {r: [] for r in TRUST}
+    for d in np.unique(np.linspace(0, len(names) - 1, most).astype(int)):
+        name = names[d]
+        rest = Cs[kind != kind[d]]
+        T = tasks_of(name)[:max(counts) + ask]
+        K, B, y = parts(P.experience(T, P.Guess(rest.mean(0))), rest)
+        for r in TRUST:
+            table[r].append([surprise(weights(K[:c], B[:c], y[:c], r), K[-ask:], B[-ask:], y[-ask:]) for c in counts])
+    return min(TRUST, key=lambda r: np.mean(table[r])), {str(r): np.round(np.mean(v, 0), 4).tolist() for r, v in table.items()}
+
+
+def mix(T, Cs, trust=0.0, readings=2):
     """The learner of the new domain: reads its tasks with the average of its old expectations, finds the mixture, reads again with it. No tasks: the average. -> covariance, weights"""
     C, w = np.mean(Cs, 0), np.full(len(Cs), 1.0 / len(Cs))
     for _ in range(readings if len(T) else 0):
-        w = weights(P.experience(T, P.Guess(C)), Cs)
+        w = weights(*parts(P.experience(T, P.Guess(C)), Cs), trust)
         C = np.einsum("j,jmk->mk", w, Cs) + 1e-6 * np.eye(P.M)
     return C, w
 
@@ -89,7 +116,7 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
     t0 = time.time()
     W, T = {n: Q.tasks(kind, seed, ("exam", n), each, n) for n in Q.ROWS}, Q.rows_of(Q.tasks(kind, seed, ("experience",), max(seen), 48))
     Cs, names = old(seed, kind, lives)
-    out = {"seed": seed, "kind": kind, "each": each, "lives": lives, "seen": list(seen), "names": names, "exam": {}, "weights": {}, "cpu_s": {}}
+    out = {"seed": seed, "kind": kind, "each": each, "lives": lives, "seen": list(seen), "names": names, "exam": {}, "weights": {}, "trust": {}, "cpu_s": {}}
 
     def exam(arm, C, n="any"):
         g = C if isinstance(C, P.Alone) else P.Guess(C)
@@ -102,9 +129,14 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
         out["cpu_s"][name] = round(time.process_time() - t, 1)
         print("families", kind, seed, name.ljust(28), {n: round(float(np.mean([np.mean(v) for v in x.values()])), 2) for n, x in out["exam"][name].items()}, round(time.time() - t0), "s", flush=True)
 
-    def mixed(name, Cs, on=16.0):
+    def mixed(name, Cs, on=16.0, trust=None, names=names):
+        if trust is None:
+            t = time.process_time()
+            trust, table = patience(Cs, names, lambda k: past(k, seed, false=name == "false lives"))
+            out["trust"][name] = [trust, table, round(time.process_time() - t, 1)]
+
         def f(T):
-            C, w = mix(T, Cs)
+            C, w = mix(T, Cs, trust)
             out["weights"].setdefault(name, {})[str(len(T))] = np.round(w, 4).tolist()
             return more(T, C, on) if on else C
         return f
@@ -112,15 +144,19 @@ def run(kind, seed=0, each=48, lives=12, seen=SEEN, wrong=True):
     arm("average", lambda T: more(T, np.mean(Cs, 0), 16.0))
     arm("nearest", lambda T: more(T, nearest(T, Cs), 16.0))
     arm("mixture", mixed("mixture", Cs))
-    arm("mixture, no further learning", mixed("mixture, no further learning", Cs, None))
+    trust = out["trust"]["mixture"][0]
+    arm("mixture, first impressions", mixed("mixture, first impressions", Cs, trust=0.0))
+    arm("mixture, no further learning", mixed("mixture, no further learning", Cs, None, trust))
     U, _ = usual()
-    arm("usual kernels", mixed("usual kernels", U))
-    arm("both lists", mixed("both lists", np.concatenate([Cs, U])))
+    arm("usual kernels", mixed("usual kernels", U, trust=trust))
+    arm("both lists", mixed("both lists", np.concatenate([Cs, U]), trust=trust))
     for k in (1, 3):
-        arm(f"mixture, {k} of each kind", mixed(f"mixture, {k} of each kind", old(seed, kind, k)[0]))
+        C, n = old(seed, kind, k)
+        arm(f"mixture, {k} of each kind", mixed(f"mixture, {k} of each kind", C, names=n))
     if wrong:
         arm("false lives", mixed("false lives", old(seed, kind, lives, True)[0]))
-    arm("same kind known", mixed("same kind known", old(seed, None, lives)[0]))
+    C, n = old(seed, None, lives)
+    arm("same kind known", mixed("same kind known", C, names=n))
     exam("alone", P.Alone())
     exam("true", P.true_covariance(Q.functions(kind, seed, ("many",), 1000)).cov)
     print("families", kind, seed, {a: round(float(np.mean([np.mean(v) for v in out["exam"][a]["any"].values()])), 2) for a in ("alone", "true")}, round(time.time() - t0), "s", flush=True)
