@@ -103,7 +103,7 @@ def test_an_adopted_job_with_a_quiet_log_is_not_done(J, tmp_path, monkeypatch, c
 
 def test_the_note_of_this_attempt_releases_the_next_job_once(J, tmp_path, monkeypatch, capsys):
     note = tmp_path / "end.json"
-    note.write_text(json.dumps({"attempt": "a@2", "code": 0}))
+    note.write_text(json.dumps({"attempt": "a@2", "code": 0, "cmd": ["x.py"], "before": {}, "after": {}}))
     adopted(J, tmp_path, attempt="a@2", end_note=str(note))
     q = turn(J, monkeypatch, 3)
     out = capsys.readouterr().out
@@ -115,47 +115,84 @@ def test_a_job_writes_its_exit_code_and_a_killed_one_does_not(J, tmp_path):
     import time
     env = dict(os.environ, FLEET_RUNS=str(tmp_path))
     go = lambda name, code: subprocess.Popen([sys.executable, os.path.join(HERE, "jobs.py"), "child", str(tmp_path / name), name, "--", "-c", code], env=env, start_new_session=True)
-    assert go("good", "pass").wait() == 0 and J.ended({"end_note": str(tmp_path / "good"), "attempt": "good"}) == 0
-    assert go("bad", "raise SystemExit(3)").wait() == 3 and J.ended({"end_note": str(tmp_path / "bad"), "attempt": "bad"}) == 3
-    assert J.ended({"end_note": str(tmp_path / "good"), "attempt": "other"}) is None
+    end = lambda name, attempt: (J.ended({"end_note": str(tmp_path / name), "attempt": attempt}) or {}).get("code")
+    assert go("good", "pass").wait() == 0 and end("good", "good") == 0
+    assert go("bad", "raise SystemExit(3)").wait() == 3 and end("bad", "bad") == 3
+    assert end("good", "other") is None
     p = go("killed", "import time; print(1, flush=True); time.sleep(60)")
     time.sleep(1.5)
     os.killpg(p.pid, signal.SIGKILL)
     p.wait()
-    assert J.ended({"end_note": str(tmp_path / "killed"), "attempt": "killed"}) is None
+    assert end("killed", "killed") is None
 
 
-def test_exit_code_zero_without_the_new_whole_record_releases_nobody(J, tmp_path, monkeypatch, capsys):
-    """R000026/F72: missing, torn, unfinished and older records hold the next job; the finished one of this attempt lets it go once."""
-    import time
-    note, rec, start = tmp_path / "end.json", tmp_path / "prepare_x.json", time.time() - 100
-    note.write_text(json.dumps({"attempt": "a@2", "code": 0}))
-    whole = json.dumps({"rows": [1, 2], "marks": {"64": {"young": [1, 2]}, "128": {"young": [1, 2]}}})
-    part = json.dumps({"rows": [1, 2], "marks": {"64": {"young": [1, 2]}}})
-    for text, when in ((None, 0), (whole[:-5], 1), (part, 1), (whole, -1)):
-        if text is not None:
-            rec.write_text(text)
-            os.utime(rec, (start + 50 * when,) * 2)
+ASKED = ["prepare.py", "x", "wide", "48", "0.5", "128", "1e-2", "300"]
+
+
+def record(steps=128, planned=128, rows=64, **more):
+    marks = {str(a): {k: [1.0] * rows for k in ("young", "mature", "networks")} for a in (64, steps)}
+    return json.dumps(dict(dict(rows=[[0.01, 300 + i] for i in range(rows)], planned=planned, family="wide", width=48, deep=0.5, each=1, marks=marks), **more))
+
+
+def test_only_the_files_that_this_attempt_wrote_release_the_next_job(J, tmp_path, monkeypatch, capsys):
+    """R000026/F72 and R000027/F72: missing, torn, unfinished, older (whatever its time stamp), of another command, without weights, exchanged after the end."""
+    import outputs as O
+    note, rec, pt = tmp_path / "end.json", tmp_path / "prepare_x.json", tmp_path / "prepare_x.pt"
+
+    def attempt(before, after, swap=lambda: None, cmd=ASKED):
+        for f, x in zip((rec, pt), before):
+            f.unlink(missing_ok=True)
+            if x is not None:
+                f.write_text(x)
+        b = O.digests(ASKED, str(tmp_path))
+        for f, x in zip((rec, pt), after):
+            if x is not None:
+                f.write_text(x)
+                os.utime(f)
+        note.write_text(json.dumps({"attempt": "a@2", "code": 0, "cmd": cmd, "before": b, "after": O.digests(ASKED, str(tmp_path))}))
+        swap()
         adopted(J, tmp_path, attempt="a@2", end_note=str(note))
-        with J.Book() as b:
-            b["a"].update(cmd=["prepare.py", "x", "wide", "48", "0.5", "128", "1e-2", "300"], start=start)
-        q = turn(J, monkeypatch)
-        assert q["a"]["state"] == "unresolved" and q["a"]["wrong"] and q["next"]["state"] == "waiting", (text, q["a"])
+        with J.Book() as book:
+            book["a"]["cmd"] = ASKED
+        q = turn(J, monkeypatch, 3)
+        return q, capsys.readouterr().out.count("next started")
+    whole = record()
+    bad = {"missing": ((None, None), (None, None)), "torn": ((None, None), (whole[:-9], "w")), "older, only the time is new": ((whole, "w"), (whole, "w")), "half way of a longer run": ((None, None), (record(planned=256), "w")),
+           "no marks": ((None, None), (record(marks={"128": {}}), "w")), "two rows": ((None, None), (record(rows=2), "w")), "no weights": ((None, None), (whole, None)), "weights of before": ((None, "w"), (whole, "w")), "other width": ((None, None), (record(width=24), "w"))}
+    for name, (b, a) in bad.items():
+        q, n = attempt(b, a)
+        assert q["a"]["state"] == "unresolved" and q["a"]["wrong"] and n == 0, (name, q["a"])
+        with J.Book() as book, pytest.raises(SystemExit):
+            J.settle(book, "a", "done", "looks good")
+    for swap, cmd in ((lambda: pt.write_text("other"), ASKED), (pt.unlink, ASKED), (lambda: None, [*ASKED, "end=0"])):
+        q, n = attempt((None, None), (whole, "w"), swap, cmd)
+        assert q["a"]["state"] == "unresolved" and n == 0
+    q, n = attempt((record(steps=64), "old"), (whole, "w"))
+    assert q["a"]["state"] == "done" and n == 1 and len(q["a"]["records"]["prepare_x.pt"]) == 16
+
+
+def test_what_is_exchanged_after_acceptance_holds_the_next_job(J, tmp_path, monkeypatch, capsys):
+    import outputs as O
+    (tmp_path / "prepare_x.json").write_text(record())
+    (tmp_path / "prepare_x.pt").write_text("w")
     with J.Book() as b:
-        with pytest.raises(SystemExit):
-            J.settle(b, "a", "done", "looks good")
-    os.utime(rec, (start + 50,) * 2)
-    adopted(J, tmp_path, attempt="a@2", end_note=str(note))
-    with J.Book() as b:
-        b["a"].update(cmd=["prepare.py", "x", "wide", "48", "0.5", "128", "1e-2", "300"], start=start)
-    q = turn(J, monkeypatch, 3)
-    assert q["a"]["state"] == "done" and len(q["a"]["records"]["prepare_x"]) == 16 and capsys.readouterr().out.count("next started") == 1
+        b["a"] = dict(gb=1.0, after=[], cmd=ASKED, state="done", filler=False, records=O.digests(ASKED, str(tmp_path)))
+        b["next"] = dict(gb=1.0, after=["a"], cmd=["-c", ""], state="waiting", filler=False)
+    (tmp_path / "prepare_x.pt").write_text("other")
+    q = turn(J, monkeypatch, 2)
+    assert q["next"]["state"] == "waiting" and q["next"]["held"] == ["prepare_x.pt"] and capsys.readouterr().out.count("changed since") == 1
+    (tmp_path / "prepare_x.pt").write_text("w")
+    turn(J, monkeypatch, 2)
+    assert "next started" in capsys.readouterr().out
 
 
 def test_records_of_jobs_that_ended_are_recognised(tmp_path):
     import outputs as O
-    assert O.expected(["why.py", "a"]) is None and O.made(["why.py", "a"], 0, str(tmp_path)) == ({}, None)
-    two = O.expected(["together.py", "prepare_a: prepare.py a wide 48 0.5 256 1e-2 16", "learn_b: learn.py 48 wide 256 b 0.3 0.1"])
-    assert [n for n, _ in two] == ["prepare_a", "learn_wide_48_b"]
+    assert O.expected(["why.py", "a"]) is None and O.made(["why.py", "a"], str(tmp_path)) == ({}, None)
+    two = ["together.py", "prepare_a: prepare.py a wide 48 0.5 256 1e-2 16", "learn_b: learn.py 48 wide 256 b 0.3 0.1"]
+    assert O.files(two) == ["prepare_a.json", "prepare_a.pt", "learn_wide_48_b.json", "learn_wide_48_b.pt"]
     assert O.expected(["together.py", "x: why.py a", "prepare_a: prepare.py a wide 48 0.5 256 1e-2 16"]) is None
-
+    rows = [[True, l, s] for l in (3e-3, 1e-2) for s in range(16)]
+    d = dict(planned=256, family="wide", width=24, write=47, form="function", rows=rows, weights={"step": 256, "rows": rows}, curve={"256": {"last": {"near": rows, "develop": rows}}})
+    test = O.learnt("24 wide 256 cap24 0.3 0.1 write lr3e-3,1e-2 n=16".split())
+    assert test(d) and not test(dict(d, write=12)) and not test(dict(d, rows=rows[1:])) and not test(dict(d, form="terms")) and not test(dict(d, weights={"step": 128, "rows": rows}))

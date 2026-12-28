@@ -80,40 +80,45 @@ def group(pid):
 
 
 def ended(j):
-    """Exit code that this very attempt wrote when it ended, or None: a missing, unreadable or older note says nothing."""
+    """What this very attempt wrote down when it ended, or None: a missing, unreadable or older note says nothing."""
     try:
         d = json.load(open(j["end_note"]))
-        return d["code"] if d["attempt"] == j["attempt"] else None
+        return d if d["attempt"] == j["attempt"] and isinstance(d["code"], int) else None
     except (OSError, ValueError, KeyError):
         return None
 
 
 def child(note, attempt, cmd):
-    """Runs the program, waits, and writes its exit code beside the attempt it belongs to. Whatever kills this process or the whole group leaves no note."""
+    """Runs the program, waits, and writes down its exit code and the digests of its files before and after, beside the attempt they belong to. Whatever kills this process or the whole group
+    leaves no note."""
+    before = outputs.digests(cmd, RUNS)
     code = subprocess.Popen([sys.executable, "-u", *cmd]).wait()
     with open(note + ".tmp", "w") as f:
-        json.dump({"attempt": attempt, "code": code, "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
+        json.dump({"attempt": attempt, "cmd": cmd, "code": code, "before": before, "after": outputs.digests(cmd, RUNS), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, f)
     os.replace(note + ".tmp", note)
     return code
 
 
-def verdict(j, code):
-    """(state, digests of the records, what is wrong). Done needs exit code 0 and, for every program known to outputs.py, the whole records of this very attempt (R000026/F72)."""
-    good, bad = outputs.made(j["cmd"], j["start"], RUNS)
+def verdict(j, note):
+    """(state, digests of the files, what is wrong). Done needs the note of this attempt with exit code 0 and, for every program known to outputs.py, the files that this attempt wrote."""
+    code = note["code"] if note else None
+    good, bad = outputs.made(j["cmd"], RUNS, note)
     if code is None or code == 0 and bad:
         return "unresolved", good, bad
     return "done" if code == 0 else "failed", good, bad
 
 
 def settle(jobs, name, state, why):
-    """By hand, for a job that ended without a note. As done only if its records are there as for every other job."""
+    """By hand, for a job that ended without a note (legacy) or whose files were put right. As done only if its files pass; those of an attempt with a note must be the ones of the note."""
     j = jobs[name]
-    good, bad = outputs.made(j["cmd"], j["start"], RUNS) if j["state"] == "unresolved" else ({}, None)
+    note = ended(j)
+    note = note if note and "cmd" in note else None                                          # notes of before 05:10 UTC hold the exit code only
+    good, bad = outputs.made(j["cmd"], RUNS, note) if j["state"] == "unresolved" else ({}, None)
     if state == "done" and bad:
         raise SystemExit(f"not done: {bad}")
     if j["state"] != "unresolved" or state not in ("done", "failed") or not why.strip():
         raise SystemExit("only an unresolved job, as done or failed, with what shows it")
-    j.update(state=state, settled=why, records=good)
+    j.update(state=state, settled=why, records=good, legacy=note is None)
 
 
 def alive(pid):
@@ -149,9 +154,9 @@ def run():
             for n, j in J.items():
                 if j["state"] == "running":
                     if live[n].poll() is not None if n in live else not alive(j["pid"]):
-                        code = live[n].poll() if n in live else ended(j)                     # after a restart of the queue only the note of this attempt counts; a quiet log is no success
-                        state, good, bad = verdict(j, code)
-                        j.update(state=state, records=good, wrong=bad, code=code, end=time.time(), hours=round((time.time() - j["start"]) / 3600, 3))
+                        note = ended(j)                                                      # only the note of this attempt counts; a quiet log is no success
+                        state, good, bad = verdict(j, note) if note or n not in live else ("failed", {}, None)      # its parent was killed under our eyes
+                        j.update(state=state, records=good, wrong=bad, code=note and note["code"], end=time.time(), hours=round((time.time() - j["start"]) / 3600, 3))
                         print(time.strftime("%H:%M:%S"), n, j["state"], j["hours"], "h", flush=True)
             for n, j in J.items():
                 if j["state"] == "waiting" and any(J.get(a, {}).get("state") in ("failed", "blocked", None) for a in j["after"]):
@@ -160,6 +165,11 @@ def run():
             free = min(BUDGET - sum(j["gb"] for j in on), float(smi("gpu=memory.free")[0]) / 1024 - 1.0 - sum(max(0, j["gb"] - j.get("seen", 0)) for j in on))
             for n, j in J.items():
                 if j["state"] == "waiting" and len(on) < MOST and j["gb"] <= free and all(J[a]["state"] == "done" for a in j["after"]):
+                    if changed := [f for a in j["after"] for f in outputs.same(J[a].get("records"), RUNS)]:
+                        if j.get("held") != changed:                                         # not the files that were accepted: nothing starts from them
+                            print(time.strftime("%H:%M:%S"), n, "unresolved: changed since they were accepted", changed, flush=True)
+                        j["held"] = changed
+                        continue
                     j["log"] = f"{RUNS}/log_{n}.txt"
                     os.makedirs(f"{RUNS}/ends", exist_ok=True)
                     j["attempt"] = f"{n}@{time.time_ns()}"
