@@ -532,3 +532,7 @@ r3 judged `home` and `changed` and died in `other`, after 1.3 hours; nothing was
 ## G30, third amendment (2026-12-28 00:50 UTC, after R000023/F69; the first run, a few minutes old, was stopped and starts again, nothing of it was read)
 
 `prepare_marked.py` now also seals, for every mark and row, step size, seed, digest of the weights and the scores they were given, and writes down the ordered recipients of the very bench that gave them. The reader refuses exchanged scores at step 384 (tested: only the two blocks exchanged, step 512 intact, the pick would turn round), another recipient on the bench that picked, and widths whose rows stand in different orders. For G28 the scores that pick are given again by the stored weights and must agree within 0.002 and each be closest to its own row.
+
+## Note on operation, 2026-12-28
+
+Between 01:50 and 02:05 UTC no new job could start: a manual edit of the queue file without its lock took the queue runner down. The four running jobs (rule search, look r4, G30 width 48, weak lineages 32 to 39) have process groups of their own, were not interrupted and were adopted by the restarted runner. For adopted jobs the queue knows no exit code and judges by a traceback in the log; whether they are complete is decided by their records and readers as always. The queue now has commands for order and changes (`jobs.py first, last, set`), all under the lock (`test_jobs_book.py`).

@@ -3,6 +3,8 @@ FLEET_GB), so a mistake kills the job that made it and no other. Jobs whose pred
 put to sleep while another job computes on the GPU and go on while the others compile, load or judge on the processor.
 
 python jobs.py add NAME GB [--after a,b] [--filler] -- script.py args ..      python jobs.py run      python jobs.py show      python jobs.py stop NAME ..
+python jobs.py first NAME ..     these waiting jobs come next, in this order          python jobs.py last NAME ..
+python jobs.py set NAME [gb=6.4] [after=a,b] [state=waiting]                          never edit queue.json by hand: on 2026-12-28 an edit without the lock took the runner down
 
 Compiled shapes are reused between jobs: networks per call G = rows x problems should be 384, 1024 or 1280 (warm.py), a new shape costs minutes of processor time."""
 import fcntl
@@ -20,6 +22,9 @@ FILE, BUDGET, MOST = f"{RUNS}/queue.json", 43.0, 6
 class Book:
     """The list of jobs, changed under a lock because adding and running are separate processes."""
 
+    def __init__(self, always=False):
+        self.always = always                                                                 # the runner must not forget a job it has started, whatever goes wrong afterwards
+
     def __enter__(self):
         self.lock = open(FILE + ".lock", "w")
         fcntl.flock(self.lock, fcntl.LOCK_EX)
@@ -27,9 +32,36 @@ class Book:
         return self.jobs
 
     def __exit__(self, *a):
-        json.dump(self.jobs, open(FILE + ".tmp", "w"), indent=1)
-        os.replace(FILE + ".tmp", FILE)
+        if a[0] is None or self.always:                                                                     # a command that failed changes nothing
+            mine = f"{FILE}.{os.getpid()}.tmp"
+            with open(mine, "w") as f:
+                json.dump(self.jobs, f, indent=1)
+            os.replace(mine, FILE)
         self.lock.close()
+
+
+def order(jobs, names, front=True):
+    """The named waiting jobs before all other waiting ones, or behind them; nothing else changes place."""
+    if wrong := [n for n in names if jobs.get(n, {}).get("state") != "waiting"]:
+        raise SystemExit(f"not waiting: {wrong}")
+    rest = [n for n, j in jobs.items() if j["state"] == "waiting" and n not in names]
+    line = [*names, *rest] if front else [*rest, *names]
+    new = {**{n: j for n, j in jobs.items() if j["state"] != "waiting"}, **{n: jobs[n] for n in line}}
+    jobs.clear()
+    jobs.update(new)
+
+
+def change(jobs, name, **new):
+    j = jobs[name]
+    if set(new) - {"gb", "after", "state"} or new.get("state", "waiting") != "waiting" or ("state" in new or "after" in new) and j["state"] == "running":
+        raise SystemExit("only gb, after and state=waiting; a running job keeps its state and order")
+    if "gb" in new:
+        j["gb"] = float(new["gb"])
+    if "after" in new:
+        j["after"] = [a for a in new["after"].split(",") if a]
+    if "state" in new:
+        jobs[name] = {k: j.get(k, False) for k in ("gb", "after", "cmd", "state", "filler")}
+        jobs[name]["state"] = "waiting"
 
 
 def smi(q):
@@ -64,7 +96,7 @@ def share(on):
 def run():
     live, use = {}, []
     while True:
-        with Book() as J:
+        with Book(always=True) as J:
             for n, j in J.items():
                 if j["state"] == "running":
                     code = live[n].poll() if n in live else (None if alive(j["pid"]) else -1)   # after a restart of the queue the exit code is unknown: judged by the log
@@ -117,6 +149,12 @@ if __name__ == "__main__":
             if J.get(a[1], {}).get("state") == "running":
                 raise SystemExit("runs already")
             J[a[1]] = {"gb": float(a[2]), "after": a[a.index("--after") + 1].split(",") if "--after" in a[:i] else [], "cmd": a[i + 1:], "state": "waiting", "filler": "--filler" in a[:i]}
+    elif a[0] in ("first", "last"):
+        with Book() as J:
+            order(J, a[1:], a[0] == "first")
+    elif a[0] == "set":
+        with Book() as J:
+            change(J, a[1], **dict(x.split("=", 1) for x in a[2:]))
     else:
         with Book() as J:
             for n, j in J.items():
