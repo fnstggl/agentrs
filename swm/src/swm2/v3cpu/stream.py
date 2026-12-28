@@ -25,8 +25,9 @@ PAIRS = ((("length", "angle"), ("wave", "nearer")), (("length", "nearer"), ("wav
 class Memory:
     """Candidates and words, and what became of every one. ``log`` counts the stages: propose, promote, revise"""
 
-    def __init__(self, space, most=12, look=4):
-        self.space, self.most, self.look = space, most, look
+    def __init__(self, space, most=12, look=4, again=False):
+        """``again``: whenever the kin of a word have doubled (2, 4, 8 ...) it is searched for a second time with the evidence of all of the last ``look`` kin (space.refind); otherwise a revision only climbs from what the word is"""
+        self.space, self.most, self.look, self.again = space, most, look, again
         self.words, self.kin, self.next, self.candidates, self.origins, self.log, self.count = {}, {}, {}, [], [], [], 0
 
     @staticmethod
@@ -40,6 +41,8 @@ class Memory:
         return max([0.0, *o.given.values()])
 
     def _again(self, op, kin):
+        if self.again and len(kin) > 1 and len(kin) & (len(kin) - 1) == 0:
+            return SP.refind(self.space, [self.origins[i] for i in kin[-self.look:]], op, seed=len(self.origins))[0]
         return SP.find(self.space, [self.origins[i] for i in kin[-self.look:]], start=op.z, steps=20, lr=0.03)[0]
 
     def live(self, library, here=None):
@@ -108,12 +111,12 @@ def partner_words(own, other):
     return {n: have[i % len(have)] for i, n in enumerate(own.words)} if have else {}
 
 
-def live(m, space, key, ops, N=16, T=9, fams=None, arms=ARMS, D=20, effort=None, say=None):
+def live(m, space, key, ops, N=16, T=9, fams=None, arms=ARMS, D=20, effort=None, say=None, again=False):
     """``ops`` [streams][operations], partner streams next to each other (0 and 1, 2 and 3 ...) -> rows {stream, origin, operation, arm, loss [T - 1][cuts], words, kept}, logs of the memories"""
     S, rows, kinds = len(ops), [], orders(key, len(ops), ops, N)
     taste = {a: [PG.Taste() for _ in range(S)] for a in arms}
-    mem = [Memory(space) for _ in range(S)]
-    group = [{o: Memory(space) for o in ops[s]} for s in range(S)]
+    mem = [Memory(space, again=again) for _ in range(S)]
+    group = [{o: Memory(space, again=again) for o in ops[s]} for s in range(S)]
     old, last = [IN.Vocabulary(space=space, seed=s) for s in range(S)], [[] for _ in range(S)]
     for g in range(N):
         P = [CU.problems(key, s, g, T, fams, kinds[s][g]) for s in range(S)]

@@ -34,9 +34,9 @@ def space():
     return SP.train(0, steps=1500, d=6, width=64).eval()
 
 
-def grown(space, ops):
+def grown(space, ops, **how):
     from swm2.v3cpu import invent as IN
-    M = ST.Memory(space)
+    M = ST.Memory(space, **how)
     for j, o in enumerate(ops):
         l = Lived(o, 100 + j)
         q = IN.Origin(l)
@@ -50,6 +50,13 @@ def test_origins_are_sorted_by_prediction(space):
     kinds = {n: {i % 2 for i in k} for n, k in M.kin.items()}
     assert M.words and any(e["stage"] == "promote" and e["kept"] for e in M.log) and sum(len(k) == 1 for k in kinds.values()) >= len(kinds) - 1
     assert all(len(set(k)) == len(k) for k in M.kin.values()) and set(M.words) == set(M.kin) == set(M.next)
+
+
+def test_a_second_search_when_the_kin_have_doubled(space, monkeypatch):
+    seen, old = [], SP.refind
+    monkeypatch.setattr(SP, "refind", lambda s, o, first, seed=0: seen.append(len(o)) or old(s, o, first, seed=seed, tries=20, steps=4, wide=8))
+    M = grown(space, [LI.UNKNOWN["length"]] * 5, again=True)
+    assert M.words and seen and set(seen) <= {2, 4}
 
 
 def test_nothing_becomes_a_word_where_labels_say_nothing(space):
