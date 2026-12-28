@@ -31,3 +31,9 @@ def test_memory_grows_and_leaves_the_kind_out(monkeypatch):
     big = [seen[k] for k in sorted(seen)]
     assert all(a <= b for a, b in zip(big, big[1:])) and not any(n.startswith("acclimate/") for n in big[-1]) and r["others"] == 69
     assert r["rows"][0]["x"]["0|trust0"] == r["rows"][0]["x"]["general"]
+
+
+def test_controls_are_not_judged_as_the_learner():
+    X, f = table(0.6)
+    spoiled = {**X, **{k.replace("trust", "exchanged"): v + 3 for k, v in X.items()}, "general": X["0|trust0"]}
+    assert A.judge(spoiled, f) == A.judge(X, f)

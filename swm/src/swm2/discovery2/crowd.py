@@ -49,6 +49,7 @@ def judge(X, f):
     """X {arm: [worlds, ks]}"""
     from .claims import boot
     from .encounters import costs
+    X = {k: v for k, v in X.items() if "|trust" in k}                                        # the learner; the records also hold the controls with exchanged signs
     c = {s: costs(np.stack([X[f"{s}|{t}"] for t in sorted({k.split("|")[1] for k in X if "|" in k})])).mean(0) for s in SIZES}
     e = {s: np.mean([X[k] for k in X if k.startswith(f"{s}|")], 0).mean(-1) for s in SIZES}
     call = lambda b: "SUPPORTED" if b[1] > 0 else "UNSUPPORTED" if b[2] < np.log(1.1) else "INCONCLUSIVE"
