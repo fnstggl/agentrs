@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T22:49:24Z",
- "phase": "V3: bodies-dev, stream-dev, relate-confirm running; hand-over of bodies being made",
+ "updated_utc": "2026-12-28T22:50:15Z",
+ "phase": "V3: packet S1 handed over; bodies-dev, stream-dev, precision-dev, last jobs of relate-confirm running",
  "last_review_id": "R000045",
  "last_review_blob": "0a501d3b3ed73b5d08fb37b88617f409901c7c0e",
- "evaluated_code_sha": "fcd77a0d8a0188fc65fcd111c56bd17f01b11fa3",
+ "evaluated_code_sha": "e800f66024842bfd474296faa824dbb9e1d27a2b",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1178,7 +1178,7 @@
    "state": "IN_PROGRESS",
    "reason": "CPU part accepted and built: swap.py hands over the paired bodies (learned, blind, random, random searched again, true, one of another operation) as number tables of 65 x 65 in an order drawn per history, without names, operations or input pairs, with parity inputs; recipients come as seeds and labels with nested rows (8, 24 new or replayed, all 2048); names, pairs and the 256 answers a problem stay here. The judge gives every state apart (8, new, replay, restart, all rows), averages the operations of a training first and takes t over trainings, and refuses answers that are no probabilities. The bodies are made on histories that bodies-dev does not use; the packet is published next. The graph ablation (four exported, one repeated, inherited pool) is the GPU worker's; I recompute it from the problem records when it is out.",
    "evidence_path": "swm/src/swm2/v3cpu/swap.py",
-   "evidence_sha": "84ad5fe6cee3",
+   "evidence_sha": "f262fbcdaf8e",
    "earlier": []
   },
   {
@@ -1197,5 +1197,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "publish the packet of bodies; read bodies-dev with trainings as units"
+ "next_test": "read relate-confirm, then stream-dev and bodies-dev"
 }
