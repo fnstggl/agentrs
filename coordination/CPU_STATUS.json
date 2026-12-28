@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-28T10:49:24Z",
+ "updated_utc": "2026-12-28T11:57:14Z",
  "phase": "AR31-01 handed over with evidence on the GPU worker's own problems; trainings of the sequential learner and its controls running",
- "last_review_id": "R000033",
- "last_review_blob": "761c6075ae77548569845d92d74c475406ec7e0c",
+ "last_review_id": "R000034",
+ "last_review_blob": "fe6872b2d91f19657afd4655f6cc57b6924e9d9d",
  "evaluated_code_sha": "39525888a09d3ec5af9fffc1bf138c1b2aa5638d",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -1066,6 +1066,15 @@
    "reason": "CPU part accepted: the handoff AR31-01 (coordination/PROPOSALS.md) will carry an anchored eight-row state, its transform, matched new and replayed rows and the fresh start from 32 rows, with the implementation commit and expected losses, on synthetic rows. The paired losses of fork-dev are public as aggregates; carry against fresh start on unseen mechanisms -0.038 [-0.069, -0.009] is taken over as the bar. The same confound is looked for in the next learner here: its hypotheses have no random starting weights, so there are no lucky fits, but averaging is possible; relate-dev therefore reports the single most believed hypothesis beside the mixture. No efficiency is claimed from unequal costs. The crossover of graphs itself belongs to the A40 worker, whose paired deltas this worker will check.",
    "evidence_path": "swm/results/swm3/v3cpu/RESULT_fork-dev.json",
    "evidence_sha": "a007d538abe0",
+   "earlier": []
+  },
+  {
+   "review_id": "R000034",
+   "item": "F80",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted: the arms silent and swap act from the first row and leave the summaries of failures and the beliefs untouched, so they do not isolate late feedback. They stay, named as what they are. Added before anything of relate-dev is planned or computed: five arms from the bytes of the intact eight-row state (own messages open and with locked beliefs, whole messages of the most similar problem of another source, of the next hypothesis, none); rows, solve and coordinates are the same, the forecast of rows 9 to 16 is checked to be identical and the size of the exchange is recorded. A rival trained without any message after row 8 (rel.blind.1-4) is in the training queue. The falsifier (0.01 at 32 rows over the stronger of no revision and descent, interval above zero, harm by the late exchange, credit for investigation only over the blind rival) is written into the plan and computed by the reader. The leave-one-out scores never select a reported form: beliefs come from forecasts before labels, except the first eight rows. Per-source results on the GPU problems follow with FOREIGN_headroom.json when its controls are trained.",
+   "evidence_path": "swm/src/swm2/v3cpu/panel.py",
+   "evidence_sha": "424cc0f66000",
    "earlier": []
   }
  ],
