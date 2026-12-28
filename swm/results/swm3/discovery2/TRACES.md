@@ -1,0 +1,1187 @@
+# Traces
+
+Written by `trace.py` from what the system held at that moment. The records `runs/TRACE.*.json` contain everything; long lists are cut here.
+
+## TRACE.physical.longecho
+
+- **invented**: ["peak(x0)", "delay(x0, 2.28)"]
+- **next world with the invention**: [-0.061, -0.36, -2.402, -4.163]
+- **next world without the invention**: [0.048, -0.389, -0.971, -1.392]
+- **steps**
+  - {"error on unseen questions": 0.01, "experiment": 0}
+  - *2*
+    - **answer to one unseen question**: [1.602, -0.107, -0.294]
+    - **belief changed by**: "its shape changed"
+    - **candidates**
+      - {"drive": [[14, 23, 1, -0.92]], "price": 0.804, "score": 322.8461, "start": [0.255, -0.049, -0.046], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 322.8524, "start": [0.13, -0.34, -0.176], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 322.8474, "start": [-0.363, 0.467, -0.448], "steps": 24}
+      - {"drive": [[8, 13, 1, -0.84]], "price": 0.752, "score": 322.8519, "start": [0.16, -1.252, -0.061], "steps": 24}
+      - {"drive": [[7, 16, 0, -0.35]], "price": 0.565, "score": 322.8467, "start": [0.987, 0.297, -0.528], "steps": 12}
+      - {"drive": [[9, 20, 1, -0.63], [13, 21, 1, 0.7], [1, 13, 1, 0.93]], "price": 1.396, "score": 322.8543, "start": [0.268, 0.342, 0.198], "steps": 24}
+      - {"drive": [[12, 16, 1, 0.88]], "price": 0.744, "score": 322.8487, "start": [0.156, -0.042, -0.052], "steps": 24}
+      - {"drive": [[11, 22, 0, 0.46]], "price": 0.589, "score": 322.8324, "start": [-0.746, 0.842, 0.303], "steps": 12}
+    - **chosen**: 5
+    - **error on unseen questions**: 0.528
+    - **expected end**: [0.21, 0.251, 0.219]
+    - **experiment**: 1
+    - **explanations**: [{"programs": [[]], "share": 0.375}, {"programs": [[]], "share": 0.317}, {"programs": [["sq(x0)"], [], []], "share": 0.307}, {"programs": [[]], "share": 0.0}]
+    - **its uncertainty**: [1.981, 2.377, 2.049]
+    - **measured end**: [1.494, 0.31, 0.878]
+    - **surprise (expected against measured, in uncertainties)**: [0.648, 0.025, 0.321]
+  - *3*
+    - **answer to one unseen question**: [0.287, -0.556, -0.413]
+    - **belief changed by**: 1.083
+    - **candidates**
+      - {"drive": [[8, 14, 1, -0.88]], "price": 0.766, "score": 136.059, "start": [0.03, -0.261, 0.205], "steps": 24}
+      - {"drive": [], "price": 1.1, "score": 136.0673, "start": [0.214, -0.113, -0.104], "steps": 24}
+      - {"drive": [], "price": 1.1, "score": 136.0672, "start": [-0.188, -0.129, 0.116], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 136.0626, "start": [0.691, 0.388, -0.603], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 136.0648, "start": [-0.148, -0.115, -0.02], "steps": 24}
+      - {"drive": [[8, 19, 0, -0.79]], "price": 0.808, "score": 136.0646, "start": [-0.125, -0.529, -0.364], "steps": 24}
+      - {"drive": [[10, 16, 0, -0.82]], "price": 0.987, "score": 136.0635, "start": [-0.264, 0.168, 0.014], "steps": 12}
+      - {"drive": [[2, 12, 1, 1.0]], "price": 1.05, "score": 136.0667, "start": [-0.738, -0.48, -0.208], "steps": 12}
+    - **chosen**: 1
+    - **error on unseen questions**: -0.077
+    - **expected end**: [1.663, -0.03, 0.429]
+    - **experiment**: 2
+    - **explanations**: [{"programs": [[]], "share": 0.798}, {"programs": [[]], "share": 0.037}, {"programs": [[]], "share": 0.037}, {"programs": [[]], "share": 0.037}]
+    - **its uncertainty**: [1.594, 1.044, 2.238]
+    - **measured end**: [-0.04, 0.0, -0.126]
+    - **surprise (expected against measured, in uncertainties)**: [-1.069, 0.029, -0.248]
+  - *4*
+    - **answer to one unseen question**: [0.354, -0.606, -0.434]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[8, 13, 1, -0.51]], "price": 0.557, "score": 61.1653, "start": [0.006, -0.207, 0.057], "steps": 12}
+      - {"drive": [[8, 16, 0, 0.89]], "price": 0.789, "score": 61.9421, "start": [-0.27, 0.159, 0.139], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 60.3267, "start": [0.137, -0.304, -0.044], "steps": 12}
+      - {"drive": [[11, 21, 1, 0.51], [6, 10, 1, 0.79]], "price": 1.028, "score": 61.9454, "start": [0.091, -0.09, -0.202], "steps": 12}
+      - {"drive": [[12, 16, 0, -0.47]], "price": 1.123, "score": 61.9579, "start": [-1.16, -0.292, 0.011], "steps": 24}
+      - {"drive": [[15, 24, 1, -0.57]], "price": 0.765, "score": 61.9348, "start": [-0.26, 0.206, 0.199], "steps": 24}
+      - {"drive": [[0, 5, 1, 0.9], [0, 5, 0, 0.34]], "price": 1.002, "score": 61.9578, "start": [-0.741, 0.925, -0.435], "steps": 12}
+      - {"drive": [[10, 17, 1, -0.6]], "price": 0.752, "score": 61.9091, "start": [0.098, -0.248, 0.03], "steps": 24}
+    - **chosen**: 4
+    - **error on unseen questions**: -0.002
+    - **expected end**: [-1.786, 0.03, -1.284]
+    - **experiment**: 3
+    - **explanations**: [{"programs": [[]], "share": 0.977}, {"programs": [[]], "share": 0.008}, {"programs": [[]], "share": 0.008}, {"programs": [[]], "share": 0.004}]
+    - **its uncertainty**: [1.099, 0.512, 0.974]
+    - **measured end**: [-0.144, -0.001, -1.115]
+    - **surprise (expected against measured, in uncertainties)**: [1.494, -0.061, 0.174]
+  - *5*
+    - **answer to one unseen question**: [-0.459, -0.072, -0.313]
+    - **belief changed by**: 1.793
+    - **candidates**
+      - {"drive": [[0, 11, 0, -0.42]], "price": 0.582, "score": 21.3797, "start": [-0.929, -1.103, 0.042], "steps": 12}
+      - {"drive": [[10, 21, 1, -0.33]], "price": 0.746, "score": 21.3985, "start": [0.364, -0.147, 0.58], "steps": 24}
+      - {"drive": [[0, 5, 1, -0.38], [5, 12, 0, -0.55], [2, 5, 1, -0.79]], "price": 0.626, "score": 21.3789, "start": [-0.643, 0.432, -0.636], "steps": 12}
+      - {"drive": [[4, 13, 0, 0.87]], "price": 0.798, "score": 21.3953, "start": [-0.008, -0.055, -0.178], "steps": 24}
+      - {"drive": [[5, 17, 1, 0.89], [6, 16, 1, -0.34]], "price": 0.877, "score": 21.4175, "start": [0.766, -0.794, -0.631], "steps": 24}
+      - {"drive": [[6, 14, 0, -0.68], [10, 21, 1, 0.42], [3, 15, 1, -0.91]], "price": 1.362, "score": 21.4203, "start": [0.152, -0.032, 0.014], "steps": 24}
+      - {"drive": [[12, 22, 0, 0.34], [15, 24, 1, -0.42]], "price": 0.615, "score": 21.2953, "start": [-1.109, -0.959, -0.276], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 21.4071, "start": [0.518, -0.597, -0.032], "steps": 24}
+    - **chosen**: 5
+    - **error on unseen questions**: -0.785
+    - **expected end**: [-0.359, 0.059, -0.896]
+    - **experiment**: 4
+    - **explanations**: [{"programs": [[]], "share": 0.199}, {"programs": [[]], "share": 0.199}, {"programs": [[]], "share": 0.199}, {"programs": [[]], "share": 0.199}]
+    - **its uncertainty**: [0.847, 0.137, 0.83]
+    - **measured end**: [-1.194, 0.051, -0.132]
+    - **representation**
+      - **error after**: -0.451
+      - **error before**: -0.785
+      - **gain on held-out runs**: 11.64
+      - **program**: "peak(x0)"
+      - **programs looked at**: 1066
+      - **used by the explanation now**: false
+    - **surprise (expected against measured, in uncertainties)**: [-0.986, -0.061, 0.92]
+  - *6*
+    - **answer to one unseen question**: [-0.815, -0.068, -0.193]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [], "price": 0.525, "score": 9.9497, "start": [-0.22, -0.137, 0.181], "steps": 12}
+      - {"drive": [[8, 17, 0, 0.76], [7, 16, 1, 0.72]], "price": 1.266, "score": 12.8833, "start": [-0.203, -0.033, 0.149], "steps": 24}
+      - {"drive": [[15, 19, 1, 0.39]], "price": 0.545, "score": 11.5757, "start": [-0.726, -0.021, -0.139], "steps": 12}
+      - {"drive": [[6, 15, 0, -0.43]], "price": 0.573, "score": 12.7266, "start": [0.036, 0.33, 0.219], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 8.8843, "start": [-0.123, -0.038, 0.195], "steps": 12}
+      - {"drive": [[6, 13, 1, 0.98], [9, 14, 0, 0.32]], "price": 1.031, "score": 12.8831, "start": [-0.684, 0.807, 0.445], "steps": 12}
+      - {"drive": [[0, 5, 1, -0.92], [0, 12, 0, 0.66], [14, 22, 1, 0.49]], "price": 1.307, "score": 12.887, "start": [0.002, -0.196, -0.219], "steps": 24}
+      - {"drive": [[7, 15, 1, -0.43], [14, 20, 0, 0.83], [8, 19, 1, -0.32]], "price": 0.849, "score": 12.8815, "start": [0.575, 0.312, -0.067], "steps": 24}
+    - **chosen**: 6
+    - **error on unseen questions**: -1.24
+    - **expected end**: [-0.857, 0.22, -0.932]
+    - **experiment**: 5
+    - **explanations**: [{"programs": [[]], "share": 0.414}, {"programs": [[]], "share": 0.414}, {"programs": [[]], "share": 0.047}, {"programs": [[]], "share": 0.047}]
+    - **its uncertainty**: [0.679, 0.131, 0.99]
+    - **measured end**: [-0.504, 0.224, -0.489]
+    - **surprise (expected against measured, in uncertainties)**: [0.52, 0.031, 0.447]
+  - *7*
+    - **answer to one unseen question**: [-3.624, -0.054, -0.208]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[2, 9, 0, -0.88], [13, 21, 1, 0.8], [9, 18, 0, 0.66]], "price": 0.93, "score": 9.1239, "start": [-0.772, 0.207, 0.541], "steps": 24}
+      - {"drive": [[7, 10, 1, -0.54]], "price": 1.12, "score": 9.1233, "start": [-0.246, 0.017, -0.057], "steps": 24}
+      - {"drive": [[12, 17, 1, 0.8]], "price": 0.575, "score": 7.9112, "start": [-0.213, -0.167, -0.02], "steps": 12}
+      - {"drive": [[2, 11, 0, 0.76], [11, 15, 1, 0.48]], "price": 0.809, "score": 9.0955, "start": [0.053, -0.172, 0.172], "steps": 24}
+      - {"drive": [[8, 19, 0, 0.64], [13, 16, 0, -0.47], [2, 10, 0, 0.54]], "price": 0.861, "score": 9.1205, "start": [-0.549, 1.117, 0.339], "steps": 24}
+      - {"drive": [[0, 7, 1, 0.58], [11, 14, 0, -0.41], [4, 15, 1, 0.77]], "price": 0.872, "score": 9.1207, "start": [-1.212, -0.085, 0.069], "steps": 24}
+      - {"drive": [[1, 8, 1, -0.68], [9, 14, 1, -0.91]], "price": 0.817, "score": 9.1203, "start": [-0.217, 1.249, -0.041], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 9.0889, "start": [0.292, 0.11, 0.098], "steps": 24}
+    - **chosen**: 0
+    - **error on unseen questions**: -0.552
+    - **expected end**: [-0.028, 0.291, 0.133]
+    - **experiment**: 6
+    - **explanations**
+      - {"programs": [[]], "share": 0.309}
+      - {"programs": [[]], "share": 0.309}
+      - {"programs": [[]], "share": 0.309}
+      - {"programs": [["peak(x0)"], [], ["peak(x0)", "peak(x0)", "peak(x0)"]], "share": 0.072}
+    - **its uncertainty**: [0.255, 0.05, 0.31]
+    - **measured end**: [0.115, 0.289, 0.276]
+    - **surprise (expected against measured, in uncertainties)**: [0.563, -0.032, 0.463]
+  - *8*
+    - **answer to one unseen question**: [-0.265, -0.07, -0.556]
+    - **belief changed by**: 1.764
+    - **candidates**
+      - {"drive": [[6, 10, 0, 0.39]], "price": 0.545, "score": 4.0869, "start": [0.012, -0.013, -0.198], "steps": 12}
+      - {"drive": [[4, 12, 0, 0.8], [12, 23, 0, -0.8]], "price": 0.89, "score": 4.5252, "start": [0.518, 0.722, 0.369], "steps": 24}
+      - {"drive": [], "price": 1.1, "score": 4.5247, "start": [0.173, 0.401, 0.207], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 4.4468, "start": [-0.617, -0.194, 0.146], "steps": 24}
+      - {"drive": [[6, 9, 0, 0.8], [12, 22, 1, 0.8], [13, 20, 1, -0.87]], "price": 0.906, "score": 4.5263, "start": [1.06, -0.812, 0.739], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 4.5182, "start": [0.554, -0.165, -0.189], "steps": 24}
+      - {"drive": [[2, 5, 1, -0.6]], "price": 0.723, "score": 4.4927, "start": [-0.25, 0.259, 0.145], "steps": 24}
+      - {"drive": [[11, 18, 1, -0.5]], "price": 0.568, "score": 4.4864, "start": [-0.088, -0.794, 0.861], "steps": 12}
+    - **chosen**: 4
+    - **error on unseen questions**: -0.441
+    - **expected end**: [-0.233, -0.055, 0.272]
+    - **experiment**: 7
+    - **explanations**
+      - {"programs": [[], [], ["(x0 * x1)", "peak(x0)", "peak(x0)", "peak(x0)", "sq(x0)"]], "share": 0.312}
+      - {"programs": [[]], "share": 0.148}
+      - {"programs": [[]], "share": 0.148}
+      - {"programs": [[]], "share": 0.141}
+    - **its uncertainty**: [0.871, 0.504, 0.217]
+    - **measured end**: [-0.275, -0.063, -1.051]
+    - **surprise (expected against measured, in uncertainties)**: [-0.048, -0.016, -6.108]
+  - *9*
+    - **answer to one unseen question**: [-0.181, -0.069, -0.355]
+    - **belief changed by**: 1.706
+    - **candidates**
+      - {"drive": [], "price": 0.525, "score": 8.6384, "start": [0.732, -0.473, -0.155], "steps": 12}
+      - {"drive": [[15, 24, 1, 0.66], [12, 22, 1, -0.68], [2, 11, 1, 0.31]], "price": 0.719, "score": 6.4583, "start": [-0.125, 0.149, 0.187], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 9.205, "start": [-1.157, 0.451, 0.087], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 9.2714, "start": [0.03, 1.237, 0.579], "steps": 12}
+      - {"drive": [[4, 12, 0, -0.67]], "price": 0.592, "score": 8.1842, "start": [0.276, 0.192, -0.105], "steps": 12}
+      - {"drive": [[8, 16, 0, 0.34], [15, 21, 1, 0.35]], "price": 0.76, "score": 9.2654, "start": [0.297, 0.389, 0.799], "steps": 24}
+      - {"drive": [[4, 16, 1, 0.6]], "price": 1.191, "score": 9.3712, "start": [-0.809, -0.316, -0.455], "steps": 24}
+      - {"drive": [[4, 15, 1, -0.35], [12, 21, 1, -0.91]], "price": 0.674, "score": 8.9327, "start": [0.921, -0.145, 0.489], "steps": 12}
+    - **chosen**: 6
+    - **error on unseen questions**: -1.085
+    - **expected end**: [0.315, 0.071, -0.609]
+    - **experiment**: 8
+    - **explanations**: [{"programs": [[]], "share": 0.364}, {"programs": [[]], "share": 0.227}, {"programs": [[]], "share": 0.227}, {"programs": [[]], "share": 0.181}]
+    - **its uncertainty**: [0.177, 0.049, 0.301]
+    - **measured end**: [0.572, 0.072, -0.936]
+    - **representation**
+      - **error after**: -3.482
+      - **error before**: -1.085
+      - **gain on held-out runs**: 89.15
+      - **program**: "delay(x0, 2.28)"
+      - **programs looked at**: 1137
+      - **used by the explanation now**: true
+    - **surprise (expected against measured, in uncertainties)**: [1.454, 0.016, -1.087]
+- **true answer to that question**: [-0.269, -0.067, -0.745]
+- **world**: ["surprise", "longecho", 12000, "d2"]
+
+## TRACE.physical.rootfinder
+
+- **invented**: []
+- **next world with the invention**: [-1.252, -2.132, -4.167, -4.381]
+- **next world without the invention**: [-1.252, -2.132, -4.167, -4.381]
+- **steps**
+  - {"error on unseen questions": 0.01, "experiment": 0}
+  - *2*
+    - **answer to one unseen question**: [0.409, 0.273, 1.182]
+    - **belief changed by**: "its shape changed"
+    - **candidates**
+      - {"drive": [[8, 12, 0, -0.35], [11, 23, 0, 1.0], [6, 16, 0, 0.99]], "price": 0.992, "score": 118.9252, "start": [0.962, 1.695, 3.034], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 118.924, "start": [1.031, 0.309, 0.806], "steps": 12}
+      - {"drive": [[6, 14, 0, 0.7]], "price": 0.595, "score": 118.9261, "start": [0.665, 1.436, 1.761], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 118.924, "start": [0.638, 0.182, 1.136], "steps": 24}
+      - {"drive": [[1, 10, 0, 0.63], [9, 18, 0, 0.34], [3, 15, 0, -0.81]], "price": 0.755, "score": 118.9244, "start": [1.25, 2.558, 4.089], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 118.9201, "start": [2.093, 2.764, 4.681], "steps": 24}
+      - {"drive": [[10, 18, 0, -0.39], [4, 7, 0, -0.53], [15, 24, 0, 0.4]], "price": 1.029, "score": 118.9264, "start": [0.76, 2.993, 3.244], "steps": 12}
+      - {"drive": [[10, 18, 0, 0.61]], "price": 1.161, "score": 118.9265, "start": [1.164, 1.639, 2.492], "steps": 24}
+    - **chosen**: 7
+    - **error on unseen questions**: 0.366
+    - **expected end**: [0.549, 0.461, 0.519]
+    - **experiment**: 1
+    - **explanations**: [{"programs": [[]], "share": 0.439}, {"programs": [["x0"], [], []], "share": 0.282}, {"programs": [[]], "share": 0.277}, {"programs": [[]], "share": 0.002}]
+    - **its uncertainty**: [0.749, 1.172, 1.166]
+    - **measured end**: [0.516, 0.377, 0.465]
+    - **surprise (expected against measured, in uncertainties)**: [-0.044, -0.072, -0.046]
+  - *3*
+    - **answer to one unseen question**: [0.52, 0.441, 0.4]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [], "price": 1.1, "score": 49.1875, "start": [0.652, 0.25, 4.702], "steps": 24}
+      - {"drive": [[13, 20, 0, -0.92]], "price": 0.78, "score": 49.1849, "start": [1.142, 1.743, 2.202], "steps": 24}
+      - {"drive": [[8, 15, 0, -0.49], [9, 18, 0, 0.38], [11, 17, 0, 0.7]], "price": 0.838, "score": 49.1826, "start": [0.555, 1.734, 2.359], "steps": 24}
+      - {"drive": [[0, 12, 0, -0.86], [10, 20, 0, -0.74]], "price": 1.146, "score": 49.1874, "start": [1.021, 2.178, 2.608], "steps": 12}
+      - {"drive": [[11, 21, 0, 0.42]], "price": 0.752, "score": 49.1801, "start": [0.92, 2.204, 2.088], "steps": 24}
+      - {"drive": [[6, 17, 0, -0.59], [13, 17, 0, -0.74]], "price": 0.644, "score": 49.1337, "start": [0.918, 1.64, 2.612], "steps": 12}
+      - {"drive": [[13, 22, 0, -0.84]], "price": 0.619, "score": 49.1803, "start": [0.671, 1.847, 3.714], "steps": 12}
+      - {"drive": [[6, 16, 0, 0.95]], "price": 1.218, "score": 49.1876, "start": [0.903, 1.768, 4.041], "steps": 24}
+    - **chosen**: 7
+    - **error on unseen questions**: -0.355
+    - **expected end**: [0.335, 0.376, 0.89]
+    - **experiment**: 2
+    - **explanations**: [{"programs": [[]], "share": 0.547}, {"programs": [[]], "share": 0.216}, {"programs": [[]], "share": 0.216}, {"programs": [[]], "share": 0.02}]
+    - **its uncertainty**: [1.036, 0.753, 0.943]
+    - **measured end**: [0.515, 0.377, 0.464]
+    - **surprise (expected against measured, in uncertainties)**: [0.173, 0.001, -0.452]
+  - *4*
+    - **answer to one unseen question**: [0.519, 0.377, 0.468]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[6, 17, 0, -0.54], [12, 24, 0, 0.65]], "price": 1.096, "score": 19.4414, "start": [1.146, 1.568, 2.229], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 19.4414, "start": [1.563, 0.756, 3.733], "steps": 24}
+      - {"drive": [[14, 23, 0, 0.61], [6, 18, 0, 0.69]], "price": 0.872, "score": 19.4293, "start": [1.077, 1.86, 1.995], "steps": 24}
+      - {"drive": [[10, 16, 0, -0.76], [6, 10, 0, -0.47]], "price": 0.605, "score": 19.4302, "start": [0.565, 1.592, 3.544], "steps": 12}
+      - {"drive": [[7, 14, 0, 0.66]], "price": 0.983, "score": 19.4415, "start": [1.398, 1.419, 2.649], "steps": 12}
+      - {"drive": [[12, 24, 0, -0.63], [7, 18, 0, -0.88]], "price": 1.315, "score": 19.4428, "start": [1.264, 0.457, 3.163], "steps": 24}
+      - {"drive": [[7, 14, 0, 0.86]], "price": 0.775, "score": 19.4395, "start": [0.578, 3.045, 4.758], "steps": 24}
+      - {"drive": [[15, 20, 0, 0.97], [6, 12, 0, 0.86]], "price": 0.65, "score": 19.3733, "start": [1.32, 1.878, 2.06], "steps": 12}
+    - **chosen**: 5
+    - **error on unseen questions**: -2.838
+    - **expected end**: [0.552, 0.283, 0.504]
+    - **experiment**: 3
+    - **explanations**: [{"programs": [[]], "share": 0.924}, {"programs": [[]], "share": 0.022}, {"programs": [[]], "share": 0.02}, {"programs": [[]], "share": 0.02}]
+    - **its uncertainty**: [0.721, 0.666, 0.355]
+    - **measured end**: [0.51, 0.382, 0.467]
+    - **surprise (expected against measured, in uncertainties)**: [-0.059, 0.149, -0.106]
+  - *5*
+    - **answer to one unseen question**: [0.52, 0.378, 0.466]
+    - **belief changed by**: 2.172
+    - **candidates**
+      - {"drive": [[3, 6, 0, 0.48]], "price": 0.718, "score": 1.2283, "start": [1.16, 1.623, 2.757], "steps": 24}
+      - {"drive": [[6, 11, 0, 0.57]], "price": 0.56, "score": 1.228, "start": [1.216, 1.48, 2.099], "steps": 12}
+      - {"drive": [[15, 23, 0, 0.33]], "price": 0.557, "score": 1.2302, "start": [1.691, 2.811, 1.636], "steps": 12}
+      - {"drive": [[9, 18, 0, 0.54]], "price": 0.76, "score": 1.2308, "start": [1.766, 1.457, 2.664], "steps": 24}
+      - {"drive": [[1, 13, 0, -0.5]], "price": 1.0, "score": 1.2311, "start": [1.624, 3.377, 0.479], "steps": 12}
+      - {"drive": [[5, 14, 0, 0.77], [15, 23, 0, 0.57]], "price": 0.843, "score": 1.2296, "start": [1.374, 1.463, 2.039], "steps": 24}
+      - {"drive": [[1, 8, 0, 0.42], [9, 19, 0, 0.68]], "price": 0.822, "score": 1.2303, "start": [1.31, 1.786, 2.813], "steps": 24}
+      - {"drive": [[5, 17, 0, -0.57], [15, 19, 0, 0.46]], "price": 0.633, "score": 1.2295, "start": [1.787, 1.981, 1.748], "steps": 12}
+    - **chosen**: 4
+    - **error on unseen questions**: -3.759
+    - **expected end**: [0.575, 0.406, 0.496]
+    - **experiment**: 4
+    - **explanations**: [{"programs": [[]], "share": 0.337}, {"programs": [[]], "share": 0.337}, {"programs": [[]], "share": 0.211}, {"programs": [[]], "share": 0.058}]
+    - **its uncertainty**: [0.303, 0.123, 0.158]
+    - **measured end**: [0.51, 0.381, 0.466]
+    - **representation**: {"program": null, "programs looked at": 1066}
+    - **surprise (expected against measured, in uncertainties)**: [-0.212, -0.198, -0.186]
+  - *6*
+    - **answer to one unseen question**: [0.519, 0.377, 0.464]
+    - **belief changed by**: 1.039
+    - **candidates**
+      - {"drive": [[7, 19, 0, -0.56]], "price": 0.609, "score": 0.0767, "start": [1.21, 3.359, 2.771], "steps": 12}
+      - {"drive": [[14, 19, 0, -0.53]], "price": 0.558, "score": 0.0758, "start": [1.216, 0.792, 3.246], "steps": 12}
+      - {"drive": [[5, 14, 0, 0.55], [4, 11, 0, 0.33]], "price": 0.791, "score": 0.0768, "start": [0.177, 3.072, 1.571], "steps": 24}
+      - {"drive": [[1, 8, 0, -0.63], [15, 24, 0, 0.48]], "price": 1.034, "score": 0.0769, "start": [1.146, 1.914, 0.26], "steps": 12}
+      - {"drive": [[8, 12, 0, 0.32]], "price": 0.941, "score": 0.0769, "start": [1.441, 3.042, 1.024], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 0.0767, "start": [0.554, 2.791, 1.66], "steps": 24}
+      - {"drive": [], "price": 0.925, "score": 0.0769, "start": [0.532, 2.486, 1.022], "steps": 12}
+      - {"drive": [], "price": 0.925, "score": 0.0768, "start": [1.264, 1.755, 2.46], "steps": 12}
+    - **chosen**: 3
+    - **error on unseen questions**: -3.774
+    - **expected end**: [0.503, 0.368, 0.455]
+    - **experiment**: 5
+    - **explanations**: [{"programs": [[]], "share": 0.326}, {"programs": [[]], "share": 0.326}, {"programs": [[]], "share": 0.326}, {"programs": [[]], "share": 0.011}]
+    - **its uncertainty**: [0.022, 0.017, 0.022]
+    - **measured end**: [0.516, 0.377, 0.465]
+    - **surprise (expected against measured, in uncertainties)**: [0.594, 0.523, 0.465]
+  - *7*
+    - **answer to one unseen question**: [0.518, 0.377, 0.464]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [], "price": 0.525, "score": 0.0304, "start": [1.356, 2.175, 2.169], "steps": 12}
+      - {"drive": [[12, 17, 0, 0.88]], "price": 0.98, "score": 0.0314, "start": [0.728, 3.347, 1.957], "steps": 12}
+      - {"drive": [[0, 8, 0, 0.62], [8, 20, 0, -0.78], [2, 6, 0, 0.94]], "price": 1.327, "score": 0.0314, "start": [0.937, 1.774, 2.878], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 0.0304, "start": [0.794, 1.147, 2.245], "steps": 12}
+      - {"drive": [[1, 5, 0, -0.9]], "price": 0.745, "score": 0.031, "start": [1.454, 1.626, 1.915], "steps": 24}
+      - {"drive": [[14, 23, 0, 0.87]], "price": 1.022, "score": 0.0313, "start": [0.219, 2.8, 2.767], "steps": 12}
+      - {"drive": [[2, 7, 0, 0.94]], "price": 1.159, "score": 0.0314, "start": [1.19, 2.06, 2.601], "steps": 24}
+      - {"drive": [[12, 15, 0, -0.77]], "price": 0.554, "score": 0.0297, "start": [1.36, 2.015, 2.444], "steps": 12}
+    - **chosen**: 2
+    - **error on unseen questions**: -3.912
+    - **expected end**: [0.522, 0.379, 0.46]
+    - **experiment**: 6
+    - **explanations**: [{"programs": [[]], "share": 0.328}, {"programs": [[]], "share": 0.328}, {"programs": [[]], "share": 0.328}, {"programs": [[]], "share": 0.008}]
+    - **its uncertainty**: [0.02, 0.005, 0.003]
+    - **measured end**: [0.515, 0.377, 0.465]
+    - **surprise (expected against measured, in uncertainties)**: [-0.333, -0.349, 1.605]
+  - *8*
+    - **answer to one unseen question**: [0.518, 0.377, 0.464]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[7, 16, 0, -0.82], [8, 16, 0, -0.99]], "price": 1.116, "score": 0.0195, "start": [0.793, 2.23, 2.026], "steps": 12}
+      - {"drive": [[2, 9, 0, -0.63]], "price": 0.755, "score": 0.0194, "start": [1.186, 2.063, 2.22], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 0.0192, "start": [1.684, 0.728, 4.05], "steps": 12}
+      - {"drive": [[6, 10, 0, -0.9], [15, 24, 0, -0.64]], "price": 0.641, "score": 0.0195, "start": [0.559, 1.473, 4.795], "steps": 12}
+      - {"drive": [[0, 8, 0, 0.92]], "price": 0.792, "score": 0.0192, "start": [0.988, 1.499, 2.884], "steps": 24}
+      - {"drive": [[10, 15, 0, 0.65]], "price": 0.966, "score": 0.0195, "start": [1.365, 1.623, 2.023], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 0.0193, "start": [1.002, 0.496, 0.459], "steps": 12}
+      - {"drive": [[3, 9, 0, -0.86]], "price": 1.164, "score": 0.0195, "start": [2.043, 1.671, 0.393], "steps": 24}
+    - **chosen**: 0
+    - **error on unseen questions**: -4.08
+    - **expected end**: [0.505, 0.389, 0.474]
+    - **experiment**: 7
+    - **explanations**: [{"programs": [[]], "share": 0.689}, {"programs": [[]], "share": 0.161}, {"programs": [[]], "share": 0.134}, {"programs": [[]], "share": 0.008}]
+    - **its uncertainty**: [0.015, 0.014, 0.007]
+    - **measured end**: [0.506, 0.385, 0.468]
+    - **surprise (expected against measured, in uncertainties)**: [0.067, -0.248, -0.87]
+  - *9*
+    - **answer to one unseen question**: [0.516, 0.376, 0.464]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[3, 15, 0, 0.52]], "price": 0.603, "score": 0.0171, "start": [1.496, 2.259, 4.051], "steps": 12}
+      - {"drive": [[3, 8, 0, -0.96]], "price": 0.585, "score": 0.0171, "start": [1.432, 1.095, 2.509], "steps": 12}
+      - {"drive": [[6, 18, 0, -0.77], [10, 22, 0, -0.86]], "price": 0.77, "score": 0.0171, "start": [0.442, 2.343, 1.954], "steps": 12}
+      - {"drive": [[3, 9, 0, -0.46], [7, 13, 0, -0.58]], "price": 0.603, "score": 0.017, "start": [0.859, 2.095, 2.316], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 0.0164, "start": [0.715, 2.416, 3.727], "steps": 24}
+      - {"drive": [[12, 16, 0, 0.82]], "price": 0.566, "score": 0.0168, "start": [1.078, 1.763, 2.185], "steps": 12}
+      - {"drive": [[10, 22, 0, 0.43], [5, 9, 0, 0.62], [0, 8, 0, 0.45]], "price": 1.066, "score": 0.0172, "start": [0.844, 0.74, 0.634], "steps": 12}
+      - {"drive": [[9, 16, 0, 0.62]], "price": 0.579, "score": 0.0171, "start": [1.765, 1.813, 3.495], "steps": 12}
+    - **chosen**: 6
+    - **error on unseen questions**: -4.151
+    - **expected end**: [0.516, 0.371, 0.459]
+    - **experiment**: 8
+    - **explanations**: [{"programs": [[]], "share": 0.331}, {"programs": [[]], "share": 0.331}, {"programs": [[]], "share": 0.331}, {"programs": [[]], "share": 0.003}]
+    - **its uncertainty**: [0.007, 0.006, 0.005]
+    - **measured end**: [0.519, 0.373, 0.463]
+    - **representation**: {"program": null, "programs looked at": 1010}
+    - **surprise (expected against measured, in uncertainties)**: [0.547, 0.295, 0.968]
+- **true answer to that question**: [0.515, 0.377, 0.465]
+- **world**: ["dev", "rootfinder", 12000, "d2"]
+
+## TRACE.physical.switchyard
+
+- **invented**: []
+- **next world with the invention**: [0.052, -0.142, -0.095, -0.029]
+- **next world without the invention**: [0.052, -0.142, -0.095, -0.029]
+- **steps**
+  - {"error on unseen questions": 0.01, "experiment": 0}
+  - *2*
+    - **answer to one unseen question**: [-0.35, -0.199, 0.034, 0.084]
+    - **belief changed by**: "its shape changed"
+    - **candidates**
+      - {"drive": [[6, 16, 0, 0.5]], "price": 0.763, "score": 420.4009, "start": [0.343, -0.379, -0.316, 0.797], "steps": 24}
+      - {"drive": [[5, 14, 1, -0.36]], "price": 0.965, "score": 420.4092, "start": [-0.044, -0.268, 0.091, -0.278], "steps": 12}
+      - {"drive": [[0, 4, 1, -0.79]], "price": 0.564, "score": 420.3898, "start": [0.355, -0.808, -0.623, -0.613], "steps": 12}
+      - {"drive": [[15, 24, 0, -0.51], [3, 13, 1, 0.83]], "price": 0.686, "score": 420.3963, "start": [-0.15, -0.038, -0.002, 0.199], "steps": 12}
+      - {"drive": [[15, 22, 1, 0.94], [13, 18, 0, 0.83]], "price": 0.66, "score": 420.4008, "start": [0.51, 0.289, 0.665, 0.781], "steps": 12}
+      - {"drive": [[8, 16, 1, -0.53]], "price": 0.753, "score": 420.3936, "start": [0.392, -0.717, 1.231, -0.505], "steps": 24}
+      - {"drive": [[1, 10, 0, 0.58], [15, 19, 0, -0.84]], "price": 0.632, "score": 420.3917, "start": [0.034, 0.979, -0.546, -1.208], "steps": 12}
+      - {"drive": [[11, 18, 1, 0.64]], "price": 0.756, "score": 420.3934, "start": [-0.758, 0.785, 0.089, -1.009], "steps": 24}
+    - **chosen**: 1
+    - **error on unseen questions**: -0.206
+    - **expected end**: [-0.052, -0.203, 0.067, -0.214]
+    - **experiment**: 1
+    - **explanations**: [{"programs": [[]], "share": 0.356}, {"programs": [[], [], ["x0"], []], "share": 0.336}, {"programs": [[]], "share": 0.305}, {"programs": [[]], "share": 0.001}]
+    - **its uncertainty**: [2.365, 1.53, 2.004, 1.95]
+    - **measured end**: [-0.001, -0.356, 0.065, -0.07]
+    - **surprise (expected against measured, in uncertainties)**: [0.022, -0.101, -0.001, 0.074]
+  - *3*
+    - **answer to one unseen question**: [-0.715, -0.101, -0.44, 0.752]
+    - **belief changed by**: 1.036
+    - **candidates**
+      - {"drive": [[8, 11, 1, 0.42]], "price": 0.716, "score": 315.9671, "start": [0.58, -0.255, 0.935, -0.604], "steps": 24}
+      - {"drive": [[11, 21, 0, 0.86]], "price": 1.207, "score": 315.9763, "start": [-0.461, 0.732, -0.594, 0.254], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 315.9698, "start": [0.148, 0.295, -0.295, 0.14], "steps": 24}
+      - {"drive": [[12, 23, 0, 0.8], [13, 22, 1, -0.85]], "price": 0.906, "score": 315.9641, "start": [-0.806, 1.082, -0.789, 0.834], "steps": 24}
+      - {"drive": [[7, 15, 1, -0.5], [11, 17, 1, 0.42]], "price": 0.782, "score": 315.9722, "start": [-0.431, -0.484, 0.549, 1.278], "steps": 24}
+      - {"drive": [[14, 21, 0, -0.91], [0, 7, 1, -0.35]], "price": 0.636, "score": 315.9503, "start": [-0.201, -1.288, 0.494, -0.949], "steps": 12}
+      - {"drive": [[10, 16, 1, -0.87], [11, 19, 1, -0.88]], "price": 0.853, "score": 315.9642, "start": [0.083, -0.154, -0.301, -0.045], "steps": 24}
+      - {"drive": [[13, 24, 0, -0.42]], "price": 0.757, "score": 315.9702, "start": [-0.272, 0.034, -0.553, -0.029], "steps": 24}
+    - **chosen**: 1
+    - **error on unseen questions**: -0.263
+    - **expected end**: [0.624, 0.085, 0.347, 0.44]
+    - **experiment**: 2
+    - **explanations**: [{"programs": [[]], "share": 0.426}, {"programs": [[], [], [], []], "share": 0.196}, {"programs": [[]], "share": 0.076}, {"programs": [[]], "share": 0.076}]
+    - **its uncertainty**: [2.035, 1.854, 2.317, 1.477]
+    - **measured end**: [-0.746, 0.02, -0.523, -0.029]
+    - **surprise (expected against measured, in uncertainties)**: [-0.673, -0.035, -0.375, -0.318]
+  - *4*
+    - **answer to one unseen question**: [-0.989, -0.096, -1.646, 1.05]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [], "price": 0.525, "score": 96.0924, "start": [0.283, 0.544, 0.206, 0.553], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 96.8806, "start": [0.099, -0.57, -0.872, 0.478], "steps": 12}
+      - {"drive": [], "price": 0.925, "score": 96.886, "start": [0.208, 0.239, -0.299, -0.177], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 96.863, "start": [0.043, -0.683, -0.153, 0.562], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 96.5361, "start": [-0.12, 0.295, -0.165, -0.185], "steps": 24}
+      - {"drive": [[4, 8, 1, -0.49], [3, 12, 0, 0.38], [11, 23, 0, -0.41]], "price": 0.654, "score": 96.7208, "start": [0.113, -0.196, -0.135, 0.23], "steps": 12}
+      - {"drive": [[11, 20, 0, 0.57]], "price": 0.589, "score": 95.7519, "start": [0.085, 0.157, 0.111, 0.356], "steps": 12}
+      - {"drive": [[6, 12, 0, -0.78]], "price": 1.158, "score": 96.9088, "start": [0.009, 0.309, 0.034, -0.123], "steps": 24}
+    - **chosen**: 7
+    - **error on unseen questions**: -0.33
+    - **expected end**: [-0.66, -0.002, 0.378, -1.233]
+    - **experiment**: 3
+    - **explanations**: [{"programs": [[]], "share": 0.192}, {"programs": [[]], "share": 0.192}, {"programs": [[]], "share": 0.192}, {"programs": [[]], "share": 0.192}]
+    - **its uncertainty**: [0.724, 0.164, 0.337, 0.302]
+    - **measured end**: [-1.11, 0.008, 0.128, -1.308]
+    - **surprise (expected against measured, in uncertainties)**: [-0.622, 0.063, -0.743, -0.249]
+  - *5*
+    - **answer to one unseen question**: [-0.338, -0.081, 0.552, 0.013]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[12, 21, 0, -0.38]], "price": 0.743, "score": 24.0344, "start": [-0.834, -0.993, 0.997, -1.004], "steps": 24}
+      - {"drive": [[11, 22, 0, 0.8]], "price": 0.809, "score": 23.9881, "start": [-0.184, 0.913, 0.215, 0.378], "steps": 24}
+      - {"drive": [[1, 13, 0, -0.52], [4, 13, 1, -0.71], [2, 7, 1, 0.84]], "price": 1.135, "score": 24.0356, "start": [0.506, -1.155, -0.066, 1.197], "steps": 12}
+      - {"drive": [[13, 22, 1, -0.54], [5, 12, 0, -0.83]], "price": 0.658, "score": 23.6559, "start": [-0.202, 0.231, -0.052, 0.302], "steps": 12}
+      - {"drive": [[12, 19, 1, -0.88]], "price": 1.002, "score": 24.0324, "start": [-0.269, -0.221, 0.029, -1.275], "steps": 12}
+      - {"drive": [[0, 12, 0, -0.41], [8, 13, 1, -0.55], [15, 24, 0, 0.41]], "price": 0.668, "score": 23.8481, "start": [0.137, 0.9, -0.709, 0.128], "steps": 12}
+      - {"drive": [[2, 5, 1, 0.51]], "price": 0.944, "score": 24.0263, "start": [0.16, -0.101, 0.616, 0.686], "steps": 12}
+      - {"drive": [[6, 14, 1, 0.31]], "price": 0.956, "score": 24.0126, "start": [-0.126, 0.205, -0.029, 0.198], "steps": 12}
+    - **chosen**: 2
+    - **error on unseen questions**: -0.267
+    - **expected end**: [-1.312, -0.36, -0.779, -0.795]
+    - **experiment**: 4
+    - **explanations**: [{"programs": [[]], "share": 0.498}, {"programs": [[]], "share": 0.204}, {"programs": [[], [], [], []], "share": 0.127}, {"programs": [[]], "share": 0.123}]
+    - **its uncertainty**: [0.325, 0.151, 0.304, 0.376]
+    - **measured end**: [0.82, -0.371, -0.336, 0.703]
+    - **representation**: {"program": null, "programs looked at": 1066}
+    - **surprise (expected against measured, in uncertainties)**: [6.555, -0.07, 1.456, 3.984]
+  - *6*
+    - **answer to one unseen question**: [-1.424, -0.085, 1.22, 1.095]
+    - **belief changed by**: 1.581
+    - **candidates**
+      - {"drive": [[2, 8, 1, -0.6]], "price": 1.145, "score": 61.234, "start": [0.596, -1.13, 1.115, 0.517], "steps": 24}
+      - {"drive": [[11, 20, 0, -0.99]], "price": 1.211, "score": 61.2239, "start": [0.135, -0.135, 0.013, -0.226], "steps": 24}
+      - {"drive": [[3, 15, 0, -0.43]], "price": 0.764, "score": 61.2282, "start": [0.487, 0.938, -0.389, -1.252], "steps": 24}
+      - {"drive": [[2, 10, 0, 0.68]], "price": 0.768, "score": 60.9496, "start": [0.137, -0.466, 0.646, -0.701], "steps": 24}
+      - {"drive": [[9, 14, 1, -0.57]], "price": 0.561, "score": 59.5535, "start": [-0.072, 0.106, -0.145, -0.139], "steps": 12}
+      - {"drive": [[7, 16, 1, 0.82]], "price": 1.017, "score": 61.1616, "start": [0.057, 0.204, 0.038, -0.317], "steps": 12}
+      - {"drive": [[12, 18, 0, 0.78]], "price": 0.758, "score": 60.7242, "start": [-0.078, -0.087, 0.076, 0.148], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 59.5215, "start": [-0.184, 0.033, 0.06, 0.186], "steps": 12}
+    - **chosen**: 0
+    - **error on unseen questions**: 0.39
+    - **expected end**: [-1.794, -0.086, -0.954, -1.069]
+    - **experiment**: 5
+    - **explanations**
+      - {"programs": [[]], "share": 0.306}
+      - {"programs": [["(x0 * x1)", "x0"], [], ["(x0 * x1)"], ["(x0 * x1)"]], "share": 0.283}
+      - {"programs": [[]], "share": 0.204}
+      - {"programs": [[]], "share": 0.204}
+    - **its uncertainty**: [1.75, 0.562, 1.2, 1.707]
+    - **measured end**: [-0.116, -0.078, 0.597, 0.754]
+    - **surprise (expected against measured, in uncertainties)**: [0.959, 0.014, 1.292, 1.068]
+  - *7*
+    - **answer to one unseen question**: [-1.157, -0.083, 0.91, 0.939]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[3, 14, 0, 0.52]], "price": 1.172, "score": 104.3977, "start": [0.141, 0.291, 0.341, -0.461], "steps": 24}
+      - {"drive": [], "price": 0.925, "score": 103.7124, "start": [0.134, 0.306, 0.05, -0.081], "steps": 12}
+      - {"drive": [[6, 11, 1, 0.65]], "price": 0.966, "score": 103.9864, "start": [-0.008, 0.234, -0.05, -0.048], "steps": 12}
+      - {"drive": [[4, 13, 0, 0.34]], "price": 0.563, "score": 103.5681, "start": [0.181, 0.51, -0.597, 1.161], "steps": 12}
+      - {"drive": [[11, 22, 0, -0.91], [2, 12, 1, 0.42], [11, 19, 0, 0.65]], "price": 0.768, "score": 104.3197, "start": [-0.015, 0.831, -0.379, -0.348], "steps": 12}
+      - {"drive": [[1, 4, 0, -0.46], [9, 17, 0, -0.41], [2, 10, 0, 0.68]], "price": 1.226, "score": 104.3948, "start": [-0.356, -1.055, 1.02, -0.516], "steps": 24}
+      - {"drive": [[5, 9, 0, -1.0]], "price": 0.575, "score": 104.2663, "start": [-0.797, 0.183, -0.964, 0.469], "steps": 12}
+      - {"drive": [[9, 15, 1, 0.82]], "price": 0.586, "score": 104.3116, "start": [0.223, 0.5, -0.349, -0.27], "steps": 12}
+    - **chosen**: 0
+    - **error on unseen questions**: 0.39
+    - **expected end**: [5.344, -0.027, -2.166, -2.107]
+    - **experiment**: 6
+    - **explanations**
+      - {"programs": [[]], "share": 0.432}
+      - {"programs": [[]], "share": 0.414}
+      - {"programs": [["(x0 * x1)"], [], ["(x0 * x1)"], ["(x0 * x1)"]], "share": 0.077}
+      - {"programs": [[]], "share": 0.076}
+    - **its uncertainty**: [0.167, 1.459, 1.426, 2.452]
+    - **measured end**: [0.718, 0.003, 0.571, 0.123]
+    - **surprise (expected against measured, in uncertainties)**: [-27.717, 0.021, 1.92, 0.909]
+  - *8*
+    - **answer to one unseen question**: [0.117, -0.083, -0.126, -0.742]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[7, 19, 0, -0.46], [14, 23, 1, 0.78]], "price": 1.082, "score": 118.9609, "start": [0.165, 0.794, -1.218, 0.637], "steps": 12}
+      - {"drive": [[9, 18, 0, 0.96], [1, 4, 0, 0.49]], "price": 0.651, "score": 117.085, "start": [0.715, -1.047, 0.716, -0.02], "steps": 12}
+      - {"drive": [[9, 21, 1, -0.97]], "price": 1.071, "score": 118.552, "start": [0.037, -0.222, -0.162, -0.224], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 118.9431, "start": [-0.298, -0.993, 0.354, -1.212], "steps": 24}
+      - {"drive": [[12, 22, 1, -0.8]], "price": 1.2, "score": 118.99, "start": [0.204, 0.19, -0.087, -0.206], "steps": 24}
+      - {"drive": [[3, 9, 1, -0.47]], "price": 1.135, "score": 118.9887, "start": [0.405, 0.701, 0.067, 0.642], "steps": 24}
+      - {"drive": [[1, 7, 1, -0.76], [11, 20, 0, 0.58]], "price": 0.647, "score": 118.9272, "start": [-0.575, -0.53, 0.107, 0.637], "steps": 12}
+      - {"drive": [[2, 12, 0, -0.37]], "price": 0.571, "score": 118.7019, "start": [-0.242, -1.163, 0.495, -0.707], "steps": 12}
+    - **chosen**: 4
+    - **error on unseen questions**: 0.264
+    - **expected end**: [-0.717, -0.65, -1.591, 0.641]
+    - **experiment**: 7
+    - **explanations**
+      - {"programs": [[]], "share": 0.367}
+      - {"programs": [[]], "share": 0.305}
+      - {"programs": [["(x0 * x1)", "(x0 * x1)"], [], ["(x0 * x1)"], ["(x0 * x1)"]], "share": 0.245}
+      - {"programs": [[]], "share": 0.083}
+    - **its uncertainty**: [2.843, 1.651, 1.337, 1.193]
+    - **measured end**: [0.073, -0.629, -0.053, -0.045]
+    - **surprise (expected against measured, in uncertainties)**: [0.278, 0.013, 1.151, -0.575]
+  - *9*
+    - **answer to one unseen question**: [0.385, -0.088, -0.174, -0.863]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[8, 13, 1, 0.51], [15, 21, 1, 0.97]], "price": 0.629, "score": 108.1108, "start": [0.314, -0.725, -0.047, -0.237], "steps": 12}
+      - {"drive": [[10, 17, 1, -0.41]], "price": 0.736, "score": 108.0948, "start": [-0.185, -0.863, 0.097, -0.255], "steps": 24}
+      - {"drive": [[11, 21, 0, 0.98], [0, 7, 0, -0.65]], "price": 0.705, "score": 107.3395, "start": [-0.193, 0.532, 0.321, -0.447], "steps": 12}
+      - {"drive": [[5, 17, 0, 0.33], [8, 16, 0, 0.8]], "price": 1.055, "score": 108.218, "start": [-0.321, 0.913, -0.147, -0.889], "steps": 12}
+      - {"drive": [[13, 21, 0, -0.45]], "price": 0.745, "score": 108.2148, "start": [0.132, -0.416, 0.057, 0.706], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 106.9395, "start": [-0.021, 0.107, 0.219, 0.026], "steps": 12}
+      - {"drive": [[6, 14, 0, -0.69], [1, 10, 0, -0.79]], "price": 0.858, "score": 108.2226, "start": [-0.442, -0.006, -0.545, 0.86], "steps": 24}
+      - {"drive": [[10, 16, 1, 0.71]], "price": 0.578, "score": 108.1573, "start": [-0.046, 0.738, 0.89, 0.333], "steps": 12}
+    - **chosen**: 6
+    - **error on unseen questions**: 0.282
+    - **expected end**: [5.344, -0.066, -2.514, -2.107]
+    - **experiment**: 8
+    - **explanations**
+      - {"programs": [[]], "share": 0.677}
+      - {"programs": [[]], "share": 0.192}
+      - {"programs": [["(x0 * x1)", "(x0 * x1)"], [], ["(x0 * x1)"], ["(x0 * x1)"]], "share": 0.103}
+      - {"programs": [[]], "share": 0.028}
+    - **its uncertainty**: [0.0, 0.385, 0.435, 1.85]
+    - **measured end**: [-0.591, 0.005, -0.357, -0.219]
+    - **representation**: {"program": null, "programs looked at": 1085}
+    - **surprise (expected against measured, in uncertainties)**: [-593.456, 0.183, 4.959, 1.02]
+- **true answer to that question**: [0.007, -0.087, 0.053, 0.085]
+- **world**: ["surprise", "switchyard", 12000, "d2"]
+
+## TRACE.physical.tripwire
+
+- **invented**: ["latch(x0, 0.178, -0.224)"]
+- **next world with the invention**: [-0.07, -0.271, -0.267, -0.594]
+- **next world without the invention**: [-0.071, -0.271, -0.267, -0.446]
+- **steps**
+  - {"error on unseen questions": 0.01, "experiment": 0}
+  - *2*
+    - **answer to one unseen question**: [1.886, 2.822, -0.004]
+    - **belief changed by**: "its shape changed"
+    - **candidates**
+      - {"drive": [[14, 19, 0, -0.34]], "price": 0.721, "score": 271.8725, "start": [0.234, 0.26, -0.114], "steps": 24}
+      - {"drive": [], "price": 1.1, "score": 272.6311, "start": [-0.796, -0.444, 0.375], "steps": 24}
+      - {"drive": [[7, 19, 0, 0.73]], "price": 0.809, "score": 272.4988, "start": [0.231, -0.701, 0.935], "steps": 24}
+      - {"drive": [[4, 9, 0, 0.53], [5, 13, 0, 0.36]], "price": 0.594, "score": 272.3734, "start": [-0.336, -0.184, -0.179], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 272.0655, "start": [-0.275, -0.024, -0.034], "steps": 24}
+      - {"drive": [[7, 14, 0, 0.33], [0, 11, 0, -0.84]], "price": 0.845, "score": 271.9314, "start": [2.132, -0.596, -0.478], "steps": 24}
+      - {"drive": [[9, 15, 0, -0.44], [8, 13, 0, 0.99]], "price": 0.795, "score": 272.1579, "start": [0.264, 0.181, 0.031], "steps": 24}
+      - {"drive": [[10, 13, 0, -0.31], [4, 12, 0, -0.31], [1, 9, 0, -0.36]], "price": 0.603, "score": 272.1566, "start": [0.17, 0.151, 0.192], "steps": 12}
+    - **chosen**: 1
+    - **error on unseen questions**: 1.429
+    - **expected end**: [-0.368, -0.415, 0.308]
+    - **experiment**: 1
+    - **explanations**: [{"programs": [[], [], []], "share": 0.329}, {"programs": [[]], "share": 0.329}, {"programs": [[]], "share": 0.327}, {"programs": [[]], "share": 0.012}]
+    - **its uncertainty**: [1.373, 2.108, 1.782]
+    - **measured end**: [1.843, 2.664, 0.01]
+    - **surprise (expected against measured, in uncertainties)**: [1.61, 1.46, -0.167]
+  - *3*
+    - **answer to one unseen question**: [-0.383, -0.006, -0.266]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[3, 13, 0, -0.8]], "price": 0.625, "score": 92.0407, "start": [-0.381, -0.032, 0.104], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 94.6176, "start": [1.146, 0.087, -0.384], "steps": 24}
+      - {"drive": [], "price": 0.925, "score": 93.8326, "start": [-0.246, -0.265, 0.092], "steps": 12}
+      - {"drive": [], "price": 1.1, "score": 94.842, "start": [-0.265, -0.248, -0.121], "steps": 24}
+      - {"drive": [[3, 11, 0, -0.36], [0, 10, 0, 0.63], [3, 13, 0, 0.94]], "price": 1.157, "score": 94.6474, "start": [-0.197, -0.241, 0.048], "steps": 12}
+      - {"drive": [], "price": 0.925, "score": 94.7237, "start": [0.799, 0.042, -0.801], "steps": 12}
+      - {"drive": [[11, 14, 0, 0.43], [0, 9, 0, 0.34]], "price": 0.754, "score": 94.6545, "start": [-0.459, 0.001, -0.19], "steps": 24}
+      - {"drive": [[11, 18, 0, -0.35]], "price": 0.556, "score": 93.324, "start": [1.009, 0.693, -0.63], "steps": 12}
+    - **chosen**: 3
+    - **error on unseen questions**: 0.146
+    - **expected end**: [1.819, 2.671, -0.024]
+    - **experiment**: 2
+    - **explanations**: [{"programs": [[]], "share": 0.679}, {"programs": [[], [], []], "share": 0.073}, {"programs": [[]], "share": 0.061}, {"programs": [[]], "share": 0.061}]
+    - **its uncertainty**: [0.544, 1.18, 1.258]
+    - **measured end**: [-0.625, -0.005, -0.033]
+    - **surprise (expected against measured, in uncertainties)**: [-4.491, -2.267, -0.007]
+  - *4*
+    - **answer to one unseen question**: [-3.104, -1.805, -0.383]
+    - **belief changed by**: 1.056
+    - **candidates**
+      - {"drive": [[11, 22, 0, -0.88], [4, 7, 0, 0.39], [9, 18, 0, 0.7]], "price": 0.915, "score": 120.6377, "start": [-1.44, 0.637, -0.725], "steps": 24}
+      - {"drive": [[13, 16, 0, -0.49], [5, 12, 0, 0.51], [10, 14, 0, 0.5]], "price": 0.788, "score": 120.7813, "start": [0.997, -0.43, -0.01], "steps": 24}
+      - {"drive": [[1, 12, 0, 0.35], [4, 16, 0, 0.36], [9, 19, 0, 0.69]], "price": 0.714, "score": 110.0589, "start": [0.054, -0.107, 0.018], "steps": 12}
+      - {"drive": [[2, 14, 0, 0.64]], "price": 1.021, "score": 121.1204, "start": [0.412, 1.034, -0.323], "steps": 12}
+      - {"drive": [[2, 10, 0, -0.4]], "price": 0.565, "score": 104.9668, "start": [0.262, -0.147, -0.133], "steps": 12}
+      - {"drive": [[10, 13, 0, 0.53], [13, 23, 0, 0.37], [10, 14, 0, -0.78]], "price": 0.804, "score": 119.9641, "start": [-0.579, 0.177, -0.837], "steps": 24}
+      - {"drive": [[15, 24, 0, 0.54], [4, 15, 0, 0.32]], "price": 0.804, "score": 120.7457, "start": [0.965, 0.474, 0.318], "steps": 24}
+      - {"drive": [[8, 15, 0, -0.73], [2, 5, 0, -0.54]], "price": 1.184, "score": 121.2047, "start": [0.015, -0.189, -0.254], "steps": 24}
+    - **chosen**: 7
+    - **error on unseen questions**: 1.421
+    - **expected end**: [-0.79, -0.488, -0.031]
+    - **experiment**: 3
+    - **explanations**: [{"programs": [[]], "share": 0.297}, {"programs": [[]], "share": 0.297}, {"programs": [[]], "share": 0.265}, {"programs": [[]], "share": 0.049}]
+    - **its uncertainty**: [2.808, 1.815, 1.022]
+    - **measured end**: [1.85, 2.49, 0.313]
+    - **surprise (expected against measured, in uncertainties)**: [0.94, 1.641, 0.337]
+  - *5*
+    - **answer to one unseen question**: [-0.519, -0.174, -0.45]
+    - **belief changed by**: 3.56
+    - **candidates**
+      - {"drive": [[1, 11, 0, 0.47], [12, 23, 0, -0.77]], "price": 1.09, "score": 29.9668, "start": [-1.614, 0.827, 0.781], "steps": 12}
+      - {"drive": [[4, 12, 0, -0.79], [11, 18, 0, 0.48], [5, 13, 0, 0.74]], "price": 0.72, "score": 28.4519, "start": [-1.185, 0.218, -0.589], "steps": 12}
+      - {"drive": [[3, 11, 0, 0.31], [1, 10, 0, 0.81]], "price": 1.046, "score": 30.0155, "start": [1.656, -1.055, 0.975], "steps": 12}
+      - {"drive": [[12, 24, 0, -0.51]], "price": 0.776, "score": 29.5308, "start": [0.37, -0.239, 0.026], "steps": 24}
+      - {"drive": [[10, 19, 0, 0.73]], "price": 0.782, "score": 29.9529, "start": [-0.327, 0.22, 0.264], "steps": 24}
+      - {"drive": [[4, 7, 0, -0.73], [4, 12, 0, -0.59], [1, 11, 0, -0.82]], "price": 1.289, "score": 29.9715, "start": [-0.142, -0.25, -0.601], "steps": 24}
+      - {"drive": [[5, 10, 0, 0.83]], "price": 0.752, "score": 29.8407, "start": [1.023, -0.049, 0.186], "steps": 24}
+      - {"drive": [], "price": 0.7, "score": 24.2504, "start": [-1.215, -0.084, 0.085], "steps": 24}
+    - **chosen**: 2
+    - **error on unseen questions**: -0.538
+    - **expected end**: [4.741, 2.035, -0.57]
+    - **experiment**: 4
+    - **explanations**: [{"programs": [[]], "share": 0.281}, {"programs": [[]], "share": 0.139}, {"programs": [[]], "share": 0.139}, {"programs": [[]], "share": 0.139}]
+    - **its uncertainty**: [2.212, 1.667, 0.615]
+    - **measured end**: [-0.236, 0.221, -0.828]
+    - **representation**
+      - **error after**: -0.566
+      - **error before**: -0.538
+      - **gain on held-out runs**: 37.16
+      - **program**: "latch(x0, 0.178, -0.224)"
+      - **programs looked at**: 1166
+      - **used by the explanation now**: true
+    - **surprise (expected against measured, in uncertainties)**: [-2.25, -1.088, -0.419]
+  - *6*
+    - **answer to one unseen question**: [-0.561, 0.162, -0.574]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[6, 11, 0, 0.65], [13, 19, 0, 0.78]], "price": 0.624, "score": 5.5231, "start": [-0.155, -0.069, -0.223], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 5.8527, "start": [0.078, -0.017, 0.024], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 6.7306, "start": [-1.004, 0.773, 0.065], "steps": 24}
+      - {"drive": [[12, 17, 0, -0.62]], "price": 0.964, "score": 6.6825, "start": [1.547, -0.644, 0.047], "steps": 12}
+      - {"drive": [[12, 19, 0, 0.51], [14, 24, 0, 0.56], [7, 15, 0, 0.76]], "price": 1.116, "score": 6.8531, "start": [0.888, -0.215, -0.298], "steps": 12}
+      - {"drive": [[14, 24, 0, -0.96], [10, 19, 0, 0.93]], "price": 0.75, "score": 6.356, "start": [1.356, 0.81, -0.392], "steps": 12}
+      - {"drive": [], "price": 0.925, "score": 6.7521, "start": [-1.247, 0.645, -0.019], "steps": 12}
+      - {"drive": [], "price": 0.7, "score": 6.3662, "start": [-1.345, -0.599, 0.367], "steps": 24}
+    - **chosen**: 4
+    - **error on unseen questions**: -0.758
+    - **expected end**: [0.301, 0.507, -0.833]
+    - **experiment**: 5
+    - **explanations**: [{"programs": [[]], "share": 0.972}, {"programs": [[]], "share": 0.014}, {"programs": [[]], "share": 0.014}, {"programs": [[]], "share": 0.0}]
+    - **its uncertainty**: [0.188, 0.115, 0.086]
+    - **measured end**: [-0.565, -0.033, -0.823]
+    - **surprise (expected against measured, in uncertainties)**: [-4.59, -4.676, 0.122]
+  - *7*
+    - **answer to one unseen question**: [-0.607, 0.07, -0.568]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[6, 16, 0, 0.34]], "price": 0.568, "score": 6.4877, "start": [0.849, 0.482, 0.839], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 5.7528, "start": [-0.129, -0.182, -0.086], "steps": 12}
+      - {"drive": [[0, 12, 0, -0.56], [0, 3, 0, -0.75]], "price": 0.638, "score": 6.3453, "start": [0.082, -0.057, 0.046], "steps": 12}
+      - {"drive": [[3, 14, 0, -0.59], [9, 20, 0, -0.66]], "price": 0.871, "score": 7.4605, "start": [-0.057, -0.388, -0.527], "steps": 24}
+      - {"drive": [[1, 9, 0, -0.47]], "price": 0.747, "score": 6.8798, "start": [0.089, -0.182, 0.095], "steps": 24}
+      - {"drive": [[8, 12, 0, 0.59], [2, 8, 0, 0.56], [13, 20, 0, -0.46]], "price": 0.637, "score": 5.7059, "start": [0.513, -0.387, -0.091], "steps": 12}
+      - {"drive": [[7, 14, 0, -0.45], [3, 7, 0, 0.33]], "price": 0.756, "score": 6.9702, "start": [0.315, -0.053, 0.136], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 5.0506, "start": [0.216, -0.101, -0.303], "steps": 12}
+    - **chosen**: 3
+    - **error on unseen questions**: -0.695
+    - **expected end**: [1.723, 2.249, 0.704]
+    - **experiment**: 6
+    - **explanations**: [{"programs": [[]], "share": 0.993}, {"programs": [[]], "share": 0.005}, {"programs": [[]], "share": 0.002}, {"programs": [[]], "share": 0.0}]
+    - **its uncertainty**: [0.097, 0.178, 0.204]
+    - **measured end**: [1.827, 2.325, 0.649]
+    - **surprise (expected against measured, in uncertainties)**: [0.991, 0.416, -0.267]
+  - *8*
+    - **answer to one unseen question**: [-0.585, 0.073, -0.583]
+    - **belief changed by**: 1.268
+    - **candidates**
+      - {"drive": [[4, 12, 0, 0.64], [4, 9, 0, -0.59]], "price": 0.8, "score": 6.6775, "start": [0.386, -0.346, 0.998], "steps": 24}
+      - {"drive": [], "price": 0.525, "score": 6.4032, "start": [1.058, 0.394, -0.478], "steps": 12}
+      - {"drive": [], "price": 0.525, "score": 6.2974, "start": [-0.205, 0.179, 0.243], "steps": 12}
+      - {"drive": [[11, 15, 0, 0.87], [6, 15, 0, 0.35]], "price": 1.008, "score": 7.0364, "start": [-0.35, 0.703, 1.037], "steps": 12}
+      - {"drive": [[10, 20, 0, 0.42]], "price": 0.578, "score": 6.1772, "start": [0.196, 0.183, -0.233], "steps": 12}
+      - {"drive": [], "price": 1.1, "score": 7.1444, "start": [0.457, 0.891, 0.672], "steps": 24}
+      - {"drive": [[1, 5, 0, 0.78]], "price": 0.564, "score": 5.9063, "start": [0.128, 0.099, -0.201], "steps": 12}
+      - {"drive": [[3, 12, 0, -0.57]], "price": 0.764, "score": 6.3083, "start": [-0.474, -0.094, -0.258], "steps": 24}
+    - **chosen**: 5
+    - **error on unseen questions**: -0.72
+    - **expected end**: [1.875, 2.73, 0.02]
+    - **experiment**: 7
+    - **explanations**: [{"programs": [[]], "share": 0.599}, {"programs": [[]], "share": 0.272}, {"programs": [[]], "share": 0.129}, {"programs": [[]], "share": 0.0}]
+    - **its uncertainty**: [0.341, 0.173, 0.149]
+    - **measured end**: [1.85, 2.679, -0.004]
+    - **surprise (expected against measured, in uncertainties)**: [-0.072, -0.293, -0.163]
+  - *9*
+    - **answer to one unseen question**: [-0.573, 0.195, -0.564]
+    - **belief changed by**: 1.0
+    - **candidates**
+      - {"drive": [[7, 16, 0, 0.66]], "price": 0.774, "score": 5.5597, "start": [1.28, 0.257, 0.782], "steps": 24}
+      - {"drive": [[2, 9, 0, -0.9]], "price": 0.779, "score": 5.5554, "start": [1.659, -0.652, 0.288], "steps": 24}
+      - {"drive": [[0, 11, 0, 0.95], [15, 24, 0, -0.41]], "price": 0.876, "score": 5.8126, "start": [-0.022, -0.053, 0.17], "steps": 24}
+      - {"drive": [[3, 7, 0, 0.59], [10, 15, 0, -0.68], [11, 23, 0, -0.79]], "price": 1.117, "score": 5.9152, "start": [1.102, 0.887, -0.207], "steps": 12}
+      - {"drive": [[4, 16, 0, 0.91], [1, 13, 0, 0.64], [6, 16, 0, -0.67]], "price": 1.017, "score": 5.7188, "start": [-0.299, -0.069, 0.071], "steps": 24}
+      - {"drive": [[9, 20, 0, -0.3], [14, 21, 0, 0.93]], "price": 0.648, "score": 2.7319, "start": [-0.406, -0.077, -0.179], "steps": 12}
+      - {"drive": [[15, 22, 0, 0.64]], "price": 0.756, "score": 5.7625, "start": [0.35, 0.146, 0.089], "steps": 24}
+      - {"drive": [[13, 19, 0, 0.6], [5, 13, 0, 0.42]], "price": 0.787, "score": 5.8586, "start": [1.044, 0.987, -1.062], "steps": 24}
+    - **chosen**: 3
+    - **error on unseen questions**: -0.994
+    - **expected end**: [-0.132, 0.415, 0.048]
+    - **experiment**: 8
+    - **explanations**
+      - {"programs": [[]], "share": 0.372}
+      - {"programs": [[]], "share": 0.35}
+      - {"programs": [[]], "share": 0.278}
+      - {"programs": [["latch(x0, 0.178, -0.224)"], ["(x0 * x1)", "latch(x0, 0.178, -0.224)", "latch(x0, 0.178, -0.224)", "sq(x0)"], []], "share": 0.0}
+    - **its uncertainty**: [0.288, 0.182, 0.096]
+    - **measured end**: [-0.55, 0.063, 0.071]
+    - **representation**: {"program": null, "programs looked at": 1219}
+    - **surprise (expected against measured, in uncertainties)**: [-1.45, -1.928, 0.238]
+- **true answer to that question**: [-0.62, 0.001, -0.548]
+- **world**: ["surprise", "tripwire", 12000, "d2"]
+
+## TRACE.rework.echo
+
+- **E9.prac3.s0**
+  - **end**: {"bound": "x0", "unit": "x0", "weigh": "1"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: 0.0
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**: []
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": -0.0162, "move": "fresh", "n": 1, "program": "if(gt(-1.5, -0.5), sqrt(x1), tanh(x0))", "se": 0.0098, "slot": "bound"}
+    - {"accepted": false, "left": 57.0, "mean": -0.0414, "move": "fresh", "n": 1, "program": "((x0 + x2) + sign(x1))", "se": 0.037, "slot": "weigh"}
+    - {"accepted": false, "left": 56.0, "mean": -0.0277, "move": "borrow", "n": 1, "program": "(sign(x1) + tanh((x0 + x2)))", "se": 0.0206, "slot": "weigh"}
+    - {"accepted": false, "left": 55.0, "mean": -0.0136, "move": "edit", "n": 1, "program": "(-1 * x0)", "se": 0.0165, "slot": "unit"}
+    - {"accepted": false, "left": 54.0, "mean": -0.0439, "move": "join", "n": 1, "program": "(x0 - tanh(x3))", "se": 0.1496, "slot": "bound"}
+    - {"accepted": false, "left": 53.0, "mean": 0.0, "move": "fresh", "n": 1, "program": "sign(if(gt(x1, x0), x2, x0))", "se": 0.0, "slot": "weigh"}
+    - {"accepted": false, "left": 52.0, "mean": -0.0403, "move": "borrow", "n": 1, "program": "(x0 - tanh(sin(x3)))", "se": 0.1489, "slot": "bound"}
+    - {"accepted": false, "left": 51.0, "mean": -0.0043, "move": "fresh", "n": 1, "program": "abs(cos(x2))", "se": 0.0072, "slot": "weigh"}
+    - {"accepted": false, "left": 50.0, "mean": 0.2119, "move": "fresh", "n": 1, "program": "relu(x0)", "se": 0.1633, "slot": "unit"}
+    - {"accepted": false, "left": 48.0, "mean": -0.0181, "move": "fresh", "n": 2, "program": "relu(x0)", "se": 0.1833, "slot": "unit"}
+    - {"accepted": false, "left": 47.0, "mean": -3.2048, "move": "join", "n": 1, "program": "(x0 + tanh(x2))", "se": 0.4401, "slot": "bound"}
+    - {"accepted": false, "left": 45.0, "mean": -0.1254, "move": "fresh", "n": 3, "program": "relu(x0)", "se": 0.1707, "slot": "unit"}
+    - {"accepted": false, "left": 44.0, "mean": -0.0448, "move": "borrow", "n": 2, "program": "(x0 - tanh(sin(x3)))", "se": 0.0998, "slot": "bound"}
+    - {"accepted": false, "left": 43.0, "mean": -0.0469, "move": "join", "n": 2, "program": "(x0 - tanh(x3))", "se": 0.1003, "slot": "bound"}
+    - ... 39 more in the record
+  - **measurements per candidate**: 1.29
+  - **moves**: {"borrow": 10, "edit": 7, "fresh": 15, "join": 15, "number": 6, "simpler": 0}
+  - **rejected**: 41
+  - **start**: {"bound": "x0", "unit": "x0", "weigh": "1"}
+- **E9.self1.s0**
+  - **end**: {"bound": "x0", "unit": "(if(gt(x2, x1), x2, 0.547) * x0)", "weigh": "1"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: -0.1422
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**
+    - {"before": "x0", "gain": 0.13300598407643194, "left": 50.0, "move": "join", "n": 2, "program": "(if(gt(x2, x1), x2, 0.3) * x0)", "se": 0.0705329547264476, "slot": "unit"}
+    - {"before": "(if(gt(x2, x1), x2, 0.3) * x0)", "gain": 0.09775975537660668, "left": 48.0, "move": "edit", "n": 2, "program": "(if(gt(x2, x1), x2, 0.547) * x0)", "se": 0.06736937081654426, "slot": "unit"}
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": -0.0162, "move": "fresh", "n": 1, "program": "if(gt(-1.5, -0.5), sqrt(x1), tanh(x0))", "se": 0.0098, "slot": "bound"}
+    - {"accepted": false, "left": 57.0, "mean": -0.0567, "move": "fresh", "n": 1, "program": "inv(x2)", "se": 0.098, "slot": "weigh"}
+    - {"accepted": false, "left": 56.0, "mean": -0.0036, "move": "borrow", "n": 1, "program": "inv(cos(x2))", "se": 0.0082, "slot": "weigh"}
+    - {"accepted": false, "left": 55.0, "mean": -0.0528, "move": "fresh", "n": 1, "program": "((x0 + x1) + relu(x2))", "se": 0.0677, "slot": "weigh"}
+    - {"accepted": false, "left": 54.0, "mean": 0.0118, "move": "number", "n": 1, "program": "4.83", "se": 0.0233, "slot": "weigh"}
+    - {"accepted": false, "left": 53.0, "mean": 0.025, "move": "join", "n": 1, "program": "(if(gt(x2, x1), x2, 0.3) * x0)", "se": 0.075, "slot": "unit"}
+    - {"accepted": false, "left": 52.0, "mean": -1.6889, "move": "edit", "n": 1, "program": "(-1 * x3)", "se": 0.4876, "slot": "bound"}
+    - {"accepted": true, "left": 50.0, "mean": 0.133, "move": "join", "n": 2, "program": "(if(gt(x2, x1), x2, 0.3) * x0)", "se": 0.0705, "slot": "unit"}
+    - {"accepted": false, "left": 49.0, "mean": 0.1115, "move": "edit", "n": 1, "program": "(if(gt(x2, x1), x2, 0.547) * x0)", "se": 0.1196, "slot": "unit"}
+    - {"accepted": true, "left": 48.0, "mean": 0.0978, "move": "edit", "n": 2, "program": "(if(gt(x2, x1), x2, 0.547) * x0)", "se": 0.0674, "slot": "unit"}
+    - {"accepted": false, "left": 47.0, "mean": -0.0177, "move": "join", "n": 1, "program": "(1 + sign(x1))", "se": 0.0186, "slot": "weigh"}
+    - {"accepted": false, "left": 46.0, "mean": -0.4954, "move": "join", "n": 1, "program": "max(1, (x1 / x2))", "se": 0.2924, "slot": "weigh"}
+    - {"accepted": false, "left": 45.0, "mean": -0.055, "move": "number", "n": 1, "program": "6.18", "se": 0.0688, "slot": "weigh"}
+    - {"accepted": false, "left": 44.0, "mean": 0.0014, "move": "edit", "n": 1, "program": "1.03", "se": 0.0015, "slot": "weigh"}
+    - ... 43 more in the record
+  - **measurements per candidate**: 1.12
+  - **moves**: {"borrow": 9, "edit": 14, "fresh": 6, "join": 14, "number": 10, "simpler": 4}
+  - **rejected**: 49
+  - **start**: {"bound": "x0", "unit": "x0", "weigh": "1"}
+- **E9.self3.s0**
+  - **end**: {"bound": "x0", "unit": "(0.172 * x0)", "weigh": "1"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: -0.0641
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**: [{"before": "x0", "gain": 0.09297328483734228, "left": 33.0, "move": "number", "n": 2, "program": "(0.172 * x0)", "se": 0.04132118021953467, "slot": "unit"}]
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": -0.0162, "move": "fresh", "n": 1, "program": "if(gt(-1.5, -0.5), sqrt(x1), tanh(x0))", "se": 0.0098, "slot": "bound"}
+    - {"accepted": false, "left": 57.0, "mean": -0.0138, "move": "number", "n": 1, "program": "(0.955 * x0)", "se": 0.0257, "slot": "bound"}
+    - {"accepted": false, "left": 56.0, "mean": -0.0076, "move": "number", "n": 1, "program": "(0.971 * x0)", "se": 0.0159, "slot": "bound"}
+    - {"accepted": false, "left": 55.0, "mean": 0.0482, "move": "edit", "n": 1, "program": "gate(gt(x2, x0), x0)", "se": 0.2088, "slot": "unit"}
+    - {"accepted": false, "left": 54.0, "mean": 0.0072, "move": "fresh", "n": 1, "program": "sqrt(x1)", "se": 0.0596, "slot": "unit"}
+    - {"accepted": false, "left": 53.0, "mean": -0.0455, "move": "number", "n": 1, "program": "(1.52 * x0)", "se": 0.0503, "slot": "unit"}
+    - {"accepted": false, "left": 52.0, "mean": 0.007, "move": "edit", "n": 1, "program": "1.5", "se": 0.01, "slot": "weigh"}
+    - {"accepted": false, "left": 51.0, "mean": 0.0105, "move": "number", "n": 1, "program": "(0.172 * x0)", "se": 0.0575, "slot": "unit"}
+    - {"accepted": false, "left": 50.0, "mean": 0.0, "move": "fresh", "n": 1, "program": "sign(x2)", "se": 0.0, "slot": "weigh"}
+    - {"accepted": false, "left": 49.0, "mean": 0.0, "move": "borrow", "n": 1, "program": "relu(sign(x2))", "se": 0.0, "slot": "weigh"}
+    - {"accepted": false, "left": 48.0, "mean": -0.002, "move": "borrow", "n": 1, "program": "if(gt(x3, x2), (0.971 * x0), x0)", "se": 0.0013, "slot": "bound"}
+    - {"accepted": false, "left": 47.0, "mean": 0.1394, "move": "join", "n": 1, "program": "max(x0, sqrt(x0))", "se": 0.2466, "slot": "unit"}
+    - {"accepted": false, "left": 45.0, "mean": -0.2165, "move": "join", "n": 2, "program": "max(x0, sqrt(x0))", "se": 0.2244, "slot": "unit"}
+    - {"accepted": false, "left": 44.0, "mean": 0.0027, "move": "number", "n": 1, "program": "(1.12 * x0)", "se": 0.014, "slot": "unit"}
+    - ... 43 more in the record
+  - **measurements per candidate**: 1.12
+  - **moves**: {"borrow": 4, "edit": 13, "fresh": 9, "join": 8, "number": 21, "simpler": 2}
+  - **rejected**: 50
+  - **start**: {"bound": "x0", "unit": "x0", "weigh": "1"}
+- **I0**
+  - **end**: {"bound": "x0", "unit": "sq(x2)", "weigh": "1"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: -0.0663
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**: [{"before": "x0", "gain": 0.09239453911823874, "left": 22.0, "move": "fresh", "n": 2, "program": "sq(x2)", "se": 0.04205454944971911, "slot": "unit"}]
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": -2.2493, "move": "fresh", "n": 1, "program": "tanh(if(gt(x0, 1.5), x2, x3))", "se": 0.6093, "slot": "bound"}
+    - {"accepted": false, "left": 57.0, "mean": -0.2007, "move": "number", "n": 1, "program": "(4.25 * x0)", "se": 0.0518, "slot": "unit"}
+    - {"accepted": false, "left": 56.0, "mean": 0.0108, "move": "edit", "n": 1, "program": "2.32", "se": 0.0169, "slot": "weigh"}
+    - {"accepted": false, "left": 54.0, "mean": -0.0244, "move": "edit", "n": 2, "program": "2.32", "se": 0.0154, "slot": "weigh"}
+    - {"accepted": false, "left": 52.0, "mean": -0.0339, "move": "edit", "n": 3, "program": "2.32", "se": 0.0224, "slot": "weigh"}
+    - {"accepted": false, "left": 50.0, "mean": -0.0366, "move": "edit", "n": 4, "program": "2.32", "se": 0.0161, "slot": "weigh"}
+    - {"accepted": false, "left": 49.0, "mean": 0.1394, "move": "join", "n": 1, "program": "max(x0, sqrt(x0))", "se": 0.2466, "slot": "unit"}
+    - {"accepted": false, "left": 48.0, "mean": -0.2165, "move": "join", "n": 2, "program": "max(x0, sqrt(x0))", "se": 0.2244, "slot": "unit"}
+    - {"accepted": false, "left": 47.0, "mean": -0.0124, "move": "fresh", "n": 1, "program": "(sign(x1) - sign(x2))", "se": 0.0387, "slot": "unit"}
+    - {"accepted": false, "left": 46.0, "mean": 0.1955, "move": "borrow", "n": 1, "program": "max(0.548, x0)", "se": 0.155, "slot": "unit"}
+    - {"accepted": false, "left": 45.0, "mean": 0.0805, "move": "borrow", "n": 2, "program": "max(0.548, x0)", "se": 0.1141, "slot": "unit"}
+    - {"accepted": false, "left": 44.0, "mean": 0.0103, "move": "fresh", "n": 1, "program": "sq(x2)", "se": 0.059, "slot": "unit"}
+    - {"accepted": false, "left": 43.0, "mean": 0.0072, "move": "edit", "n": 1, "program": "sin(x1)", "se": 0.0596, "slot": "unit"}
+    - {"accepted": false, "left": 42.0, "mean": 0.1955, "move": "borrow", "n": 1, "program": "max(0.548, x0)", "se": 0.155, "slot": "unit"}
+    - ... 41 more in the record
+  - **measurements per candidate**: 1.62
+  - **moves**: {"borrow": 11, "edit": 17, "fresh": 12, "join": 7, "number": 7, "simpler": 1}
+  - **rejected**: 33
+  - **start**: {"bound": "x0", "unit": "x0", "weigh": "1"}
+
+## TRACE.rework.training_res
+
+- **E9.prac3.s0**
+  - **end**: {"pace": "(1 / sq(x0))", "update": "(-1 * x0)"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: -0.4382
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**: [{"before": "1", "gain": 0.38111397105967626, "left": 56.0, "move": "join", "n": 2, "program": "(1 / sq(x0))", "se": 0.17747605311457892, "slot": "pace"}]
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": 0.273, "move": "join", "n": 1, "program": "(1 / sq(x0))", "se": 0.1852, "slot": "pace"}
+    - {"accepted": true, "left": 56.0, "mean": 0.3811, "move": "join", "n": 2, "program": "(1 / sq(x0))", "se": 0.1775, "slot": "pace"}
+    - {"accepted": false, "left": 55.0, "mean": -2.8536, "move": "simpler", "n": 1, "program": "-1", "se": 0.8208, "slot": "update"}
+    - {"accepted": false, "left": 54.0, "mean": 0.1688, "move": "join", "n": 1, "program": "((1 / sq(x0)) + inv(x0))", "se": 0.1021, "slot": "pace"}
+    - {"accepted": false, "left": 53.0, "mean": 0.0742, "move": "edit", "n": 1, "program": "(0.723 / sq(x0))", "se": 0.1104, "slot": "pace"}
+    - {"accepted": false, "left": 53.0, "mean": -0.273, "move": "simpler", "n": 1, "program": "1", "se": 0.1852, "slot": "pace"}
+    - {"accepted": false, "left": 52.0, "mean": 0.0754, "move": "number", "n": 1, "program": "(0.626 / sq(x0))", "se": 0.0522, "slot": "pace"}
+    - {"accepted": false, "left": 51.0, "mean": -0.0104, "move": "borrow", "n": 1, "program": "((0.683 / sq(x0)) + inv(x0))", "se": 0.0821, "slot": "pace"}
+    - {"accepted": false, "left": 50.0, "mean": 0.1151, "move": "number", "n": 1, "program": "(0.569 / sq(x0))", "se": 0.0734, "slot": "pace"}
+    - {"accepted": false, "left": 49.0, "mean": 0.0433, "move": "borrow", "n": 1, "program": "((1 / sq(sin(x0))) + inv(x0))", "se": 0.0211, "slot": "pace"}
+    - {"accepted": false, "left": 48.0, "mean": 0.1514, "move": "edit", "n": 1, "program": "(0.71 / sq(x0))", "se": 0.0851, "slot": "pace"}
+    - {"accepted": false, "left": 47.0, "mean": 0.1728, "move": "number", "n": 1, "program": "(0.475 / sq(x0))", "se": 0.1322, "slot": "pace"}
+    - {"accepted": false, "left": 46.0, "mean": -0.0069, "move": "join", "n": 1, "program": "(cos(x0) * (1 / sq(x0)))", "se": 0.0034, "slot": "pace"}
+    - {"accepted": false, "left": 45.0, "mean": 0.0901, "move": "borrow", "n": 1, "program": "(0.499 / sq(x0))", "se": 0.0634, "slot": "pace"}
+    - ... 44 more in the record
+  - **measurements per candidate**: 1.07
+  - **moves**: {"borrow": 10, "edit": 10, "fresh": 8, "join": 20, "number": 6, "simpler": 4}
+  - **rejected**: 53
+  - **start**: {"pace": "1", "update": "neg(x0)"}
+- **E9.self1.s0**
+  - **end**: {"pace": "sq((1 / sqrt(x1)))", "update": "(-1 * x0)"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: -0.0194
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**
+    - {"before": "1", "gain": 0.30393252297653817, "left": 28.0, "move": "join", "n": 2, "program": "(1 / sqrt(x1))", "se": 0.10442561065605953, "slot": "pace"}
+    - {"before": "(1 / sqrt(x1))", "gain": 0.2750311321033223, "left": 26.0, "move": "edit", "n": 2, "program": "sq((1 / sqrt(x1)))", "se": 0.13250980337136106, "slot": "pace"}
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": -0.1356, "move": "join", "n": 1, "program": "min(x0, x1)", "se": 0.055, "slot": "pace"}
+    - {"accepted": false, "left": 57.0, "mean": -2.7019, "move": "simpler", "n": 1, "program": "-1", "se": 0.8622, "slot": "update"}
+    - {"accepted": false, "left": 56.0, "mean": -0.1356, "move": "join", "n": 1, "program": "relu(x1)", "se": 0.055, "slot": "pace"}
+    - {"accepted": false, "left": 55.0, "mean": -0.1356, "move": "fresh", "n": 1, "program": "sqrt(sq(x1))", "se": 0.055, "slot": "pace"}
+    - {"accepted": false, "left": 54.0, "mean": -0.2743, "move": "join", "n": 1, "program": "(1 - sign(x1))", "se": 0.1057, "slot": "pace"}
+    - {"accepted": false, "left": 53.0, "mean": -0.2264, "move": "join", "n": 1, "program": "min(1, sq(x1))", "se": 0.0835, "slot": "pace"}
+    - {"accepted": false, "left": 52.0, "mean": 0.0567, "move": "join", "n": 1, "program": "(1 + cos(x1))", "se": 0.0184, "slot": "pace"}
+    - {"accepted": false, "left": 51.0, "mean": -0.019, "move": "number", "n": 1, "program": "0.792", "se": 0.0042, "slot": "pace"}
+    - {"accepted": false, "left": 50.0, "mean": -0.0281, "move": "join", "n": 1, "program": "(1 - sin(x0))", "se": 0.0101, "slot": "pace"}
+    - {"accepted": false, "left": 49.0, "mean": 0.0567, "move": "borrow", "n": 1, "program": "relu((1 + cos(x1)))", "se": 0.0184, "slot": "pace"}
+    - {"accepted": false, "left": 48.0, "mean": 0.1665, "move": "fresh", "n": 1, "program": "sqrt(inv(x1))", "se": 0.0665, "slot": "pace"}
+    - {"accepted": false, "left": 47.0, "mean": -0.0056, "move": "number", "n": 1, "program": "0.931", "se": 0.0014, "slot": "pace"}
+    - {"accepted": false, "left": 46.0, "mean": 0.1086, "move": "fresh", "n": 1, "program": "exp(cos(x1))", "se": 0.0378, "slot": "pace"}
+    - {"accepted": false, "left": 45.0, "mean": 0.1691, "move": "borrow", "n": 1, "program": "sqrt(inv(tanh(x1)))", "se": 0.0676, "slot": "pace"}
+    - ... 43 more in the record
+  - **measurements per candidate**: 1.27
+  - **moves**: {"borrow": 6, "edit": 13, "fresh": 11, "join": 14, "number": 10, "simpler": 3}
+  - **rejected**: 43
+  - **start**: {"pace": "1", "update": "neg(x0)"}
+- **E9.self3.s0**
+  - **end**: {"pace": "(11.3 + (0.739 / max(0.3, x0)))", "update": "(-1 * x0)"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: 0.146
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**
+    - {"before": "1", "gain": 0.11193395667942241, "left": 54.0, "move": "join", "n": 2, "program": "(1 / max(0.3, x0))", "se": 0.02945980255127471, "slot": "pace"}
+    - {"before": "(1 / max(0.3, x0))", "gain": 0.2283285368757788, "left": 50.0, "move": "join", "n": 2, "program": "(4 + (1 / max(0.3, x0)))", "se": 0.11022836929097128, "slot": "pace"}
+    - {"before": "(4 + (1 / max(0.3, x0)))", "gain": 0.17470213198612328, "left": 33.0, "move": "borrow", "n": 2, "program": "(11.3 + (0.739 / max(0.3, x0)))", "se": 0.11256676226913563, "slot": "pace"}
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": -0.2069, "move": "join", "n": 1, "program": "(1 - cos(x0))", "se": 0.0786, "slot": "pace"}
+    - {"accepted": false, "left": 57.0, "mean": -2.7019, "move": "simpler", "n": 1, "program": "-1", "se": 0.8622, "slot": "update"}
+    - {"accepted": false, "left": 56.0, "mean": 0.0975, "move": "join", "n": 1, "program": "(1 / max(0.3, x0))", "se": 0.0293, "slot": "pace"}
+    - {"accepted": true, "left": 54.0, "mean": 0.1119, "move": "join", "n": 2, "program": "(1 / max(0.3, x0))", "se": 0.0295, "slot": "pace"}
+    - {"accepted": false, "left": 53.0, "mean": -0.1959, "move": "fresh", "n": 1, "program": "tanh(max(x0, x1))", "se": 0.0625, "slot": "pace"}
+    - {"accepted": false, "left": 53.0, "mean": -0.0975, "move": "simpler", "n": 1, "program": "1", "se": 0.0293, "slot": "pace"}
+    - {"accepted": false, "left": 52.0, "mean": 0.0, "move": "join", "n": 1, "program": "((1 / max(0.3, x0)) + gate(gt(x1, x0), 0.5))", "se": 0.0, "slot": "pace"}
+    - {"accepted": false, "left": 51.0, "mean": 0.3661, "move": "join", "n": 1, "program": "(4 + (1 / max(0.3, x0)))", "se": 0.2112, "slot": "pace"}
+    - {"accepted": true, "left": 50.0, "mean": 0.2283, "move": "join", "n": 2, "program": "(4 + (1 / max(0.3, x0)))", "se": 0.1102, "slot": "pace"}
+    - {"accepted": false, "left": 49.0, "mean": -0.6071, "move": "number", "n": 1, "program": "(28.4 + (1 / max(0.3, x0)))", "se": 0.675, "slot": "pace"}
+    - {"accepted": false, "left": 48.0, "mean": 0.092, "move": "edit", "n": 1, "program": "(5.91 + (1 / max(0.3, x0)))", "se": 0.0973, "slot": "pace"}
+    - {"accepted": false, "left": 47.0, "mean": 0.1697, "move": "edit", "n": 1, "program": "(7.33 + (1 / max(0.3, x0)))", "se": 0.1476, "slot": "pace"}
+    - {"accepted": false, "left": 46.0, "mean": 0.2123, "move": "number", "n": 1, "program": "(7.91 + (1 / max(0.3, x0)))", "se": 0.1631, "slot": "pace"}
+    - {"accepted": false, "left": 45.0, "mean": 0.2948, "move": "borrow", "n": 1, "program": "(9.04 + (1 / max(0.3, x0)))", "se": 0.1879, "slot": "pace"}
+    - ... 44 more in the record
+  - **measurements per candidate**: 1.09
+  - **moves**: {"borrow": 9, "edit": 11, "fresh": 4, "join": 23, "number": 7, "simpler": 4}
+  - **rejected**: 50
+  - **start**: {"pace": "1", "update": "neg(x0)"}
+- **I0**
+  - **end**: {"pace": "(1 + inv(x1))", "update": "(-1 * x0)"}
+  - **evaluations**: 59.0
+  - **gain on worlds no search saw**: -0.1918
+  - **improver**: {"accept": "((x0 - x1) - (0.002 * x3))", "credit": "relu(x0)", "grant": "(x0 + x1)", "move": "(0.5 * x1)", "pick": "(x0 - (0.05 * x1))", "screen": "x0"}
+  - **kept**: [{"before": "1", "gain": 0.5864203784876736, "left": 4.0, "move": "join", "n": 2, "program": "(1 + inv(x1))", "se": 0.23779617831358918, "slot": "pace"}]
+  - **log**
+    - {"accepted": false, "left": 58.0, "mean": 0.0194, "move": "join", "n": 1, "program": "1.35", "se": 0.0072, "slot": "pace"}
+    - {"accepted": false, "left": 57.0, "mean": -0.0047, "move": "number", "n": 1, "program": "0.949", "se": 0.0016, "slot": "pace"}
+    - {"accepted": false, "left": 56.0, "mean": -3.7724, "move": "fresh", "n": 1, "program": "max(min(0.5, x1), (2 * x1))", "se": 0.4962, "slot": "update"}
+    - {"accepted": false, "left": 55.0, "mean": -0.1356, "move": "join", "n": 1, "program": "min(1, x1)", "se": 0.055, "slot": "pace"}
+    - {"accepted": false, "left": 54.0, "mean": 0.055, "move": "borrow", "n": 1, "program": "1.97", "se": 0.0199, "slot": "pace"}
+    - {"accepted": false, "left": 53.0, "mean": 0.0076, "move": "number", "n": 1, "program": "1.13", "se": 0.0037, "slot": "pace"}
+    - {"accepted": false, "left": 52.0, "mean": 0.0214, "move": "number", "n": 1, "program": "1.38", "se": 0.0076, "slot": "pace"}
+    - {"accepted": false, "left": 51.0, "mean": 0.0151, "move": "number", "n": 1, "program": "1.26", "se": 0.0056, "slot": "pace"}
+    - {"accepted": false, "left": 50.0, "mean": -0.0167, "move": "join", "n": 1, "program": "(1 - if(gt(x1, x1), x0, x1))", "se": 0.0056, "slot": "pace"}
+    - {"accepted": false, "left": 49.0, "mean": -0.0178, "move": "number", "n": 1, "program": "0.804", "se": 0.0038, "slot": "pace"}
+    - {"accepted": false, "left": 48.0, "mean": -0.3347, "move": "fresh", "n": 1, "program": "(x0 - exp(x1))", "se": 0.1032, "slot": "pace"}
+    - {"accepted": false, "left": 47.0, "mean": 0.0, "move": "join", "n": 1, "program": "max(1, x1)", "se": 0.0, "slot": "pace"}
+    - {"accepted": false, "left": 46.0, "mean": 0.0038, "move": "join", "n": 1, "program": "(1 + sq(x1))", "se": 0.0023, "slot": "pace"}
+    - {"accepted": false, "left": 45.0, "mean": -0.3347, "move": "edit", "n": 1, "program": "-1.29", "se": 0.1032, "slot": "pace"}
+    - ... 43 more in the record
+  - **measurements per candidate**: 1.04
+  - **moves**: {"borrow": 2, "edit": 9, "fresh": 13, "join": 18, "number": 15, "simpler": 0}
+  - **rejected**: 54
+  - **start**: {"pace": "1", "update": "neg(x0)"}
+
+## TRACE.training.0
+
+- **another network (mlp3)**
+  - {"found rule": 0.5668, "proposal": 0.5467, "standard": 0.5501, "start": 21}
+  - {"found rule": 0.6058, "proposal": 0.5214, "standard": 0.4639, "start": 22}
+  - {"found rule": 0.5351, "proposal": 0.5492, "standard": 0.5057, "start": 23}
+- **cost in full runs**: 2.861
+- **fresh starts**
+  - {"found rule": 0.0117, "proposal": 0.0361, "standard": 0.0182, "start": 21}
+  - {"found rule": 0.0089, "proposal": 0.0275, "standard": 0.0138, "start": 22}
+  - {"found rule": 0.0044, "proposal": 0.054, "standard": 0.0315, "start": 23}
+- **goal (log change of validation loss)**: -2.748
+- **kind of training**: "adamw"
+- **multiplications**: {"real training": 312161276.0, "the learner's own": 3891732480.0}
+- **problem**: {"P": 4291, "best": 0.014008203521370888, "family": "spirals/resnorm", "floor": 1.0970869065368234, "goal": 0.0681631386721435}
+- **proposal**
+  - **a(t)**: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  - **computation**: "w <- w - rate(t) * mhat / (sqrt(vhat) + 1e-8);  m = a(t) m + (1-a(t)) g;  v = 0.999 v + 0.001 g^2"
+  - **rate(t)**: [0.007, 0.007, 0.007, 0.007, 0.007, 0.007]
+  - **schedule**: "rate=0.663x m=0.00 const"
+- **runs**
+  - *1*
+    - **considered (expected cost)**: [["rate=17.8x m=0.00 fall", 1.861], ["rate=17.8x m=0.00 const", 1.861], ["rate=7.81x m=0.00 const", 1.867], ["rate=7.81x m=0.00 fall", 1.867]]
+    - **error of the expectation**: 0.822
+    - **expected validation curve**: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [0.394, 0.404, 1.011, 5.0]
+      - [1.735, 1.652, 1.22, 4.951]
+      - [0.245, 0.229, 0.607, 5.0]
+      - [-0.149, -0.08, -0.351, 4.064]
+      - [-0.831, -0.766, 0.088, 3.549]
+      - [-1.312, -1.145, -0.544, 3.186]
+    - **tried**: "rate=17.8x m=0.00 fall"
+  - *2*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.00 warm", 1.199], ["rate=0.0562x m=0.00 fall", 1.203], ["rate=0.128x m=0.00 warm", 1.475], ["rate=0.128x m=0.00 fall", 1.481]]
+    - **error of the expectation**: 1.899
+    - **expected validation curve**: [0.0, -1.749, -2.034, -2.161, -2.265, -2.359, -2.523]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.066, -0.051, 0.553, 1.441]
+      - [-0.184, -0.151, 0.291, 1.059]
+      - [-0.255, -0.209, 0.046, 1.089]
+      - [-0.285, -0.236, 0.504, 0.574]
+      - [-0.31, -0.26, -0.203, -0.777]
+      - [-0.325, -0.274, 0.511, -0.154]
+    - **tried**: "rate=0.0562x m=0.00 warm"
+  - *3*
+    - **considered (expected cost)**: [["rate=0.663x m=0.00 const", 2.731], ["rate=1.51x m=0.00 const", 2.892], ["rate=0.0562x m=0.00 const", 3.0], ["rate=0.0562x m=0.00 fall", 3.0]]
+    - **error of the expectation**: 1.21
+    - **expected validation curve**: [0.0, 0.394, 0.082, -0.315, -0.848, -1.428, -1.914]
+    - **goal reached after block**: 31
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.747, -0.647, -0.217, 3.286]
+      - [-1.29, -1.122, 0.387, 3.699]
+      - [-1.847, -1.785, -0.475, 3.671]
+      - [-2.407, -2.363, -0.678, 2.574]
+      - [-2.841, -2.721, -1.54, 2.124]
+      - [-3.093, -2.986, -1.257, 2.925]
+    - **tried**: "rate=0.663x m=0.00 const"
+- **update rule found by the improver**: {"pace": "min(2.93, sq((-1.56 + x0)))", "update": "(min((-1.82 * min(x0, x6)), (-2.31 * x0)) / sqrt(x7))"}
+
+## TRACE.training.1
+
+- **another network (mlp3)**
+  - {"found rule": 0.0917, "proposal": 0.8016, "standard": 0.0971, "start": 21}
+  - {"found rule": 0.0963, "proposal": 0.7593, "standard": 0.0834, "start": 22}
+  - {"found rule": 0.1063, "proposal": 0.7473, "standard": 0.1252, "start": 23}
+- **cost in full runs**: 10.0
+- **fresh starts**
+  - {"found rule": 0.0426, "proposal": 0.6141, "standard": 0.2062, "start": 21}
+  - {"found rule": 0.074, "proposal": 0.5827, "standard": 0.3254, "start": 22}
+  - {"found rule": 0.1239, "proposal": 0.6504, "standard": 0.0916, "start": 23}
+- **goal (log change of validation loss)**: -2.846
+- **kind of training**: "adamw"
+- **multiplications**: {"real training": 361948320.0, "the learner's own": 12972441600.0}
+- **problem**: {"P": 2371, "best": 0.0073698111809790134, "family": "iris/mlp3", "floor": 1.1367855175383859, "goal": 0.06384159649884935}
+- **proposal**
+  - **a(t)**: [0.902, 0.902, 0.902, 0.902, 0.902, 0.902]
+  - **computation**: "w <- w - rate(t) * mhat / (sqrt(vhat) + 1e-8);  m = a(t) m + (1-a(t)) g;  v = 0.999 v + 0.001 g^2"
+  - **rate(t)**: [0.001, 0.001, 0.001, 0.001, 0.001, 0.001]
+  - **schedule**: "rate=0.0562x m=0.90 const"
+- **runs**
+  - *1*
+    - **considered (expected cost)**: [["rate=17.8x m=0.95 const", 0.911], ["rate=17.8x m=0.90 const", 0.917], ["rate=17.8x m=0.50 const", 1.029], ["rate=17.8x m=0.95 fall", 1.112]]
+    - **error of the expectation**: 0.609
+    - **expected validation curve**: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.913, -0.635, 3.136, 4.836]
+      - [-0.771, -0.385, -0.001, 3.665]
+      - [-0.921, -0.675, -0.193, 2.895]
+      - [-0.858, -0.739, -0.801, 2.071]
+      - [-0.846, -0.479, -0.614, 1.324]
+      - [-0.907, -0.719, 0.712, 1.092]
+    - **tried**: "rate=17.8x m=0.95 const"
+  - *2*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.00 const", 3.0], ["rate=0.0562x m=0.00 fall", 3.0], ["rate=0.0562x m=0.00 warm", 3.0], ["rate=0.0562x m=0.50 const", 3.0]]
+    - **error of the expectation**: 0.143
+    - **expected validation curve**: [0.0, -0.165, -0.234, -0.216, -0.244, -0.243, -0.241]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.017, -0.01, 0.56, 3.089]
+      - [-0.056, -0.034, 1.085, 3.228]
+      - [-0.142, -0.093, 1.293, 3.493]
+      - [-0.294, -0.21, 0.998, 3.395]
+      - [-0.49, -0.344, 1.084, 3.103]
+      - [-0.656, -0.483, 1.239, 2.973]
+    - **tried**: "rate=0.0562x m=0.00 const"
+  - *3*
+    - **considered (expected cost)**: [["rate=0.128x m=0.00 fall", 2.594], ["rate=0.291x m=0.00 warm", 2.594], ["rate=0.128x m=0.00 const", 2.6], ["rate=0.0562x m=0.00 fall", 2.6]]
+    - **error of the expectation**: 0.237
+    - **expected validation curve**: [0.0, 0.045, -0.175, -0.333, -0.303, -0.338, -0.337]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.068, -0.043, 0.783, 4.06]
+      - [-0.373, -0.242, 1.391, 4.168]
+      - [-0.71, -0.5, 0.954, 3.781]
+      - [-0.822, -0.636, 1.188, 2.696]
+      - [-0.905, -0.685, 0.866, 1.451]
+      - [-0.941, -0.717, 1.159, 1.557]
+    - **tried**: "rate=0.128x m=0.00 fall"
+  - *4*
+    - **considered (expected cost)**: [["rate=0.128x m=0.50 warm", 1.935], ["rate=0.0562x m=0.50 const", 2.517], ["rate=0.0562x m=0.50 fall", 2.517], ["rate=3.44x m=0.00 fall", 2.899]]
+    - **error of the expectation**: 1.266
+    - **expected validation curve**: [0.0, 0.021, 0.03, -0.516, -3.001, -2.666, -0.662]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.017, -0.01, 0.513, 3.715]
+      - [-0.196, -0.13, 1.25, 4.083]
+      - [-0.609, -0.432, 1.002, 3.685]
+      - [-0.74, -0.568, 1.139, 2.602]
+      - [-0.824, -0.631, 0.902, 1.287]
+      - [-0.857, -0.658, 1.189, 1.446]
+    - **tried**: "rate=0.128x m=0.50 warm"
+  - *5*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.00 fall", 3.0], ["rate=0.0562x m=0.00 warm", 3.0], ["rate=0.0562x m=0.50 const", 3.0], ["rate=0.0562x m=0.50 fall", 3.0]]
+    - **error of the expectation**: 0.092
+    - **expected validation curve**: [0.0, 0.014, -0.108, -0.192, -0.261, -0.269, -0.278]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.017, -0.01, 0.56, 3.089]
+      - [-0.056, -0.034, 1.085, 3.228]
+      - [-0.142, -0.093, 1.293, 3.493]
+      - [-0.193, -0.132, 0.862, 2.376]
+      - [-0.244, -0.165, 1.133, 1.482]
+      - [-0.268, -0.183, 1.141, 1.288]
+    - **tried**: "rate=0.0562x m=0.00 fall"
+  - *6*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.50 const", 3.0], ["rate=0.0562x m=0.00 warm", 3.0], ["rate=0.0562x m=0.50 warm", 3.0], ["rate=0.0562x m=0.50 fall", 3.0]]
+    - **error of the expectation**: 0.162
+    - **expected validation curve**: [0.0, -0.018, -0.145, -0.263, -0.422, -0.557, -0.576]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.015, -0.008, 0.53, 2.818]
+      - [-0.049, -0.031, 1.05, 2.977]
+      - [-0.124, -0.082, 1.247, 3.248]
+      - [-0.267, -0.192, 0.964, 3.209]
+      - [-0.464, -0.327, 1.099, 3.063]
+      - [-0.631, -0.464, 1.236, 2.993]
+    - **tried**: "rate=0.0562x m=0.50 const"
+  - *7*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.00 warm", 3.0], ["rate=0.0562x m=0.90 const", 3.0], ["rate=0.0562x m=0.50 warm", 3.0], ["rate=0.0562x m=0.50 fall", 3.0]]
+    - **error of the expectation**: 0.117
+    - **expected validation curve**: [0.0, 0.04, -0.075, -0.202, -0.285, -0.294, -0.268]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.006, -0.004, 0.452, 3.004]
+      - [-0.037, -0.023, 1.061, 3.258]
+      - [-0.112, -0.074, 1.227, 3.523]
+      - [-0.158, -0.109, 0.798, 2.383]
+      - [-0.206, -0.14, 1.097, 1.514]
+      - [-0.228, -0.156, 1.101, 1.288]
+    - **tried**: "rate=0.0562x m=0.00 warm"
+  - *8*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.90 fall", 3.0], ["rate=0.0562x m=0.90 const", 3.0], ["rate=0.0562x m=0.50 warm", 3.0], ["rate=0.0562x m=0.50 fall", 3.0]]
+    - **error of the expectation**: 0.147
+    - **expected validation curve**: [0.0, -0.059, -0.17, -0.214, -0.149, 0.011, 0.262]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.013, -0.007, 0.46, 2.457]
+      - [-0.034, -0.02, 1.028, 2.599]
+      - [-0.073, -0.047, 1.091, 2.785]
+      - [-0.1, -0.066, 0.641, 1.984]
+      - [-0.126, -0.086, 0.919, 1.175]
+      - [-0.142, -0.097, 1.0, 1.116]
+    - **tried**: "rate=0.0562x m=0.90 fall"
+  - *9*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.50 warm", 3.0], ["rate=0.0562x m=0.90 const", 3.0], ["rate=0.0562x m=0.50 fall", 3.0], ["rate=0.128x m=0.00 const", 3.0]]
+    - **error of the expectation**: 0.104
+    - **expected validation curve**: [0.0, 0.01, -0.081, -0.19, -0.251, -0.253, -0.222]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.006, -0.004, 0.446, 2.686]
+      - [-0.032, -0.02, 1.028, 2.985]
+      - [-0.095, -0.064, 1.183, 3.265]
+      - [-0.136, -0.094, 0.739, 2.229]
+      - [-0.178, -0.123, 1.042, 1.361]
+      - [-0.199, -0.138, 1.076, 1.278]
+    - **tried**: "rate=0.0562x m=0.50 warm"
+  - *10*
+    - **considered (expected cost)**: [["rate=0.0562x m=0.90 const", 3.0], ["rate=0.0562x m=0.50 fall", 3.0], ["rate=0.128x m=0.00 warm", 3.0], ["rate=0.128x m=0.00 const", 3.0]]
+    - **error of the expectation**: 0.067
+    - **expected validation curve**: [0.0, -0.028, -0.095, -0.132, -0.152, -0.16, -0.161]
+    - **goal reached after block**: null
+    - **measured: train loss, validation loss, gradient, step (log changes)**
+      - [0.0, 0.0, 0.0, 0.0]
+      - [-0.013, -0.007, 0.46, 2.457]
+      - [-0.034, -0.02, 1.028, 2.599]
+      - [-0.073, -0.047, 1.091, 2.785]
+      - [-0.148, -0.102, 0.76, 2.903]
+      - [-0.277, -0.193, 1.126, 2.964]
+      - [-0.441, -0.312, 1.211, 2.885]
+    - **tried**: "rate=0.0562x m=0.90 const"
+- **update rule found by the improver**: {"pace": "min(2.93, sq((-1.56 + x0)))", "update": "(min((-1.82 * min(x0, x6)), (-2.31 * x0)) / sqrt(x7))"}
+
