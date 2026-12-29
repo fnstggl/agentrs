@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Inferring internal decisions](inverse.md) improved error in 20 of 24 histories at 12 examples. Two large failures left average superiority unresolved.
+
 [Testing which knowledge transfers](carry.md) shows strong early memory effects, a benefit over replay on straight boundaries and failure on the primary mixed test.
 
 [Sequential investigation under a changed mechanism](aim.md) failed to beat simpler buyers. An exploratory quadratic expansion helped curved tasks but hurt straight ones.
