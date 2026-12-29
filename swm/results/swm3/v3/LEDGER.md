@@ -1161,3 +1161,20 @@ All kinds, all questions, loss: ordinary combination .832, bank's mixture .834, 
 - **Decision, as written: no credit.** It uses the advisers of THIS recipient in a world it never saw (a donor, a border and a bank were new to it), so reading tools carries over; but it spoils a little of what the best adviser already says, in every kind, inside and outside. My prediction held.
 - Where an operation was replaced (outside) it is ahead of the hard choice (+.059 [.034, .085]) and behind the mixture (-.026 [-.040, -.012]): it averages, it does not find.
 - Training the core on banks could only teach it to repeat the mixture; the listed inference is cheaper. Not done.
+
+### Round 38, first outcome (`spl1`, donor's rows teach the inside too; 256 fresh groups of seed 96, read 08:06 UTC): the DISTINCTION counts, the learned gate gets no credit
+
+| Forced actions, all questions | difference | 95% |
+|---|---|---|
+| Only the readout is new: *split* over *keep* | **+.316** | [.279, .353] |
+| Only the readout is new: *split* over *edit* | +.246 | [.222, .270] |
+| A feature changed: *edit* over *split* | **+.069** | [.051, .087] |
+| Nothing changed: *split* over *keep* | -.121 | [-.133, -.110] |
+| Other columns: *raw* over *split* | +.007 | [-.001, .014] |
+
+- **Decision, first half: the distinction counts.** Three situations that all show as "wrong outside" have three different best repairs: a new readout, a new operation, nothing.
+- **Who decides best from the 24 paid labels:** a linear rule on weights and scores .796, the gate .798 (**gate over line -.003 [-.005, -.000]: no credit**), weights .807, one constant action .828 (*split*, also what the blind gate learned). So here, unlike round 36, the replies are worth something for the decision itself: gate over blind +.030 [.025, .035], over the replies of another recipient +.065 [.059, .072]. The linear rule keeps in 88% of the unchanged, splits in 93% of the new readouts, edits in 49% of the changed features.
+- *Half told* over the linear rule +.012 [.009, .014] (not a bound, see R000057).
+- Mixing the four actions with the linear rule's weights is better than choosing: +.007 [.005, .009]. **This rule, mixed, goes into the path where the donor's rows can be used.**
+- Sharper words at the same choices: +.165 [.154, .176], by construction. Their price is paid in every situation, also where nothing changed (.215): precision of the operations is the largest loss in this world. Whether EXPERIENCE can make them precise is round 39.
+- My prediction for `spl1` held in both parts. `spl0` (32 rows alone) is running.

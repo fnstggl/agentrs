@@ -1,12 +1,13 @@
-"""Do NEW problems make better operations than equally long replay of the first four? (R000056/F104, R000057/F105, round 39) python growing.py NAME [streams=64 seed=101 batch=8 trust=.6 tests=8]
+"""Do NEW problems make better operations than equally long replay of the first four? (R000056/F104, R000057/F105, round 39) python growing.py NAME practice|LOCK seed=.. [streams=64 batch=32 tests=8]      LOCK: record of a practice run, whose trust and ordinary rival are used
 World and learner: swm2.v3gpu.streams. A stream = one independent training. After four problems (words found and ripened) its state is forked; every fork gets the same number of explain calls, batches, updates and looks at kept-back rows:
   new      problems 5 to 8, then 9 to 16               replay   the first four again (and again three times), explained anew with the present words
   rows     the first four with 1024 NEW rows each time: as many new labels as ``new``, no new problem
   four     frozen after four          rough   before any ripening          true   the operations themselves (ceiling)
 Exam: fresh problems of the stream (new readouts, columns, classes; nobody says which columns belong together) and foreign ones (operations of another stream). From the first n of the same rows:
   words    mixture over the sets of two words on pairs of columns, by the rows left out          all      those and every set of one to four plain columns, by evidence: what is deployed
-  held     at 32 and 128 rows: sets and weights as after 8 rows, only the readouts fitted again          crossed  sets and weights chosen on another problem's labels          given    the two pairs said, diagnostic only
-  plain    the plain columns alone          nets     twelve small networks          ordinary the better of plain, nets and their even blend for every n, chosen on practice streams (``ordinary=``)
+  held     at 32 and 128 rows: sets and weights as after 8 rows, only the readouts fitted again          weighed again  those 64 sets, weights from all rows: a runner-up may take the lead          crossed  chosen on another problem's labels
+  given    the two pairs said, diagnostic only          second score / both scores  the same 64 sets weighed by small networks on kept-back parts of the same rows (R000058/F106)
+  ordinary plain columns and twelve small networks, tempered and blended for every number of rows as was best on practice streams; plain = the columns alone
 Units are streams; positive = the first is better."""
 import json
 import math
@@ -90,40 +91,53 @@ def grown(seed, streams, clock):
     return banks, {q: torch.stack(v) if isinstance(v, list) else v for q, v in seen.items()}
 
 
+TAUS, BLENDS = (.1, .2, .35, .5, .75, 1.), (0., .25, .5, .75, 1.)
+
+
 @torch.no_grad()
-def exam(banks, seed, streams, E, foreign, trust, chunk=4):
-    """-> {(bank, reading, n): [S, tests] mean loss}, {(bank, n): pairs found}"""
+def exam(banks, seed, streams, E, foreign, trusts, locked, chunk=8):
+    """-> {(bank, reading, n): [S, tests] mean loss}, {(bank, note, n): [S, tests]}. ``trusts``: one when locked, several on practice streams"""
     M, S, n0 = E.S * E.P, E.S, max(AT)
     X, y, k, d, cc = (getattr(E, f).flatten(0, 1) for f in ("X", "y", "k", "d", "columns"))
     ask, truth = slice(ST.ROWS, None), y[:, ST.ROWS:]
-    out, hit = {}, {}
+    out, note = {}, {}
     def put(key, i, lp):
         out.setdefault(key, torch.zeros(M))[i.cpu()] = -lp.gather(2, truth[i][..., None])[..., 0].mean(1).float().cpu()
-    ops = [ST.operations(seed, s) for s in streams]
+    def say(key, i, v):
+        note.setdefault(key, torch.zeros(M))[i.cpu()] = v.float().cpu()
+    ops, main = [ST.operations(seed, s) for s in streams], trusts[0]
     pairs = ST.PAIRS.cuda()
     code = lambda p: p.sort(-1).values[..., 0] * ST.D + p.sort(-1).values[..., 1]
+    nets, plain_ = {}, {}
+    for n in AT:
+        nets[n] = torch.cat([torch.logsumexp(torch.stack([DN.nets(X[i, :n], y[i, :n], k[i], X[i][:, ask], width=64, starts=4, steps=200, lr=lr, wd=.05, drop=.2, batch=min(n, 128), seed=j) for j, lr in enumerate((3e-3, 6e-3, 1e-2))]), 0) - math.log(3)
+                             for i in torch.arange(M, device="cuda").split(64)])
     for i in torch.arange(M, device="cuda").split(chunk):
-        m = len(i)
+        m, r = len(i), torch.arange(len(i), device="cuda")[:, None]
         rows = torch.cat([X[i, :n0], X[i][:, ask]], 1)
         R, none = ST.raw(rows, d[i])
         far = i // E.P * E.P + (i + 1) % E.P                                                 # the next problem of the stream
-        def tell(Z, sets, yy, n):
+        chosen = lambda Z, sets: torch.stack([Z[r, sets[..., 0]], Z[r, sets[..., 1]]], -1) if Z.dim() == 3 else Z[r, sets]
+        def tell(Z, sets, n):
             """Forecasts of the chosen sets, readouts fitted on the first n rows; Z [m, N, rows(, D)]"""
-            r = torch.arange(m, device="cuda")[:, None]
-            z = torch.stack([Z[r, sets[..., 0]], Z[r, sets[..., 1]]], -1) if Z.dim() == 3 else Z[r, sets]
+            z = chosen(Z, sets)
             K = z.shape[1]
-            up = lambda v: v.repeat_interleave(K, 0)
-            z = z.flatten(0, 1)
-            return torch.cat([ST.foretell(z[j, :n], up(yy[:, :n])[j], up(k[i])[j], z[j, n0:]) for j in torch.arange(m * K, device="cuda").split(128)]).view(m, K, -1, ST.C)
-        plain = {}
+            z, a, b = z.flatten(0, 1), y[i, :n].repeat_interleave(K, 0), k[i].repeat_interleave(K, 0)
+            return torch.cat([ST.foretell(z[j, :n], a[j], b[j], z[j, n0:]) for j in torch.arange(m * K, device="cuda").split(2 ** 24 // (n * 512))]).view(m, K, -1, ST.C)
+        many = (~none).sum(1).float().log()[:, None]
+        plain, raws, at8 = {}, {}, None
         for n in AT:
-            l = ST.scored(R[:, :, :n], y[i, :n], k[i]).masked_fill(none, 1e9)
-            v, j = l.topk(64, 1, largest=False)
-            plain[n] = (j, -trust * n * v - (~none).sum(1).float().log()[:, None])
-        raws = {n: tell(R, plain[n][0], y[i], n) for n in AT}
-        rawheld = {n: tell(R, plain[8][0], y[i], n) for n in AT[1:]}
-        for n in AT:
-            put(("plain", "", n), i, ST.mixed(raws[n], plain[n][1]))
+            v, j = ST.scored(R[:, :, :n], y[i, :n], k[i]).masked_fill(none, 1e9).topk(64, 1, largest=False)
+            plain[n], raws[n] = (j, -n * v), tell(R, j, n)
+            for t in trusts:
+                p = ST.mixed(raws[n], t * plain[n][1])
+                put(("plain", f"@{t}", n), i, p)
+                if t == main:
+                    for a, w in [(a, w) for a in TAUS for w in BLENDS] if locked is None else [locked["ordinary"][str(n)]]:
+                        q = torch.log_softmax((nets[n][i] * a).masked_fill(torch.arange(ST.C, device="cuda")[None, None] >= k[i][:, None, None], -1e9), 2)
+                        put(("ordinary", "" if locked else f"{a} {w}", n), i, torch.logaddexp(p + math.log(max(w, 1e-9)), q + math.log(max(1 - w, 1e-9))))
+        rawheld = {n: tell(R, plain[8][0], n) for n in AT[1:]}
+        rawnew = {n: -n * ST.scored(chosen(R, plain[8][0])[:, :, :n], y[i, :n], k[i]).masked_fill(none[r, plain[8][0]], 1e9) for n in AT[1:]}
         for b, W in banks.items():
             if b == "true":
                 if foreign:
@@ -134,44 +148,55 @@ def exam(banks, seed, streams, E, foreign, trust, chunk=4):
             bad = (pairs[None] >= d[i][:, None, None]).any(2).repeat(1, T)
             q = code(pairs)[None]
             told = bad | ~((q == code(cc[i][:, :2])[:, None]) | (q == code(cc[i][:, 2:])[:, None])).repeat(1, T)
-            keep = {}
+            whole = lambda f, e, size, g, h, t: ST.mixed(torch.cat([f, g], 1), torch.cat([t * e - size[:, None], t * h - many], 1))
+            old = None
             for n in AT if b != "rough" else (32,):
-                best = 24 if n < 128 else 8
-                sets, l, size = ST.search(V[..., :n], y[i, :n], k[i], bad, best)
-                w = -trust * n * l - size[:, None]
-                keep[n] = (sets, w)
-                f = tell(V, sets, y[i], n)
-                put((b, "words", n), i, ST.mixed(f, w))
-                put((b, "all", n), i, ST.mixed(torch.cat([f, raws[n]], 1), torch.cat([w, plain[n][1]], 1)))
-                c = pairs[sets[:, 0] % len(pairs)]
-                hit.setdefault((b, n), torch.zeros(M))[i.cpu()] = right(c, cc[i]).float().cpu()
-                if n > 8 and b in ("four", "new 16", "replay 16"):
-                    f = tell(V, keep[8][0], y[i], n)
-                    put((b, "held", n), i, ST.mixed(torch.cat([f, rawheld[n]], 1), torch.cat([keep[8][1], plain[8][1]], 1)))
+                sets, l, size = ST.search(V[..., :n], y[i, :n], k[i], bad, 24 if n < 128 else 8)
+                f = tell(V, sets, n)
+                for t in trusts:
+                    put((b, "words" if t == main else f"words@{t}", n), i, ST.mixed(f, -t * n * l))
+                    put((b, "all" if t == main else f"all@{t}", n), i, whole(f, -n * l, size, raws[n], plain[n][1], t))
+                hit = right(pairs[sets[:, 0] % len(pairs)], cc[i])
+                say((b, "pairs", n), i, hit)
+                if n == 8:
+                    old = sets, -8 * l, size
+                elif b in ("four", "new 16", "replay 16"):
+                    f8 = tell(V, old[0], n)
+                    put((b, "held", n), i, whole(f8, *old[1:], rawheld[n], plain[8][1], main))
+                    e = -n * ST.scored(chosen(V, old[0])[:, :, :n], y[i, :n], k[i])
+                    put((b, "weighed again", n), i, whole(f8, e, old[2], rawheld[n], rawnew[n], main))
                 if n == 32 and b != "rough":
-                    sets, l, size = ST.search(V[..., :n], y[i, :n], k[i], told, 8, 16)
-                    f = tell(V, sets, y[i], n)
-                    put((b, "given", n), i, ST.mixed(f, -trust * n * l))
+                    s2, l2, _ = ST.search(V[..., :n], y[i, :n], k[i], told, 8, 16)
+                    put((b, "given", n), i, ST.mixed(tell(V, s2, n), -main * n * l2))
+                    say((b, "search miss", n), i, ~hit & (l2[:, 0] < l[:, 0] - 1e-6)), say((b, "outranked", n), i, ~hit & (l2[:, 0] >= l[:, 0] - 1e-6))
                     if b in ("four", "new 16", "replay 16"):
-                        sets, l, size = ST.search(V[..., :n], y[far, :n], k[far], bad, 24)
-                        f = tell(V, sets, y[i], n)
-                        put((b, "crossed", n), i, ST.mixed(f, -trust * n * l))
-    for n in AT:
-        f = torch.cat([torch.logsumexp(torch.stack([DN.nets(X[i, :n], y[i, :n], k[i], X[i][:, ask], width=64, starts=4, steps=200, lr=lr, wd=.05, drop=.2, batch=min(n, 128), seed=j) for j, lr in enumerate((3e-3, 6e-3, 1e-2))]), 0) - math.log(3) for i in torch.arange(M, device="cuda").split(64)])
-        put(("nets", "", n), torch.arange(M, device="cuda"), f)
-    return {q: v.view(S, E.P) for q, v in out.items()}, {q: v.view(S, E.P) for q, v in hit.items()}
+                        s3, l3, size3 = ST.search(V[..., :n], y[far, :n], k[far], bad, 24)
+                        put((b, "crossed", n), i, ST.mixed(tell(V, s3, n), -main * n * l3))
+                        z = chosen(V, sets)[:, :, :n].flatten(0, 1)
+                        c = ST.folds(z, y[i, :n].repeat_interleave(64, 0), k[i].repeat_interleave(64, 0)).view(m, 64)
+                        put((b, "second score", n), i, ST.mixed(f, -main * n * c)), put((b, "both scores", n), i, ST.mixed(f, -main * n * (c + l) / 2))
+    return {q: v.view(S, E.P) for q, v in out.items()}, {q: v.view(S, E.P) for q, v in note.items()}
 
 
-def table(L, foreign=False):
+def table(L):
     for q in sorted({q[:2] for q in L}, key=lambda q: (q[1], q[0])):
-        print(f"    {q[0]:10s}{q[1]:9s}", [round(float(L[(*q, n)].mean()), 4) if (*q, n) in L else None for n in AT], flush=True)
+        print(f"    {q[0]:10s}{q[1]:14s}", [round(float(L[(*q, n)].mean()), 4) if (*q, n) in L else None for n in AT], flush=True)
+
+
+def lock(L):
+    """On practice streams: one trust for all numbers of rows, the ordinary rival for every number of rows"""
+    t = min((.6, .3, 1.), key=lambda t: sum(float(L[(b, "all" if t == .6 else f"all@{t}", n)].mean()) for b in ("four", "new 16", "replay 16") for n in AT))
+    o = {str(n): min(((a, w) for a in TAUS for w in BLENDS), key=lambda q: float(L[("ordinary", f"{q[0]} {q[1]}", n)].mean())) for n in AT}
+    return dict(trust=t, ordinary=o)
 
 
 if __name__ == "__main__":
     contract.check()
-    name, kw, t0 = sys.argv[1], dict(x.split("=", 1) for x in sys.argv[2:]), time.time()
+    name, what, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:]), time.time()
     print("card", RD.cap(float(kw.get("gb", 4))), "GB", flush=True)
-    n, seed, batch, trust, tests = int(kw.get("streams", 64)), int(kw.get("seed", 101)), int(kw.get("batch", 8)), float(kw.get("trust", .6)), int(kw.get("tests", 8))
+    n, seed, batch, tests = int(kw.get("streams", 64)), int(kw["seed"]), int(kw.get("batch", 32)), int(kw.get("tests", 8))
+    locked = None if what == "practice" else RD.facts(f"v3_growing_{what}")["locked"]        # what: "practice", or the record of a practice run
+    trusts = (.6, .3, 1.) if locked is None else (locked["trust"],)
     clock, L, H, F, seen, like, two = {}, {}, {}, {}, {}, {}, []
     add = lambda D, d: [D.setdefault(q, []).append(v) for q, v in d.items()]
     for a in range(0, n, batch):
@@ -183,47 +208,62 @@ if __name__ == "__main__":
         torch.cuda.synchronize()
         t = time.time()
         E = ST.Problems(seed, streams, tests, 2)
-        l, h = exam(banks, seed, streams, E, False, trust)
+        l, h = exam(banks, seed, streams, E, False, trusts, locked)
         add(L, l), add(H, h), two.append(E.two.cpu())
         U = ST.Problems(seed, streams, 4, 3, foreign=True)
-        add(F, exam({b: banks[b] for b in ("four", "new 16", "replay 16")}, seed, streams, U, True, trust)[0])
+        add(F, exam({b: banks[b] for b in ("four", "new 16", "replay 16")}, seed, streams, U, True, trusts, locked)[0])
         clock["exam"] = clock.get("exam", 0) + time.time() - t
         print("streams", a + len(streams), round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", {q: round(v) for q, v in clock.items()}, flush=True)
     L, H, F, seen, like, two = *({q: torch.cat(v) for q, v in D.items()} for D in (L, H, F, seen, like)), torch.cat(two)
-    print(f"{'loss, own problems':19s}", AT), table(L)
+    if locked is None:
+        found = lock(L)
+        print("locked", found, flush=True)
+        best = {n: "{} {}".format(*found["ordinary"][str(n)]) for n in AT}
+        for D in (L, F):
+            D.update({("ordinary", "", n): D[("ordinary", best[n], n)] for n in AT})
+            for q in [q for q in D if q[0] == "ordinary" and q[1]]:
+                del D[q]
+    print(f"{'loss, own problems':24s}", AT), table(L)
     print("foreign problems", AT), table(F)
-    print("both pairs found by the leading set", {f"{b} {m}": round(float(v.mean()), 3) for (b, m), v in H.items()})
+    print("notes", {f"{b} {w} {m}": round(float(v.mean()), 3) for (b, w, m), v in H.items()})
     print("likeness to the operations", {b: round(float(v.mean()), 4) for b, v in like.items()})
-    print("explained rightly on the way", {q: v.mean(0).tolist() if v.dim() > 1 else round(float(v.mean()), 3) for q, v in seen.items() if "right" in q}, flush=True)
-    by = lambda b, w, m, D=L: D[(b, w, m)].mean(1)
-    res = {}
+    print("explained rightly on the way", {q: [round(float(x), 3) for x in v.mean(0)] if v.dim() > 1 else round(float(v.mean()), 3) for q, v in seen.items() if "right" in q}, flush=True)
+    by, zero = lambda b, w, m, D=L: D[(b, w, m)].mean(1), torch.zeros(n)
+    three, res = ("four", "replay 16", "new 16"), {}
     for w in ("all", "words"):
         for m in AT:
             res[f"{w} {m}: new over replay"] = pair(by("replay 16", w, m), by("new 16", w, m))
         g = lambda m: by("replay 16", w, m) - by("new 16", w, m)
-        res[f"{w}: that lead at 32 over at 8"] = pair(torch.zeros(len(two)), g(32) - g(8))
-        res[f"{w}: that lead at 128 over at 32"] = pair(torch.zeros(len(two)), g(128) - g(32))
+        res[f"{w}: that lead at 32 over at 8"], res[f"{w}: that lead at 128 over at 32"] = pair(zero, g(8) - g(32)), pair(zero, g(32) - g(128))
         for a, b in (("new 16", "rows 16"), ("rows 16", "replay 16"), ("new 8", "replay 8"), ("new 16", "new 8"), ("replay 16", "four"), ("new 16", "four"), ("true", "new 16")):
             for m in (32, 128):
                 res[f"{w} {m}: {a} over {b}"] = pair(by(b, w, m), by(a, w, m))
-    for b in ("four", "replay 16", "new 16"):
+    for b in three:
         for m in (32, 128):
-            res[f"{b} {m}: chosen anew over held"] = pair(by(b, "held", m), by(b, "all", m))
+            res[f"{b} {m}: searched anew over held"] = pair(by(b, "held", m), by(b, "all", m))
+            res[f"{b} {m}: weighed again over held"] = pair(by(b, "held", m), by(b, "weighed again", m))
+            res[f"{b} {m}: searched anew over weighed again"] = pair(by(b, "weighed again", m), by(b, "all", m))
         res[f"{b} 32: own evidence over crossed"] = pair(by(b, "crossed", 32), by(b, "words", 32))
         res[f"{b} 32: pairs given over found"] = pair(by(b, "words", 32), by(b, "given", 32))
+        res[f"{b} 32: second score over first"], res[f"{b} 32: both scores over first"] = pair(by(b, "words", 32), by(b, "second score", 32)), pair(by(b, "words", 32), by(b, "both scores", 32))
         for m in AT:
-            res[f"{b} {m}: over plain columns"] = pair(L[("plain", "", m)].mean(1), by(b, "all", m))
-            res[f"{b} {m}: over nets"] = pair(L[("nets", "", m)].mean(1), by(b, "all", m))
-        res[f"foreign, {b} 32: over plain columns"] = pair(F[("plain", "", 32)].mean(1), F[(b, "all", 32)].mean(1))
+            res[f"{b} {m}: over the ordinary rival"] = pair(L[("ordinary", "", m)].mean(1), by(b, "all", m))
+        for m in AT:
+            res[f"foreign, {b} {m}: over the ordinary rival"] = pair(F[("ordinary", "", m)].mean(1), F[(b, "all", m)].mean(1))
     res["given 32: new over replay"] = pair(by("replay 16", "given", 32), by("new 16", "given", 32))
     res["foreign 32: new over replay"] = pair(by("replay 16", "all", 32, F), by("new 16", "all", 32, F))
     res["likeness: new over replay"] = pair(-like["replay 16"].mean(1), -like["new 16"].mean(1))
     for q, v in res.items():
-        print("      ", f"{q:44s}", v, flush=True)
+        print("      ", f"{q:52s}", v, flush=True)
+    named = torch.tensor([[any(f is g for g in ST.KNOWN) for f in ST.operations(seed, s)] for s in range(n)])      # for the host: which operations have a name
+    kinds = named.gather(1, two.long().flatten(1)).view(n, tests, 2).sum(2)
+    by_kind = {f"{w} named operations, {m} rows": {b: round(float(L[(b, "all", m)][kinds == w].mean()), 4) for b in (*three, "true")} | {"problems": int((kinds == w).sum())} for w in (0, 1, 2) for m in (32, 128)}
+    print("by kind of operation", json.dumps(by_kind), flush=True)
     m = lambda q: res[q]
-    verdict = dict(new_beats_replay=m("all 32: new over replay")[1] > 0, grows_with_rows=m("all: that lead at 32 over at 8")[1] > 0, keeps_8=m("all 8: new over replay")[1] > -.01, chosen_anew=m("new 16 32: chosen anew over held")[1] > 0,
-                   problems_not_rows=m("all 32: new 16 over rows 16")[1] > 0)
+    verdict = dict(new_beats_replay=m("all 32: new over replay")[1] > 0, grows_with_rows=m("all: that lead at 32 over at 8")[1] > 0, keeps_8=m("all 8: new over replay")[1] > -.01, chosen_anew=m("new 16 32: searched anew over held")[1] > 0,
+                   problems_not_rows=m("all 32: new 16 over rows 16")[1] > 0, binding_limits=m("new 16 32: pairs given over found")[1] > .02, scoring_at_fault=m("new 16 32: second score over first")[1] > 0 or m("new 16 32: both scores over first")[1] > 0)
     print(verdict, round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
     key = lambda D: {" | ".join(map(str, q)): round(float(v.mean()), 4) for q, v in D.items()}
-    RD.save(f"v3_growing_{name}", dict(streams=n, seed=seed, trust=trust, tests=tests, loss=key(L), foreign=key(F), pairs_found=key(H), likeness={b: round(float(v.mean()), 4) for b, v in like.items()}, results=res, verdict=verdict, seconds={q: round(v) for q, v in clock.items()}, labels=dict(first=P * ST.ROWS, new=12 * ST.ROWS, replay=0, rows=12 * ST.ROWS)))
-    torch.save(dict(L=L, H=H, F=F, seen=seen, like=like, two=two), f"{RD.RUNS}/v3_growing_{name}_losses.pt")
+    RD.save(f"v3_growing_{name}", dict(what=what, streams=n, seed=seed, locked=locked or found, tests=tests, loss=key(L), foreign=key(F), notes=key(H), likeness={b: round(float(v.mean()), 4) for b, v in like.items()}, by_kind=by_kind, results=res, verdict=verdict,
+                                       seconds={q: round(v) for q, v in clock.items()}, labels=dict(first=P * ST.ROWS, new=12 * ST.ROWS, replay=0, rows=12 * ST.ROWS)))
+    torch.save(dict(L=L, H=H, F=F, seen=seen, like=like, two=two, named=named), f"{RD.RUNS}/v3_growing_{name}_losses.pt")

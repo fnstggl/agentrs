@@ -193,9 +193,10 @@ def left_out(V, y, k, on=None):
 
 
 @torch.no_grad()
-def scored(V, y, k, chunk=512):
+def scored(V, y, k, room=2 ** 24):
     """left_out for sets of quantities: V [M, sets, n, q], y [M, n], k [M] -> [M, sets]"""
     M, N = V.shape[:2]
+    chunk = max(room // V.shape[2] ** 2, 1)
     V, r = V.flatten(0, 1), torch.arange(M, device=V.device).repeat_interleave(N)
     return torch.cat([left_out(V[i], y[r[i]], k[r[i]]) for i in torch.arange(M * N, device=V.device).split(chunk)]).view(M, N)
 
@@ -344,11 +345,12 @@ def search(V, y, k, bad, best=24, K=64):
     one = scored(V[..., None], y, k).masked_fill(bad, 1e9)
     top = one.topk(best, 1, largest=False).indices
     place = torch.full((M, N), best, device=V.device).scatter(1, top, torch.arange(best, device=V.device).expand(M, -1))
-    L = []
-    for b, q in enumerate(top.unbind(1)):
-        l = scored(torch.stack([V[r, q][:, None].expand_as(V), V], -1), y, k)
-        L.append(l.masked_fill(bad | bad[r, q][:, None] | (code[q][:, None] == code[None]) | (place < b), 1e9))
-    l, i = torch.stack(L, 1).flatten(1).topk(K, 1, largest=False)
+    L, few = [], max(1, 2 ** 20 // (M * N * n))
+    for a in range(0, best, few):
+        q = top[:, a:a + few]                                                                # [M, few]
+        l = scored(torch.stack([V[r[:, None], q][:, :, None].expand(-1, -1, N, -1), V[:, None].expand(-1, q.shape[1], -1, -1)], -1).flatten(1, 2), y, k).view(M, -1, N)
+        L.append(l.masked_fill(bad[:, None] | bad[r[:, None], q][..., None] | (code[q][..., None] == code[None, None]) | (place[:, None] < torch.arange(a, a + q.shape[1], device=V.device)[None, :, None]), 1e9))
+    l, i = torch.cat(L, 1).flatten(1).topk(K, 1, largest=False)
     c = (~bad).sum(1).double()
     return torch.stack([top.gather(1, i // N), i % N], 2), l, (c * c / 2).log().float()
 
@@ -383,3 +385,23 @@ def raw(X, d):
 def mixed(P, w):
     """P [M, K, a, C] log probabilities, w [M, K] log weights"""
     return torch.logsumexp(P + torch.log_softmax(w, 1)[:, :, None, None], 1)
+
+
+def folds(V, y, k, width=16, steps=120, lr=2e-2, parts=4):
+    """Another score for the same sets: V [B, n, q], y [B, n], k [B] -> [B] mean loss of rows kept back by small networks, four parts, each fitted on the other three"""
+    B, n = V.shape[:2]
+    g = torch.Generator("cuda").manual_seed(11)
+    part = (torch.arange(n, device="cuda") % parts)[None].expand(parts, -1) == torch.arange(parts, device="cuda")[:, None]
+    away = part.repeat(B, 1)                                                                 # [B parts, n]
+    up = lambda v: v.repeat_interleave(parts, 0)
+    x, yy, kk, M = up(V), up(y), up(k), B * parts
+    no = torch.arange(C, device="cuda")[None, None] >= kk[:, None, None]
+    P = [*linear(M, V.shape[2], width, g), *linear(M, width, width, g), *linear(M, width, C, g, .1)]
+
+    def each():
+        h = torch.nn.functional.gelu(torch.baddbmm(P[1], x, P[0]))
+        h = torch.nn.functional.gelu(torch.baddbmm(P[3], h, P[2]))
+        return -torch.log_softmax(torch.baddbmm(P[5], h, P[4]).masked_fill(no, -1e9), 2).gather(2, yy[..., None])[..., 0]
+    descend(P, lambda t: (each() * ~away).sum(1) / (~away).sum(1), steps, lr, wd=.1)
+    with torch.no_grad():
+        return ((each() * away).sum(1).view(B, parts).sum(1) / n).detach()
