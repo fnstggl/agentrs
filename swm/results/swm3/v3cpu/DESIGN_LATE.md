@@ -16,3 +16,7 @@
 ## Result of the screen (16:36 UTC, 12 streams, 24 problems, `SCREEN_late.json`)
 
 *Moved* +.0087 [.0007, .0166] of the .048 to the true operations (strong reader, 1024 rows); the true operation moved the same way +.002 [-.006, .010]; told places another +.002. The change of the lead from 128 to 1024 rows goes from -.028 to -.020 [-.047, .008]. **P holds in direction and fails in size** (a fifth instead of a third), S and T are out. Not registered: too small to be the answer. The `ponder` run decides between data and thought.
+
+## Data or thought? (`ponder`, 16:55 UTC, stopped after 3 of 12 streams to free the machine for `compound1`; `SCREEN_ponder.json`)
+
+3,200 further steps on the 16 stored problems, no new label: loss at 1024 rows .5960 to .5949, true operations .5649: **4% of the gap closed** where a quarter to a half was expected; in one stream no state was ever better on the rows kept back, in the others a little on kept-back rows and nothing on fresh problems. **The learner is not limited by thought at 16 problems** (three streams, a screen, but nothing that would have hidden a third). Together with *moved* (a fifth from 1024 labels of the present problem) and the growth of V91 (each doubling of new problems +.016 to +.034): the words are limited by *how many different problems* they were seen in. What different readouts and places show of an operation, more rows or steps on the same ones do not. The line *late learning* ends here; what remains is experience itself, and making more of each new problem.
