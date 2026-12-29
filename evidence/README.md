@@ -7,6 +7,15 @@ Use the repository root. Python 3.12, PyTorch 2.8.0 CPU and NumPy 2.3.5
 were used here. The scripts put the upstream experiment and source paths
 on sys.path. Use one CPU thread per process for the many small fits.
 
+## Current evidence
+
+[Preserving a candidate through revision](protect.md) reports the latest
+fresh comparison and traces what went wrong in the hardest cases.
+[The self-teaching experiment](teaching.md) found no reliable improvement
+in the ability to train another optimizer. The [earlier diagnosis](FINDINGS.md)
+starts with the 113 missed edits in R000053. Each experiment has its
+own budget and population. The scores across studies are not interchangeable.
+
 ## Reproduction
 
 ```sh
@@ -288,3 +297,13 @@ transfer at eight and 32 observations, including matched replay.
 [Recovering from a misleading prior](refine.md) compares five policies
 at the same search budget. [Self-teaching](teaching.md) tests whether
 three generations improve the ability to train a fresh optimizer.
+
+## When new evidence removes a working program
+
+[Failure diagnosis](carry.md) and [fresh replication](protect.md)
+test retaining a signed wiring through the next screen. The latter
+also distinguishes missing candidates from bad rankings on the five
+highest losses. The protected investigator is selected explicitly
+with `refine.Explore(direction, carry=True)`. Old configurations
+continue to use the original screen. The density comparison uses
+privileged information for diagnosis only.
