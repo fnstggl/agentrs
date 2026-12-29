@@ -881,3 +881,16 @@ The audit found that the rule could be passed without any trust that depends on 
 **Mechanism.** A network with fixed topology reads ONE example and gives eight sets of 64 features; each set is solved exactly on the bought rows, the answers are mixed by leave-one-out scores. Learned through the solve on the practice stream of `rdB3` (same names, same draws of rows; half programs). It is also the conventional control I did not have: fixed topology with learned weights and an exact learning rule. 6.5, 7.1 and 9.7 GFLOP at 8, 32 and 128 rows with 256 questions.
 **Cheapest falsifier.** `kB`, 6000 steps from random numbers. The reader has had about 11,000 steps in all by then, so a loss of the kernel is weak evidence, a win strong.
 **Decisions**, new mechanisms at 32 AND 128 rows, fresh problems (seed 7), t over 16 blocks of 32. (I): kernel over `rdB3` with lower bounds above zero: the inference goes to the solver, the kernel becomes a tool of the core, and the core has to earn its place against it. (F): kernel not over the library: features do not carry over either, and more kinds of practice are the only lever left at few rows. Neither: the intervals are given, and the curve at 2000, 4000 and 6000 steps (seed 6) says whether it was still improving. Whatever comes out, the kernel joins the four learners in "the strongest combination" that round 30 has to beat, if it improves it (lower bound above zero at 32 or 128 rows on new mechanisms).
+
+### Round 31, addition (02:41 UTC, R000050/F97): the edit at the fitted rows and at the questions, separately (`ordered.py routes`, 192 fresh groups of my own, seed 42)
+
+The review is right that V4 mixes two things: the edit changes the routing of the 24 bought rows the readout is fitted on, and of the questions. Crossed at the SAME fitted weights, questions scored by side, *roles exchanged*:
+
+| | outside | inside |
+|---|---|---|
+| Only the questions' routing changed, fit edited | **+.427 [.279, .574]** | 0 exactly |
+| Only the fitted rows' routing changed, questions in the donor's order | -.261 [-.381, -.141] | **+.189 [.108, .270]** |
+| Both | +.166 [.124, .207] | +.189 [.108, .270] |
+| Symmetric pair exchanged | 0 exactly | 0 exactly |
+
+Alignment at fit time alone would have given nothing outside from the questions' routing: refuted. Both effects are real; half an edit does harm. On *holds* all are 0; on *other law* both together -.038 [-.071, -.005] outside. Operations are supplied, orders are listed: no learner is credited, and nothing here says that a carried state is worth anything.

@@ -28,7 +28,7 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 
 - **Reusing the function is worth most:** +.450 [.416, .484] over the best change of outputs. The CPU worker found the same independently (+.326). This is ordinary inference over a list; no learner is credited.
 - **The wiring alone is worth something too, if it is right or if there are enough rows** (corrected after R000049; an earlier version of this page said "not the wiring", which was too strong): handed over with fresh weights +.049 [.012, .087] at 16 rows; found by weighing with fresh weights -.014 [-.054, .026] at 16 rows, +.057 [.028, .087] at 24 (the last one exploratory).
-- **The order of two inputs that are both used** (round 31, 96 groups of my own, operations known, readout learned anew from 32 rows): right order over the donor's +.158 [.105, .211]; a null pair exactly 0. The four orders are listed, no learner. The CPU worker's sealed packet V4 is answered and not yet judged.
+- **The order of two inputs that are both used** (operations known, readout learned anew from 32 rows): on the CPU worker's sealed packet V4 the right order beats the donor's by +.365 [.328, .401]. Two effects are in that number (R000050). Separated on 192 groups of my own at the same fitted weights: only the questions rerouted, +.427 [.279, .574] where the law changed and exactly 0 elsewhere; only the fitted rows aligned, +.189 [.108, .270] on the unchanged side. The four orders are listed, no learner.
 
 ## 1b. The first comparison (old worlds, 64 + 64 targets, seed 61): superseded by section 1
 

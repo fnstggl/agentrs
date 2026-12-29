@@ -1,4 +1,4 @@
-"""An ordered edit after refitting (R000049/F96), an ordinary path, no learner. python ordered.py practice [groups=96 seed=41]     python ordered.py packet NAME [dir=RUNS/packet_v4]
+"""An ordered edit after refitting (R000049/F96), an ordinary path, no learner. python ordered.py practice [groups=96 seed=41]     python ordered.py routes [groups=192 seed=42]     python ordered.py packet NAME [dir=RUNS/packet_v4]
 A donor's law is a readout of two quantities, A(a, b), whose operation is not symmetric, and B(c, d), whose operation is. Its graph is open: the operations as tables, the four columns, their order. A recipient has eight rows where the law is
 the donor's and may buy lots of four where it may be another one. Every arm buys the same six telling lots; which name tells, and on which side of which column a question lies, is read off the inputs.
 The edit is one of the four orders of (a, b) and (c, d), used only on the other side. It is chosen ONCE, with the donor's readout (1024 rows), by the likelihood of the 24 bought labels, and frozen with its weights; the refit never chooses again.
@@ -110,6 +110,32 @@ def play(g, replies, crossed):
     return A, lots, dict(edit=edit[0], crossed_edit=edit[1], sure=w[0].exp().amax(1), telling=name)
 
 
+@torch.no_grad()
+def routes(g, replies):
+    """R000050/F97: the frozen edit crossed separately for the rows the readout is fitted on and for the questions, at the SAME fitted weights -> {(fit, ask): log probabilities}, where the questions lie outside. e = edited, d = donor's order,
+    s = the symmetric pair exchanged on top of the edit"""
+    B, dev, r = len(g["k"]), g["k"].device, torch.arange(len(g["k"]), device=g["k"].device)
+    classes = torch.arange(SO.C, device=dev)[None] < g["k"][:, None]
+    name, col, side = sides(g["first"], g["lots"])
+    out_of = lambda X: X.gather(2, col[:, None, None].expand(-1, X.shape[1], 1))[..., 0] * side[:, None] > 0
+    s, y = Seller(replies), []
+    for _ in range(S_):
+        y.append(s.buy(name, torch.ones(B, dtype=torch.bool, device=dev))[1])
+    y, Xo, art = torch.cat(y, 1), g["lots"][r, name], dict(tables=g["tables"], slots=g["slots"])
+    zero = torch.zeros(B, dtype=torch.long, device=dev)
+    donor = quantities(art, g["donor_X"], torch.zeros(g["donor_X"].shape[:2], dtype=torch.bool, device=dev), zero)
+    like = torch.stack([answers(donor, quantities(art, Xo, out_of(Xo), zero + o), g["donor_y"], classes).clamp(min=math.log(1e-2)).gather(2, y[..., None])[..., 0].sum(1) for o in range(4)], 1)
+    e = like.argmax(1)
+    ways = {"e": e, "d": zero, "s": torch.tensor([ORDERS.index((a, 1 - b)) for a, b in ORDERS], device=dev)[e]}
+    X, y, where = torch.cat([g["first"], Xo], 1), torch.cat([g["first_y"], y], 1), out_of(g["asked"])
+    out = {}
+    for f in ("e", "d"):
+        Q = [quantities(art, g["asked"], where, ways[a]) for a in "eds"]
+        A = answers(quantities(art, X, out_of(X), ways[f]), torch.cat(Q, 1), y, classes)      # one fit answers all three routings: the same weights
+        out |= {(f, a): v for a, v in zip("eds", A.chunk(3, 1))}
+    return out, where
+
+
 def invent(seed, groups):
     """Groups of my own: other operations than the packet names, laws from relations.py's families of scores are not needed: a random smooth readout of the two standardised quantities"""
     G, key = [], 0
@@ -177,7 +203,21 @@ if __name__ == "__main__":
     contract.check()
     what, kw, t0 = sys.argv[1], dict(x.split("=", 1) for x in sys.argv[2:] if "=" in x), time.time()
     print("card", RD.cap(2.5), "GB", flush=True)
-    if what == "practice":
+    if what == "routes":
+        n, seed = int(kw.get("groups", 192)), int(kw.get("seed", 42))
+        g, R, _, y, kind = invent(seed, n)
+        res = {}
+        out = [routes({k: v[a:a + 48] for k, v in g.items()}, R[a:a + 48]) for a in range(0, len(R), 48)]
+        where, A = torch.cat([o[1] for o in out]), {k: torch.cat([o[0][k] for o in out]) for k in out[0][0]}
+        for j, k in enumerate(KINDS[:3]):
+            m = kind == j
+            for place, w in (("outside", where), ("inside", ~where)):
+                L = {f"fit {a}, ask {b}": ((-v.clamp(min=math.log(1e-4)).gather(2, y[..., None])[..., 0] * w).sum(1) / w.sum(1))[m].cpu() for (a, b), v in A.items()}
+                res[f"{k}, {place}"] = dict(loss={a: round(float(v.mean()), 4) for a, v in L.items()}, questions_routing=pair(L["fit e, ask d"], L["fit e, ask e"]), fitting_routing=pair(L["fit d, ask d"], L["fit e, ask d"]),
+                                            both=pair(L["fit d, ask d"], L["fit e, ask e"]), symmetric=pair(L["fit e, ask s"], L["fit e, ask e"]))
+                print(k, place, json.dumps(res[f"{k}, {place}"]), flush=True)
+        RD.save("v3_ordered_routes", dict(groups=n, seed=seed, results=res, seconds=round(time.time() - t0), complete=True))
+    elif what == "practice":
         n = int(kw.get("groups", 96))
         g, R, C, y, kind = invent(int(kw.get("seed", 41)), n)
         A, lots, note = parts(g, R, C)
