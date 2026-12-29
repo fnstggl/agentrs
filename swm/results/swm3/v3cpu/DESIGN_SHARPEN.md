@@ -12,3 +12,9 @@
 Then: words of an unlabelled stream sharpened without told pairs, in problems of mixed size, inside the memory; the GPU worker gets sharpened tables for V6.
 **What others already do:** training one part shared by several tasks is ordinary multi-task learning; no novelty is claimed for it. The scientific question is the cause of the declining lead.
 **Expected.** (P) in the main; the lead of *true and raw* also falls somewhat, since the conventional learner catches up. Sharpening closes most of the gap for *length* and *wave*, half for *angle* and *nearer* (sharp borders). The random start is as good from 4 rich problems on.
+
+## Before the run (04:17 UTC 2026-12-29)
+
+*Fixed after a mechanical trial (world 1 of salt "try", 200 steps) and a check of training on two worlds of the same salt (`dev/sharpen_adequate.txt`, started from the best point):* the order of inputs within a pair is told too, to every arm alike (else a word can stand for its turned self and one more search is mixed in); the readout of all arms chooses its kernel width, noise and sharpness by leaving one row out, so that the raw learner is not handicapped by a fixed width; 1200 steps for every training, rate .002 (600 steps close most of the gap, 2400 little more; from a random start *nearer* is still improving at 2400: that comparison is **training-limited** and will be read so). The state is chosen by rows kept back from the same rich problems.
+*Seen:* in that check *angle* went from .871 to .687 (truth .650), *nearer* from .813 to .42 to .45 (truth .409) on fresh problems, with the readouts of practice families on the rich problems and held-out ones in the test. The run: 16 fresh worlds, salt "one", 4 for each operation.
+*Added verdict 5, before the run:* "a lead that does not fall" is claimed only if the lead of *sharpened 16 and raw* at 1024 rows is at least its lead at 32 rows, lower bound of the difference above -.01.

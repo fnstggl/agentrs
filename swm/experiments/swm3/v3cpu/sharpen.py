@@ -100,6 +100,7 @@ def read(*files):
     f, late = o["fall of the lead, 32 to 1024 rows"]["frozen and raw"], o["words and raw"]
     o["verdicts"] = {"1 precision is a cause of the falling lead": bool(f[1] > 0 and o["falls more than the lead of the true operation"][1] > 0),
                      "2 sharpening works": bool(all(late["share of the gap to the truth closed by 16"][m] >= .5 and late["sharpened over frozen"][16][m][1] > 0 for m in (512, 1024)) and all(late["sharpened over frozen"][16][m][0] > -.01 for m in (8, 32))),
+                     "5 the lead of sharpened words does not fall": bool(-o["fall of the lead, 32 to 1024 rows"]["sharpened 16 and raw"][2] > -.01),
                      "3 growth with rich problems": bool(all(late["16 over 1 rich problems"][m][1] > 0 for m in (512, 1024)))}
     o["seconds a world"] = round(float(np.mean([r["seconds"] for r in R])))
     return o
