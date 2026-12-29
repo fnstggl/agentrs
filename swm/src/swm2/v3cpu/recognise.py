@@ -40,7 +40,7 @@ def candidates(words, X, y, k, rows=192, best=12, keep=24, places=None):
     one = RI.losses(V[:, :m, None], t[:m], k)
     found = {}
     for i in one.argsort()[:best if places is None else len(names)].tolist():
-        ok = [j for j, (_, p) in enumerate(names) if set(p) != set(names[i][1])]
+        ok = [j for j, (_, p) in enumerate(names) if (set(p) != set(names[i][1]) if places is None else j // 2 % 2 != i // 2 % 2)]     # told: the other quantity, also where both sit on the same two inputs
         two = RI.losses(torch.stack([V[i, :m][None].expand(len(ok), -1), V[ok][:, :m]], -1), t[:m], k)
         for j, l in zip(ok, two.tolist()):
             found.setdefault((min(i, j), max(i, j)), l)

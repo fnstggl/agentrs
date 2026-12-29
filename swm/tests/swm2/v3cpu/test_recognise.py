@@ -57,3 +57,15 @@ def test_unseen_inputs_have_no_say():
     assert abs(best - A[1][0]) < 1e-5                                                         # one score for all: the search and the diagnosis agree
     m, s = RC.units(W["sum"])
     assert abs(m) < 1e-6 and abs(s - 2 ** .5) < .02
+
+
+def test_told_places():
+    """One quantity for each told place, as the rule on sets of inputs says; two quantities on the same two inputs are allowed"""
+    r = np.random.default_rng(5)
+    X = r.normal(size=(40, 6)).astype(np.float32)
+    y = (X[:, 1] * X[:, 2] > 0).astype(int)
+    W = {"sum": lambda a, b: a + b, "product": lambda a, b: a * b, "wave": lambda a, b: np.sin(2 * a + b)}
+    C, l, Z = RC.candidates(W, X, y, 2, places=[(1, 2), (4, 1)], keep=10 ** 6)
+    assert len(C) == 6 * 6 and all({frozenset(p) for _, p in q} == {frozenset((1, 2)), frozenset((1, 4))} for q in C)
+    C, l, Z = RC.candidates(W, X, y, 2, places=[(1, 2), (2, 1)], keep=10 ** 6)
+    assert C and all({frozenset(p) for _, p in q} == {frozenset((1, 2))} for q in C) and "product" in (C[0][0][0], C[0][1][0])
