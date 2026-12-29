@@ -1348,3 +1348,16 @@ Raw rows gain nothing (.786 both times: a kernel on raw inputs scales itself). T
 ## V88. Words that go on learning from rich problems, places told (screen, 16 worlds, `SCREEN_sharpen.json`, 10:31 UTC 2026-12-29)
 
 Sharpening works: 16 rich problems over the frozen word +.036 / +.069 / +.050 at 32 / 128 / 1024 rows, beside raw; 82 to 93% of the gap to the true operation closed; 16 over 1 problem +.057 [.023, .092] at 128. **Precision as the cause of a falling lead: no** as the rule was written (the lead of frozen words beside raw does not fall, -.004 [-.023, .014]). A lead that does not fall: not shown. **A network from random weights comes close:** the start in the learned space is worth +.033 [.003, .062] at 128 and +.014 [.001, .027] at 1024 rows after 16 problems. That is the opening for words without any space, below.
+
+## V89. The same evidence, read with an uncertain belief about units: the loss of a carried law falls from .77 to .23 (screen, 11:52 UTC 2026-12-29, 12 development groups, no registration)
+
+Found while building packet V8. A donor's law (1024 rows, two of my development operations) holds unchanged for a recipient whose sensors have another zero and scale. The recipient sees 32 rows with labels.
+
+| Loss on 256 questions | point units, 32 rows | belief, inputs only | belief, moved by the 32 labels | true units |
+|---|---|---|---|---|
+| law on the true operations | .767 | .458 | **.227** | .101 |
+| law on the four raw columns | .617 | .583 | **.499** | .461 |
+| law on the true operations, units from 8 rows | 1.536 | .710 | **.308** | .101 |
+
+**Limitation behind it.** V87 made the belief about units follow the rows, but as a *number*. A sharp law read at a slightly wrong place is confidently wrong, so the more precise the abstraction, the more it is punished: with point units it looks worse than no abstraction. Two things were missing: the uncertainty (a third to a half of the repair) and the way from labels back to the units (the rest).
+**What it is:** ordinary Bayesian inference by sequential Monte Carlo, built by me, with a known form of the shift (zero and scale of every column). No learned mechanism, no credit to the learner. **What it means for the first question:** labels carried far more than any arm so far took from them; the arms compared "words" and "no words" under an error that decided the comparison. Screen only: 12 groups, development operations, true operations as words; the packet with born words will say how much is left there.

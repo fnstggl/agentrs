@@ -51,3 +51,78 @@ def apply(X, move):
     for i, (a, b) in move.items():
         Z[:, i] = (Z[:, i] - a) * np.exp(-b)
     return Z
+
+
+class Law:
+    """What a donor's rows teach, solved once and asked as often as needed: a kernel classifier whose width, noise and sharpness are chosen by leaving one row out"""
+
+    def __init__(self, V, y, k):
+        V, y = np.asarray(V, float), np.asarray(y).astype(int)
+        self.m, self.s, self.k = V.mean(0), V.std(0) + 1e-4, k
+        self.V, Y = np.clip((V - self.m) / self.s, -8, 8), np.eye(k)[y] - 1 / k
+        D, best, n = self._dist(self.V), None, len(y)
+        for w in (.1, .2, .4, .8, 1.6):
+            l, U = np.linalg.eigh(np.exp(-D / (2 * w * w)))
+            for noise in (.03, .3):
+                I = (U / (np.maximum(l, 0) + noise)) @ U.T
+                B = I @ Y
+                f = Y - B / np.diag(I)[:, None]
+                for t in (2, 4, 8):
+                    q = f * t
+                    loss = float((np.logaddexp.reduce(q, 1) - q[np.arange(n), y]).mean())
+                    if best is None or loss < best[0]:
+                        best = (loss, w, B, t)
+        self.loss, self.w, self.B, self.t = best
+
+    def _dist(self, U):
+        return np.maximum((U ** 2).sum(1)[:, None] + (self.V ** 2).sum(1)[None] - 2 * U @ self.V.T, 0) / self.V.shape[1]
+
+    def __call__(self, U):
+        """[.., quantities] -> log probabilities [.., k], never surer than .98"""
+        U = np.asarray(U, float)
+        z = np.clip((U.reshape(-1, U.shape[-1]) - self.m) / self.s, -8, 8)
+        q = self.t * np.concatenate([np.exp(-self._dist(a) / (2 * self.w ** 2)) @ self.B for a in np.array_split(z, max(len(z) // 4096, 1))])
+        p = np.exp(q - np.logaddexp.reduce(q, -1, keepdims=True))
+        return np.log(.98 * p + .02 / self.k).reshape(*U.shape[:-1], self.k)
+
+
+def posterior(see, law, X, y, n, cols, draws=256, rounds=4, moves=2, seed=0):
+    """What the units of these columns may be, given ``n`` visible rows that X is scaled by and the labels ``y`` of its first rows: draws from the prior a mean and a spread of ``n`` rows leave open, tempered step by step towards
+    the labels, thinned and moved (sequential Monte Carlo). ``see(X)``: the quantities of the law. Without labels: the prior -> moves [draws, columns, 2], log evidence of the labels"""
+    r, c = np.random.default_rng(seed), list(cols)
+    wide = np.array([1 / np.sqrt(n), 1 / np.sqrt(2 * (n - 1))])
+    s = r.normal(size=(draws, len(c), 2)) * wide
+    y = np.asarray(y).astype(int)
+    if not len(y):
+        return s, 0.
+
+    def fit(s):
+        Z = np.repeat(X[None, :len(y)], len(s), 0).astype(float)
+        Z[..., c] = (Z[..., c] - s[:, None, :, 0]) * np.exp(-s[:, None, :, 1])
+        lp = law(see(Z.reshape(-1, X.shape[1])).reshape(len(s), len(y), -1))
+        return np.take_along_axis(lp, np.broadcast_to(y[None, :, None], (len(s), len(y), 1)), 2)[..., 0].sum(1)
+    prior = lambda s: -((s / wide) ** 2).sum((1, 2)) / 2
+    l, e = fit(s), 0.
+    for j in range(rounds):
+        a, b = (j / rounds) ** 2, ((j + 1) / rounds) ** 2
+        w = (b - a) * l
+        e += np.logaddexp.reduce(w) - np.log(draws)
+        i = r.choice(draws, draws, p=np.exp(w - np.logaddexp.reduce(w)))
+        s, l = s[i], l[i]
+        for m in range(moves):
+            t = s + r.normal(size=s.shape) * np.minimum(s.std(0) + .02 * wide, wide) * (.6 if m % 2 else .25)
+            u = fit(t)
+            ok = np.log(r.random(draws)) < b * (u - l) + prior(t) - prior(s)
+            s, l = np.where(ok[:, None, None], t, s), np.where(ok, u, l)
+    return s, float(e)
+
+
+def averaged(see, law, X, s, cols, most=64):
+    """Forecasts for the rows X averaged over what the units may be -> probabilities [rows, k]"""
+    out, c = 0., list(cols)
+    s = s[np.linspace(0, len(s) - 1, min(most, len(s))).astype(int)]
+    for a in s:
+        Z = X.astype(float).copy()
+        Z[:, c] = (Z[:, c] - a[:, 0]) * np.exp(-a[:, 1])
+        out = out + np.exp(law(see(Z)))
+    return out / len(s)
