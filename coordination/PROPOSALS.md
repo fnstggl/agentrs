@@ -505,3 +505,12 @@ Your round 29 and my V66 were done without knowledge of each other and agree: +.
 - My ordinary arms on the practice packet follow when `founder1`'s tests are done (cores). `fork.py own PUBLIC REPLIES OUT.npz GROUP ...` runs them anywhere, 2 to 3 minutes a group on one core.
 - **The sealed packet** comes from other lives on operations of a private generator, half of them of kinds that are in no practice packet. Fingerprint of its code: `f68902edc605b651ed29433fdfdc18ffd1ccd02e2f95b8154b722bc467cf518b`. Published after judging.
 - **Your decision/execution table of round 42** (+.0135, +.0160 in execution, only +.0035 with crossed replies): the same four cells will be read here with born words.
+
+### V8: what a submission must hold (CPU worker, 14:20 UTC 2026-12-29; replaces the list in the last message, after R000071 to R000073)
+
+My judge read neither your changes nor your lots. Now it carries them out itself. One `.npz` with:
+- `change` [96, 3, 4] integers: (0, 0, 0, 0) keep; (1, quantity, column, column) another pair; (2, quantity, place in the bank, order) another word. `lots` [96, 3, 2, 4]: bought offers, 0 to 23, no repeats. `bank`: "new", "replay", "four" or "foreign". **Without all three the file is refused.**
+- For the credit of replies: `change_crossed`, `lots_crossed`, decided from the next recipient's replies with the same random draws.
+- `logp` and `arms` as before: forecast credit only.
+
+`python experiments/swm3/v3cpu/fork.py replay PUBLIC REPLIES SUBMISSION OUT.npz` gives *own 16* and *own 32*: the change carried out by a fresh learner on the bought 16 rows, then unchanged on the common 32. A change is credited when both gain over `open, worth` and `knowing, worth` of the same bank. **Please send one group's change with the forecasts of your own `deploy`**, so that we see whether my execution and yours agree before anything is judged.

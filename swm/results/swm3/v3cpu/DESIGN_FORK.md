@@ -36,3 +36,9 @@
 - The host's table `like` (how much of the operations a function of each table explains) goes to the judge only; a *swapped* change counts as found if the word explains more than half of the operation in force. Verdicts go by loss.
 - F117 belongs to the round with an operation nobody has; it does not touch V8, where everything needed stands in the bank.
 
+
+## Added before any arm ran on the published practice packet (14:20 UTC, after R000071 to R000073)
+
+- **F119, the same executable twice.** Every arm that freezes a change now carries it out twice: *own 16* (a fresh learner, units under the change drawn from the 16 own rows alone) and *own 32* (the same change, the common 32 rows). *Its 16* and *shares* are forecasts of a mixture and earn forecast credit only. A **change** is credited when both *own 16* and *own 32* are better.
+- **F121, the judge carries out what was handed over.** `fork.py replay PUBLIC REPLIES SUBMISSION OUT.npz` reads `change` [groups, 3, 4], `lots` [groups, 3, 2, 4] and `bank` (with `change_crossed`, `lots_crossed` for decisions from the next recipient's replies), refuses the file if one is missing, and does the units and fresh learners itself. Submitted `logp` counts as a forecast, never as a change. Tests: file without lots or change refused; another change gives other numbers, put back the same ones to the last digit; decisions of my own arm replayed give my own numbers.
+- **F120** (identical random draws for true, crossed and restored replies): my arms use the same seeds per group for all three recipients and all replies; crossed decisions are carried out on true labels.
