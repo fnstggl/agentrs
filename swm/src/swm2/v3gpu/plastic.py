@@ -221,6 +221,8 @@ def run(agent,env,policy,budget,memory,intervention):
         features=s.features(graphs)
         if intervention is not None:
             features=intervention(t,features)
+        if hasattr(getattr(agent,'builder',None),'record'):
+            agent.builder.record(s,graphs)
         mode,action,h=agent.step(s,features,h,policy,t,budget,live)
         if t==budget:
             break

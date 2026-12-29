@@ -94,3 +94,20 @@ With 96 groups the model retrained without learned calibration reached
 0.9489 at 32 but started at 1.0951. A damaged calibration channel and
 training without that channel are different experiments. Neither is a
 basis for treating confidence adjustment as representation discovery.
+
+## Testing the updater from identical predictions
+
+On a fourth operation set, 80 independent donor groups, 320 primary
+recipients and three training starts, every arm began at 1.08894.
+The 96-group residual reached 0.93976 at 32 labels versus 0.95211 for
+the eight-group residual. But the unmodified starting model using all
+the evidence already reached 0.94054. The paired improvement of 0.00078
+had a 95% interval of -0.00058 to 0.00224. A current-only updater reached
+0.93929. Crossed corrections reached 0.93940. The preregistered decision
+for a beneficial recurrent update failed. The smaller practice pool
+damaged the baseline. Additional diversity mainly undid that harm.
+
+Keep the original learned mixture as the reference. Retire the extra
+residual GRU. It could adjust confidence and weighting, but it could
+never express a previously missing feature. The next mechanism should
+change what candidate computations exist before the evidence is scored.

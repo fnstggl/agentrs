@@ -174,3 +174,28 @@ held fixed, so repeated exposure to fewer distinct histories is the control.
 ```sh
 python evidence/balanced.py > balanced.json
 ```
+
+### Identical starting predictor
+
+The decision was written in fixed_start.md before collecting new outcomes.
+Each run freezes a 96-group practice model, trains the residual rule on a
+second population of practice tasks and reads a fourth set of mathematical
+operators. Only summaries of current and past evidence enter the residual
+update. Every test arm checks equality of the initial predictions. The
+current-only GRU resets at each checkpoint. It has the same parameter
+count. The crossed arm swaps only the learned corrections. The base
+receives all labels and recomputes the regular mixture at each checkpoint.
+
+```sh
+python evidence/mixtures.py later 9390001 96 mixed
+python evidence/fourth.py
+python evidence/fixed_start.py > fixed_start.json
+python evidence/test_plastic.py -v
+```
+
+The paired study caches fits on real purchases made at a fixed schedule.
+The deployment path accepts revision.Builder as the builder of an agent
+under that schedule. It requires uniform stop points for batch members.
+Tests verify the first state, subsequent changes, causal masking,
+severing and restoring graph edges, and fresh deployment. They cannot
+establish a learned improvement by themselves.

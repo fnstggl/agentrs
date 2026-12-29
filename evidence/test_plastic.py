@@ -58,6 +58,27 @@ class Integration(unittest.TestCase):
         with self.assertRaises(AssertionError):
             env.pay(torch.ones(5,dtype=torch.long),2)
 
+    def test_recurrent_revision(self):
+        from swm2.v3gpu import revision
+        torch.manual_seed(10)
+        agent=Fixed()
+        net=IM.Mixer().eval()
+        update=revision.Update()
+        with torch.no_grad():
+            update.out[-1].weight.normal_(0,.1)
+        agent.builder=revision.Builder(net,update)
+        for cap in (0,1):
+            env=self.fresh()
+            dist,_,s=self.play(env,cap,agent)
+            other=net.finish(s,s.graphs())
+            pred=lambda d:r.E.deploy(d,env,None,None,None)
+            self.assertEqual(torch.equal(pred(dist),pred(other)),cap==0)
+        # Future diagnostic values cannot influence an earlier update.
+        x=torch.randn(5,4,9,20)
+        y=x.clone()
+        y[:,2:]+=3
+        self.assertTrue(torch.equal(update(x)[:,:2],update(y)[:,:2]))
+
     def test_distribution_refit_and_independence(self):
         torch.manual_seed(71)
         a=Fixed()
