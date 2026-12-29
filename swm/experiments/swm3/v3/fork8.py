@@ -169,6 +169,17 @@ def shop(R, true, heard):
                    missing=torch.zeros(n, dtype=torch.long, device="cuda"), labels=true, heard=heard)
 
 
+def law_kept(R, changes, y, trust=1.):
+    """The other export: the donor's law stays as it is under the committed change, and only the belief about the units moves, by the 8 first and all 24 further labels -> log probabilities [3, 256, 4]"""
+    j = torch.tensor([R.changes.index(tuple(e)) for e in changes], device="cuda")
+    h = j[:, None] * DRAWS + torch.arange(DRAWS, device="cuda")
+    first = R.says(R.old_first)[:, torch.arange(8), R.first_y].sum(1)
+    P = R.says(R.rows[h].flatten(0, 1)).view(3, DRAWS, 24, I.C)
+    w = torch.log_softmax(trust * (first[None] + P.gather(3, y[:, None, :, None].expand(-1, DRAWS, -1, 1))[..., 0].sum(2)), 1)
+    q = torch.stack([torch.where(R.away[None, :, None], R.quantities(R.asked, k), R.old_asked[k % DRAWS]) for k in h])
+    return torch.logsumexp(R.says(q.flatten(0, 1)).view(3, DRAWS, -1, I.C) + w[..., None, None], 1)
+
+
 @torch.no_grad()
 def answer(z, bank, donor, g, trust, seed=0):
     """-> what goes back for one group, and the refits of my own deployment"""
@@ -189,14 +200,16 @@ def answer(z, bank, donor, g, trust, seed=0):
         s, art, p, e = run(prior)
         put(prior, art, s), put(f"keep, rows of {prior}", p.graph([(0, 0, 0, 0)] * 3), s)      # KEEP on the very rows it is compared on (R000075/F123)
         logp[f"{prior}: its 16"] = p.forecast()
+        logp[f"{prior}: law and 32"] = law_kept(R, e, y)
         _, _, c, x = run(prior, heard=y.roll(-1, 0))                                         # the next recipient's replies, the same draws
         put(f"{prior}, crossed", c.graph(x), s)                                              # decided by foreign replies, fitted on the rows and labels of the own purchase
         s2, art2, p2, e2 = run(prior)
         assert e2 == e and torch.equal(s2.rows, s.rows), "not restored"
         out[prior] = dict(change=e, lots=s.rows.view(3, 2, 4).tolist(), change_crossed=x, lots_crossed=c.bought.view(3, 2, 4).tolist(), share=p.belief().max(1).values.tolist())
-    s, _, p, e = run("open", given=torch.arange(8, device="cuda").expand(3, -1))             # the first eight offers, the same for all banks (F116)
-    _, _, c, x = run("open", given=torch.arange(8, device="cuda").expand(3, -1), heard=y.roll(-1, 0))
-    out["first eight"] = dict(change=e, change_crossed=x)
+    for prior, name in (("knowing", "first eight, knowing"), ("open", "first eight")):       # the first eight offers, the same for all banks (F116), with either prior
+        s, _, p, e = run(prior, given=torch.arange(8, device="cuda").expand(3, -1))
+        _, _, c, x = run(prior, given=torch.arange(8, device="cuda").expand(3, -1), heard=y.roll(-1, 0))
+        out[name] = dict(change=e, change_crossed=x)
     put("first eight", p.graph(e), s), put("first eight, crossed", c.graph(x), s), put("keep, first eight", p.graph([(0, 0, 0, 0)] * 3), s)
     return out, {k: v.cpu() for k, v in logp.items()}, R.nodes.tolist()
 
@@ -218,10 +231,10 @@ if __name__ == "__main__":
                 print(b, g + 1, round(time.time() - t0), "s", flush=True)
         L = {k: torch.stack(v) for k, v in L.items()}                                        # [groups, 3, 256, 4]
         f = lambda who, k: np.array([r[who][k] for r in rows])
-        send = [f"{who}: {what}" for who in ("open", "knowing") for what in ("its 16", "own 16", "own 32")]      # forecasts beside the changes: forecast credit only
+        send = [f"{who}: {what}" for who in ("open", "knowing") for what in ("its 16", "own 16", "own 32", "law and 32")]      # forecasts beside the changes: forecast credit only
         for who, tail in (("open", ""), ("knowing", "_knowing")):
             np.savez_compressed(f"{prefix}_{b}{tail}.npz", change=f(who, "change"), lots=f(who, "lots"), change_crossed=f(who, "change_crossed"), lots_crossed=f(who, "lots_crossed"), bank=np.array(b), words=np.array(words),
-                                change_first_eight=f("first eight", "change"), change_first_eight_crossed=f("first eight", "change_crossed"), arms=np.array([a for a in send if a.startswith(who)]), logp=torch.stack([L[a] for a in send if a.startswith(who)]).half().numpy())
+                                change_first_eight=f("first eight" + ", knowing" * (who == "knowing"), "change"), change_first_eight_crossed=f("first eight" + ", knowing" * (who == "knowing"), "change_crossed"), arms=np.array([a for a in send if a.startswith(who)]), logp=torch.stack([L[a] for a in send if a.startswith(who)]).half().numpy())
         if kw.get("judge") == "1":                                                           # practice only: the packet holds its keys
             yq, kind, hist = torch.as_tensor(z["key_yq"][:G].astype(int)), torch.as_tensor(z["key_kind"][:G]), torch.as_tensor(z["history"][:G])
             loss = {k: -v.gather(3, yq[..., None])[..., 0].clamp(min=math.log(1e-4)).mean(2).gather(1, kind.argsort(1)) for k, v in L.items()}      # [groups, (stable, rebound, swapped)]
