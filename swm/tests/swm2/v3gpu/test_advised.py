@@ -45,3 +45,31 @@ def test_a_tool_can_be_passed_through():
         n.trust.bias.copy_(torch.tensor([1.0, 0.0, 0.0]))
         said = tools(X, y, on, env.classes, key, J.X)[2][:, :, 0]
         assert (A.read(n, env, key, [16], J.X, tools)[0].exp() - said.exp()).abs().max() < 1e-3
+
+
+def test_the_core_starts_as_the_reader_it_comes_from():
+    """The reader as shelf.py runs it (episode's own state and numbers) and the core without advice, on the same rows: the same loss"""
+    from swm2.v3gpu import records as RD
+    import read as R
+    d = RD.load("v3_read_rank0")
+    old = WS.Investigator(**d["cfg"]).cuda().eval()
+    old.load_state_dict(d["m"], strict=True)
+    new = A.Advised(**d["cfg"]).cuda().eval()
+    new.core.load_state_dict({k: v for k, v in d["m"].items() if k.startswith(A.USE)}, strict=False)
+    with torch.no_grad():
+        out = R.stages(old, env, key, [8, 16, 32], old.rows(J.X))[0]                          # conftest.py: 32 bits
+        mine = A.read(new, env, key, [8, 16, 32], J.X, None)
+        for a, b in zip(out, mine):
+            at = lambda p: float(-p.gather(2, J.y[..., None]).mean())
+            assert abs(at(a.direct) - at(b)) < 2e-3, (at(a.direct), at(b))
+
+
+def test_blame_changes_only_what_tells_how_good_the_tools_are():
+    torch.manual_seed(0)
+    n = A.Advised(d=128, blocks=2, depth=2, heads=4).cuda().eval()
+    away = torch.arange(12, device="cuda").roll(1)
+    with torch.no_grad():
+        n.core.answer.weight.zero_(), n.core.answer.bias.zero_(), n.trust.bias.copy_(torch.tensor([1.0, 0.0, 0.0]))
+        a, b = A.read(n, env, key, [16], J.X, tools)[0], A.read(n, env, key, [16], J.X, tools, blame=away)[0]
+        assert (a.exp() - b.exp()).abs().max() < 1e-3                                        # a core that trusts blindly does not notice
+        assert (a.exp() - A.read(n, env, key, [16], J.X, tools, away)[0].exp()).abs().max() > 1e-2

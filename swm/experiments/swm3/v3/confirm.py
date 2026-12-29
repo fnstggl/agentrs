@@ -9,7 +9,7 @@ from evidence import pair
 
 if __name__ == "__main__":
     contract.check()
-    ours, theirs, out = RD.load(f"v3_arena_{sys.argv[1]}"), RD.load(f"v3_usual_{sys.argv[2]}"), {}
+    ours, theirs, out = RD.facts(f"v3_arena_{sys.argv[1]}"), RD.facts(f"v3_usual_{sys.argv[2]}"), {}
     assert ours["complete"] and theirs["complete"]
     for part in ("new", "known"):
         a, b = ours["results"][part], theirs["results"][part]

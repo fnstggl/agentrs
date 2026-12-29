@@ -1,6 +1,6 @@
-"""The strongest ordinary answer at few rows, on the problems of shelf.py. python rivals.py NAME CHOICE [seed=5 batches=8 B=64 rows=8,32,128 tune=96 configs=20 copies=8 parts=known,new workers=3]
+"""The strongest ordinary answer at few rows, on the problems of shelf.py. python rivals.py NAME CHOICE [seed=5 exam=SEED batches=8 B=64 rows=8,32,128 tune=96 configs=20 copies=8 parts=known,new workers=3]
 Learners: the whole library of solved graphs, the same exact solver on the raw inputs, forests, extremely random trees, boosting, and dense networks and small transformers with a trained share of random answers (average of ``copies``).
-Everything that is chosen is chosen for every number of rows on ``tune`` // B batches of practice problems (as called: 64 problems; half of the eleven kinds, half random programs) that nobody else uses: the network shapes and steps out of ``configs`` drawn by chance, and
+Everything that is chosen is chosen for every number of rows on ``tune`` // B batches of practice problems (as called: 64 problems; half of the eleven kinds, half random programs) that nobody else uses (``seed``; ``exam``: seed of the problems that are judged, so that one tuning can serve another set): the network shapes and steps out of ``configs`` drawn by chance, and
   best single    the learner with the lowest loss there
   blend          a mixture of all of them, put together greedily there (with repetition, 20 picks)
 Kept for every problem and question: the log probability of the truth, so that a reader can be mixed with it later (RUNS/v3_rivals_NAME.pt)."""
@@ -82,6 +82,7 @@ if __name__ == "__main__":
     num = lambda k, v: type(v)(float(kw.get(k, v)))
     seed, batches, B, tune, copies, t0 = num("seed", 5), num("batches", 8), num("B", 64), num("tune", 96), num("copies", 8), time.time()
     rows, r = [int(x) for x in kw.get("rows", "8,32,128").split(",")], random.Random(f"rivals {seed}")
+    exam = num("exam", seed)
     print("card", RD.cap(num("gb", 4)), "GB", flush=True)
     configs = {i: drawn(r) for i in range(num("configs", 20))}
     chosen, keep, res, notes = {}, {}, {}, f"{RD.RUNS}/v3_rivals_{name}_chosen.json"
@@ -111,7 +112,7 @@ if __name__ == "__main__":
                 continue
             L, fam = {}, []
             for q in range(batches):
-                key, w, env, _ = T.problems(f"shelf {seed} {part} {q}", B, fams, ties=False)
+                key, w, env, _ = T.problems(f"shelf {exam} {part} {q}", B, fams, ties=False)
                 J = W.Judge(w, 256)
                 fam += [w.name(b) for b in range(B)]
                 for n in rows:
@@ -129,4 +130,4 @@ if __name__ == "__main__":
             for k in sorted(A, key=lambda k: (int(k.split()[-1]), float(A[k].mean()))):
                 print("  ", part, k.ljust(34), res[part]["loss"][k], res[part]["over_library"].get(k, ""), flush=True)
     torch.save({k: torch.cat(v) for k, v in keep.items()}, f"{RD.RUNS}/v3_rivals_{name}.pt")
-    RD.save(f"v3_rivals_{name}", dict(choice=sys.argv[2], seed=seed, problems=batches * B, ties=False, copies=copies, configs=configs, chosen=chosen, results=res, complete=True))
+    RD.save(f"v3_rivals_{name}", dict(choice=sys.argv[2], seed=exam, tuned_with=seed, problems=batches * B, ties=False, copies=copies, configs=configs, chosen=chosen, results=res, complete=True))

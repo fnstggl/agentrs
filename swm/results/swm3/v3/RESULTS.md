@@ -26,7 +26,9 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 | **The old function kept, every exchange of one input weighed by the rows** | **.433** |
 | The same, right exchange handed over | .404 |
 
-- **The function carries over, not the wiring:** +.450 [.416, .484] over the best change of outputs; the same exchanges with fresh weights -.014 [-.054, .026]. The CPU worker found the same independently (+.326). This is ordinary inference over a list; no learner is credited.
+- **Reusing the function is worth most:** +.450 [.416, .484] over the best change of outputs. The CPU worker found the same independently (+.326). This is ordinary inference over a list; no learner is credited.
+- **The wiring alone is worth something too, if it is right or if there are enough rows** (corrected after R000049; an earlier version of this page said "not the wiring", which was too strong): handed over with fresh weights +.049 [.012, .087] at 16 rows; found by weighing with fresh weights -.014 [-.054, .026] at 16 rows, +.057 [.028, .087] at 24 (the last one exploratory).
+- **Not tested here:** the ORDER of two inputs that are both used. The solver reads a set of columns and cannot see it.
 
 ## 1b. The first comparison (old worlds, 64 + 64 targets, seed 61): superseded by section 1
 

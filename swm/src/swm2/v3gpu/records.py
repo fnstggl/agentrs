@@ -29,6 +29,12 @@ def save(name, obj):
     os.replace(p + ".tmp", p)
 
 
+def facts(name):
+    """The record of a run (numbers, arguments). ``load`` prefers the weights or tables that may be kept under the same name"""
+    with open(os.path.join(RUNS, name + ".json")) as f:
+        return json.load(f)
+
+
 def cap(gb=None):
     """This process may take no more than its share of the card (what the queue gave it, or ``gb``): other experiments run beside it."""
     gb = float(os.environ.get("FLEET_GB", gb or 3)) - 0.6

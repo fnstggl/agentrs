@@ -13,7 +13,7 @@ ROWS = (8, 32, 128)
 if __name__ == "__main__":
     contract.check()
     shelf, rivals, start, amount, variety = sys.argv[1:6]
-    S, V, out = RD.load(f"v3_shelf_{shelf}"), RD.load(f"v3_rivals_{rivals}"), {}
+    S, V, out = RD.facts(f"v3_shelf_{shelf}"), RD.facts(f"v3_rivals_{rivals}"), {}
     assert S["complete"] and V["complete"] and S["seed"] == V["seed"] and S["problems"] == V["problems"]
     for part in ("known", "new"):
         s, v = S["results"][part], V["results"][part]

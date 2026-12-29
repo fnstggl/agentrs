@@ -137,7 +137,7 @@ if __name__ == "__main__":
     name, dec, kw = *sys.argv[1:3], dict(x.split("=", 1) for x in sys.argv[3:])
     folder, t0 = kw.get("dir", f"{RD.RUNS}/packet_v1"), time.time()
     print("card", RD.cap(float(kw.get("gb", 4))), "GB", flush=True)
-    D = RD.load(f"v3_revised_{dec}")
+    D = RD.facts(f"v3_revised_{dec}")
     locked, partner = D["locked"], D["locked"]["inference"]["learner"]
     b = opened(folder)
     z = np.load(f"{folder}/REVISE_V1_replies.npz", allow_pickle=False)
