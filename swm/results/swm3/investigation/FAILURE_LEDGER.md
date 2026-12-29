@@ -1320,3 +1320,31 @@ By operation (stream over anew / what there was to gain): **ring +.052 / .207**,
 **So the growth of the words is growth by experience** (explanation N), at 128 rows and more.
 **V80 and V81 are narrowed.** Their words saw inputs scaled by 1024 unlabelled rows. With the scaling of the first eight rows, fixed for good, the gain of ripening over frozen words is **INCONCLUSIVE at every number of rows** (+.005 at 1024). With it the words lose .117 at 1024 rows (.604 to .721), raw rows lose nothing.
 **What this says about the limitation.** The learner has a belief that no evidence can reach: what one unit of an input is. A better word needs better units to pay. This is a cause of "too little from additional evidence" that sits in front of representation and search. Next: `DESIGN_UNITS.md`, that belief made revisable (running).
+
+## V86. Finding the place of a word: neither a wider search, nor a trained judge, nor more labels in the choice changes much, and under frozen units even the true operation is no better than the ripe word (10:31 UTC 2026-12-29, F105/F106, 48 problems)
+
+`DESIGN_RECOGNISE.md`, `RESULT_recognise.json`, `dev/recognise_recognise.jsonl`. Two crashes on the way, each repaired unread, finished problems checked by repeating one. Streams as units.
+**Registered verdicts.** *W* on angle/nearer at 1024 rows (told inputs over old excludes .02): SUPPORTED, +.007 [-.003, .017]. Search: no (*wide* over *old* +.003 at 1024, -.008 at 128). Misranking in more than half of the misses at 32 rows: yes (43 of 47: the evidence prefers a wrong place). Averaging at 32: yes, +.005 [.003, .007]. The score at fault (*learned judge* over *averaged* at 32): no, +.005 [-.000, .009]. Told inputs help at 32: yes, +.031 [.018, .043].
+**The reading that these verdicts did not foresee.** The *true* operations do as well as the ripe words here (.677 and .677 at 1024 rows, .872 and .874 at 128), although they are far ahead with known scaling. So *W* ("the word is too rough") is supported by its rule and **wrong as an explanation**: what is common to both arms is the scaling by eight rows. See V87. The averaging of explanations (`averaged`) is kept, the learned judge is not.
+
+## V87. A belief that no evidence can reach: units fixed after eight rows cost the words half of their lead; revised with the rows they get it back (10:31 UTC 2026-12-29, 48 fresh problems, no training)
+
+`DESIGN_UNITS.md` (written before code and numbers), `RESULT_units.json`, `dev/units_one.jsonl`. Words beside raw; streams as units, the trainings agree everywhere.
+
+| | 8 | 32 | 128 | 1024 rows |
+|---|---|---|---|---|
+| **ripe words: units from the rows so far over those of eight rows** | 0 | **+.031 [.013, .048]** | **+.094 [.048, .141]** | **+.085 [.048, .122]** |
+| the same, true operations | 0 | +.042 | +.141 | +.142 [.074, .210] |
+| ripe words over raw, units of eight rows | +.001 | +.036 | +.073 [.044, .103] | +.075 [.051, .098] |
+| **ripe words over raw, units revised** | +.001 | **+.067 [.040, .093]** | **+.168 [.114, .222]** | **+.160 [.107, .213]** |
+| ripe over rough words, units of eight rows | -.001 | +.006 | +.002 | +.005 [-.003, .014] |
+| ripe over rough words, units revised | -.001 | +.019 [-.002, .040] | +.025 [-.007, .056] | +.027 [.001, .052] |
+
+**Verdicts.** 1 (32 rows) yes; 2 (128 and 1024) yes; 3 (what the learner learned pays more once its units are right, 1024) yes, +.022 [.004, .040]; 4 (labels move the units further, 128 **and** 1024) no: +.017 [.006, .028] at 128, +.004 [-.003, .011] at 1024.
+Raw rows gain nothing (.786 both times: a kernel on raw inputs scales itself). The right inputs are found more often too (ripe at 128 rows .52 to .73, true .55 to .82).
+**This answers a part of the first question.** The learner extracted too little from additional evidence because one of its beliefs, set after eight rows, was outside the reach of evidence. Everything behind it (search, judge, precision of the word, ripening) looked useless as long as it was wrong. The repair costs nothing. It does not break the contract: the host's transform stays that of rows 1 to 8, the learner corrects its own belief with rows it has seen.
+**What is affected.** All my earlier streams (V54 to V79, V84) and the words arms in the packets with raw inputs carried this error; their gains by reuse are measured with it and not computed again. *Units* here are mean and spread of independent normal inputs; for skewed inputs the words need more than that.
+
+## V88. Words that go on learning from rich problems, places told (screen, 16 worlds, `SCREEN_sharpen.json`, 10:31 UTC 2026-12-29)
+
+Sharpening works: 16 rich problems over the frozen word +.036 / +.069 / +.050 at 32 / 128 / 1024 rows, beside raw; 82 to 93% of the gap to the true operation closed; 16 over 1 problem +.057 [.023, .092] at 128. **Precision as the cause of a falling lead: no** as the rule was written (the lead of frozen words beside raw does not fall, -.004 [-.023, .014]). A lead that does not fall: not shown. **A network from random weights comes close:** the start in the learned space is worth +.033 [.003, .062] at 128 and +.014 [.001, .027] at 1024 rows after 16 problems. That is the opening for words without any space, below.
