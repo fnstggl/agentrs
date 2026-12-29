@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Learning when to stop](pursue.md) identified the clock family in 93/96 cases but missed both promotion tests. Unrelated problems account for most early stopping errors.
+
 [Clock induction](transit.md) reduced early error by 77.9% on unseen wiring with a shared timing rule. A smaller program class won in one regime. No consistent benefit on unrelated problems.
 
 [When to set memory aside](decide.md) replicated the benefit on related problems. A learned switch beat its earlier version but failed to beat a simple evidence test.
