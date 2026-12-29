@@ -108,18 +108,20 @@ class Grafted:
 
 
 @torch.no_grad()
-def episode(policy, bench, budget=None, rng=None, intervention=None, nodes=None):
-    """-> (artifact, trace, state). The state is the belief [B, 8T + 2] and the lots; ``intervention``: a function (stage, belief) -> belief"""
+def episode(policy, bench, budget=None, rng=None, intervention=None, nodes=None, common=None):
+    """-> (artifact, trace, state). The state is the belief [B, 8T + 2] and the lots; ``intervention``: a function (stage, belief) -> belief.
+    ``common``: tables in the same places that read the DONOR's nodes; ``bench.tables`` then only score the candidates (R000061/F109)"""
     B, dev, T, r, n = bench.B, bench.dev, bench.T, torch.arange(bench.B, device=bench.dev), 8 * bench.T
     nodes, zero = donors(bench) if nodes is None else nodes, torch.zeros(B, dtype=torch.long, device=dev)
     Xl = bench.lots[r, bench.name]
     m = Xl.shape[1]
-    base = quantities(bench.tables, bench.slots, nodes, zero, Xl, bench.outside(Xl))
+    common = bench.tables if common is None else units(common)
+    base = quantities(common, bench.slots, nodes, zero, Xl, bench.outside(Xl))
     V = readings(bench.tables, bench.slots, Xl)                                              # [B, 2, T, 2, m]
     V = torch.stack([V, -V], 4)                                                              # [B, 2, T, 2, 2, m]
     Q = base[:, None].expand(-1, n + 1, -1, -1).clone()
     Q[:, 1:n // 2 + 1, :, 0], Q[:, n // 2 + 1:, :, 1] = V[:, 0].flatten(1, 3), V[:, 1].flatten(1, 3)
-    donor = quantities(bench.tables, bench.slots, nodes, zero, bench.donor_X, torch.zeros(bench.donor_X.shape[:2], dtype=torch.bool, device=dev))
+    donor = quantities(common, bench.slots, nodes, zero, bench.donor_X, torch.zeros(bench.donor_X.shape[:2], dtype=torch.bool, device=dev))
     kept = TB.solved(donor, Q.flatten(1, 2), bench.donor_y, torch.ones_like(bench.donor_y, dtype=torch.bool), bench.classes).view(B, n + 1, m, SO.C)      # no label of the recipient is used
     prior = torch.full((n + 2,), (1 - policy.keep - policy.prior) / n, device=dev)
     prior[0], prior[-1] = policy.keep, policy.prior

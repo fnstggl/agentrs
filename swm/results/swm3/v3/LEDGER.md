@@ -1261,3 +1261,13 @@ Features learned through an exact solve (`kB`, 6000 steps) on new mechanisms: ov
 **Second training:** `adv31` with twin `twn31` from another reader (`rdB3`) on another stream.
 **Decision**, new mechanisms, 32 AND 128 rows, t over 16 blocks of 32. The core adds something if "+ core" is over "everything ordinary" AND over "+ blamed core" with lower bounds above zero. **Both trainings pass:** (T); this core becomes the investigator of the linked episode and of F92's forks. **One passes:** inconclusive, a third training decides. **None:** (W); round 30's credit is withdrawn and the pool of everything ordinary is the tool. A gain below .005 at both is called too small to matter, as in round 37.
 **My expectation:** passes at 128 rows with about half the lead, fails or is below .005 at 32.
+
+### Round 30, narrowed (R000062/F110, recomputed from the losses of every problem, 09:44 UTC)
+
+| New mechanisms: growth of the core's lead from 8 rows on | to 32 rows | to 128 rows |
+|---|---|---|
+| over the ordinary blend | +.003 [-.013, .019] | **-.0001 [-.013, .013]** |
+| over the strongest combination of the four | +.0044 [.0007, .0080] | +.0188 [.0120, .0255] |
+| over its twin without tools | +.013 [.006, .020] | +.053 [.044, .063] |
+
+Against the ordinary blend the core does **not** learn more from later rows; it is ahead by the same .018 everywhere. In the exam it reads all rows at once: nothing is carried or revised, and "foreign errors" also exchanged the tools' forecasts on the rows. `adc0` is therefore a better PREDICTOR, provisionally, and not yet an investigator. Round 41 keeps its rule and is the last comparison of pooled forecasts; growth from 8 rows against the same rival is reported beside it. The word *investigator* waits for F110: errors on single later rows must change an executable choice, inside the linked handoff.
