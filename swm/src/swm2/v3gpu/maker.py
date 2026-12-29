@@ -15,9 +15,12 @@ from .span import fits, heard
 
 
 class Maker(nn.Module):
-    def __init__(self, z=8, wide=96, layers=3, deep=0, start=1.):
+    def __init__(self, z=8, wide=96, layers=3, deep=0, start=1., rest=0, small=.1):
         super().__init__()
-        n, self.z, self.wide, self.layers = torch.randn, z, wide, layers
+        n, self.z, self.wide, self.layers, self.rest = torch.randn, z + rest, wide, layers, rest       # rest: the last numbers of a code weigh a small smooth field, for what no short code holds (kind 1.2 after 48 labels)
+        if rest:
+            self.size, self.scale = nn.Parameter(torch.full((rest,), math.log(small))), 1.
+            self.register_buffer("far", n(2, rest) / torch.tensor([.5, 1., 2.])[torch.randint(3, (rest,))]), self.register_buffer("turned", torch.rand(rest) * 2 * math.pi)
         self.W = nn.ParameterList([nn.Parameter(n(2 if i == 0 else wide, wide) * (start if i == 0 else wide ** -.5)) for i in range(layers)])
         self.b = nn.ParameterList([nn.Parameter(n(wide)) for _ in range(layers)])
         self.S, self.A = nn.Parameter(n(z, layers * wide) * .3 / z ** .5), nn.Parameter(n(z, layers * wide) / z ** .5)
@@ -27,16 +30,20 @@ class Maker(nn.Module):
             nn.init.zeros_(self.turn[-1].weight), nn.init.zeros_(self.turn[-1].bias)
 
     def forward(self, z, x):
-        """z [B, K, z + 1] (the last number's sign is the operation's sign), x [B, n, 2] -> [B, K, n]"""
+        """z [B, K, z + 1] (the last number's sign is the operation's sign), x [B, n, 2] or for every code its own [B, K, n, 2] -> [B, K, n]"""
         z, s = z[..., :-1], torch.sign(z[..., -1:])
+        if self.rest:
+            z, e = z[..., :-self.rest], z[..., -self.rest:]
+            y = x[:, None] if x.ndim == 3 else x
+            field = (torch.cos(y @ self.far + self.turned) @ (e * self.size.exp())[..., None])[..., 0] * math.sqrt(2 / self.rest)
         S, A = z @ self.S, z @ self.A
         if self.turn is not None:
             a, b = self.turn(z).chunk(2, -1)
             S, A = S + a, A + b
-        S, A, h = S.unflatten(-1, (self.layers, self.wide)), A.unflatten(-1, (self.layers, self.wide)), x[:, None]
+        S, A, h = S.unflatten(-1, (self.layers, self.wide)), A.unflatten(-1, (self.layers, self.wide)), x[:, None] if x.ndim == 3 else x
         for i in range(self.layers):
             h = torch.sin((h @ self.W[i] + self.b[i]) * (1 + S[:, :, None, i]) + A[:, :, None, i])
-        return s * (h @ self.o + self.c)
+        return s * (h @ self.o + self.c) + (field if self.rest else 0.)
 
 
 def proof(M, D, at=slice(None), points=1 << 21):

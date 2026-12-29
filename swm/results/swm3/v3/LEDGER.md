@@ -1754,3 +1754,20 @@ Idea and first trial are the CPU worker's (`DESIGN_MAKER.md`, 22:08 UTC); traini
 **Two explanations.** (A) *Form:* what operations of a kind share is how they are made; a net from a short code to an operation learns that from labels alone. Then the own maker is under the covariance at every number of labels, more so with more past, and the maker of a mixed or foreign past is not. (B) *Only a richer smoother:* any net trained on operations beats a covariance fitted on three length scales. Then the maker of a mixed past of equal size does as well as the own one.
 **Mechanism.** u(x) = net(x; z), eight normal numbers z turn gains and thresholds of three sine layers, either sign. The probability of all 24 labels of a past problem together is raised: 2,048 codes are heard without a gradient, 32 drawn by what the labels say of them carry it (Fisher). A new operation: 16,384 codes, a ladder, elliptical slices on the code.
 **Falsifier (practice, four kinds, 1,024 past problems of 24 labels, same questions):** own maker not under own covariance after 8 labels. **Decisions:** (A) holds: KINDS1 (24 secret kinds of the CPU worker) is answered once with own and mixed maker beside own and mixed covariance; the maker replaces the covariance in round 50 (inside new compositions); next level: a maker of kinds, learned over many kinds, that needs fewer past problems for a new one, the first place where LEARNING ITSELF can be learned here. (B) holds: one pooled maker replaces the smooth field everywhere and no credit for kinds. Neither: training adequacy first (loss still falling), then the line ends.
+
+### F130: outcome (`fb1`, 160 fresh streams a kind, read once; 23:05 UTC)
+
+D = loss after the twin's replies minus loss after true ones, one graph chosen on 16 labels, donor's rows off.
+
+| never-met parts, with memory | *waves* | *named* |
+| --- | --- | --- |
+| fitted on the SAME 16 labels, D | -.070 [-.097, -.044] | -.047 [-.066, -.027] |
+| fitted on 16 OTHER labels, D | +.018 [.009, .026] | +.013 [.003, .023] |
+| difference | **+.088 [.064, .112]** | **+.060 [.041, .079]** |
+| without memory, difference | +.079 [.058, .099] | +.056 [.034, .077] |
+| parts met before, difference | +.062 [.044, .080] | +.042 [.026, .059] |
+
+1. **Reuse is accepted by clause 1 on both kinds**, restoration exact (asserted in the run). The CPU worker's judge finds the same on its own twins (NESTED1: +.078 [.059, .097], 24 of 24 histories). A graph chosen by 16 labels and fitted on the same ones is worse than the donor's old graph (never met -.050 and -.041 under *keep*); fitted on others it beats it (+.036, +.022).
+2. *Ranking by a refit on simulated labels* beats agreement at the same rows after true replies (*waves* +.020 [.002, .039] met, +.033 [.011, .055] never met; *named* +.012 [-.006, .029] met, +.027 [.010, .044] never met) but still loses to *keep* on never-met parts: it softens the damage, it does not lift it.
+3. What a graph's structure says is worth little here even when it is not spoiled: +.013 to +.026 of a room of about .20 to the true graph. 32 labels are charged to every number.
+**What follows.** Clause 2 (8 choose, 8 fit) and the reviewer's rival (the same 16 labels, candidates ranked after their real refit, F134) are compared on the same candidates in the next integrated test, `abstract.py`; nothing is adopted before that.

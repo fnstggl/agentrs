@@ -417,9 +417,9 @@ if __name__ == "__main__" and sys.argv[1] == "make":                            
                     past = world(H, of, seed + 200 + number(of), M=24, Q=1, donors=pool)
                     n, note0 = SP.practise(SP.Span(), past, cut) if kw.get("span", "1") == "1" else (None, None)
                     torch.manual_seed(int(kw.get("init", 0)))
-                    M = MK.Maker(z=int(kw.get("z", 8)), wide=int(kw.get("wide", 96)), layers=int(kw.get("layers", 3)), deep=int(kw.get("deep", 0))).cuda()
+                    M = MK.Maker(z=int(kw.get("z", 8)), wide=int(kw.get("wide", 96)), layers=int(kw.get("layers", 3)), deep=int(kw.get("deep", 0)), rest=int(kw.get("rest", 0))).cuda()
                     M, note = MK.practise(M, past, cut, log=(lambda b: print("      ", b, flush=True)) if kw.get("say") == "1" else None, **how)
-                    torch.save(dict(m=M.state_dict(), how=dict(z=M.z, wide=M.wide, layers=M.layers, deep=int(kw.get("deep", 0))), note=note), f"{RD.RUNS}/v3_family_{name}_{f}_{H}_{of}.pt")
+                    torch.save(dict(m=M.state_dict(), how=dict(z=M.z - M.rest, wide=M.wide, layers=M.layers, deep=int(kw.get("deep", 0)), rest=M.rest), note=note), f"{RD.RUNS}/v3_family_{name}_{f}_{H}_{of}.pt")
                     print("     covariance", note0 and note0["held_out"], "maker", {k: v for k, v in note.items() if k != "book"}, note["book"][::max(1, len(note["book"]) // 8)], flush=True)
                     if of != f:
                         made[of, H] = M, note, n
