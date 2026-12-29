@@ -39,6 +39,12 @@ def test_pack_and_judge(tmp_path):
         q = np.where(own, np.where(un, novel, recurring), strange)[:, :, None, None]
         return q * np.eye(4)[prv["yq"]] + (1 - q) / 4
     r = DE.judge(pub, prv, {"arm:memory": arm(.6, .4, .2), "arm:scratch": arm(.4, .4, .3), "cost:memory": np.where(own, 24, 40) * np.ones((P, 2))}, ["memory:OVER:scratch"])
+    m, g = arm(.6, .4, .2), np.arange(P * 2 * 5).reshape(P, 2, 5)
+    h = g.copy()
+    h[0, 1, 3] += 1                                                                          # one place of one graph is another one: seen, and named
+    s = DE.judge(pub, prv, {"arm:truth": m, "arm:restored": m, "arm:other": m, "graph:truth": g, "graph:restored": g, "graph:other": h}, ["restored:SAME:truth", "other:SAME:truth"])["same"]
+    assert s["restored and truth"] == {"graphs alike in every field": 1., "fields that ever differ": [], "largest difference of a forecast": 0.}
+    assert s["other and truth"]["graphs alike in every field"] < 1 and s["other and truth"]["fields that ever differ"] == [3]
     d = {g: r[g]["memory over scratch"] for g in ("recurring", "novel", "strange")}
     assert d["recurring"][1] > .1 and abs(d["novel"][0]) < 1e-9 and d["strange"][2] < 0 and r["costs"]["recurring"]["memory"] == 24 and r["costs"]["strange"]["memory"] == 40
 

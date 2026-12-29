@@ -3,7 +3,8 @@ twice (format of KINDS1), and a bank of words the learner of ``born.py`` found i
 g(f(a, b), c) with g new and f lived (*recurring*) or new (*novel*), else equal to the last digit; and one pair a history from a kind nobody met (*strange*).
 deployment.py live SECRET KINDS PRIVATE_FOLDER HISTORY ...
 deployment.py pack SECRET KINDS PRIVATE_FOLDER EACH PAST PUBLIC REPLIES PRIVATE
-deployment.py judge PUBLIC PRIVATE FILE.npz [ARM:OVER:ARM ...]     FILE: ``arm:NAME`` [pairs, 2 twins, 256 questions, 4]; ``cost:NAME`` [pairs, 2] if any; intervals over histories"""
+deployment.py judge PUBLIC PRIVATE FILE.npz [ARM:OVER:ARM | ARM:SAME:ARM ...]     FILE: ``arm:NAME`` [pairs, 2 twins, 256 questions, 4]; ``cost:NAME`` [pairs, 2] and ``graph:NAME`` [pairs, 2, fields] if any; intervals over histories.
+    A:SAME:B compares every field of the graph and every forecast (restored runs, permuted labels that must not matter: F135)"""
 import functools
 import json
 import os
@@ -74,7 +75,11 @@ def pack(secret, count, folder, each, fams=E.HELD_FAM, **sizes):
 def judge(pub, prv, z, ask=()):
     own = prv["part"][:, None] == 0
     G = {"recurring": own & (prv["unseen"] == 0), "novel": own & (prv["unseen"] == 1), "strange": np.repeat(~own, 2, 1)}
-    out = NS.judge(pub, prv, z, ask, G)
+    out = NS.judge(pub, prv, z, [q for q in ask if ":OVER:" in q], G)
+    for a, b in (q.split(":SAME:") for q in ask if ":SAME:" in q):
+        g = [np.asarray(z[f"graph:{n}"]) for n in (a, b)]
+        out.setdefault("same", {})[f"{a} and {b}"] = {"graphs alike in every field": round(float((g[0] == g[1]).reshape(*g[0].shape[:2], -1).all(-1).mean()), 4), "fields that ever differ": np.flatnonzero((g[0] != g[1]).reshape(-1, g[0].shape[-1]).any(0)).tolist(),
+                                                      "largest difference of a forecast": float(np.abs(z[f"arm:{a}"].astype(float) - z[f"arm:{b}"].astype(float)).max())}
     H = sorted(set(pub["history"].tolist()))
     out["costs"] = {g: {a[5:]: round(float(np.mean([z[a][pub["history"] == h][w[pub["history"] == h]].mean() for h in H])), 3) for a in z if a.startswith("cost:")} for g, w in G.items()}
     return out
