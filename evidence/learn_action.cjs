@@ -8,6 +8,10 @@ function evaluate(belief,p){
    const mean=x=>q.loose?(predict(x,q.t)+predict(x,-q.t))/2:predict(x,q.t);
    return {...q,wiring:q.id>>2,probe:x=>predict(x,q.t),f:p.offers.map(mean)};
  });
+ return particles(a);
+}
+function particles(a){
+ if(a.length!==n)throw Error('particle count');
  const costs=[],scale=[],same=[],site=[],prior=[];
  for(let i=0;i<n;i++)for(let j=0;j<i;j++){
    const u=a[i],v=a[j];
@@ -73,4 +77,4 @@ function design(evaluate,p,step,policy,seed){
  }
  return best;
 }
-module.exports={evaluate,score,design,features};
+module.exports={evaluate,score,design,features,particles};
