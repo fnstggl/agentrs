@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Two diagnostic tests](judge.md) helped the selector beat its trained blind control but hurt deployment. Removing their influence on the final fit reduced error with the exact same graph roster.
+
 [New-device replication](span.md) passed for cornered switches with 39.3% lower mean error at 32, but failed on the smooth twins. Most of the lead was already present at eight. Keep the original available.
 
 [Revising an inherited switch](hinge.md) reduced mean error at the common refit by 43.4% across 96 fresh histories. One case accounts for 53% of the gain. [Substitution tests](retain_source.md) isolate the original failure.
