@@ -180,6 +180,9 @@ def decide(name, advs, twins, mem, kw):
         for part, A in L.items():
             fam = D[part]["families"]
             over = {f"{a} over {b}, {n} rows": pair(A[f"{b} {n}"], A[f"{a} {n}"], 16) for n in ROWS for a, b in (("+ core", "everything ordinary"), ("+ core", "+ blamed core"), ("core", "everything ordinary"), ("core", "combination of round 30"), ("everything ordinary", "combination of round 30"))}
+            for a, b in (("core", "everything ordinary"), ("+ core", "everything ordinary"), ("core", "net 1"), ("core", "twin")):      # R000062/F110: does the lead over the SAME rival grow with later rows?
+                lead = {n: A[f"{b} {n}"] - A[f"{a} {n}"] for n in ROWS}
+                over |= {f"growth of the lead of {a} over {b}, 8 to {n} rows": pair(lead[n], lead[8], 16) for n in ROWS[1:]}
             res[adv][part] = dict(loss={k: round(float(v.mean()), 4) for k, v in A.items()}, over=over, by_family={f: {k: round(float(v[[i for i, z in enumerate(fam) if z == f]].mean()), 4) for k, v in A.items() if k.split(" ")[0] in ("+", "everything", "core", "combination")} for f in sorted(set(fam))})
             print(adv, part, res[adv][part]["loss"], flush=True)
             for k, v in over.items():

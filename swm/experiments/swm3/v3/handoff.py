@@ -25,8 +25,9 @@ import numpy as np
 import torch
 
 from swm2.v3gpu import bank as BK, contract, episode as E, records as RD, streams as ST, tables as TB
-from evidence import pair
+import evidence
 
+pair = lambda a, b: evidence.pair(a, b, 16)                                                  # 64 streams: 16 blocks of four; 16 practice streams: each for itself
 D, F, T, OWN, SCORERS = ST.D, 8, 12, 4, ("four", "new 16", "replay 16", "rows 16", "true")
 DEPLOY = ("four", "new 16", "replay 16", "true")
 T0 = time.time()
@@ -246,7 +247,7 @@ def played(g, tabs, perm, slots, nodes, rule, blind, size=32):
 
 def witness(rule, q, tables, slots, nodes, full, own):
     """Two forced decisions through the same caller: the number that is forced arrives at deployment, the answers differ, the own decision restores them exactly"""
-    say = lambda c: E.deploy(BK.Grafted(BK.units(tables), slots, nodes, c), full)
+    say = lambda c: E.deploy(BK.Grafted(BK.units(tables), slots, nodes, c), full, None, None, None)
     said, before = [], say(own)
     for h in (BK.named(T, 0, 1, 0, 0), BK.named(T, 1, 7, 1, 1)):
         q.sold.zero_()
