@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Selective reuse](probe.md) reduced five-measurement deployment error by 38% versus Gaussian shrinkage. It rejected a misleading prior on all 96 shifted twins at eight probes. The planned comparison to 128 measurements failed.
+
 [Imagined risk](imagine.md) cost more than a simple information threshold on 96 fresh histories. Both promotion tests failed. Close this stopping study.
 
 [Learning when to stop](pursue.md) identified the clock family in 93/96 cases but missed both promotion tests. Unrelated problems account for most early stopping errors.
