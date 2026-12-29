@@ -3,6 +3,7 @@
   fork.py own PUBLIC REPLIES OUT.npz [GROUP ...]  my ordinary arms, from what is open and the replies
   fork.py judge PUBLIC PRIVATE FILE.npz ...       losses of all arms in the files (parts of the groups or other arms), contrasts of mine"""
 import glob
+import itertools
 import json
 import os
 import sys
@@ -109,79 +110,128 @@ class Source:
         return SH.readout(V[rows], y, self.k, V[ask])
 
 
+class Reading:
+    """One source and one recipient's rows: what a change decided by anybody is worth when it is carried out with these tables. Units under a change come from all 32 rows; the donor's reading is frozen before any decision"""
+
+    def __init__(self, s, O, y):
+        self.s, self.O, self.y, self.every, self.ask = s, O, y, np.arange(s.n), np.arange(s.n, len(s.U))
+        self.units, self.at, self.laws = {}, {}, {}
+
+    def draws(self, j):
+        if j not in self.units:
+            self.units[j] = UB.posterior(self.O.views[j], self.s.law, self.s.U[self.every], self.y, self.s.n, self.O.uses[j], draws=64)[0]
+        return self.units[j]
+
+    def read(self, j):
+        """The donor's law under change j, units from the common 32 rows"""
+        if j not in self.laws:
+            self.laws[j] = UB.averaged(self.O.views[j], self.s.law, self.s.U[self.ask], self.draws(j), self.O.uses[j], most=24)
+        return self.laws[j]
+
+    def played(self, edit):
+        """A frozen change -> forecasts of the law it leaves, and of a fresh learner on the own 32 rows"""
+        j = self.s.edits.index(tuple(edit))
+        if j not in self.at:
+            self.at[j] = (self.read(j), self.s.fresh(edit, self.draws(j), self.O.uses[j], self.every, self.y, self.ask))
+        return self.at[j]
+
+
+def knowing(s):
+    """The prior of somebody who knows how such problems are made (R000070/F118): nine tenths on the word of the donor's other quantity and on pairs without a column of the donor, one tenth as before"""
+    p, used = s.prior.copy(), set(sum(s.B, ()))
+    if s.T is not None and s.q[0] // 2 != s.q[1] // 2:
+        copy_ = np.array([e[0] == "word" and e[2] == s.q[1 - e[1]] // 2 for e in s.edits])
+        word = np.array([e[0] == "word" for e in s.edits])
+        if copy_.any():
+            p[word] = p[word].sum() * (.1 / word.sum() + .9 * copy_[word] / copy_.sum())
+    pair = np.array([e[0] == "pair" for e in s.edits])
+    free = np.array([e[0] == "pair" and not used & set(e[2:]) for e in s.edits])
+    if free.any():
+        p[pair] = p[pair].sum() * (.1 / pair.sum() + .9 * free[pair] / free.sum())
+    return p
+
+
 def arms(pub, host, g, told=None, banks=FK.BANKS, public=96):
     """Every ordinary arm for the three recipients of group g -> [{name: probabilities [256, k]}] x 3, facts.
-      open, all 24     the list of all changes, all replies: the mixture; "crossed": the next recipient's replies weigh the changes, own ones the units; "own 32": the likeliest change, then a fresh learner on own rows
-      open, KIND       eight bought replies in two lots of four, the second after the first (F114): "its 16", and after the likeliest change is frozen "law and 32", "own 32"
-      menu             the two bindings of the menu, all replies: "likelier", "crossed"; "keep", "rebind" without looking at a reply
-      restart          own 32 rows, raw inputs"""
+      open, all 24        the list of all changes, all replies: the mixture; "crossed": the next recipient's replies weigh the changes, own ones the units
+      open, KIND          eight bought replies in two lots of four, the second after the first (F114); "second lot crossed": bought after the next recipient's first replies
+      knowing, KIND       the same with the prior of somebody who knows how the problems are made (F118)
+        ... its 16        the mixture after the own 16 labels
+        ... shares, ...   the shares of all changes are frozen instead of one change
+        ... law and 32    the likeliest change is frozen; the law it leaves, units from the common 32 rows
+        ... own 32        the same change, a fresh learner on the common 32 rows
+      A decides, B plays  change chosen with the words of bank A after the first eight offers (own replies, or the next recipient's: "crossed"), carried out with the tables of bank B (F116)
+      menu                the two bindings of the menu, all replies: "likelier", "crossed"; "keep", "rebind" without looking at a reply
+      restart             own 32 rows, raw inputs"""
     N, y, fy = 3, host["replies"][g].astype(int), pub["first_y"][g].astype(int)
     label = [np.r_[fy, y[i]] for i in range(N)]
     S = {b: Source(pub, g, pub["bank"][g, FK.BANKS.index(b)]) for b in banks}
     S["no words"] = Source(pub, g)
     if told is not None:
         S["true operations"] = Source(pub, g, np.stack([f(*GRID) for f in told]).astype(np.float32))
-    out, facts = tuple({} for _ in range(N)), tuple({} for _ in range(N))
+    out, facts, decided, plays = tuple({} for _ in range(N)), tuple({} for _ in range(N)), {}, {}
     for name, s in S.items():
         n, first = s.n, list(range(FK.FIRST))
         ask, every = np.arange(n, len(s.U)), list(range(n))
         some = ask[np.random.default_rng(0).permutation(len(ask))[:public]]                  # the questions' inputs are public
         O = BU.Open(s.views(s.edits), s.prior, s.law, s.U, n, s.uses, s.d)
-        say = lambda e, w, top: [[*s.edits[j], round(float(a), 4)] for j, a in sorted(zip(top, w), key=lambda v: -v[1])[:5]]
+        say = lambda top, w: [[*s.edits[j], round(float(a), 4)] for j, a in sorted(zip(top, w), key=lambda v: -v[1])[:5]]
         whole = [O.told(every, label[i]).settle() for i in range(N)]
+        put = lambda i, a, p: out[i].__setitem__(f"{name}: {a}", p)
+        play = plays[name] = [Reading(s, O, label[i]) for i in range(N)]
+        for i in range(N):
+            play[i].units.update({int(j): v for j, v in zip(whole[i][0], whole[i][2])})
+
+        def frozen(i, a, R):
+            e = s.edits[int(R[0][int(R[1].argmax())])]
+            law, fresh = play[i].played(e)
+            top = [(int(j), w) for j, w in zip(*R[:2]) if w > .01]
+            put(i, f"{a}: shares, law and 32", sum(w * play[i].read(j) for j, w in top) / sum(w for _, w in top))
+            put(i, f"{a}: law and 32", law), put(i, f"{a}: own 32", fresh)
+            return e
         # the menu
         other = next(b for b in host["menu"][g].tolist() if tuple(map(tuple, b)) != s.B)
         m = next(q for q in (0, 1) if tuple(other[q]) != s.B[q])
         pair = [KEEP, ("pair", m, *other[m])] + ([("pair", m, *other[m][::-1])] if s.T is not None else [])                 # a word may read the new pair in either order
         M = BU.Open(s.views(pair), np.r_[.5, np.full(len(pair) - 1, .5 / (len(pair) - 1))], s.law, s.U, n, [set(sum(s.B, ())) | set(e[2:] if e[0] == "pair" else ()) for e in pair], s.d)
         menu = [M.told(every, label[i]).settle() for i in range(N)]
-        moves = lambda W: float(sum(a for j, a in zip(*W[:2]) if j))
-        # the first lot is the same for all three: nothing has told them apart
-        O.told(first, fy)
-        lot = {q: BU.pick(O, q, range(FK.FIRST, n), some) for q in BU.KINDS}
-        out_ = lambda i, a, p: out[i].__setitem__(f"{name}: {a}", p)
+        moved = lambda W: float(sum(a for j, a in zip(*W[:2]) if j))
         for i in range(N):
             o, f = (i + 1) % N, facts[i].setdefault(name, dict(s.facts))
             O.told(every, label[i])
-            out_(i, "open, all 24", O.forecast(ask, whole[i]))
-            f["all 24"] = say(s, whole[i][1], whole[i][0])
-            draws = {int(j): v for j, v in zip(whole[i][0], whole[i][2])}
-
-            def under(j):
-                """Units of recipient i under change j, all 32 rows"""
-                if j not in draws:
-                    draws[j] = UB.posterior(O.views[j], s.law, s.U[every], label[i], n, O.uses[j], draws=64)[0]
-                return draws[j]
-            law32 = lambda j: UB.averaged(O.views[j], s.law, s.U[ask], under(j), O.uses[j], most=24)
-            fresh = {}
-
-            def own32(j):
-                if j not in fresh:
-                    fresh[j] = s.fresh(s.edits[j], under(j), O.uses[j], every, label[i], ask)
-                return fresh[j]
-            best = int(whole[i][0][int(whole[i][1].argmax())])
-            out_(i, "open, all 24: law and 32", law32(best)), out_(i, "open, all 24: own 32", own32(best))
-            top, w, _ = whole[o]
-            out_(i, "open, all 24, crossed", sum(a * law32(int(j)) for j, a in zip(top, w) if a > .01) / sum(a for a in w if a > .01))
-            for q in BU.KINDS + ("worth, second lot crossed",):
-                a = q.split(",")[0]
-                heard, rest = label[o] if "crossed" in q else label[i], [r for r in range(FK.FIRST, n) if r not in lot[a]]
+            put(i, "open, all 24: mixture", O.forecast(ask, whole[i])), frozen(i, "open, all 24", whole[i])
+            f["open, all 24"] = say(*whole[i][:2])
+            top = [(int(j), a) for j, a in zip(*whole[o][:2]) if a > .01]
+            put(i, "open, all 24, crossed: mixture", sum(a * play[i].played(s.edits[j])[0] for j, a in top) / sum(a for _, a in top))
+            w = np.array([dict(zip(menu[i][0].tolist(), menu[i][1])).get(j, 0.) for j in range(len(pair))])
+            P = [play[i].played(e)[0] for e in pair]
+            new = sum(a * p for a, p in zip(w[1:] / w[1:].sum() if w[1:].sum() > 0 else np.full(len(pair) - 1, 1 / (len(pair) - 1)), P[1:]))
+            for a, p in (("keep", P[0]), ("rebind", new), ("likelier", new if moved(menu[i]) > .5 else P[0]), ("crossed", new if moved(menu[o]) > .5 else P[0])):
+                put(i, f"menu: {a}", p)
+            f["menu"] = round(moved(menu[i]), 4)
+        for who, L, kinds in (("open", O, BU.KINDS + ("worth, second lot crossed",)), ("knowing", O.other(knowing(s)), ("chance", "worth"))):
+            L.told(first, fy)                                                                # the first lot is the same for all three: nothing has told them apart
+            lot = {q: BU.pick(L, q, range(FK.FIRST, n), some) for q in BU.KINDS if q in kinds}
+            for i, q in itertools.product(range(N), kinds):
+                a, o = q.split(",")[0], (i + 1) % N
                 rows = first + lot[a]
-                rows = rows + BU.pick(O.told(rows, heard[rows]), a, rest, some)
-                R = O.told(rows, label[i][rows]).settle()
-                out_(i, f"open, {q}: its 16", O.forecast(ask, R))
-                j = int(R[0][int(R[1].argmax())])
-                out_(i, f"open, {q}: law and 32", law32(j)), out_(i, f"open, {q}: own 32", own32(j))
-                f[q] = dict(rows=[int(r) for r in rows[FK.FIRST:]], edits=say(s, R[1], R[0]))
-            # the menu
-            M.told(every, label[i])
-            P = {j: UB.averaged(M.views[j], s.law, s.U[ask], v, M.uses[j], most=24) for j, v in zip(menu[i][0].tolist(), menu[i][2])}
-            new = [j for j in menu[i][0].tolist() if j]
-            v = np.array([dict(zip(menu[i][0].tolist(), menu[i][1]))[j] for j in new])
-            moved = sum(a * P[j] for a, j in zip(v / v.sum() if v.sum() > 0 else np.full(len(new), 1 / len(new)), new))
-            for a, p in (("keep", P[0]), ("rebind", moved), ("likelier", moved if moves(menu[i]) > .5 else P[0]), ("crossed", moved if moves(menu[o]) > .5 else P[0])):
-                out_(i, f"menu: {a}", p)
-            f["menu"] = round(moves(menu[i]), 4)
+                heard = label[o] if "crossed" in q else label[i]
+                rows = rows + BU.pick(L.told(rows, heard[rows]), a, [r for r in range(FK.FIRST, n) if r not in lot[a]], some)
+                R = L.told(rows, label[i][rows]).settle()
+                put(i, f"{who}, {q}: its 16", L.forecast(ask, R))
+                e = frozen(i, f"{who}, {q}", R)
+                facts[i][name][f"{who}, {q}"] = say(*R[:2])
+                if q == "chance" and who == "open":
+                    decided[name, i, "own"] = e
+                    R = L.told(rows, label[o][rows]).settle()
+                    decided[name, i, "crossed"] = s.edits[int(R[0][int(R[1].argmax())])]
+    for a, b in itertools.product(("new", "replay"), repeat=2):
+        for i, q in itertools.product(range(N), ("own", "crossed")):
+            if (a, i, q) in decided and b in plays:
+                e = decided[a, i, q]
+                e = KEEP if e not in plays[b][i].s.edits else e                              # another bank's change that is the present state of this one
+                law, fresh = plays[b][i].played(e)
+                out[i][f"{a} decides, {b} plays, {q} replies: law and 32"], out[i][f"{a} decides, {b} plays, {q} replies: own 32"] = law, fresh
     U, n = s.U, s.n
     for i in range(N):
         out[i]["restart"] = SH.readout(U[:n, :-1], label[i], int(pub["k"][g]), U[n:, :-1])
@@ -220,39 +270,57 @@ def together(files, G):
     return list(L), lp - np.logaddexp.reduce(lp, -1, keepdims=True), F
 
 
-def right(edit, pub, prv, g, i):
-    """Is this the change that was made? A word counts by the operation it stands for in most of its uses: asked of the judge's names only for the true operations, so here only pairs and keep are judged by name"""
+def right(edit, prv, g, i, bank=None):
+    """Is this the change that was made? A word counts if a function of it explains more than half of the operation in force (``like``)"""
     kind, m = FK.KINDS[int(prv["kind"][g, i])], int(prv["node"][g])
     if kind == "stable":
         return edit[0] == "keep"
     if kind == "rebound":
         return edit[0] == "pair" and edit[1] == m and set(edit[2:4]) == set(prv["other"][g][m].tolist())
-    return edit[0] == "word" and edit[1] == m
+    return edit[0] == "word" and edit[1] == m and (bank is None or prv["like"][g, bank, edit[2], 2] > .5)
 
 
 def contrasts(pub, prv, names, logp, F):
-    L, h = FK.judge(pub, prv, logp), pub["history"]                                          # [arms, groups, kinds, sides]
-    H, at = sorted(set(h.tolist())), {a: L[i] for i, a in enumerate(names)}
-    kinds = [("all", None)] + [(q, i) for i, q in enumerate(FK.KINDS)]
+    L, h = FK.judge(pub, prv, logp)[..., 2], pub["history"]                                  # all questions: [arms, groups, kinds]
+    H, at, copied = sorted(set(h.tolist())), {a: L[i] for i, a in enumerate(names)}, prv["copied"].astype(bool)
+    pick = {"all": lambda d: d.mean(1), **{q: (lambda d, i=i: d[:, i]) for i, q in enumerate(FK.KINDS)}, "swapped, donor's other operation": lambda d: np.where(copied, d[:, 2], np.nan), "swapped, a stranger's": lambda d: np.where(copied, np.nan, d[:, 2])}
 
-    def over(a, b):
-        d = (at[b] - at[a])[..., 2]
-        return {q: RV.interval([(d[h == i].mean() if j is None else d[h == i][:, j].mean()) for i in H]) for q, j in kinds}
-    out = {"histories": len(H), "groups": len(h), "loss of all questions (stable, rebound, swapped, all)": {a: [round(float(v[:, j, 2].mean()), 4) for j in range(3)] + [round(float(v[..., 2].mean()), 4)] for a, v in at.items()}}
+    def unit(d):
+        out = {}
+        for q, f in pick.items():
+            v = f(d)
+            by = [np.nanmean(v[h == i]) for i in H if not np.isnan(v[h == i]).all()]
+            out[q] = RV.interval(by) if len(by) > 1 else None
+        return out
+    over = lambda a, b: unit(at[b] - at[a])
+    out = {"histories": len(H), "groups": len(h), "groups with a stranger's operation": int((~copied).sum()),
+           "loss of all questions (stable, rebound, swapped, all)": {a: [round(float(v[:, j].mean()), 4) for j in range(3)] + [round(float(v.mean()), 4)] for a, v in at.items()}}
+    ends = ("its 16", "law and 32", "own 32", "shares, law and 32")
     for s in sorted({a.split(":")[0] for a in names if ": open, all 24" in a}):
-        q = out[s] = {}
-        m = lambda a: f"{s}: {a}"
-        q["replies: open over crossed"], q["open over keep"], q["open over restart"] = over(m("open, all 24"), m("open, all 24, crossed")), over(m("open, all 24"), m("menu: keep")), over(m("open, all 24"), "restart")
+        q, m = {}, lambda a: f"{s}: {a}"
+        out[s] = q
+        q["replies: open over crossed"], q["open over keep"], q["open over restart"] = over(m("open, all 24: mixture"), m("open, all 24, crossed: mixture")), over(m("open, all 24: mixture"), m("menu: keep")), over(m("open, all 24: mixture"), "restart")
         q["menu: likelier over keep"], q["menu: likelier over crossed"] = over(m("menu: likelier"), m("menu: keep")), over(m("menu: likelier"), m("menu: crossed"))
-        for end in ("its 16", "law and 32", "own 32"):
+        for end in ends:
             for a in ("chance", "disagree", "worth, second lot crossed"):
                 q[f"asking, {end}: worth over {a}"] = over(m(f"open, worth: {end}"), m(f"open, {a}: {end}"))
-        q["what the other 16 labels are worth"] = over(m("open, all 24"), m("open, worth: its 16"))
-        if F:
-            q["share of belief on the right change (stable, rebound, any other word at the right place)"] = {
-                a: [round(float(np.mean([sum(e[4] for e in (f[s][a] if a == "all 24" else f[s][a]["edits"]) if right(e, pub, prv, g, i)) for (g, i), f in F.items() if s in f and prv["kind"][g, i] == j])), 3) for j in range(3)] for a in ("all 24",) + BU.KINDS}
-    for a in ("open, all 24", "open, all 24: own 32", "open, worth: its 16", "menu: likelier"):
+            q[f"knowing how problems are made, {end}: over open"] = over(m(f"knowing, worth: {end}"), m(f"open, worth: {end}"))
+        q["what the other 16 labels are worth"] = over(m("open, all 24: law and 32"), m("open, worth: law and 32"))
+        if F and s in FK.BANKS + ("no words",):
+            bank = FK.BANKS.index(s) if s in FK.BANKS else None
+            q["share of belief on the right change (stable, rebound, swapped)"] = {a: [round(float(np.mean([sum(e[4] for e in f[s][a] if right(e, prv, g, i, bank)) for (g, i), f in F.items() if s in f and prv["kind"][g, i] == j])), 3) for j in range(3)]
+                                                                                 for a in ("open, all 24", "open, chance", "open, disagree", "open, worth", "knowing, chance", "knowing, worth")}
+    for a in ("open, all 24: mixture", "open, all 24: own 32", "open, worth: its 16", "open, chance: its 16", "menu: likelier"):
         out[f"new words, {a}"] = {f"over {b}": over(f"new: {a}", f"{b}: {a}") for b in ("four", "replay", "foreign", "no words") if f"{b}: {a}" in at and f"new: {a}" in at}
+    c = lambda a, b, q, end: at[f"{a} decides, {b} plays, {q} replies: {end}"]
+    if "new decides, new plays, own replies: own 32" in at:
+        for end in ends[1:3]:                                                                # R000068/F116: the decision and the tables that carry it out, apart
+            out[f"decision and execution apart, {end}"] = {
+                "cells (decides, plays)": {f"{a}, {b}, {q}": round(float(c(a, b, q, end).mean()), 4) for a, b, q in itertools.product(("new", "replay"), ("new", "replay"), ("own", "crossed"))},
+                "decision: new over replay, tables fixed (mean of both)": unit(sum(c("replay", b, "own", end) - c("new", b, "own", end) for b in ("new", "replay")) / 2),
+                "the same beyond crossed replies": unit(sum(c("replay", b, "own", end) - c("new", b, "own", end) - c("replay", b, "crossed", end) + c("new", b, "crossed", end) for b in ("new", "replay")) / 2),
+                "execution: new over replay, decision fixed (mean of both)": unit(sum(c(a, "replay", "own", end) - c(a, "new", "own", end) for a in ("new", "replay")) / 2),
+                "own over crossed replies, new decides and plays": unit(c("new", "new", "crossed", end) - c("new", "new", "own", end))}
     return out
 
 
@@ -265,4 +333,4 @@ if __name__ == "__main__":
     else:
         pub, prv = BK.opened(dict(np.load(a[1]))), dict(np.load(a[2]))
         prv = {q[4:]: v for q, v in prv.items() if q.startswith("key_")} or prv
-        print(json.dumps({"read_with": receipt, **contrasts(pub, prv, *together(a[3:], len(pub["k"])))}, indent=1))
+        print(json.dumps({"read_with": receipt, **contrasts(pub, prv, *together(a[3:], len(pub["k"])))}, indent=1).replace("\n    ", " "))

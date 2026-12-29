@@ -1361,3 +1361,18 @@ Found while building packet V8. A donor's law (1024 rows, two of my development 
 
 **Limitation behind it.** V87 made the belief about units follow the rows, but as a *number*. A sharp law read at a slightly wrong place is confidently wrong, so the more precise the abstraction, the more it is punished: with point units it looks worse than no abstraction. Two things were missing: the uncertainty (a third to a half of the repair) and the way from labels back to the units (the rest).
 **What it is:** ordinary Bayesian inference by sequential Monte Carlo, built by me, with a known form of the shift (zero and scale of every column). No learned mechanism, no credit to the learner. **What it means for the first question:** labels carried far more than any arm so far took from them; the arms compared "words" and "no words" under an error that decided the comparison. Screen only: 12 groups, development operations, true operations as words; the packet with born words will say how much is left there.
+
+## V90. Having invented operations does not make the next, different one cheaper to invent, as far as a belief about functions goes (screen, 13:24 UTC 2026-12-29, 16 drawn operations, `heritage.py`, `SCREEN_heritage.json`)
+
+**Question.** The first step of recursion inside my learner: do earlier words make the birth of a word for an operation of another formula better? **Mechanism tried:** a covariance over functions of two inputs, learned from 32 earlier operations (shares and widths of smooth, rough and one-sided parts by how well values of a word foretell its others; then how the words themselves vary, its share chosen by leaving words out). A word is born as values on a grid under that belief. **Privileged on purpose:** the 32 *true* operations stood in for own words, the places were told. If it fails here, it fails with rough words.
+
+| Loss of a fresh problem at 128 rows, word born in one problem of | 256 rows | 1024 rows |
+|---|---|---|
+| no word | .900 | .900 |
+| network from random weights (the founder's way) | .879 | .840 |
+| one width guessed by a person (1) | **.857** | **.828** |
+| belief learned from earlier operations | .900 | .839 |
+| the same from earlier operations turned by random angles | .895 | .829 |
+| *true operation* | *.761* | *.761* |
+
+Learned belief over the network: 256 rows -.021 [-.037, -.005], 1024 rows +.001 [-.050, .052]; over the guess -.042 [-.072, -.013] and -.012 [-.044, .021]. **Not supported**, although the belief does foretell values of a new operation better (-.585 instead of -.698 per value by leaving out). *Two explanations:* (a) drawn operations share little beyond smoothness (turned words do as well: consistent); (b) the search, not the belief, limits births (one start, 300 steps: open; the learned belief fits its own rows and loses the kept-back ones at 256). Room exists (.079 [.040, .119] from the network to the true operation) but this mechanism does not take it. **Dropped**, not tuned further. What carries over between operations of different formulas remains unshown.

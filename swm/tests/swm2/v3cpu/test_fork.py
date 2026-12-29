@@ -40,7 +40,9 @@ def test_the_law_is_there(packed):
         b, m = host["menu"][g], int(prv["node"][g])
         assert np.array_equal(b[prv["on_menu"][g]], pub["binding"][g]) and (b[0, 1 - m] == b[1, 1 - m]).all() and not set(b[0, m]) & set(b[1, m])
         # the three laws, put together again from the keys: a nearest neighbour in the donor's quantities foretells the labels
-        f = [F[int(pub["history"][g])][str(o)] for o in prv["ops"][g]]
+        every = {o: q for w in F for o, q in w.items()}
+        f = [every[str(o)] for o in (*prv["ops"][g], prv["now"][g])]
+        assert prv["copied"][g] == (prv["now"][g] == prv["ops"][g][1 - m]) and (prv["copied"][g] or prv["now"][g] not in prv["ops"][g])
         unit = [(lambda v: (v.mean(), v.std()))(q(*np.random.default_rng(5).normal(size=(2, 20000)))) for q in f]
 
         def see(z, ops, pairs):
@@ -53,12 +55,15 @@ def test_the_law_is_there(packed):
                     B, C = [old[0][::w0], old[1][::w1]], [old[0][::w0], old[1][::w1]]
                     C[m] = new[m][::w2]
                     train = see(d, (0, 1), B)
-                    for kind, (ops, pairs) in {0: ((0, 1), B), 1: ((0, 1), C), 2: (tuple(1 - m if i == m else i for i in (0, 1)), [q[::w2] if i == m else q for i, q in enumerate(B)])}.items():
+                    for kind, (ops, pairs) in {0: ((0, 1), B), 1: ((0, 1), C), 2: (tuple(2 if i == m else i for i in (0, 1)), [q[::w2] if i == m else q for i, q in enumerate(B)])}.items():
                         z = see(x[pub["away"][g]], ops, pairs)
                         near = pub["donor_y"][g][((z[:, None] - train[None]) ** 2).sum(-1).argmin(1)]
                         y = prv["yq"][g][list(prv["kind"][g]).index(kind)][pub["away"][g]]
                         best[kind] = max(best.get(kind, 0), float((near == y).mean()))
         assert min(best.values()) > .7, best
+    assert 0 < prv["copied"].sum() < 12 and prv["like"].shape == (12, 4, 8, 3)
+    for g in np.flatnonzero(~prv["copied"]):
+        assert (np.nanmax(prv["like"][g][:, :, 2], 1) > .5).all()                             # its word is in every bank
 
 
 def test_banks(packed):

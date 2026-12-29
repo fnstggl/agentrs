@@ -2,6 +2,8 @@
   Belief    the bindings (one view of the inputs each) times draws of zero and scale of the columns in use, weighed by the labels opened so far (unitbelief.posterior)
   pick      a lot out of the open rows: by chance (the order of the offers), by disagreement (what the hypotheses disagree about most), or by worth (what the joint labels of the lot say about the labels of the public questions)
 Units come from all visible inputs, bought or not, so that no policy has better calibration than another; what the labels say about the units is part of the reply."""
+import copy
+
 import numpy as np
 
 from . import unitbelief as UB
@@ -104,6 +106,12 @@ class Open:
         self.s = r.normal(size=(draws, d, 2)) * np.array([1 / np.sqrt(n), 1 / np.sqrt(2 * (n - 1))])
         Z = self._in_units(np.arange(draws), np.arange(n)).reshape(-1, X.shape[1])
         self.lp = np.stack([law(v(Z)).reshape(draws, n, -1).astype(np.float32) for v in views])       # [changes, draws, visible rows, k]
+
+    def other(self, prior):
+        """The same forecasts under another prior"""
+        o = copy.copy(self)
+        o.prior = np.log(np.asarray(prior) / np.sum(prior))
+        return o
 
     def _in_units(self, draw, rows):
         d, s = self.s.shape[1], self.s[draw]
