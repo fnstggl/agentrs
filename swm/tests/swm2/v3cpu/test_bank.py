@@ -109,3 +109,26 @@ def test_two_banks_keep_their_order_and_the_arms_run():
     weights = {f"{b}, {s}": [.5, .3, .2] for b in B.BANKS for s in B.SETS}
     r = B.judged(*({q: np.concatenate([v, v]) for q, v in d.items()} for d in (pub, prv)), weights, {q: np.concatenate([v, v], 1 if q == "logp" else 0) if q not in ("arms", "seconds") else v for q, v in z.items()})
     assert "choice over swapped identity" in r["sharp, own rows"] and "rough, all rows: blind selector" in r["loss (inside, outside)"]
+    x = r["rough, all rows"]
+    assert set(x["all questions, every recipient"]["told class over pooled choice"]) == set(BK.KINDS)
+
+
+def test_a_gain_on_the_twins_and_a_loss_elsewhere_have_opposite_signs():
+    """R000054/F101: gains of .04 on both twins outside, losses of .06 on *holds* and *other law*: the average over the twins says yes, the average over all recipients and questions no"""
+    import bank as B
+    pub, rep, prv = BK.pack(("test", 7), 3, E.TRAIN_FAM, words(), POINTS)
+    from swm2.v3cpu import linked as LK
+    side, names, Z = LK.sides(pub, prv), B.arms(1), []
+    for a in names:
+        p = np.full((3, 5, RV.ASKED), .5)                                                    # probability of the true class
+        if a.endswith(": told class"):
+            for g in range(3):
+                for r in range(5):
+                    q = BK.KINDS[prv["kind"][g, r]]
+                    p[g, r, side[g, r]] = .5 * np.exp({"replaced A": .04, "replaced B": .04, "holds": -.06, "other law": -.06}.get(q, 0))
+        l = np.zeros((3, 5, RV.ASKED, 4))
+        np.put_along_axis(l, prv["yq"][..., None].astype(int), 1, -1)
+        Z.append(np.log(np.where(l == 1, p[..., None], (1 - p[..., None]) / 3)))
+    z = dict(logp=np.array(Z), arms=np.array(names), picks=np.zeros((3, 5, 1, 4), int), nodes=np.zeros((3, 1, 2, 2), int), groups=np.arange(3), seconds=0)
+    o = B.judged(pub, prv, {f"rough, {s}": [1, 0, 0] for s in B.SETS}, z)["rough, own rows"]
+    assert o["told class over pooled choice"][0] == .04 and abs(o["ALL five recipients, all questions (R000054/F101)"]["told class over pooled choice"][0] + .004) < 1e-3

@@ -258,7 +258,7 @@ def judge(public, private, answers, *more):
     pub, prv, A = dict(np.load(public)), dict(np.load(private)), [dict(np.load(f)) for f in (answers, *more)]
     arms = [str(a) for z in A for a in z["arms"]]
     return {"public_digest": digest(pub), "answers_sha256": [hashlib.sha256(open(f, "rb").read()).hexdigest() for f in (answers, *more)],
-            "result": RV.judged(pub, prv, np.concatenate([z["logp"] for z in A]), np.concatenate([z["lots"] for z in A]), arms, [a for a in arms if a in ("cheap", "mixture") or "crossed" in a or "deaf" in a], kinds)}
+            "result": RV.judged(pub, prv, np.concatenate([z["logp"] for z in A]), np.concatenate([z["lots"] for z in A]), arms, [a for a in arms if a in ("cheap", "mixture", "cheap, mine", "inference, mine") or a.endswith("late crossed") or a in ("deaf late", "full late, none", "full late, six telling", "deaf late, six telling, with inference")], kinds)}
 
 
 if __name__ == "__main__":

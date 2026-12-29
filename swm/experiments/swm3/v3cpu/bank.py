@@ -225,6 +225,9 @@ def judged(pub, prv, weights, *answers):
     c = lambda a, b, kinds=REPLACED, side="outside", g=slice(None): RV.interval((of(b, kinds, side) - of(a, kinds, side))[g])
     o = {"groups": len(new), "blind selector (donor's nodes, average replacement, no operations)": weights,
          "loss (inside, outside)": {a: {q: [round(float(np.nanmean(L[s][i][:, j])), 3) if np.isfinite(L[s][i][:, j]).any() else None for s in ("inside", "outside")] for j, q in enumerate(BK.KINDS)} for i, a in enumerate(names)}}
+    whole = BK.losses(pub, prv, lp - np.logaddexp.reduce(lp, -1, keepdims=True), split=False)      # all questions of a recipient, then all five recipients of a donor: the only average a policy may be judged by
+    every = lambda a, b: RV.interval((whole[names.index(b)] - whole[names.index(a)]).mean(1))
+    each = lambda a, b: {q: RV.interval((whole[names.index(b)] - whole[names.index(a)])[:, K(q)]) for q in BK.KINDS}
     for b in range(B):
         for s in SETS:
             n = lambda a: a if a == "no operations" else f"{s}: true" if a == "true" else f"{BANKS[b]}, {s}: {a}"
@@ -233,6 +236,9 @@ def judged(pub, prv, weights, *answers):
             m["mixture over donor's nodes, by kind"], m["mixture over no operations, by kind"] = ({q: c(n("mixture"), n(x), (q,)) for q in BK.KINDS[:4]} for x in ("donor's nodes", "no operations"))
             m["pooled over single choice, by kind"], m["told class over pooled choice, by kind"] = ({q: c(n(x), n(y), (q,)) for q in BK.KINDS[:4]} for x, y in (("pooled choice", "choice"), ("told class", "pooled choice")))
             m["pooled choice over donor's nodes, by kind"] = {q: c(n("pooled choice"), n("donor's nodes"), (q,)) for q in BK.KINDS[:4]}
+            m["ALL five recipients, all questions (R000054/F101)"] = {f"{x} over {y}": every(n(x), n(y)) for x, y in (("choice", "donor's nodes"), ("choice", "no operations"), ("choice", "blind selector"), ("choice", "crossed choice"), ("pooled choice", "choice"), ("told class", "pooled choice"), ("told class and node", "told class"),
+                 ("told class, node and word", "told class and node"), ("matched", "pooled choice"), ("mixture", "pooled choice"), ("mixture", "donor's nodes"), ("mixture", "no operations"), ("mixture", "blind selector"))} | ({"mixture, sharp over rough": every(n("mixture"), f"{BANKS[0]}, {s}: mixture"), "held choice over the rough choice": every(n("held choice"), f"{BANKS[0]}, {s}: choice"), "choice over held choice": every(n("choice"), n("held choice"))} if b else {})
+            m["all questions, every recipient"] = {f"{x} over {y}": each(n(x), n(y)) for x, y in (("told class", "pooled choice"), ("pooled choice", "donor's nodes"), ("mixture", "donor's nodes"))}
             m["by the operation that is needed (A)"] = {q: {"groups": int((new[:, 0] == q).sum()), **{f"{x} over donor's nodes": c(n(x), n("donor's nodes"), ("replaced A",), g=new[:, 0] == q) for x in ("matched", "choice", "mixture", "true")}} for q in BK.OPS if (new[:, 0] == q).sum() > 1}
             if b:
                 r = lambda a: f"{BANKS[0]}, {s}: {a}"

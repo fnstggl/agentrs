@@ -101,13 +101,15 @@ def twins(kind):
     return np.array([at[HEARS[KINDS[j]]] if KINDS[j].startswith("replaced") else -1 for j in kind])
 
 
-def losses(pub, prv, logp):
-    """``logp`` [arms, groups, recipients, questions, 4] -> mean loss {side: [arms, groups, kinds]}, nan where a kind has no question on that side"""
+def losses(pub, prv, logp, split=True):
+    """``logp`` [arms, groups, recipients, questions, 4] -> mean loss {side: [arms, groups, kinds]}, nan where a kind has no question on that side; not ``split``: [arms, groups, kinds], all questions together"""
     lp, G = np.asarray(logp, float), len(prv["kind"])
     if lp.shape[1:] != (G, len(KINDS), RV.ASKED, 4) or np.abs(np.exp(lp).sum(-1) - 1).max() > .001:
         raise RV.Refused("shape or sum of probabilities")
     l = -np.maximum(np.take_along_axis(lp, np.broadcast_to(prv["yq"][None, ..., None].astype(int), (*lp.shape[:-1], 1)), -1)[..., 0], np.log(1e-4))
     s, order, out = LK.sides(pub, prv), np.argsort(prv["kind"], 1), {}
+    if not split:
+        return np.take_along_axis(l.mean(-1), np.broadcast_to(order[None], l.shape[:-1]), 2)
     for side, m in (("inside", ~s), ("outside", s)):
         with np.errstate(invalid="ignore"):
             v = (l * m[None]).sum(-1) / np.where(m.sum(-1), m.sum(-1), np.nan)[None]

@@ -1181,3 +1181,21 @@ Six histories of four operations, pairs told, 32 rows a problem, 24 of them boug
 **By the letter of the rule there is room** (.107 of what the truth would save, bound .1; ahead of *spread* and *word, wrong* in the mean). **In substance the claim is not supported:** word over word-wrong +.005 [-.013, .022], over answer -.001 [-.018, .017]. Rows chosen by any model's disagreement help a little; that the target is a *reusable* operation adds nothing that can be seen. My rule was too weak: it did not ask for a lower bound over *word, wrong*. I do not use the letter.
 **Size:** a chosen purse is worth about half an origin (two origins more by chance: +.049). Ripening moves the same words by a multiple of that (V75, DESIGN_SHARPEN.md).
 **Decision.** No learned policy for questions on this ground now. INCONCLUSIVE for a gain of the reusable target, NOT SUPPORTED as the way to precision. It can come back when words are ripe: then the question is which *problem* to take, not which row.
+
+## V79. Packet V1 judged: the learned core beats every cheap control and hears its answers, and is no better than ordinary inference (06:33 UTC 2026-12-29)
+
+GPU worker's core (`full late`, trained on revisions, sha256 f4dc511d..., locked before judging) on my 96 sealed groups with laws never published; loss plus .01 a lot; groups as units, 95%; `RESULT_revise-v1.json`.
+
+| `full late` over | all kinds | holds | reversed | other law | no value |
+|---|---|---|---|---|---|
+| my locked cheap control | **+.108 [.088, .129]** (15.8%) | +.033 | +.396 | -.066 | +.070 |
+| their cheap control | +.032 [.017, .048] (5.3%) | +.015 | +.236 | -.104 | -.018 |
+| itself with crossed answers | +.889 [.799, .978] | | | | |
+| its deaf twin | +.208 [.188, .228] | | | | |
+| **my mixture (ordinary inference)** | +.014 [-.007, .034] | | | | |
+| **their ordinary inference** | **-.032 [-.046, -.017]** | +.001 | -.024 | -.086 | -.018 |
+
+**By the rule fixed before any answer** it passes against *cheap* (a tenth, less loss on *reversed*, not worse on *holds*, gain gone with crossed answers), and is only equal to *mixture*: **the credit goes to ordinary inference.** Against the stronger inference of its own author it is behind. My cheap control was weak: theirs, locked on their own groups, is .076 better; the 15.8% says as much about my control as about the core.
+**What fails is buying:** half of its lots are placebo (3.3 of 6.2 telling). At six telling lots it is level with the inference that buys four (-.003 [-.013, .007]).
+**What survives, provisional (one training seed, chosen among 37 arms):** on the same six telling lots, the inference mixed with the core is ahead of the inference mixed with the core's deaf twin by +.025 [.017, .033], in *holds* +.041 and *reversed* +.034, nothing in *other law*. So the trained hearing holds something the listed inference lacks. Whether another ordinary companion supplies the same is their round 37.
+**Consequence:** agrees with V71: a trained reviser learns what an exact weighing of listed changes does, no more, and pays for it with wrong purchases.
