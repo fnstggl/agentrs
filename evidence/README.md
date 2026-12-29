@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Conditional checks](challenge.md) recovered 185/192 base graphs but failed against random probes. A controlled substitution showed how an estimated switch and an unbounded correction amplified a single error.
+
 [Revising inherited graphs](reconsider.md) recovered 89/96 after timing changed, but one false replacement caused large harm. Transfer of topology alone remained competitive.
 
 [Output-only repair after calibration](internal.md) located 174/192 internal changes and reduced mean error by 49% versus output correction. The buyer did not reliably beat variance. Five wrong inherited graphs account for 43% of remaining error.
