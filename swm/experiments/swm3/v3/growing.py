@@ -227,13 +227,18 @@ if __name__ == "__main__":
     trusts = (.6, .3, 1.) if locked is None else (locked["trust"],)
     clock, L, H, F, seen, like, two, kept = {}, {}, {}, {}, {}, {}, [], {}
     add = lambda D, d: [D.setdefault(q, []).append(v) for q, v in d.items()]
-    for a in range(0, n, batch):
+    grew = []
+    for a in range(0, n, batch):                                                             # all streams grow first and their words are stored before any exam (the run of 08:55 lost them)
         streams = range(a, min(n, a + batch))
         banks, s = grown(seed, streams, clock)
+        grew.append((streams, banks))
         add(seen, {q: v if v.dim() == 1 else v.movedim(-1, 0) for q, v in s.items()})
         add(like, {b: likeness(W, seed, streams) for b, W in banks.items()})
         for b, W in banks.items():
             kept.setdefault(b, []).append([p.half().cpu() for p in W])
+        print("grown", a + len(streams), round(time.time() - t0), "s", flush=True)
+    torch.save(dict(words=kept, seed=seed, streams=n), f"{RD.RUNS}/v3_growing_{name}_words.pt")
+    for streams, banks in grew:
         banks["true"] = None
         torch.cuda.synchronize()
         t = time.time()
@@ -243,7 +248,7 @@ if __name__ == "__main__":
         U = ST.Problems(seed, streams, 4, 3, foreign=True)
         add(F, exam({b: banks[b] for b in THREE}, seed, streams, U, True, trusts, locked)[0])
         clock["exam"] = clock.get("exam", 0) + time.time() - t
-        print("streams", a + len(streams), round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", {q: round(v) for q, v in clock.items()}, flush=True)
+        print("streams", streams[-1] + 1, round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", {q: round(v) for q, v in clock.items()}, flush=True)
     L, H, F, seen, like, two = *({q: torch.cat(v) for q, v in D.items()} for D in (L, H, F, seen, like)), torch.cat(two)
     if locked is None:
         found = lock(L)
@@ -274,9 +279,9 @@ if __name__ == "__main__":
             res[f"{b} {m}: weighed again over held"] = pair(by(b, "held", m), by(b, "weighed again", m))
             res[f"{b} {m}: searched anew over weighed again"] = pair(by(b, "weighed again", m), by(b, "all", m))
             for w in ("share fixed", "one"):
-                name = (lambda v: f"one {v}") if w == "one" else (lambda v: f"{v}, share fixed")
-                res[f"{b} {m}, {w}: weighed again over held"], res[f"{b} {m}, {w}: searched over weighed again"] = pair(by(b, name("held"), m), by(b, name("weighed"), m)), pair(by(b, name("weighed"), m), by(b, name("searched"), m))
-                res[f"{b} {m}, {w}: searched over held"] = pair(by(b, name("held"), m), by(b, name("searched"), m))
+                say_ = (lambda v: f"one {v}") if w == "one" else (lambda v: f"{v}, share fixed")
+                res[f"{b} {m}, {w}: weighed again over held"], res[f"{b} {m}, {w}: searched over weighed again"] = pair(by(b, say_("held"), m), by(b, say_("weighed"), m)), pair(by(b, say_("weighed"), m), by(b, say_("searched"), m))
+                res[f"{b} {m}, {w}: searched over held"] = pair(by(b, say_("held"), m), by(b, say_("searched"), m))
         res[f"{b} 32, one: own evidence over crossed"], res[f"{b} 32, one: searched over drawn"] = pair(by(b, "one crossed", 32), by(b, "one searched", 32)), pair(by(b, "one drawn", 32), by(b, "one searched", 32))
         res[f"{b} 32: own evidence over crossed"] = pair(by(b, "crossed", 32), by(b, "words", 32))
         res[f"{b} 32: pairs given over found"] = pair(by(b, "words", 32), by(b, "given", 32))

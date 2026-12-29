@@ -17,6 +17,7 @@ Units: streams = independent histories. Differences: positive = the first is bet
 import itertools
 import json
 import math
+import os
 import sys
 import time
 from dataclasses import replace
@@ -44,7 +45,9 @@ def spread(f):
 
 def shelves(name):
     """-> facts of the record, tables {bank: [S, 4, 65, 65]} of all its words, networks of ``four``"""
-    R, W = RD.facts(f"v3_growing_{name}"), torch.load(f"{RD.RUNS}/v3_growing_{name}_losses.pt", weights_only=False)["words"]
+    f = f"{RD.RUNS}/v3_growing_{name}_words.pt"
+    R = torch.load(f if os.path.exists(f) else f.replace("_words", "_losses"), weights_only=False)
+    W, R = R["words"], dict(seed=R["seed"] if "seed" in R else RD.facts(f"v3_growing_{name}")["seed"])
     x = torch.as_tensor(np.stack([A_, B_], -1).reshape(1, -1, 2), dtype=torch.float32, device="cuda")
     one = lambda b: [torch.cat([part[j] for part in W[b]]).float().cuda() for j in range(6)]
     draw = lambda P: torch.cat([ST.say([p[i] for p in P], x.expand(len(i), -1, -1)) for i in torch.arange(len(P[0]), device="cuda").split(64)]).view(-1, OWN, 65, 65).clamp(-6, 6)
@@ -240,6 +243,8 @@ def played(g, tabs, perm, slots, nodes, rule, blind, size=32):
         both = (a[:, :, ::2].mean(2) + a[twin][:, :, ::2].mean(2)).argmin(1)
         put(("best blind", "own", "four, second half"), i, a[r, both][:, 1::2].mean(1))
         put(("best edit", "own", "four, second half"), i, a[r, a[:, :, ::2].mean(2).argmin(1)][:, 1::2].mean(1))
+        put(("best edit", "own", "four, all questions"), i, a.mean(2).min(1).values)         # R000064/F112: no reader of the replies can do better than this among these actions
+        mark("columns read rightly", i, (same(slots[i], zero, h) & same(slots[i], zero + 1, h, 1)) | (same(slots[i], zero + 1, h) & same(slots[i], zero, h, 1)))
         X, ya, on = full.bought()
         put(("no operations", "own", "four"), i, -TB.solved(X, full.asked, ya, on, full.classes, 64).clamp(min=math.log(1e-4)).gather(2, h["y"][..., None])[..., 0].mean(1))
     return L, note
@@ -260,11 +265,11 @@ def witness(rule, q, tables, slots, nodes, full, own):
     print("witness: forced decisions arrive, differ by", round(float((said[0] - said[1]).abs().mean()), 3), "and are restored exactly", flush=True)
 
 
-def same(slots, node, h):
-    """Does ``node`` of the reading stand on the columns whose operation was replaced?"""
+def same(slots, node, h, other=0):
+    """Does ``node`` of the reading stand on the columns whose operation was replaced (``other``: on those of the other operation)?"""
     r = torch.arange(len(slots), device=slots.device)
     a = torch.stack([slots[r, 2 * node], slots[r, 2 * node + 1]], 1).sort(1).values
-    b = torch.stack([h["slots"][r, 2 * h["node"]], h["slots"][r, 2 * h["node"] + 1]], 1).sort(1).values
+    b = torch.stack([h["slots"][r, 2 * (h["node"] ^ other)], h["slots"][r, 2 * (h["node"] ^ other) + 1]], 1).sort(1).values
     return (a == b).all(1)
 
 
@@ -321,6 +326,13 @@ def report(L, note, S):
     out["four, donor's rows too: new 16 over replay 16, own replies"] = pair(per(("replay 16", "own", "four, donor's rows too")), per(("new 16", "own", "four, donor's rows too")))
     out["four: new 16 over no operations"] = pair(per(("no operations", "own", "four")), per(("new 16", "own", "four")))
     out["four: room, best edit in hindsight over new 16"], out["four: room, best edit in hindsight over replay 16"] = pair(half("new 16"), half("best edit")), pair(half("replay 16"), half("best edit"))
+    top = per(("best edit", "own", "four, all questions"))
+    for b in ("new 16", "replay 16"):
+        out[f"four: ceiling, best action over {b}, all questions"] = pair(per((b, "own", "four")), top)
+    ok = note["columns read rightly"] > 0
+    for b in ("new 16", "keep", "told", "best edit"):
+        k = (b, "own", "four, all questions" if b == "best edit" else "four")
+        loss[f"{b}, own, four: columns read rightly / wrongly"] = [round(float(L[k][ok].mean()), 4), round(float(L[k][~ok].mean()), 4) if bool((~ok).any()) else None]
     for few in (4, 8, 12, 16, 20):
         x = lambda b, way="own": per((b, f"{way}, after {few}", "four"))
         for a, b in (("new 16", "replay 16"), ("new 16", "four"), ("true", "new 16")):
@@ -333,6 +345,7 @@ def report(L, note, S):
     out["surprise of the replies: new 16 less than replay 16"] = pair(N["replay 16: surprise of the replies"], N["new 16: surprise of the replies"])
     up = lambda k: out[k][1] > 0
     verdict = dict(better_use_of_replies=up("four: new 16 over replay 16, own replies") and up("four: new 16 over replay 16, more than with crossed replies") and up("four: new 16 over joint blind"),
+                   room_for_a_better_reader=out["four: ceiling, best action over new 16, all questions"][2] >= .03,
                    replies_are_used=up("four: new 16, own over crossed") and up("four: new 16 over best blind"))
     return loss, {k: round(float(v.mean()), 4) for k, v in N.items()}, out, verdict
 

@@ -1280,3 +1280,26 @@ Against the ordinary blend the core does **not** learn more from later rows; it 
 **If (S) fails:** no credit for better use of replies; experience pays through the deployed description, and F110's reader of single errors is not trained here if the room is below .03.
 **Seen before, practice streams only** (`hprac`, `hprac2`, blind arm of the old kind): new over replay +.0011 and +.0025 [-.0016, .0066]; own over crossed +.12; replies after the 16th worth +.006 [-.001, .013]; room .020 [.015, .025]. **My expectation:** (S) fails, (D) holds.
 *What new experience costs:* 12 problems of 1024 labels more than replay; the same number of explain calls, updates and looks.
+
+### Round 39, outcome (`gr39`, 64 judged streams of seed 101, read once at 10:38 UTC): NEW problems make better operations than equally long replay, and the lead grows with later rows
+
+| New 16 over | 8 rows | 32 rows | 128 rows |
+|---|---|---|---|
+| Replay 16, deployed | 0 | **+.0072 [.0042, .0103]** | **+.087 [.073, .102]** |
+| Replay 16, operations alone | +.002 | +.025 | +.085 |
+| New rows of the old problems, deployed | 0 | +.0038 [.0018, .0058] | +.047 [.034, .060] |
+| The state after four problems, deployed | 0 | +.0085 [.0052, .0118] | +.096 [.082, .111] |
+| *Ordinary networks and plain columns, tempered* | 0 | +.035 [.026, .044] | +.403 [.372, .435] |
+| *True operations over new 16* | 0 | +.012 [.008, .015] | +.143 [.121, .165] |
+
+1. **New beats replay: YES.** Lead of the operations alone at 32 over that at 8: +.023 [.013, .033]; no harm at 8.
+2. **Problems, not labels: YES** at both. New rows of old problems give about half (+.040 [.032, .049] over replay at 128); (N) and (L) both hold, (N) is the larger part. Replay itself gives +.009.
+3. **The labels choose ONE binding better than held, crossed, drawn: NO at 32 rows.** The restart on 32 rows with a single binding is WORSE (1.385 against 1.171 held): it takes a wrong set of columns with confidence. At 128 rows it is right (+.574 [.534, .613]). The mixture is kept at 32; nothing is claimed for revision.
+4. **Binding is the limit: YES.** Pairs given over found at 32 rows: +.113 [.101, .125]; right pairs lead in .18 (four) to .27 of the problems at 32 rows, in .87 and more at 128.
+5. **The score is at fault: NO.** The second score is worse (-.148), both together too (-.073).
+- *Foreign operations:* new over replay +.0002 at 32. What is learned is about THESE operations, not about operating in general.
+- *Learning goes on:* 16 problems over 8: +.0033 at 32, +.039 [.027, .051] at 128. Half of the way from four problems to the true operations is still open.
+- **By the rule:** the banks go to the linked handoff (round 42), and the curve is continued.
+- **A fault of my lock, seen afterwards:** at 32 rows the operations ALONE (.896) are far better than what I deployed (.984), because one trust for all rows and all sets of plain columns was allowed only together. On the practice streams the same holds (.932 to .973 against .972 to .986), so practice would have chosen it had I offered it. No number above is changed; from the next fork on, "operations alone" is among the choices for every number of rows, to be judged on fresh streams.
+- **The run ended with an error** after printing everything: a small function had overwritten the run's name, so nothing was stored. The log is kept (`log_gr39_judged_first.txt`). The fault is repaired (names only), the words are now stored before the exam, and the identical run is repeated; it must reproduce these numbers and serves for nothing else.
+- *My prediction* was right on 1, 2, 4 and 5 and wrong on 3 (undecided at 32 was too kind to 2, which holds).
