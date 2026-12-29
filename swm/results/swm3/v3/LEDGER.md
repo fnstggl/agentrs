@@ -977,3 +977,12 @@ With families as units (4) no lead over the blend survives; amount over start do
 **Decision** (128 fresh groups of seed 71, groups as units, outside, fresh refit on the recipient's true 32 rows, rule of buying and belief locked in `bnk1`). *Identity* holds if *own* is ahead of *swapped* AND of *blind*, a selector trained on 384 practice groups that sees the bank, the donor's nodes and the chosen node but no label of a lot; lower bounds above zero over ALL pairs, edits or not; *restored* must give the same numbers. If *told* is ahead of *keep* and identity fails: retrieval is the lack. If *told* fails against *no operations*: precision is. *Sharper* tables (a third of their own error) are read twice: at the frozen choice (precision alone) and chosen anew.
 **Credit:** none to a learner, whatever comes out: the choice lists everything. **Next use:** the candidates (answers to the own rows left out, answers to the questions) have the form of the tools `adv30` learns to read; that core goes on the same twins unchanged when it is trained. It would earn something only over the listed mixture at the same lots.
 **Seen in the trial** (no evidence): own over swapped +.088 [.019, .158]; the right operation in 63% of the recipients, the twin's never.
+
+### Packet V5, judged by the CPU worker (its ledger V77, read 04:49 UTC): routing holds with tables found without labels; nothing for a learner
+
+Fingerprint `8d147047..` confirmed. Its verdicts 1 to 3 hold for both programs. My live path, *roles exchanged*, outside:
+- Routing of the questions at the same weights: +.922 [.830, 1.013] with the true tables, **+.365 [.304, .426] with the found ones**; alignment of the fitted rows +.400 and +.174; own over crossed feedback +.365 and +.191.
+- Live over the cheap rule, priced: +.011 [.008, .014] and +.004 [.002, .006]. Fees only: raw loss is not better, on *another law* .053 worse. On my own groups the same comparison was -.007 [-.018, .004]. **Not claimed.**
+- Choice against mixture on the same lots: -.001 and -.004 [-.006, -.002]: the mixture is never worse.
+- **Precision is the limit:** inside, where the donor's 1024 rows speak, my live path loses .600 with found tables, .593 without any table (raw inputs), .178 with the true ones. A frozen word is worth nothing where rows are many.
+**Consequence.** Order contests end here (R000051). What is worth work: finding the operation (rounds 34, twins; V6 with five recipients a group and two banks) and words that go on learning (CPU worker, `DESIGN_RIPEN.md`).
