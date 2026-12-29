@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Role-dependent memory](path.md) cut early error 80.4% on explicitly related new computations. It harmed later learning when delays were independent.
+
 [Testing a learned challenge to the current program](rival.md) changed 322 questions but only 26 exports. The last question helped, while additional practice failed to improve the policy reliably.
 
 [Joint inference of graph and unreliable observation](suspect.md) helped under deliberately stale feedback. Extra experience failed its test. Three large regressions were reversible by changing one experiment.
