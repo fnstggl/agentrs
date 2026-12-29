@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Buying conditional on feedback](value.md) passed its two-move development test. Net .5802 versus .5817 for the hand-built marginal rule. No G1 decision yet.
+
 [Two-move recurrent buyer](pilot.md) reached 69.24% versus 65.30% for a random press followed by a reading. Swapping the visible result never changed the next purchase. G1 remains open.
 
 [Learning to investigate](learner_plan.md) · [What is observable?](console.md) · [Reproduction receipts](lab_receipts.jsonl). The console requires ordinary actions to construct a comparison. Exact small-world planning exposes cases where the requested quality is impossible at the available cap.
