@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+**[Start here. Controlled experimentation](INVENTION.md)** · [72 implementation tickets](TICKETS.md) · [Machine-readable queue](roadmap.json). The first calibration reached 95.24% on the two-goal intervention test versus 39.49% for the mean model. A hand-written correlation rule reaches the ceiling. Move on to constructing experiments from primitive actions.
+
 [Learning a new command rule](scan.md) reached 83/96 exact at 24 versus 39 before practice and 81 with the equally practised fixed investigator. Transfer harmed unrelated and older devices.
 
 [Composing learned commands](lift.md) recovered 96/96 editors and 87/96 new combinations exactly. A fitted blind script solved 65 combinations, supplied mechanics 96. All failed on the new local operation.

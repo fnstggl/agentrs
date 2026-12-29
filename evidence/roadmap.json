@@ -1,0 +1,671 @@
+{
+ "sections": {
+  "A": "Reproduce and lock the boundary",
+  "B": "Make controlled experimentation possible but optional",
+  "C": "Build one learner and isolate the source of its decisions",
+  "D": "Learn to change the representation",
+  "E": "Transfer the procedure outside its training domain",
+  "F": "Consolidate and expand capabilities on a continuing stream",
+  "G": "Measure against people and engineering systems",
+  "H": "Improve the procedure that teaches the next learner"
+ },
+ "gates": {
+  "C14": "G1",
+  "D09": "G2",
+  "E08": "G3",
+  "F05": "G4",
+  "G03": "G5",
+  "H06": "G6"
+ },
+ "instruction": "Read evidence/INVENTION.md and the named ticket. Work only on this ticket in an authorized development copy. Reuse the current implementation. Write the falsifying test first. Preserve prior evidence and locks. No access to private evaluation data, spending, external teachers or changes to other branches. A bad outcome is a valid result. Report it and follow its failure path. No self-approval of scientific claims.",
+ "tickets": [
+  {
+   "id": "A01",
+   "role": "V",
+   "entry": "control_check.py • exhaustive",
+   "task": "Reconstruct all twin boards in the fixture, every button including stop and each of the 64 deployment inputs.",
+   "accept": "Existing exhaustive() returns true. Flipping only the hidden wire leaves all eight rows unchanged.",
+   "fail": "Repair fixture before training.",
+   "after": null
+  },
+  {
+   "id": "A02",
+   "role": "L",
+   "entry": "control_actor.py • train",
+   "task": "Reproduce the mean-pooling actor and compare the final polarity split to control_polarity.json.",
+   "accept": "Seeds 10 through 17 reproduce six one-sided selectors. Replaying the same seed yields byte-equivalent metrics.",
+   "fail": "Check NumPy version, thread count, random stream and array shapes.",
+   "after": "A01"
+  },
+  {
+   "id": "A03",
+   "role": "V",
+   "entry": "control_power.py • train",
+   "task": "Reproduce the fresh comparison on seeds 24 through 39 using the recipe in the guide.",
+   "accept": "Both-goal mean .952393 versus .394897 within .000002. Preserve any platform mismatch.",
+   "fail": "Do not refit to these seeds. Record discrepancy and isolate the first mismatched trace.",
+   "after": "A02"
+  },
+  {
+   "id": "A04",
+   "role": "C",
+   "entry": "lab/schema.py • Step, View, Goal, Bill",
+   "task": "Define immutable typed public events, padded legal action tensors, a goal carried separately and a host-only truth record. Start with the guide interface.",
+   "accept": "Round-trip three unequal episodes. Policy payload has no seed, hidden state, source, task ID or outcome of unchosen actions.",
+   "fail": "Fail closed on extra fields.",
+   "after": "A03"
+  },
+  {
+   "id": "A05",
+   "role": "C",
+   "entry": "lab/port.py • FixturePort",
+   "task": "Wrap control_rig.build and intervene behind reset, observe, step and commit. Only host may hold Host. A submitted model is pure data.",
+   "accept": "Every A01 intervention matches this port. A policy cannot import a grader or obtain a host reference.",
+   "fail": "Move the host into a separate process with a bounded message pipe.",
+   "after": "A04"
+  },
+  {
+   "id": "A06",
+   "role": "V",
+   "entry": "lab/privacy.py • audit",
+   "task": "Run paired states with opposite truth and identical visible history. Alter filenames, IDs, ordering and the scoring set without altering inputs.",
+   "accept": "All logits and proposed actions match bit for bit before the first informative reply. A deliberately leaky fixture is rejected.",
+   "fail": "Identify the leaking field and invalidate affected dev data.",
+   "after": "A05"
+  },
+  {
+   "id": "A07",
+   "role": "C",
+   "entry": "lab/cost.py • Meter",
+   "task": "Charge training, simulated and real transitions, resets, compute, search attempts, rejected edits, storage, transport and fresh fits separately.",
+   "accept": "A scripted failed edit and a replay cost work even when they yield zero new observations. Reconcile totals with event rows.",
+   "fail": "Disable any efficiency claim until totals reconcile.",
+   "after": "A06"
+  },
+  {
+   "id": "A08",
+   "role": "V",
+   "entry": "lab/split.py • Manifest",
+   "task": "Separate generator implementation, mechanism, appearance and seed. Assign train, development and confirmation by entire source before training.",
+   "accept": "Collision tests catch renamed copies and shared truth tables. Only disposable development material in CI.",
+   "fail": "Resplit before selection. Never promote exposed material back to holdout.",
+   "after": "A07"
+  },
+  {
+   "id": "A09",
+   "role": "L",
+   "entry": "lab/run.py • episode",
+   "task": "Run an unchanged mean or power model through the port, persist pre-reply forecasts, action, bill, reply, state digest and export.",
+   "accept": "One command runs a complete world. Offline replay reproduces the choice, export and bill. No training import in judge.",
+   "fail": "Compare first divergent event with the fixture.",
+   "after": "A08"
+  },
+  {
+   "id": "B01",
+   "role": "C",
+   "entry": "lab/worlds/bench.py • Console",
+   "task": "Start from six toggles and three outputs. Expose single button press, sample, reset, act and finish. Press mutates a setting but gives no lamp reading. Sample costs one. No action named compare or isolate.",
+   "accept": "A human script can vary zero, one or several factors, waste a sample and stop. No hidden free read on reset.",
+   "fail": "Fix the action interface.",
+   "after": "A09"
+  },
+  {
+   "id": "B02",
+   "role": "C",
+   "entry": "lab/worlds/pairs.py • twins",
+   "task": "Construct twins where different wires drive the goal lamp. Eight free commissioning rows must match. Hide command bindings behind per-world permutations with visible settings.",
+   "accept": "A brute-force solver finds a separator within the cap. On the pairs designated impossible it finds none. Score those separately.",
+   "fail": "Reject unidentifiable generator cells before any learner output.",
+   "after": "B01"
+  },
+  {
+   "id": "B03",
+   "role": "C",
+   "entry": "lab/worlds/nuisance.py • variants",
+   "task": "Add independently shuffled distractors and a switch that changes many visible lamps while leaving the rewarded outcome unchanged. Include a costly optional reset.",
+   "accept": "A pure novelty rule wastes a test on at least one fixed witness. An optimal planner declines that test.",
+   "fail": "Rebuild the witness, never curate on learner failures.",
+   "after": "B02"
+  },
+  {
+   "id": "B04",
+   "role": "C",
+   "entry": "lab/worlds/coupled.py • actuators",
+   "task": "A press may move two settings. Construct cases needing two or three presses for a fair comparison. Only expose the resulting settings.",
+   "accept": "At least one frozen pair needs a compensating press. No single press suffices by exhaustive search.",
+   "fail": "Make the affected pair diagnostic only if unreachable.",
+   "after": "B03"
+  },
+  {
+   "id": "B05",
+   "role": "C",
+   "entry": "lab/worlds/exceptions.py • alternatives",
+   "task": "Mix cases where one-variable tests suffice, only a joint change reveals an interaction, the mechanism drifts, or the initial evidence is sufficient.",
+   "accept": "The best action differs across the four types. Supply neither type nor best action to the model.",
+   "fail": "If the same policy solves all, the fixture cannot establish selectivity.",
+   "after": "B04"
+  },
+  {
+   "id": "B06",
+   "role": "V",
+   "entry": "lab/oracle.py • plan",
+   "task": "On small instances enumerate hidden alternatives, legal actions and observed futures with finite-horizon dynamic programming. Include immediate commit and residual budget in the key.",
+   "accept": "Matches exhaustive sequence trees at horizons one through three. Hand cases include costly stop, delayed information and impossible identification.",
+   "fail": "Keep this code on the grading side only.",
+   "after": "B05"
+  },
+  {
+   "id": "B07",
+   "role": "V",
+   "entry": "lab/twins.py • change_goal",
+   "task": "Clone a snapshot and change only the objective so the best experiments are disjoint. Include neutral goal rewrites with the same optimum.",
+   "accept": "Identical histories, disjoint optimal actions for switched pairs and identical action sets for neutral pairs, verified by B06.",
+   "fail": "Discard invalid constructed pairs before training.",
+   "after": "B06"
+  },
+  {
+   "id": "B08",
+   "role": "V",
+   "entry": "lab/probes.py • detect",
+   "task": "Classify completed traces offline. Mark two readings with identical nuisance settings and differing decisive factors, adjusted for resets and drift. Include compensated changes.",
+   "accept": "Blinded hand traces distinguish a true comparison, two random changes, a lucky success, a compensated change and an irrelevant matched pair.",
+   "fail": "Treat frequency as descriptive until severing confirms value.",
+   "after": "B07"
+  },
+  {
+   "id": "B09",
+   "role": "C",
+   "entry": "lab/deploy.py • Challenge",
+   "task": "Freeze the learner before issuing fresh goals. Score final actions on inputs withheld from exploration, including counterfactuals where easy correlations break.",
+   "accept": "Returning a good forecast but an incorrect action gets zero success. An oracle solves the feasible cases. No grading feedback during investigation.",
+   "fail": "Repair scoring before any adaptive model.",
+   "after": "B08"
+  },
+  {
+   "id": "B10",
+   "role": "V",
+   "entry": "lab/human_port.py • render",
+   "task": "Build a local human interface from the same serialized events, icons, action costs, deadlines, reset affordances and tutorial. No automated hints.",
+   "accept": "A recorded action list on both interfaces produces identical observations, charges and outcomes. No participants at this step.",
+   "fail": "Match information before attempting comparisons.",
+   "after": "B09"
+  },
+  {
+   "id": "C01",
+   "role": "L",
+   "entry": "lab/adapter.py • encode",
+   "task": "Map each visible item to type, value, local identity, age and presence. Map actions to handles with arguments. Only format conversions per environment.",
+   "accept": "Renaming or permuting handles merely permutes scores after undoing the map. No features for correlation, switch pairs or best tests.",
+   "fail": "Keep hand features in a separate baseline.",
+   "after": "B10"
+  },
+  {
+   "id": "C02",
+   "role": "L",
+   "entry": "lab/core.py • update",
+   "task": "Add one recurrent state carrying the episode prefix. Begin with width 128 GRU, pooled item embeddings, action, reply, goal and remaining budget.",
+   "accept": "Changing the last reply changes state, padding does nothing, reset clears only local state. A two-episode recall fixture beats a stateless stub.",
+   "fail": "Fix state lifetime before scaling.",
+   "after": "C01"
+  },
+  {
+   "id": "C03",
+   "role": "L",
+   "entry": "lab/heads.py • act",
+   "task": "Score each allowed action from recurrent state, action embedding and goal, including sample and commit. Sample during training and use a declared evaluation rule.",
+   "accept": "Illegal moves have zero mass. Two goals can reverse action order at fixed history in a gradient test. Stop is reachable.",
+   "fail": "Check goal path to every logit, including ranks among non-stop actions.",
+   "after": "C02"
+  },
+  {
+   "id": "C04",
+   "role": "L",
+   "entry": "lab/heads.py • predict",
+   "task": "Use three independently initialized heads for next visible changes, reward and terminal success. Log rival predictions for at least two actions before the reply.",
+   "accept": "Predictions normalize and cannot change retroactively. A tiny deterministic rollout can be overfit. Held-out outcomes never enter state.",
+   "fail": "Fix time indexing or target leakage.",
+   "after": "C03"
+  },
+  {
+   "id": "C05",
+   "role": "L",
+   "entry": "lab/train.py • recurrent",
+   "task": "Train a conventional recurrent policy on realized return minus observation and action costs. Use a value baseline, clipped updates and fixed rollout cap. Include outright failures.",
+   "accept": "Outperforms random on the easy development tasks. Randomizing reward destroys improvement. Save weights at zero and every experience checkpoint.",
+   "fail": "Reproduce the easiest fixture before enabling auxiliaries.",
+   "after": "C04"
+  },
+  {
+   "id": "C06",
+   "role": "L",
+   "entry": "lab/simulate.py • branch",
+   "task": "Roll out learned heads on proposed action sequences. Sample hidden state once per trajectory and keep competing branches distinct. Never call true transitions during imagination.",
+   "accept": "Forcing a known toy model reproduces its branch probabilities and value. Every simulated step is metered.",
+   "fail": "Check that real and simulated API calls are separate.",
+   "after": "C05"
+  },
+  {
+   "id": "C07",
+   "role": "L",
+   "entry": "lab/plan.py • ordinary",
+   "task": "Implement the fixed world-model planner using beam search with stop and a terminal value. Start with beam eight and horizon three. Preserve the strongest simple marginal information policy.",
+   "accept": "Matches B06 when given exact dynamics and an exhaustive beam on tiny cells. Search fits the common cap.",
+   "fail": "Reduce beam and charge all failed searches.",
+   "after": "C06"
+  },
+  {
+   "id": "C08",
+   "role": "L",
+   "entry": "lab/policy.py • investigate",
+   "task": "Predict change in downstream return from taking each legal action versus stopping. Use on-policy trajectories, actual replies and fresh terminal decisions. No auxiliary target for controlled pairs.",
+   "accept": "For paired development forks the sign prediction beats a constant on held-out outcomes. No oracle, posterior IDs or B08 tags enter the loss.",
+   "fail": "If ranking fails inspect advantage targets, not auxiliary accuracy.",
+   "after": "C07"
+  },
+  {
+   "id": "C09",
+   "role": "L",
+   "entry": "lab/credit.py • branch_loss",
+   "task": "On training-only clones compare buying, stopping and replay from identical state. Couple exogenous randomness while allowing future actions to diverge. Restore state between rollouts.",
+   "accept": "Changing only a later payoff changes the earlier action gradient. Replaying stored choices cannot stand in for live returns.",
+   "fail": "Correct stale trajectories or clone errors.",
+   "after": "C08"
+  },
+  {
+   "id": "C10",
+   "role": "V",
+   "entry": "lab/baselines.py • suite",
+   "task": "Plug random, fixed sequence, fitted input-only script, nearest-memory, correlation, entropy and replanning controls into the exact port. A blind planner may use the full prefix but no later reply to select tests.",
+   "accept": "Each gets identical legal observations and real fitting labels. The blind action sequence is invariant to changed post-prefix replies. Report actual work.",
+   "fail": "Disqualify any control with less information or unused budget that it could profitably spend.",
+   "after": "C09"
+  },
+  {
+   "id": "C11",
+   "role": "V",
+   "entry": "lab/panel.py • compare",
+   "task": "Train recurrent, planner and learned investigation variants from matched histories. Reserve a fourth slot for the structural model. Save complete learning curves, not winners.",
+   "accept": "Checkpoint scores are paired by world and training history. All four slots use the same judge. Unbuilt slots explicitly untested.",
+   "fail": "Do not claim generality from the first panel.",
+   "after": "C10"
+  },
+  {
+   "id": "C12",
+   "role": "V",
+   "entry": "lab/causal.py • fork",
+   "task": "Clone after the same eight observations including memory, optimizer, proposals, budget and RNG. Run new replies, replay, crossed buyer only, crossed reader only, full restoration and best restart on identical final traces.",
+   "accept": "Swap leaves genuine fit labels untouched. Replay acquires no information. Original and restored graphs and forecasts match. Charge the restart.",
+   "fail": "Invalidate the contrast on any mismatch.",
+   "after": "C11"
+  },
+  {
+   "id": "C13",
+   "role": "V",
+   "entry": "lab/causal.py • cut",
+   "task": "Block only matched comparisons after choice by substituting equally priced non-diagnostic moves. Compare to blocking an equal number of other actions and to a planner that can compensate.",
+   "accept": "The registered goal gains must shrink specifically under the targeted cut and return on restoration. Report all attempted substitutions.",
+   "fail": "Without an effect call it a behavioral pattern only.",
+   "after": "C12"
+  },
+  {
+   "id": "C14",
+   "role": "V",
+   "entry": "lab/decide.py • source",
+   "task": "Apply gate G1 to untouched variants, including joint-action, goal-change and stop cases.",
+   "accept": "Record pass, fail or inconclusive with paired bounds. A failed scientific gate still completes the ticket.",
+   "fail": "Use the failure tree and permit at most two revisions on this proxy.",
+   "after": "C13"
+  },
+  {
+   "id": "D01",
+   "role": "L",
+   "entry": "lab/graph.py • Program",
+   "task": "Implement typed acyclic dataflow plus explicit delayed state. Use read, write, gather, compare, combine, select, affine transform and bounded repeat. No domain opcodes or host calls.",
+   "accept": "Serialize and execute a two-state latch and delayed comparison in a clean process. Reject cycles without delay and every forbidden effect.",
+   "fail": "Keep an interpreter before adding compilation.",
+   "after": "C14"
+  },
+  {
+   "id": "D02",
+   "role": "L",
+   "entry": "lab/export.py • bridge",
+   "task": "Convert a grow_agent export into transition and output data nodes. Use a clean refit on new labels. Mark any retained partition explicitly.",
+   "accept": "word_exact._compare and lift_audit.equal agree on an equivalent renaming and a deliberately broken edge. No solver memory leaks.",
+   "fail": "Fix the bridge before calling graph changes discoveries.",
+   "after": "D01"
+  },
+  {
+   "id": "D03",
+   "role": "L",
+   "entry": "lab/propose.py • edit",
+   "task": "Encode prediction residuals with node activations. Generate a typed edge insertion, deletion, new state or subgraph replacement and its bindings token by token.",
+   "accept": "A held-out legal composition can be generated without its graph ID. Invalid proposals consume search budget and are logged.",
+   "fail": "If only an index or coefficient changes, label it selection.",
+   "after": "D02"
+  },
+  {
+   "id": "D04",
+   "role": "L",
+   "entry": "lab/posterior.py • revise",
+   "task": "Maintain competing graphs with likelihood on future observations, description cost and a scratch alternative. Reserve search for candidates absent from the initial beam.",
+   "accept": "Duplicating one proposal 96 times leaves its class mass invariant. Test the missed-edit prior pathology and cases where keeping is correct.",
+   "fail": "Separate support failure from ranking failure before more search.",
+   "after": "D03"
+  },
+  {
+   "id": "D05",
+   "role": "L",
+   "entry": "lab/dissent.py • challenge",
+   "task": "Generate a challenger from an unexplained transition or a cheap probe of an assumption shared by every survivor. Keep a no-change and a noise hypothesis.",
+   "accept": "On a crafted witness every old candidate agrees incorrectly. A newly generated executable edge predicts a different outcome before the experiment.",
+   "fail": "If the correct primitive was added by a person record engineered expansion.",
+   "after": "D04"
+  },
+  {
+   "id": "D06",
+   "role": "L",
+   "entry": "lab/refit.py • choose",
+   "task": "Evaluate candidates by forecasted terminal utility after readout refit. Compare direct agreement, random choice and simulation on identical proposals. Use real grading data only after selection.",
+   "accept": "One graph fixed at 16 remains byte-identical at 32. Output weights are new. Cross selection and fitting blocks in both directions and charge both.",
+   "fail": "A mixture-only win stays a forecast result.",
+   "after": "D05"
+  },
+  {
+   "id": "D07",
+   "role": "V",
+   "entry": "lab/structural_test.py • twins",
+   "task": "Use twins with identical evidence prefix and opposite required edits. Include no-change, relabel, different input, new state, changed interaction and absent mechanism.",
+   "accept": "Count proposal coverage, selection given coverage, false replacements, graph refit quality and fresh goals. Reverse only the selected edge and restore.",
+   "fail": "If label permutations explain success withhold structural credit.",
+   "after": "D06"
+  },
+  {
+   "id": "D08",
+   "role": "L",
+   "entry": "lab/agent.py • step",
+   "task": "Connect C08 to D03–D06 inside one live policy. Its proposed graph forecasts must affect actual purchase logits and its export must be the object deployed.",
+   "accept": "Ablating the communication channel changes the selected experiment in a discriminating witness. Trace a real reply through to one executable export.",
+   "fail": "Stop stitching separately successful demonstrations.",
+   "after": "D07"
+  },
+  {
+   "id": "D09",
+   "role": "V",
+   "entry": "lab/decide.py • structural",
+   "task": "Fill the fourth arm of C11. Compare with same learner without graph growth, best restart, full enumeration when tractable, matched random generation and a fixed graph library.",
+   "accept": "Gate G2 on novel required computations with provenance and causal substitution tests.",
+   "fail": "If the fixed library wins, retain it as incumbent and localize missing expressivity.",
+   "after": "D08"
+  },
+  {
+   "id": "E01",
+   "role": "C",
+   "entry": "lab/external/contract.py • PortTest",
+   "task": "Give the environment implementer only the port, goals, resource budget and examples of valid messages. Freeze core before seeing the new implementation or task outcomes.",
+   "accept": "Distinct source identity and implementation history. Independent designer certifies no shared reward templates or cloned causal graph.",
+   "fail": "If built by the learner developer, label it development only.",
+   "after": "D09"
+  },
+  {
+   "id": "E02",
+   "role": "C",
+   "entry": "lab/external/control.py • Dynamics",
+   "task": "Add a continuous state system with actuator delay, saturation and hidden mass. Require reaching a target while preserving stability. Charge actions, observations and reset.",
+   "accept": "A safe scripted reference succeeds. Correlated inputs make passive tracking insufficient. Identical snapshots replay under a fixed disturbance stream.",
+   "fail": "Use bounded offline simulation and reject unachievable goals.",
+   "after": "E01"
+  },
+  {
+   "id": "E03",
+   "role": "C",
+   "entry": "lab/external/software.py • Job",
+   "task": "Use local deterministic workloads such as compression or query planning with configurable operations and a correctness test. Train no target-specific rules into adapters.",
+   "accept": "A solution must preserve bytes or results on new jobs and save measured work. Include a deliberately wrong but fast solution that fails.",
+   "fail": "If timing noise can flip a comparison use operation counts and repeat blinded timings.",
+   "after": "E02"
+  },
+  {
+   "id": "E04",
+   "role": "C",
+   "entry": "lab/external/team.py • Partner",
+   "task": "Use two partially informed agents and a restricted signaling channel with new partners and permuted symbols. One sees the cause and the other can act.",
+   "accept": "Perfect information beats silent behavior. No shared random state leaks a message. Intervene on transmitted symbols.",
+   "fail": "If message deletion has no effect, withhold communication credit.",
+   "after": "E03"
+  },
+  {
+   "id": "E05",
+   "role": "C",
+   "entry": "lab/external/grid.py • ThirdParty",
+   "task": "Adapt one independent interactive suite from the guide without copying its rules. Pin code, rights, observation format, reset semantics and task split before use.",
+   "accept": "Replaying an allowed demonstration yields the published observation sequence when available. No score or hidden state exposed.",
+   "fail": "Keep inaccessible sources pending. Never silently replace with a clone.",
+   "after": "E04"
+  },
+  {
+   "id": "E06",
+   "role": "V",
+   "entry": "lab/port_audit.py • no_hints",
+   "task": "Probe for leaked type and relevant actions using unlabelled surface features. Recode actions and objects with a fresh bijection. Swap skins while preserving dynamics.",
+   "accept": "Input-only controls and renaming results published. Failure after renaming blocks mechanism transfer.",
+   "fail": "Remove adapter engineering and repeat on unused families.",
+   "after": "E05"
+  },
+  {
+   "id": "E07",
+   "role": "V",
+   "entry": "lab/transplant.py • isolate",
+   "task": "Move only the learned experiment designer to fresh investigators with identical empty local state, matched encoders, readout and memory. Reverse transplant for content only.",
+   "accept": "Full, designer only, content only, random donor and unrelated practice arms have compatible shapes and equal budgets. No device labels in routing.",
+   "fail": "If only content transfers, classify as prior reuse.",
+   "after": "E06"
+  },
+  {
+   "id": "E08",
+   "role": "V",
+   "entry": "lab/transfer.py • confirm",
+   "task": "Evaluate the same frozen core on predeclared unseen sources. Pay for warmup. Compare prior exposure checkpoints from independent histories and reciprocal transfer directions.",
+   "accept": "G3 separately for two source implementations. Report pairwise harm and uncertainty, all censored failures and comparison cuts.",
+   "fail": "No aggregate win can erase a domain failure. Do not retune on the confirmation set.",
+   "after": "E07"
+  },
+  {
+   "id": "F01",
+   "role": "L",
+   "entry": "lab/memory.py • record",
+   "task": "Store typed procedures, applicability predictions, provenance, uncertainty and access counts in a bounded library. Separate ephemeral hidden state from reusable code.",
+   "accept": "Cold restart restores only permitted state. Equal bytes and retrieval work across controls. Deleting an entry removes every reference to it.",
+   "fail": "Remove all side caches and hidden summaries.",
+   "after": "E08"
+  },
+  {
+   "id": "F02",
+   "role": "L",
+   "entry": "lab/library.py • factor",
+   "task": "Mine repeated successful subgraphs across independent histories. Generalize differing constants into arguments and compile reusable functions.",
+   "accept": "Replacing a repeated fragment preserves semantics on held-out unit inputs. Include failed calls and compilation work in cost.",
+   "fail": "Reject mere duplicate storage.",
+   "after": "F01"
+  },
+  {
+   "id": "F03",
+   "role": "L",
+   "entry": "lab/memory.py • admit",
+   "task": "Evaluate a proposed abstraction on a fresh training recipient with and without that entry. Admit only for improvement net of creation and future retrieval costs.",
+   "accept": "Removing a successful entry reverses its advantage. A large useless entry loses even if training loss falls.",
+   "fail": "Use a fixed cache until delayed benefit is predictable.",
+   "after": "F02"
+  },
+  {
+   "id": "F04",
+   "role": "L",
+   "entry": "lab/router.py • select",
+   "task": "Learn continue, revise, defer and restart from actual future losses. Train on partial matches, interleaved families, misleading analogues, abrupt changes and true novelties.",
+   "accept": "No index, partner ID, boundary flag or family name. Compare pooled, supplied identity ceiling, input-only, wrong and crossed retrieval.",
+   "fail": "Retain pooled inference if uncertainty is poorly calibrated.",
+   "after": "F03"
+  },
+  {
+   "id": "F05",
+   "role": "V",
+   "entry": "lab/stream.py • retention",
+   "task": "Run continuing unmarked streams. Revisit old mechanisms with new parameters after 0, 10, 100 and 1000 unrelated tasks, plus a shuffled order and matched rehearsal.",
+   "accept": "G4 includes retention, worst-source harm, backward transfer, bytes and acquisition speed. Revisit scores never enter training.",
+   "fail": "If old performance falls, isolate interference with frozen memory and a full restart.",
+   "after": "F04"
+  },
+  {
+   "id": "F06",
+   "role": "C",
+   "entry": "lab/inventions/memory.py • persistence",
+   "task": "Hide a useful object, add distractors and later require navigation to its changed location. Vary delay beyond training.",
+   "accept": "Success above reactive and fixed-window alternatives on longer delays. Swap only the remembered location and restore.",
+   "fail": "Failure is a memory diagnostic, not grounds for a separate product.",
+   "after": "F05"
+  },
+  {
+   "id": "F07",
+   "role": "C",
+   "entry": "lab/inventions/quantity.py • count",
+   "task": "Make allocation depend on quantities independent of color, order, texture and elapsed time. Include irrelevant items and unseen amounts.",
+   "accept": "Generalize to larger counts, changed tokens and equal-time sequences. Withholding quantity information removes the gain.",
+   "fail": "If timing solves it, change schedules before another run.",
+   "after": "F06"
+  },
+  {
+   "id": "F08",
+   "role": "C",
+   "entry": "lab/inventions/tools.py • compose",
+   "task": "Require an intermediate constructed object or reusable operation to reach a previously unreachable goal. Hold out materials and layout.",
+   "accept": "Prove direct actions cannot win. Delete the intermediate capability, restore it and reuse it on another goal.",
+   "fail": "Credit search only unless the created procedure saves downstream work.",
+   "after": "F07"
+  },
+  {
+   "id": "F09",
+   "role": "C",
+   "entry": "lab/inventions/writing.py • persist",
+   "task": "Give a sender a private observation, remove it and later let an independently initialized recipient read a limited external surface.",
+   "accept": "New partners decode new messages. Erase or permute the marks and recover on restoration. Count communication cost.",
+   "fail": "If sender state can leak, rerun after isolating processes.",
+   "after": "F08"
+  },
+  {
+   "id": "F10",
+   "role": "V",
+   "entry": "lab/inventions/transfer.py • bridge",
+   "task": "Evaluate whether acquiring each earlier capability improves an independently built unfamiliar task at equal extra experience. Compare the same stream without that capability.",
+   "accept": "Publish a directed matrix of gain, harm and nulls. Require an intervention identifying the transferred object or procedure.",
+   "fail": "Do not expand the curriculum on the strength of success in its own world alone.",
+   "after": "F09"
+  },
+  {
+   "id": "G01",
+   "role": "V",
+   "entry": "lab/humans/protocol.md • lock",
+   "task": "Before participant data, specify tutorial, task exclusions, score, analysis, stopping, consent, safeguards and approvals. If using public replays check access and actual comparability.",
+   "accept": "An independent reviewer can recreate exactly what each participant saw and when. No human trace trains the agent.",
+   "fail": "Keep human-status untested until authorized comparable data exist.",
+   "after": "F10"
+  },
+  {
+   "id": "G02",
+   "role": "V",
+   "entry": "lab/humans/match.py • align",
+   "task": "Pair every participant and agent by initial observation, actions available, feedback timing and scenario. For adaptive divergence rerun the agent in the same environment.",
+   "accept": "Replay-only results explicitly limited to logged decisions. Separate wall time, prior experience, reasoning work and interactions.",
+   "fail": "Do not compare active agency to passive replay.",
+   "after": "G01"
+  },
+  {
+   "id": "G03",
+   "role": "V",
+   "entry": "lab/humans/compare.py • score",
+   "task": "Include non-solvers, random, simple heuristics, strongest affordable conventional agent and human learning curves. Group uncertainty by person and task.",
+   "accept": "G5 per source. Report exact interactions at fixed quality, first attempts and efficiency conditional on priors.",
+   "fail": "Limit the human claim to the matched tasks. Frontier needs its own matched panel.",
+   "after": "G02"
+  },
+  {
+   "id": "G04",
+   "role": "C",
+   "entry": "lab/engineering/bench.py • work",
+   "task": "Connect a local versioned numerical pipeline with unit and property tests, unseen workloads, latency and memory constraints. Keep a conventional tuner under the same cap.",
+   "accept": "Rebuild the exported solution from source in a clean sandbox. Paired time includes failed runs. No external jobs or devices.",
+   "fail": "Incorrect or irreproducible speedups count as failures.",
+   "after": "G03"
+  },
+  {
+   "id": "G05",
+   "role": "V",
+   "entry": "lab/engineering/causes.py • test",
+   "task": "Withhold a new toolchain or simulator. Present equal symptoms from different bottlenecks. Log predictions before profiling and a committed intervention before measurement.",
+   "accept": "Demonstrate different repairs on the twins, hold performance on regression tasks and beat conventional tuning net of profiling cost.",
+   "fail": "Treat a reusable one-time fix as a discovery, not improvement of the discoverer.",
+   "after": "G04"
+  },
+  {
+   "id": "H01",
+   "role": "L",
+   "entry": "lab/editor.py • Researcher",
+   "task": "Expose typed operations for writing a proposal, selecting a test, assigning credit and deciding what to retain. Freeze the metric, interpreter, permissions and resource meter.",
+   "accept": "A proposed edit can change dataflow and control flow. It cannot change grading, budgets, its opponent or runtime privileges.",
+   "fail": "Keep coefficient-only editors as controls.",
+   "after": "G05"
+  },
+  {
+   "id": "H02",
+   "role": "L",
+   "entry": "lab/editor.py • lesson",
+   "task": "Train edits by giving the resulting procedure to a reset learner on fresh training recipients. Score live terminal success and future acquisition costs including failed edits.",
+   "accept": "Two edits identical on stored trajectories but different in live action get different returns. Evaluate the editor with no access to future tests.",
+   "fail": "Reject offline improvement as a selection criterion.",
+   "after": "H01"
+  },
+  {
+   "id": "H03",
+   "role": "V",
+   "entry": "lab/lineage.py • fork",
+   "task": "Fork identical initial editors into frozen, equally practised fixed editor, fixed best discovery, random matched search and evolving arms. Use identical data access, bytes, proposals, wall and operation ceilings.",
+   "accept": "Start and end ledgers reconcile within every lineage. Advancing a child cannot reset accumulated costs or bump memory.",
+   "fail": "Invalidate unmatched comparisons.",
+   "after": "H02"
+  },
+  {
+   "id": "H04",
+   "role": "L",
+   "entry": "lab/lineage.py • descend",
+   "task": "Each generation uses the current editor itself to propose how its successor will improve a third learner. Freeze generations 0, 1, 2, 4 and 8. Preserve rejected children.",
+   "accept": "Executable child receipt with parent digest, structural diff, selection evidence, touched code, spent work and rollback. No human edits between generations.",
+   "fail": "If a human changes the algorithm start a new lineage.",
+   "after": "H03"
+  },
+  {
+   "id": "H05",
+   "role": "V",
+   "entry": "lab/recipient.py • transplant",
+   "task": "Give each frozen editor identical fresh learners, including a new architecture. Hold memory constant, exchange only procedure, then exchange only memory. Evaluate the children on unseen worlds.",
+   "accept": "Distinguish solving, editing, and making a better editor. Verify every fresh recipient was excluded from selection.",
+   "fail": "A direct solver gain alone does not support recursion.",
+   "after": "H04"
+  },
+  {
+   "id": "H06",
+   "role": "V",
+   "entry": "lab/decide.py • recursion",
+   "task": "Analyze late-generation changes against every matched arm. Include failed lineages and a second independently frozen source panel.",
+   "accept": "G6 with late-over-early and late-over-practised comparisons, mechanism removal and independent replication.",
+   "fail": "Keep ordinary practice or the fixed discovery if it explains the gain.",
+   "after": "H05"
+  },
+  {
+   "id": "H07",
+   "role": "V",
+   "entry": "lab/continual.py • extend",
+   "task": "Run the unchanged bounded learner on successive independently provided streams, including unseen sensors and objectives. Version every frozen assessment and old regression set.",
+   "accept": "Publish coverage, time horizon, intervals, forgetting and cost trend. Repeat G3 through G6 as the claim expands.",
+   "fail": "No finite suite certifies universal or perpetual learning.",
+   "after": "H06"
+  }
+ ]
+}
