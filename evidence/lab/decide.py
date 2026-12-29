@@ -73,7 +73,7 @@ def source(seed,i,a,refs,m,origin=810000000):
     def run(w,domain,cap,agent):
         return episode(Challenge(w,domain,cap),agent,m,scorer=fast)
     for key,offset in zip(VAR,(0,100)):
-        pair=worlds(base,key,origin==830000000)
+        pair=worlds(base,key,origin in (830000000,850000000))
         side=draw(base,offset)
         domain=support(pair)
         z=fork(pair,side,a,4,m)
@@ -127,10 +127,10 @@ def score(raw,margin,lower,cutlower,goals,worst):
     return 'pass' if min(lower,cutlower)>0 else 'inconclusive'
 
 
-def report(data,origin=810000000,extra=()):
+def report(data,origin=810000000,extra=(),size=16,blind=BLIND):
     require([x['seed'] for x in data]==list(range(101,109)))
     for h in data:
-        require([z['base'] for z in h['rows']]==[origin+h['seed']*1000+i for i in range(16)])
+        require([z['base'] for z in h['rows']]==[origin+h['seed']*1000+i for i in range(size)])
     boot=np.random.default_rng(901).integers(8,size=(20000,8))
     def array(f):
         return np.array([[f(r) for r in h['rows']] for h in data],float)
@@ -164,11 +164,11 @@ def report(data,origin=810000000,extra=()):
                 require(z['live']['quality']==z['restart']['quality'])
         raw={}
         gains={}
-        for n in MODES+BLIND+('adaptive',)+extra:
+        for n in MODES+blind+('adaptive',)+extra:
             raw[n]=array(lambda r:r[k][n]['quality'])
             gains[n]=raw[n]-array(lambda r:r[k][n]['fee'])/1000
-        best=max(BLIND,key=lambda n:gains[n].mean())
-        samples=np.stack([gains[n].mean(1)[boot].mean(1) for n in BLIND])
+        best=max(blind,key=lambda n:gains[n].mean())
+        samples=np.stack([gains[n].mean(1)[boot].mean(1) for n in blind])
         delta=ci(gains['live']-gains[best],gains['live'].mean(1)[boot].mean(1)-samples.max(0))
         out[k]=dict(best=best,delta=delta,quality={n:ci(q) for n,q in raw.items()},
                     net={n:ci(u) for n,u in gains.items()},

@@ -51,7 +51,7 @@ def verify(data,origin=810000000):
     n=0
     assert [h['seed'] for h in data]==list(range(101,109))
     for h in data:
-        assert len(h['rows'])==16
+        assert len(h['rows'])==(48 if origin in (840000000,850000000) else 16)
         for i,r in enumerate(h['rows']):
             base=origin+h['seed']*1000+i
             assert base==r['base']
@@ -60,7 +60,7 @@ def verify(data,origin=810000000):
                 # Extra non-goal lamps do not enter any refit.
                 pair=twins(base+k)
                 if k:
-                    pair=tuple(replace(w,rows=w.rows[:6]+w.rows[1::-1] if origin==830000000 else w.rows[:-1]+w.rows[:1]) for w in pair)
+                    pair=tuple(replace(w,rows=w.rows[:6]+w.rows[1::-1] if origin in (830000000,850000000) else w.rows[:-1]+w.rows[:1]) for w in pair)
                 for name,cell in r[key].items():
                     replay(pair,side(k),cell,4,name)
                     n+=1
