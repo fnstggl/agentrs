@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Nonlinear experiments and transfer](moment.md) improve deployment with fixed purchase IDs. End-to-end gains remain uncertain and the learned prior fails its promotion test.
+
 [Active component learning](sections.md) reduces downstream mean error by 75.8% at equal observations in 96 histories. The active strategy assumes straight boundaries and the advantage disappears on curved component diagnostics.
 
 [Temporal program revision](lag.md) identifies all four delays on 112 of 128 recipients. Adaptive questions helped, but learned selection fell short of the simpler rule.
