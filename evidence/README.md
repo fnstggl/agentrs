@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Reopening a decision](confirm.md) beat replay but failed the full test. In 26 of 288 linked worlds the correct wiring was already absent from both candidates. Those cases account for half the final error.
+
 [Identical starts with different repairs](switch.md) showed that later replies can identify a new input. Caution protected unchanged devices but missed true changes. The simpler unrestricted rule beat it across this challenge.
 
 [Localizing conflicting evidence](adapt.md) lowered mean error by 10.7% at 32 observations versus the same blend. The stricter promotion and accelerated-learning tests failed. Five wrong graphs account for 28% of remaining related error.
