@@ -50,3 +50,5 @@
 **The packet is also the independent set for the GPU worker's round 47**; its answers are judged by the same program. **No looking** before 24 of 24 files; one reading by `kinds.py judge`; then an independent verifier.
 
 **Drawn 18:47 UTC** (after the commit of the registration, 956bed5e3, frozen clone). Public file `KINDS1_public.npz`, sha256 3b8d8a7485120883b890ef51c8293e77e610a755cf632cc79b99b4ae68954353. Private file sha256 29833108aaedb2892e44e752b447e18b6fcdd8a9376ef682573213b956a034f3; the salt's sha256 9b92a8fe2c96ec27c2e268dc0f5a4890e0fb41fe0ae1cb22690a4a630538e229. Both are published after the last answer is in.
+
+**Correction after the verification (`VERIFY_kinds1.md`):** the sentence above that a typical operation is zero by construction is wrong: only the mean is, a typical operation up to sign remains and explains more than half of the lead together with tuned smoothness.

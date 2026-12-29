@@ -106,7 +106,7 @@ def places(X, y, k, old=(), most=4):
     return out
 
 
-def birth(X, y, k, bed, old=(), told=None, starts=(), draws=48, first=40, then=160, wide=10, go=3, pull=1., seed=0, judge=384):
+def birth(X, y, k, bed, old=(), told=None, starts=(), draws=48, first=40, then=160, wide=10, go=3, pull=1., seed=0, judge=384, pool=False):
     """One word used at two places, born in ``bed`` from the labels of these rows -> (word, places), score, places tried. Every place in all orders of the inputs is looked at with ``draws`` seeds of the bed and the words of the bed
     themselves; the best ``wide`` (at most four of one place and order) grow, the best ``go`` of them grow on. The score is the left-out loss of all rows (up to ``judge``) plus the word's cost"""
     x, t = torch.as_tensor(np.asarray(X), dtype=torch.float32), torch.as_tensor(np.asarray(y)).long()
@@ -137,7 +137,7 @@ def birth(X, y, k, bed, old=(), told=None, starts=(), draws=48, first=40, then=1
     T.sort(key=lambda q: q[0])
     T += [(score(a, b, z), z, (a, b)) for _, z, (a, b) in T[:go] for z in (grown(at(a), at(b), t, k, z, then, pull=pull, seed=seed + 1),)]
     s, z, p = min(T, key=lambda q: q[0])
-    return bed.born(z), p, s, where
+    return (bed.born(z), p, s, where) + ((T,) if pool else ())
 
 
 class Kin:

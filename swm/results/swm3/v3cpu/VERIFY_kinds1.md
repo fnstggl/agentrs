@@ -1,0 +1,11 @@
+# Independent verification of `kinds1` (separate agent, own code, 21:33 UTC 2026-12-29)
+
+**Every number and verdict reproduces (1, 2, 3, 5, 6 hold, 4 fails); nothing invalidating. The interpretation is narrowed: 55 to 65% of the lead over mixed experience is one typical operation *up to sign*, together with a tuned smoothness.**
+
+- *Order and code:* commit 18:43, secret salt 18:44, draw 18:47, last answer 20:18, reading 20:27; hashes match, the packet drawn again from the salt is identical. Kind 11 was done twice by two processes, bit-identical.
+- *No leak:* no question's label, no later label, no twin is used; no operation is shared between past and new. *Mixed is honest:* doubled to 2,048 problems own is still ahead by +.078 [.051, .105] at 8 and +.063 [.041, .084] at 24 labels.
+- **Rivals learned from the same own past** (after the reading, warm-started from the learned covariance, which favours them); own 1,024 leads by, at 8, 24, 48 labels: tuned smoothness (192 free variances) .074, .059, .049; one free direction beside a scaled mixed covariance .033, .029, .026; **both together .037 [.023, .050], .025 [.017, .033], .020 [.015, .025]**; the best of the three for every kind in hindsight .029, .022, .018. A pointwise control with tuned correlations still loses by .053, .051.
+- **My error, corrected:** a random sign removes the mean, *not* "a typical operation". One direction holds 60% (median) of a kind's variance; 64% of the new operations correlate above .95 with some past one. The lead at 8 labels is +.138 in the kinds whose operations are more alike, +.028 in the others; six kinds carry half of it.
+- *The registered learner is under-trained:* the same model fitted better gains another +.021 at 8 and +.024 at 24 labels.
+- *Smaller:* the packet holds the twins and `crossed_y`, another solver could exploit them (rule for the GPU worker: every problem by itself); the pay-back is 1,213 if the kind that never gets there is counted; "restored" repeats the same call and shows determinism only; answer files carry no receipt.
+- *Not shown:* use of evidence beyond a linear-Gaussian covariance, more than about .03 for really diverse kinds, safety of a wrong kind, lower total cost, unmarked kinds, unknown places and readouts.
