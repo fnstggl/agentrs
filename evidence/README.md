@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Independent graph crossover](overlap.md) found that true replies help even when reused for fitting. The proposed replacement selector failed. A restart failure exposed an issue in comparing uncertain graphs.
+
 [Withholding index pairs](compose_sql.md) shows that recombining old measurements resolves combinations absent from reference memory. A fixed independent model beats learned sharing under shift. Charging for probes changes the ordering.
 
 [SQLite transfer](sqlite.md) shows that a frozen sensor policy chose useful SQL measurements. Simple variance matched it. Two probes beat four when charged over 32 requests.
