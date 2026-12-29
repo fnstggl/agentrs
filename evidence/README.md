@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Learning what to transfer](prior.md) tests joint inference, continuous experiments and refitting on deeper programs. The initial advantage shrinks and reverses after a change.
+
 [Learning which measurement to buy](action.md) failed against simple acquisition and random choice on 80 fresh problems.
 
 [Learning how to weigh evidence](credit.md) improves the initial estimate and transfers on shorter problems. The live 80-problem test missed its promotion threshold.
