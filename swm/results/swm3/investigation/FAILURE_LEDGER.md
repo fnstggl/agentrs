@@ -1422,3 +1422,20 @@ The GPU worker's ordinary reader (nothing learned but my founder's words) return
 **Results.** Moving the words with 1,024 labels of the present problem: +.0087 [.0007, .0166], a fifth of the .048 to the true operations (12 streams, 24 problems); told places another +.002; a blank network of the same size .061 worse. 3,200 more steps over the 16 stored problems, no new label: 4% of the gap at 1,024 rows (3 streams, then stopped to free the machine).
 **Reading.** Not frozenness, not search, not lack of steps. The words are limited by how many *different* problems they were seen in (after 16 over after 4 +.033, over repeats +.025). INCONCLUSIVE as to cause beyond that; the line is closed because neither repair is worth a mechanism.
 **Side error.** Three processes for private lives ran 75 minutes without output: the draw of a private kind with too few members never ended. Every draw by rejection now has a limit and long runs print their first step.
+
+## V94. Do operations found earlier make a deeper one findable? (`compound1`, registered 16:47 UTC, 48 of 48, read once 19:21 UTC; `RESULT_compound1.json`, raw `dev/compound1.jsonl`; independent verifier at work)
+
+**Question.** 24 histories (the lives of `founder1`, words frozen), 48 new outer operations: is g(f(a, b), c) found with the learner's own earlier f, where it cannot be found from scratch, and does this grow with experience?
+**Loss of fresh problems at 1,024 rows:** raw .583, strongest conventional .486, scratch .533 (words of three inputs, and of two), stranger's word .539, library .538, **after 4 problems .461, repeats .442, after 16 new ones .416**, true f .342, true quantities .147.
+**Verdicts (24 histories, 95%):**
+1. *Earlier words carry a second level:* **SUPPORTED.** After 16 over scratch triples +.110 [.079, .140] at 128 and +.117 [.094, .141] at 1,024 rows (24 of 24 histories, 44 of 48 compositions), over scratch pairs +.123, +.117, over a stranger's word +.134, +.123.
+2. *Experience does it:* **SUPPORTED** at 1,024: over after 4 +.045 [.028, .063], over repeats +.026 [.006, .047]. At 128 rows over repeats not decided (+.022 [-.006, .049]).
+3. *Memory beside scratch pays, a wrong memory does no harm:* **SUPPORTED** at 1,024 (+.118; stranger's +.005 [-.005, .014]). **But at 32 rows a stranger's word beside scratch costs .012 [.002, .023]:** the choice was made in the problem with 1,024 rows, the harm is in using a word at new places from 32.
+4. *Its own content:* **SUPPORTED**, over the library +.114 [.068, .160].
+5. *More evidence of another kind against five deep problems from scratch:* **INCONCLUSIVE**, +.051 [-.009, .111] with 3.4 times their labels.
+5b. *Parts first at equal labels (R000078/F127):* **UNSUPPORTED**, after 4 over five deep ones -.016 [-.076, .044] at 1,024, -.019 at 128 (12 histories, history 4 included). Four simple problems and one deep one teach the composition no better than five deep ones. No better curriculum is claimed.
+6. *Over the strongest conventional learner:* **SUPPORTED**, +.142 [.104, .179] at 128, +.070 [.038, .103] at 1,024.
+**Positive learning with declining relative performance:** the lead over the strongest conventional learner goes +.060, +.142, +.070 at 32, 128, 1,024 rows; from 128 to 1,024 it falls by .071 [.054, .088], with the true f by .057 [.038, .076]. So most of the fall is not the word's error but the readout and the outer operation being found by everybody with enough rows.
+**Costs:** 33 s for the birth with memory, 50 s for scratch triples, 294 s for five deep problems; the history 735 s and 16,384 labels, after 4 181 s and 4,096 labels.
+**What limits it now:** the word itself (+.074 to the true f), and far more the outer operation (+.194 from true f to true quantities): one problem of 1,024 rows does not show g well. Both places are right in 63% of the compositions (scratch triples 33%).
+**Not shown:** depth beyond two, knowing by itself when to look deeper, a cheaper total.
