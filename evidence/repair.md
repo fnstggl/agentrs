@@ -2,7 +2,7 @@
 
 [Diagnostic design](repair_plan.md) · [Code](lab/repair.py) · [Independent replay](test_repair.py) · [Board outcomes](repair.jsonl) · [Summary](repair_summary.json)
 
-The two-command test forced a first press. The later receding-window buyer also considers sampling before any press. Its training set contained zero examples of this use of a reading. After examining three histories during the longer panel I fixed the diagnostic and generated 128 other boards. Each of eight checkpoints had the same 512 additional practice starts with both direct and hidden bindings. Each estimated value from six trials per board plus an optional seventh. The seventh measurement repeats the starting setting. Its measured incremental score was zero on all 4,096 training starts. The expanded fit uses these returns directly. There is no manually specified penalty on an unchanged state.
+The two-command test forced a first press. The later receding-window buyer also considers sampling before any press. Its training set contained zero examples of this use of a reading. After examining three histories during the longer panel I fixed the diagnostic and generated 128 other boards. Correction after tracing the seed offsets. Each of eight checkpoints used 512 practice starts with six trials per board. The expanded arm used another 512 distinct starts to measure the unchanged setting. Both sets contain direct and hidden bindings. Its measured incremental score was zero on all 4,096 training starts. The expanded fit uses these returns directly. There is no manually specified penalty on an unchanged state.
 
 | Four allowed commands | Quality | Net | Immediate reading |
 |---|---:|---:|---:|
