@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Active component learning](sections.md) reduces downstream mean error by 75.8% at equal observations in 96 histories. The active strategy assumes straight boundaries and the advantage disappears on curved component diagnostics.
+
 [Temporal program revision](lag.md) identifies all four delays on 112 of 128 recipients. Adaptive questions helped, but learned selection fell short of the simpler rule.
 
 [Matching practice observations](diversity.md) finds that fresh measurements on one task suffice for the benefit. Varying task wiring failed its test.
