@@ -1181,7 +1181,7 @@ All kinds, all questions, loss: ordinary combination .832, bank's mixture .834, 
 
 **Round 38, second outcome (`spl0`, the recipient's 32 rows alone, seed 95, read 08:27 UTC): the distinction counts here too; no credit for the gate.** Only the readout new: *split* over *keep* +.037 [.028, .045], over *edit* +.017 [.008, .027]; a feature changed: *edit* over *split* +.113 [.097, .128]; nothing changed: *split* costs .088 [.080, .096]. Gate over the linear rule -.001 [-.004, .002]; the gate again learned one constant action (*edit*, .961; linear rule .960). *Half told* over the linear rule +.015 [.012, .019], no bound. Sharper words at the same choices +.060 [.057, .064]. *My prediction was half wrong:* I expected eight rows to be too few for a readout of its own inside; it still pays, a ninth of what it pays with the donor's rows. **Path:** donor's rows usable: the linear rule, mixed; only 32 rows: the likeliest edit. No gate is trained any further.
 
-### Round 39: do NEW problems make better operations than equally long replay? (R000056/F104, F105, F106, F107; rule written 08:29 UTC, before any judged stream; `streams.py`, `growing.py`, `gro0`)
+### Round 39: do NEW problems make better operations than equally long replay? (R000056/F104, F105, F106, F107; rule written 08:29 UTC, before any judged stream; `streams.py`, `growing.py`, `gr39`)
 
 **Limitation.** In every world so far the operations at hand were too rough (sharper words +.06 to +.17, by construction). Whether EXPERIENCE makes them precise is open: V80 let the later words train longer as well.
 **Two explanations of a gain with experience.** (N) New problems read an operation out in ways the first four did not; each shows parts of it that were dark. (R) The operations were undertrained; the same steps on the first four problems do as much. Between them (L): new labels are what counts, whether they come from new problems or from the old ones.
@@ -1201,3 +1201,19 @@ All kinds, all questions, loss: ordinary combination .832, bank's mixture .834, 
 **Packet V6 played once (08:42 UTC).** `ANSWERS_V6.npz`, sha256 `8ce5d412e2fb64e68fb350a0611bdbe7148d8ea7f66869ea300b18c67be69b33`: 56 arms (25 for bank 0; the same and six *held* ones for bank 1), 128 groups of five recipients. I have no judge; no loss was computed here.
 
 **Round 39, decision 3 renamed before the judged run (08:44 UTC, R000060/F108).** *Searched* at 32 rows never looks at the shortlist of eight rows: it is a RESTART from bank and visible rows. Decision 3 therefore says only that the labels choose the binding (over held, crossed, drawn), nothing about carrying an investigation forward; *searched* is the restart that any carried investigator has to beat at equal total cost, in the donor world. The blind draw now takes four different columns, as every problem does (before: 8 of 14 second pairs overlapped at six columns). Thresholds, streams and all other decisions are unchanged.
+
+### Round 37, outcome (`cmp0`, 384 locking and 384 judged groups with fresh laws, seed 33 opened once, read 09:02 UTC): the core passes the rule, with a SIXTH of the gain I had claimed
+
+| Fresh laws, priced | difference | 95% |
+|---|---|---|
+| Every ordinary combination + core, over the same without it | **+.0039** | [.0027, .0050] |
+| + core over + twin | +.0037 | [.0026, .0048] |
+| + core over + core crossed | +.082 | [.077, .087] |
+| Ordinary side with the stronger donor model, over the one of round 27 | **+.106** | [.090, .122] |
+| Core alone over the ordinary side | **-.036** | [-.041, -.031] |
+| What the core adds to the OLD ordinary side | +.021 | [.014, .028] |
+
+- **As written, credit:** all three lower bounds are above zero. **My prediction (B) was wrong**: something is left that these ordinary learners lack (mostly where another law holds, +.009).
+- **What it is worth:** .004 of a loss of .41. The "+.025 beyond inference" of round 27 and of V1 was to five sixths my weak model of the donor's 1024 rows. It is **replaced by +.004 [.003, .005]**, provisional: one training, twelve small networks as the donor model; a still better one may take the rest.
+- **Consequence.** The rule did not say what follows from credit of this size. I decide by size: no second training seed, no further training in this world. It is set aside as too small to matter, not refuted. Ordinary inference with a good donor model is the tool there.
+- **Lesson for all rounds:** a missing ordinary ability (here: fitting 1024 rows well) looks exactly like a learned skill. Rivals get the strongest available fit of every part before a learner is judged.
