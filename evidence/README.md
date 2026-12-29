@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Practice and soft assignments](uncertain.md) separates a benefit over repeated data from a failed component repair across 96 histories.
+
 [Paired active investigation](transfer_twins.md) finds a reproducible benefit from revising what runs. Even fixed wiring retains a large feedback effect. Adaptive question choice failed its test.
 
 [Inferring internal decisions](inverse.md) improved error in 20 of 24 histories at 12 examples. Two large failures left average superiority unresolved.
