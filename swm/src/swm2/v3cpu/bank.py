@@ -124,6 +124,19 @@ def pack(secret, n, fams, words, points):
     return pub, rep, {q: np.stack([g[2][q] for g in G]) for q in G[0][2]}
 
 
+def compact(pub, seed):
+    """Every table once, in an order that says nothing, and where it stands: small enough for the repository; ``opened`` gives the packet back bit for bit"""
+    B = pub["bank"]
+    T = B.swapaxes(1, 2).reshape(-1, *np.delete(B.shape, [0, 2]))                            # [groups x tables, banks, 65, 65]
+    _, one, at = np.unique(T.reshape(len(T), -1), axis=0, return_index=True, return_inverse=True)
+    o = np.random.default_rng(seed).permutation(len(one))
+    return {**{q: v for q, v in pub.items() if q != "bank"}, "pool": T[one][o], "place": np.argsort(o)[at.reshape(B.shape[0], B.shape[2])].astype(np.int16)}
+
+
+def opened(pub):
+    return {**{q: v for q, v in pub.items() if q not in ("pool", "place")}, "bank": pub["pool"][pub["place"]].swapaxes(1, 2)} if "pool" in pub else pub
+
+
 def turned(table, op):
     """Privileged: how does a word stand for the operation: does it read its inputs the other way round, and is it its negative? -> order, sign"""
     w = np.exp(-np.add.outer(RO.GRID ** 2, RO.GRID ** 2) / 2)

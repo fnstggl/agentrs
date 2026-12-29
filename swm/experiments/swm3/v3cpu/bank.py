@@ -264,7 +264,7 @@ def judged(pub, prv, weights, *answers):
 if __name__ == "__main__":
     receipt = pins.preflight()
     torch.set_num_threads(1)
-    a, load = sys.argv[2:], lambda f: dict(np.load(f))
+    a, load = sys.argv[2:], lambda f: BK.opened(dict(np.load(f)))
     if sys.argv[1] == "pack":
         secret = open(a[0], "rb").read()
         P = BK.pack(secret, a[1], E.HELD_FAM, load(a[2]), points())

@@ -132,3 +132,13 @@ def test_a_gain_on_the_twins_and_a_loss_elsewhere_have_opposite_signs():
     z = dict(logp=np.array(Z), arms=np.array(names), picks=np.zeros((3, 5, 1, 4), int), nodes=np.zeros((3, 1, 2, 2), int), groups=np.arange(3), seconds=0)
     o = B.judged(pub, prv, {f"rough, {s}": [1, 0, 0] for s in B.SETS}, z)["rough, own rows"]
     assert o["told class over pooled choice"][0] == .04 and abs(o["ALL five recipients, all questions (R000054/F101)"]["told class over pooled choice"][0] + .004) < 1e-3
+
+
+def test_small_file_gives_the_packet_back():
+    r = np.random.default_rng(3)
+    pool = r.normal(size=(9, 2, 5, 5)).astype(np.float32)
+    pub = dict(seed=np.arange(6), bank=pool[r.integers(9, size=(6, 4))].swapaxes(1, 2))
+    small = BK.compact(pub, 7)
+    back = BK.opened(small)
+    assert small["pool"].shape[0] <= 9 and np.array_equal(back["bank"], pub["bank"]) and np.array_equal(back["seed"], pub["seed"]) and back.keys() == pub.keys()
+    assert BK.opened(pub) is pub
