@@ -7,7 +7,7 @@ from ..investigation import episodes as E
 from . import revise as RV
 from .fork import DONOR, FIRST, HALF, _rng
 
-BLOCK, COMMON, BANKS, WORDS = 16, 32, ("after 4", "after 16", "foreign"), 4
+BLOCK, COMMON, BANKS, WORDS, APART = 16, 32, ("after 4", "after 16", "foreign"), 4, .12
 
 
 def unit(f, r, n=4096):
@@ -17,10 +17,14 @@ def unit(f, r, n=4096):
     return lambda a, b: np.clip((np.asarray(f(a, b), float) - m) / s, -6, 6)
 
 
-def pair(key, fams, ops, inner, outer):
-    """``ops``: the donor's two operations; ``inner``: (shared f, unseen f'); ``outer``: g -> open part, replies [2 twins, 64 rows], judge's part"""
+def pair(key, fams, ops, inner, outer=None, apart=.2):
+    """``ops``: the donor's two operations; ``inner``: (shared f, unseen f'); ``outer``: g -> open part, replies [2 twins, 64 rows], judge's part. ``inner`` may be a function of the attempt that gives (f, f', g) anew (NESTED2);
+    ``apart``: the least share of rows beyond the border on which the two twins say different things"""
+    again = inner if callable(inner) else None
     for t in range(4000):
         r = _rng("nested", key, t)
+        if again:
+            *inner, outer = again(t)
         d, k, n = int(r.integers(8, E.D + 1)), int(r.integers(2, 5)), DONOR + 2048 + RV.REF
         X = r.normal(size=(n, d))
         cols = [int(i) for i in r.permutation(d)[:8]]
@@ -41,7 +45,7 @@ def pair(key, fams, ops, inner, outer):
         ins, out = pool[inside[pool]], pool[~inside[pool]]
         first, lots = ins[:FIRST], out[:2 * BLOCK + COMMON]
         rate = [float((L[i][out] != L[j][out]).mean()) for i, j in ((0, 1), (0, 2), (1, 2))]
-        if len(np.unique(L[0][first])) < 2 or np.bincount(L[0][:DONOR], minlength=k).min() < DONOR / k / 3 or not all(.2 <= v <= .8 for v in rate) or any(len(np.unique(L[i][lots[b:b + BLOCK]])) < 2 for i in (1, 2) for b in (0, BLOCK)):
+        if len(np.unique(L[0][first])) < 2 or np.bincount(L[0][:DONOR], minlength=k).min() < DONOR / k / 3 or not all(.2 <= v <= .8 for v in rate[:2]) or not apart <= rate[2] <= .8 or any(len(np.unique(L[i][lots[b:b + BLOCK]])) < 2 for i in (1, 2) for b in (0, BLOCK)):
             continue
         asked = np.sort(np.r_[ins[200:200 + HALF], out[200:200 + HALF]])
         q, turn = r.permutation(k), r.permutation(2)
@@ -71,11 +75,36 @@ def pack(secret, F, words, G, strangers, each, fams):
                 p, y, v = pair((secret, h, c, s), fams, list(F[h]), (F[h][c], F[near][int(r.integers(2))]), G[2 * h + c])
                 P.append({**p, "history": h}), R.append(y), V.append({**v, "inner": np.array(c), "history": np.array(h)})
                 P[-1]["bank"] = bank
+    return shuffled(secret, P, R, V, len(F))
+
+
+def pack_kinds(secret, F, words, fresh, strange, strangers, each, fams):
+    """The same twins when every history is about a KIND (NESTED2): ``fresh(h, *key)`` a new operation of kind h, ``strange(h, *key)`` one of a kind no history has. ``each`` pairs for each of the two lived operations: twin f lived or new,
+    g new, all of the kind; and one pair a history whose two f and g are strange. ``part`` in the judge's file: 0 own kind, 1 strange"""
+    P, R, V = [], [], []
+    for h in range(len(F)):
+        own = {b: [t for _, t in words[h][b]] for b in BANKS[:2]} | {"foreign": [t for _, t in words[strangers[h]]["after 16"]]}
+        bank = np.zeros((len(BANKS), WORDS, *own["after 16"][0].shape), np.float16)
+        for i, b in enumerate(BANKS):
+            for j, t in enumerate(own[b][:WORDS]):
+                bank[i, j] = t
+        for c, s in [(c, s) for c in range(2) for s in range(each)] + [(0, "strange")]:
+            draw = strange if s == "strange" else fresh
+
+            def anew(t, h=h, c=c, s=s, draw=draw):                                           # operations of a narrow kind are often almost one: drawn again until the twins differ
+                return draw(h, c, s, "f", t) if s == "strange" else F[h][c], draw(h, c, s, "other f", t), draw(h, c, s, "g", t)
+            p, y, v = pair((secret, h, c, s), fams, list(F[h]), anew, apart=APART)
+            P.append({**p, "history": h}), R.append(y), V.append({**v, "inner": np.array(c), "history": np.array(h), "part": np.array(int(s == "strange"))})
+            P[-1]["bank"] = bank
+    return shuffled(secret, P, R, V, len(F))
+
+
+def shuffled(secret, P, R, V, histories):
     o = _rng("nested order", secret).permutation(len(P))
     st = lambda D: {q: np.stack([D[i][q] for i in o]) for q in D[0]}
     pub = st(P)
     B = pub.pop("bank")
-    pub["banks"] = np.stack([B[np.flatnonzero(pub["history"] == h)[0]] for h in range(len(F))])
+    pub["banks"] = np.stack([B[np.flatnonzero(pub["history"] == h)[0]] for h in range(histories)])
     return pub, {"replies": np.stack([R[i] for i in o])}, st(V)
 
 

@@ -35,8 +35,10 @@ def exchanged(z):
     return out
 
 
-def judge(pub, prv, z, ask=()):
+def judge(pub, prv, z, ask=(), groups=None):
+    """``groups``: {name: which twins of which pairs [pairs, 2]}; without them the two of NESTED1"""
     y, un, h, away = prv["yq"], prv["unseen"], pub["history"], prv["away"]
+    groups = groups or {"shared": un == 0, "unseen": un == 1}
     H, out, L = sorted(set(h.tolist())), {}, {}
     for a in z:
         if a.startswith("arm:"):
@@ -46,13 +48,12 @@ def judge(pub, prv, z, ask=()):
             L[a[4:]] = {"beyond": (l * w).sum(-1) / w.sum(-1), "within": (l * ~w).sum(-1) / (~w).sum(-1)}
     for a, (b, c) in exchanged(z).items():
         L[a] = {q: (L[b][q] + L[c][q]) / 2 for q in L[b]}
-    pick = lambda v, u: np.array([v[i, list(un[i]).index(u)] for i in range(len(v))])
-    unit = lambda v: np.array([v[h == i].mean() for i in H])
-    for kind, u in (("shared", 0), ("unseen", 1)):
-        out[kind] = {"loss beyond the border": {a: round(float(unit(pick(v["beyond"], u)).mean()), 4) for a, v in L.items()}, "loss within": {a: round(float(unit(pick(v["within"], u)).mean()), 4) for a, v in L.items()}}
+    for kind, w in groups.items():
+        unit = lambda v: np.array([v[h == i][w[h == i]].mean() for i in H])
+        out[kind] = {"loss beyond the border": {a: round(float(unit(v["beyond"]).mean()), 4) for a, v in L.items()}, "loss within": {a: round(float(unit(v["within"]).mean()), 4) for a, v in L.items()}}
         for q in ask:
             a, b = q.split(":OVER:")
-            d = unit(pick(L[b]["beyond"], u)) - unit(pick(L[a]["beyond"], u))
+            d = unit(L[b]["beyond"]) - unit(L[a]["beyond"])
             out[kind][f"{a} over {b}"] = [round(float(x), 4) for x in RV.interval(d)] + [int((d > 0).sum())]
     return out
 
