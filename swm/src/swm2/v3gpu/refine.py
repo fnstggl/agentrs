@@ -99,7 +99,7 @@ def compile_coarse(bank,X):
 def run(bank,h,p,budget):
     if budget<0 or budget>len(h.offers) or (p.force and len(p.force)!=budget):
         raise ValueError('budget')
-    if p.design not in ('active','passive','open'):
+    if p.design not in ('active','passive','open','remote','frozen_remote','design'):
         raise ValueError('design')
     x=torch.cat((h.X,h.offers))
     ix=list(range(len(h.y)))
@@ -160,7 +160,24 @@ def run(bank,h,p,budget):
                 break
         if k==0:
             first=var.clone()
-        v={'active':var,'open':first,'passive':-torch.arange(len(used)).float()}[p.design]
+        if p.design in ('remote','frozen_remote'):
+            # A rank-one Gaussian update estimates how much learning the
+            # result of one offer reduces uncertainty on the OTHER inputs.
+            residual=pred-mu
+            cov=residual.T@(prob[:,None]*residual)
+            gain=cov.square()
+            gain.fill_diagonal_(0)
+            remote=gain[:,~used].sum(1)/(var+.001)
+            if k==0:
+                opening=remote.clone()
+            v=remote if p.design=='remote' else opening
+        elif p.design=='design':
+            # Label-blind greedy log-determinant design on raw coordinates.
+            u=torch.cat((torch.ones(len(h.X),1),h.X),1).double()
+            v0=torch.cat((torch.ones(len(h.offers),1),h.offers),1).double()
+            v=((v0@torch.linalg.inv(u.T@u+.01*torch.eye(u.shape[1])))*v0).sum(1)
+        else:
+            v={'active':var,'open':first,'passive':-torch.arange(len(used)).float()}[p.design]
         row=p.force[k] if p.force else int(v.masked_fill(used,-torch.inf).argmax())
         if not 0<=row<len(used) or used[row]:
             raise ValueError('offer')
