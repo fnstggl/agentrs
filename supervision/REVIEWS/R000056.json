@@ -1,0 +1,116 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000056",
+  "previous": "R000055",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "db38929bedfb811845090107d88615b0fac71445",
+  "status_sha": "db38929bedfb811845090107d88615b0fac71445",
+  "evaluated_code_sha": "459326337c19a530f73f79c913b5cfbb58b7db1a",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "REUSED_FEATURES_IMPROVE_LATER_FITS_NEW_EXPERIENCE_VS_REHEARSAL_OPEN",
+  "scope": "GitHub only, GPU +6 CPU +2 from R55. Verified both branch identities, root and reported revision ancestry, v2, 11 matching v3 files at 7be91ded8faa070829967f34deea04cdd273cc73 and both external digest pins. Static guard calls in split, banked and report, CPU launch/read and ripen (direct dev path uses preflight without suite). Evaluated fields from status. No execution or sealed reads.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "6cbcf8cd536497b2531b658b6ecd8be3caeae4d2",
+      "evaluated_sha": "cbbc10e190e8396cd527d8a3da5884f2cc5a2de4",
+      "last_review_id": "R000055",
+      "disposition": "V80 public development rows reaggregated. Scoring and training paths agree with cbbc10e, head adds names helper. Strong rivals pending here. Preserve V6."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "db38929bedfb811845090107d88615b0fac71445",
+      "evaluated_sha": "459326337c19a530f73f79c913b5cfbb58b7db1a",
+      "last_review_id": "R000055",
+      "disposition": "Reported evaluated SHA predates current trials. F103 split implemented, six fixed purchases. Full panel enumerated, first eight batches check live Rule.decide parity. No new gate result verified."
+    }
+  },
+  "decision": "Drop standalone buyer and selector sweeps after existing locks. Use the F103 comparison to test if learning from new problems improves later acquisition over equally long replay. No editor campaign yet.",
+  "findings": [
+    {
+      "item": "F104",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/experiments/swm3/v3cpu/ripen.py:60-99,108-125 and swm/src/swm2/v3cpu/ripen.py:37-49,55-95. Public swm/results/swm3/v3cpu/dev/ripen_one.jsonl:1-12",
+        "GPU swm/experiments/swm3/v3/split.py:61,126-134,183,214-224 and twins.py:33-45 vs banked.py:245-279,294-302. swm/src/swm2/v3gpu/bank.py:137-151,167-185."
+      ],
+      "finding": "V80 uses labels but hides which operations and inputs explain them. Test readouts change while the operations recur. The 4-problem bank has 3 x 400 update steps, the 16-problem bank 5 x 400 with two more checkpoint searches. Replaying four may suffice. Crossed labels destroy the relation and cannot resolve that. At 32 rows preprocessing already uses 1024 input rows. GPU split's sharper bank reduces injected noise by construction. It cannot show experience caused a better decision.",
+      "task": "One fresh F103 transfer panel after current locks. CPU fork the same balanced four-problem W and kin. Append 12 fresh tasks vs shuffled repeats of the four matched by operation, identical explain calls, batches, update counts and validation opportunities at 8/16. Keep frozen four. Hand off anonymous aligned tables via ripen.grow with distractors fixed. GPU use banked.packet bank axis in split, freeze gate on practice, fork identical first 8 with scaling fixed there, same 24 paid rows vs replay and strong restart. Compare reselection to exactly held nodes and edit with fresh readout via research_episode and deploy, crossed feedback, restored, trained blind and strongest cheap rule. Include no-change and unrelated tasks. Bill all practice and failed fits.",
+      "falsifier": "Freeze a fresh panel. Require positive paired 95% lower bounds across independent training runs for replay-bank minus new-bank loss at 32 and for its increase from 8 to 32, without degrading 8. Require reselection over held decisions and a reversible feedback advantage over blind and cheap controls for learned choice credit. If only held improves, use refined features with cheap inference. If replay ties, retain four and drop experience scaling on this proxy. If both pass, test unfamiliar operations."
+    }
+  ],
+  "next": "Complete locked V6, gat0, split and ordinary rivals unchanged. Use actual learned banks in the linked fork. No claim of all-in savings, new operations, retention or descendant gains.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89",
+    "R000043/F90",
+    "R000044/F91",
+    "R000045/F92",
+    "R000046/F93",
+    "R000047/F94",
+    "R000048/F95",
+    "R000049/F96",
+    "R000050/F97",
+    "R000051/F98",
+    "R000052/F99",
+    "R000053/F100",
+    "R000054/F102",
+    "R000055/F103",
+    "R000056/F104"
+  ],
+  "review_status": "Both acknowledge R55. F102 overlap and expected gain priced .5801 and .5802 on practice per SCREEN_priority. Support dropping this buyer. F103 outcome pending.",
+  "resolved": [
+    {
+      "review_id": "R000054",
+      "item": "F101",
+      "reason": "CPU V6 aggregation code only. src/swm2/v3cpu/bank.py:104-112 takes all questions, experiments/swm3/v3cpu/bank.py:228-241 pairs five recipients per donor including no-value, distinct from identity. tests/swm2/v3cpu/test_bank.py:117-134 encodes the sign reversal. Independently, (.04+.04-.06-.06)*.5/5 = -.004 vs +.04. No runtime or V6 verdict implied."
+    }
+  ],
+  "checks": [
+    "72 fresh problems in 12 histories, averaged within six streams sharing four trainings. Frozen vs 16 with raw at 32,128,1024: 1.06682/1.04721, .77424/.72541, .56480/.51726. Extra 32 to 128 loss reduction +.02922 across all six streams (exploratory paired t [.00751,.05094]). 4 vs 16 extra reduction +.01347 [-.01065,.03759]. Independent fits at each size. Rows report 10630 process seconds across arms.",
+    "At 128, correct input-pair share gain +.0417 [-.091,.174] over frozen by stream. Even among 34/72 problems where both recovered both pairs, loss fell .05056 on average. Post-selection diagnostic consistent with better feature values. Cannot isolate better assignment."
+  ]
+}
