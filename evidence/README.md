@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[When to set memory aside](decide.md) replicated the benefit on related problems. A learned switch beat its earlier version but failed to beat a simple evidence test.
+
 [Role-dependent memory](path.md) cut early error 80.4% on explicitly related new computations. It harmed later learning when delays were independent.
 
 [Testing a learned challenge to the current program](rival.md) changed 322 questions but only 26 exports. The last question helped, while additional practice failed to improve the policy reliably.
