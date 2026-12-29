@@ -41,7 +41,7 @@ def right(spots, places):
     return sum(s(v) in good for v in spots)
 
 
-def one(salt, old, folder, h, c, five):
+def one(salt, old, folder, h, c, library=False, five=False):
     """History ``h``, its operation number ``c`` inside a new one"""
     G, F, n = outer(salt), list(FO.operations(old, h).values()), len(json.load(open(os.path.join(FO.OUT, f"POPULATION_{old}.json")))["operations"]) // 2
     f, g, key = F[c], G[2 * h + c], ("v3 compound", salt, h, c)
@@ -80,6 +80,8 @@ def one(salt, old, folder, h, c, five):
     for name, state in OWN.items():
         arm(name, FO.words(folder, h, state))
     arm("foreign", FO.words(folder, (h + 1) % n, "after 16")), arm("true", {str(i): q for i, q in enumerate(F)})
+    if library:
+        arm("library", {**{n: FO.LI.UNKNOWN[n] for n in ("length", "angle", "wave", "nearer")}, **FO.ST.FRESH, **FO.PLAIN})
     if five:                                                                                 # as many labels as four simple problems and this one, all spent on deep ones
         t = time.process_time()
         more = [(X, y, k)] + [DE.problem((*key, "deep", i), f, g, E.TRAIN_FAM)[:3] for i in range(1, FO.FEW + 1)]
@@ -94,23 +96,35 @@ def one(salt, old, folder, h, c, five):
 def read(folder):
     R = sorted((json.load(open(f)) for f in glob.glob(os.path.join(folder, "c.*.json"))), key=lambda r: (r["history"], r["number"]))
     H = sorted({r["history"] for r in R})
+    for r in R:                                                                              # the whole learner: memory and a scratch word of three inputs side by side, chosen by the rows kept back (R000076/F124)
+        for own in ("after 16", "foreign", "replay", "after 4"):
+            q = min((own, "scratch, triples"), key=lambda v: r["kept"][v])
+            r["loss"][f"{own} or scratch"], r["chose memory"] = r["loss"][q], {**r.get("chose memory", {}), own: q == own}
     mean = lambda q, m: np.array([np.mean([r["loss"][q][m] for r in R if r["history"] == h and q in r["loss"]]) for h in H])
     names, ends = [q for q in R[0]["loss"]], ("here", *map(str, AT))
     F = [r for r in R if "scratch, five deep problems" in r["loss"]]
     out = {"histories": len(H), "compositions": len(R), "loss": {q: {m: round(float(np.mean([r["loss"][q][m] for r in R if q in r["loss"]])), 4) for m in ends} for q in names},
            "right": {q: {z: np.round(np.mean([r["right"][q][z] for r in R if q in r["right"]], 0), 2).tolist() for z in R[0]["right"][q]} for q in R[0]["right"]},
+           "memory chosen over scratch": {q: round(float(np.mean([r["chose memory"][q] for r in R])), 2) for q in R[0]["chose memory"]},
            "seconds": {q: round(float(np.mean([r["seconds"][q] for r in R if q in r["seconds"]]))) for q in R[0]["seconds"]}}
     over = lambda a, b: {m: RV.interval(mean(b, m) - mean(a, m)) for m in ends}
-    five = lambda a: {m: RV.interval([r["loss"]["scratch, five deep problems"][m] - r["loss"][a][m] for r in F]) for m in ends}
+    some = lambda a, b: {m: RV.interval([r["loss"][b][m] - r["loss"][a][m] for r in R if b in r["loss"]]) for m in ends}             # rivals that ran in one composition of a history
+    five = "scratch, five deep problems"
     out["contrasts"] = C = {f"{a} over {b}": over(a, b) for a, b in (("after 16", "scratch, triples"), ("after 16", "scratch, pairs"), ("after 16", "after 4"), ("after 16", "replay"), ("replay", "after 4"), ("after 16", "foreign"), ("after 4", "scratch, triples"),
-                                                                    ("after 16", "raw, strong"), ("foreign", "scratch, pairs"), ("true", "after 16"), ("true", "scratch, triples"), ("scratch, triples", "raw"), ("after 16", "raw"), ("true quantities", "true"))}
+                                                                    ("after 16", "raw, strong"), ("foreign", "scratch, pairs"), ("true", "after 16"), ("true", "scratch, triples"), ("scratch, triples", "raw"), ("after 16", "raw"), ("true quantities", "true"), ("after 16 or scratch", "scratch, triples"), ("after 16 or scratch", "foreign or scratch"), ("after 16 or scratch", "replay or scratch"),
+                                                                    ("foreign or scratch", "scratch, triples"), ("foreign", "scratch, triples"))}
     if F:
-        C["after 16 over scratch, five deep problems"], C["after 4 over scratch, five deep problems (equal labels)"] = five("after 16"), five("after 4")
+        C["after 16 over scratch, five deep problems"], C["after 4 over scratch, five deep problems (equal labels)"], C["true over scratch, five deep problems"] = some("after 16", five), some("after 4", five), some("true", five)
+    if any("library" in r["loss"] for r in R):
+        C["after 16 over library"], C["library over scratch, triples"] = some("after 16", "library"), {m: [-v for v in (q[0], q[2], q[1])] for m, q in some("scratch, triples", "library").items()}
     low = lambda q, *at: all(C[q][m][1] > 0 for m in at)
-    out["verdicts"] = {"1 earlier words carry a second level: after 16 over scratch, triples, over scratch, pairs and over foreign, 128 and 1024 rows": all(low(f"after 16 over {b}", "128", "1024") for b in ("scratch, triples", "scratch, pairs", "foreign")),
+    out["verdicts"] = {"1 earlier words carry a second level: after 16 over scratch, triples, over scratch, pairs and over foreign, 128 and 1024 rows, at 1024 at least .03 over triples":
+                       all(low(f"after 16 over {b}", "128", "1024") for b in ("scratch, triples", "scratch, pairs", "foreign")) and C["after 16 over scratch, triples"]["1024"][0] >= .03,
                        "2 experience: after 16 over after 4 and over replay, 1024 rows": low("after 16 over after 4", "1024") and low("after 16 over replay", "1024"),
-                       "3 the better curriculum: after 16 over five deep problems from scratch, 1024 rows": bool(F) and low("after 16 over scratch, five deep problems", "1024"),
-                       "4 a wrong memory does no harm: foreign over scratch, pairs, lower bound above -.01, 1024 rows": C["foreign over scratch, pairs"]["1024"][1] > -.01}
+                       "3 memory beside scratch pays and a wrong memory does no harm, 1024 rows": low("after 16 or scratch over scratch, triples", "1024") and C["foreign or scratch over scratch, triples"]["1024"][1] > -.01,
+                       "4 its own content: after 16 over library, 1024 rows": "after 16 over library" in C and low("after 16 over library", "1024"),
+                       "5 the better curriculum: after 16 over five deep problems from scratch, 1024 rows": bool(F) and low("after 16 over scratch, five deep problems", "1024"),
+                       "6 over the strongest conventional learner on raw inputs, 128 and 1024 rows": low("after 16 over raw, strong", "128", "1024")}
     return out
 
 
@@ -119,13 +133,13 @@ if __name__ == "__main__":
     if a[0] == "draw":
         F, told, thrown = PO.draw(a[1], int(a[2]))
         json.dump(dict(salt=a[1], thrown_away=thrown, operations=told), open(os.path.join(FO.OUT, f"POPULATION_{a[1]}.json"), "w"), indent=1)
-    elif a[0] == "run":
+    elif a[0] in ("run", "screen"):                                                          # screen: one composition a history, without the dear rival
         os.makedirs(a[4], exist_ok=True)
         for h in map(int, a[5:]):
-            for c in (0, 1):
+            for c in (0, 1) if a[0] == "run" else (h % 2,):
                 f = os.path.join(a[4], f"c.{h}.{c}.json")
                 if not os.path.exists(f):
-                    json.dump(one(a[1], a[2], a[3], h, c, c == h % 2), open(f, "w"))
+                    json.dump(one(a[1], a[2], a[3], h, c, a[0] == "run" and c == h % 2, a[0] == "run" and c == h % 2 and h % 4 < 2), open(f, "w"))
                     print("finished", h, c, flush=True)
     else:
         print(json.dumps({"read_with": receipt, **read(a[1])}, indent=1))

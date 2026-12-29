@@ -6,3 +6,13 @@
 **Reading.** P: *moved* takes back at least a third of the .047 to the true operations, and more than *true moved* takes. S: told places take it. T: neither.
 **If P:** a lead that no longer falls is a claim for fresh lives (registered, with words that move in the test at every number of rows from 128), not for these.
 **Expected:** +.015 of the .047; the lead at 1024 then about level with 128.
+
+## Half way through the screen (16:07 UTC, 8 streams, 16 problems) and a third explanation
+
+*Moved* takes back +.008 [-.005, .021] of the .038 to the true operations (strong reader, 1024 rows); told places add .003; a blank network at the same places is .053 worse. So 1024 labels of one problem repair about a fifth: neither the frozen state in the test nor the search is the main cause. Stored losses come out again to the last digit.
+**What is left:** the words themselves after 16 problems. Two causes that ask for different repairs: *(D) data*, 16 problems do not say more about the operation; *(C) thought*, they do, but the learner moves its words by only 2 x 400 steps at 16 problems, 50 a problem. **Test (`late.py ponder`):** the same words, the same 16 stored problems, no new label, 800 and 3,200 further steps (first planned: 1,600 and 6,400, too slow beside the other runs); judged on the tests of `founder1` (plain reader, development). If 3,200 steps close more than a third of the gap to the true operation, the learner was limited by thought: more consolidation belongs into every life. If nothing moves, it is data or form.
+**Expected:** a quarter to a half of the gap.
+
+## Result of the screen (16:36 UTC, 12 streams, 24 problems, `SCREEN_late.json`)
+
+*Moved* +.0087 [.0007, .0166] of the .048 to the true operations (strong reader, 1024 rows); the true operation moved the same way +.002 [-.006, .010]; told places another +.002. The change of the lead from 128 to 1024 rows goes from -.028 to -.020 [-.047, .008]. **P holds in direction and fails in size** (a fifth instead of a third), S and T are out. Not registered: too small to be the answer. The `ponder` run decides between data and thought.
