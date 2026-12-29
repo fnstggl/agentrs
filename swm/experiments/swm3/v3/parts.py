@@ -69,7 +69,7 @@ class Parts(CA.Material):
     def half(self, kind):
         B, g, K, POOL, TRUST, r, new = self.B, self.g, self.wide, self.pool, self.trust, torch.arange(self.B, device="cuda")[:, None], [q for q in (0, 1) if not kind[q]]
         draw = lambda q, n: self.stored(n) if kind[q] else (self.lists(n), torch.full((B, n), -1, device="cuda"))
-        p, fs, ids = self.places[r, torch.randint(24, (B, POOL), device="cuda", generator=g)], *map(list, zip(draw(0, POOL), draw(1, POOL)))
+        p, fs, ids = self.somewhere(POOL), *map(list, zip(draw(0, POOL), draw(1, POOL)))
         ev, keep = torch.zeros(B, device="cuda"), []
         if self.y.shape[1] == 0:
             return (p[:, :4 * K], fs[0][:, :4 * K], fs[1][:, :4 * K], torch.stack(ids, 2)[:, :4 * K]), ev
@@ -115,7 +115,7 @@ class Parts(CA.Material):
         draw = lambda q, n: self.stored(n) if kind[q] else (self.lists(n), torch.full((B, n), -1, device="cuda"))
         n, was = self.y.shape[1], self.past.get(kind) if self.carry else None
         if was is None:
-            p, fs, ids = self.places[r, torch.randint(24, (B, self.pool), device="cuda", generator=g)], *map(list, zip(draw(0, self.pool), draw(1, self.pool)))
+            p, fs, ids = self.somewhere(self.pool), *map(list, zip(draw(0, self.pool), draw(1, self.pool)))
             ev, m = torch.zeros(B, device="cuda"), 0
         else:
             p, fs, ids, ev, m = was
@@ -159,11 +159,15 @@ class Parts(CA.Material):
             self.past[kind] = (p, fs, ids, ev, n)
         return tuple(torch.cat([q[i] for q in keep], 1) for i in range(4)), ev
 
+    def somewhere(self, n, now=None):
+        """Places by chance [B, n, 4]; ``now``: where the particles stand (for readers with many places)"""
+        return self.places[torch.arange(self.B, device="cuda")[:, None], torch.randint(24, (self.B, n), device="cuda", generator=self.g)]
+
     def jump(self, kind, p, fs, ids, now, score):
         """Another place, other stored functions (of any idea or of the same), or all of it"""
         B, K, g, r = *p.shape[:2], self.g, torch.arange(self.B, device="cuda")[:, None]
         move = torch.randint(4, (B, K), device="cuda", generator=g)
-        p2, f2, d2 = torch.where(((move == 0) | (move == 3))[..., None], self.places[r, torch.randint(24, (B, K), device="cuda", generator=g)], p), list(fs), list(ids)
+        p2, f2, d2 = torch.where(((move == 0) | (move == 3))[..., None], self.somewhere(K, p), p), list(fs), list(ids)
         for q in (0, 1):
             if kind[q]:
                 same = torch.rand(B, K, device="cuda", generator=g) < .5

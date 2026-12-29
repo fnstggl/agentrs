@@ -1661,3 +1661,27 @@ Practice (`toyb1`, 16 streams, *waves*, short reader): never met, with memory D 
 2. If accepted: within the budget of 16 bought labels a part of them chooses and the others fit (8 and 8, prefix in both), retest on new streams against keep, scratch and blind at both fits; harm on never-met parts must stay below .01 (upper bound).
 3. If not: no splitting; candidates are ranked by their loss after a refit on simulated labels (arm *simulated*, already in this run at the same draws and rows); it is taken up only if it beats *agreement* on both kinds at the same rows (lower bound above zero, met and never met together).
 4. Costs: both blocks are charged to every number (32 labels). No credit for buying, none for a learned part.
+
+### Round 47, outcome on practice (learning which KIND of operation occurs from own paid labels; written 20:22 UTC)
+
+Loss after 8, 24, 48 labels, 4,096 past problems of 24 labels each, my three families:
+
+| | bends | plates |
+| --- | --- | --- |
+| trained investigator going on to practise (`tune`) | .742 .637 .585 | .726 .625 .588 |
+| the same before | +.015 +.018 +.010 worse | +.026 +.023 +.006 worse |
+| near-exact reader, generic | .755 .646 .576 | .741 .624 .568 |
+| near-exact reader, three learned sizes: gain | +.001 +.008 .000 | +.026 to +.032, +.020, +.012, there from 16 problems |
+| mean and full covariance learned (`span`) | .770 .662 .600 | .744 .633 .574 |
+
+The net does learn from its past, but it is ahead of the ordinary reader only on *bends* after 8 and 24 labels and behind it after 48; on *plates* three numbers do as much from 16 problems. **No credit for a trained investigator.**
+On kinds DRAWN as the CPU worker draws them (`kinds.py`, my own version, practice kinds 1.0 to 1.3, 1,024 past problems, `ks1`) the ordinary rival is strong and the near-exact generic reader is not:
+
+| after 0, 8, 24, 48 labels, mean of four kinds | |
+| --- | --- |
+| smooth field, no experience | .857 .789 .711 .658 |
+| near-exact, generic | - .783 .726 .699 |
+| full covariance from the kind's past | .807 .724 .658 .615 |
+| full covariance from the past of mixed kinds | .837 .769 .697 .646 |
+
+So experience with ONE kind is worth .065 after 8 labels and .043 after 48; mixed experience a third of it. The net has to beat *full covariance* there, not the generic reader. Next: `tune` on the same four kinds, then `KINDS1` once with frozen settings.
