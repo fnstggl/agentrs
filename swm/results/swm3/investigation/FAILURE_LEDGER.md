@@ -1279,3 +1279,20 @@ GPU worker's core (`full late`, trained on revisions, sha256 f4dc511d..., locked
 **3. No case for a learned gate or buyer.** Told whether to keep, edit or restart: +.033 [.021, .044] over the pooled choice, but averaging the forecasts takes +.030 [.025, .035] of it without being told. *Always the likeliest edit* over the mixture: -.138 and -.181 with the donor's rows, -.013 and -.008 [-.016, .001] without. Live buying over the cheap rule with price: +.002 [-.002, .005] and +.002 [-.003, .006]; its raw loss is worse by .017.
 **4. A deterministic mixture is the strongest arm of both.** The GPU worker's is ahead of mine by .042 to .081 (better readouts). No trained network is involved in any gain of this packet.
 **What is not shown.** The four operations are the development ones, and the bank holds 20 words of 8 streams: the intervals speak about new groups, not about new words or operations. *Ripened* is not yet told apart from *more practice on the same problems* (F104). With true tables .67 is still missing on the twins with the donor's rows, .18 without. *Other law* mixes new columns and new readout (F103).
+*Correction to V79, 09:17 UTC:* the part marked provisional (+.025 of the GPU worker's core at equal telling lots) is **withdrawn at that size**. Their round 37 gives every ordinary rival a stronger model of the donor's rows (twelve small networks); on 384 groups with fresh laws the core then adds **+.004 [.003, .005]**, and alone it is behind by .036. A missing ordinary ability looked like a learned skill. The same check was made for my own words in V82 (strong reader on both sides) before anything was claimed from them.
+
+## V84. Registered confirmation of reuse without labels on operations never used in development: holds narrowly, half as large as expected, carried by one operation out of six (`stream-confirm`, read once, 09:37 UTC 2026-12-29; independent verification under way)
+
+`PREREG_STREAM_CONFIRM.md`, 24 of 24 worlds, `RESULT_stream-confirm.json`. 32 rows, problems 5 to 9, origins 9 to 16. Both intervals are asked for; the wider one is given.
+
+| Registered part | result | verdict |
+|---|---|---|
+| 1a stream over inventing anew, at least .01 | **+.012 [.003, .021]** | |
+| 1b stream over the partner's words | +.014 [.006, .021] | **main claim SUPPORTED as registered** (point value at least .01, both intervals above zero). With a lower bound of .01 asked for it would not be |
+| 2 growth, second minus first half | +.006 [-.002, .013] | INCONCLUSIVE |
+| 3 the longer search over the stream | -.001 [-.006, .004] | INCONCLUSIVE |
+| 4 judged words over the last four, unjudged | +.003 [-.003, .009] | **INCONCLUSIVE: that judging and sorting is worth its price is not shown** |
+
+By operation (stream over anew / what there was to gain): **ring +.052 / .207**, corner +.015 / .059, leader +.009 / .018, damped -.000 / .055, beat -.002 / **.135**, stairs -.003 / .053. To know the operation is worth +.073 [.056, .089] more than what the stream found. With 29 rows the stream reaches what inventing anew has with 32, with the operation told 17.
+**My expectation was wrong in size** (+.02 to +.03) **and about *damped*.** V65's +.031 came from two operations near the learned space; on fresh ones the gain is .012. 94% of a word's origins share its operation: the sorting works, the *words* are what is poor.
+**What it says about the limitation.** Five sixths of the room is not taken because an operation far from the space (*beat*, *stairs*) is not found at all. Ripening (V80) moves words out of the space; whether it helps where no word was found is open, and is the next registered question.
