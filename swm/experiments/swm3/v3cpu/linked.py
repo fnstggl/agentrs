@@ -130,7 +130,9 @@ def judged(pub, prv, *answers):
                 "mixture over the whole edit": {q: c(n("mixture"), ee, q, "outside", ~even) for q in RO.ROLES[:3]}, "mixture over mixture, crossed": c(n("mixture"), n("mixture, crossed"), x, "outside", ~even),
                 "mixture over maps": {q: c(n("mixture"), "maps", q, "outside", ~even) for q in RO.ROLES[:3]},
                 "5 state carried over put back": {q: c(n("learner carried"), n("learner put back"), q, "outside", ~even) for q in RO.ROLES[:3]}, "state carried over all at once": {q: c(n("learner carried"), n("learner at once"), q, "outside", ~even) for q in RO.ROLES[:3]}}
-    o["contrasts"] = V
+    o["contrasts"], ops = V, np.array([(RO.ORDERED + RO.EVEN)[j[0]] for j in prv["op"]])
+    o["by the ordered operation, roles exchanged, outside"] = {q: {"groups": int(((ops == q) & ~even).sum()), **{t: {n: c(f"{t}: {a}", b if b in arms else f"{t}: {b}", x, "outside", (ops == q) & ~even) for n, a, b in
+                                                                  (("routing", *ATTRIBUTION[:2]), ("alignment", ATTRIBUTION[0], ATTRIBUTION[2]), ("whole edit over no quantities", ATTRIBUTION[0], "no quantities"))} for t in LK.SETS}} for q in RO.ORDERED}
     a = (L["outside"][arms.index("no quantities")] - L["outside"][arms.index("true: fit edited, ask edited")])[~even, 1].mean()
     o["share of the gain over no quantities that found tables keep"] = round(float((L["outside"][arms.index("no quantities")] - L["outside"][arms.index("found: fit edited, ask edited")])[~even, 1].mean() / a), 3)
     if "picks" in answers[0]:

@@ -1,0 +1,15 @@
+{
+ "groups": 128,
+ "public_digest": "287b6f12319760144aca639a7a0d1abef84cddd059e184548893c66fe25a0394",
+ "replies_digest": "12807058aed5b92ab6211505ba1e7569cab0527ddf6f3b675081d8eb60a6165f",
+ "private_digest": "3fcf39ea4296867c9c36ca5f4e434589a1223d3f7bcf767987b0bacbff82189d",
+ "key_sha256": "4bccdaef3129157039e839caf21522133db4d18f4f24f0892f6d779aa2189ede",
+ "packet": "V5, the linked comparison (R000050/F97)",
+ "design": "DESIGN_LINKED.md",
+ "tables": "[groups, 2 sets (true, found in unlabelled streams), 2 operations, 65, 65], first index of a table = first slot; grid -4 to 4 on the inputs as they are; law A(slots[0], slots[1]), B(slots[2], slots[3])",
+ "replies": "replies [groups, 4 recipients, 2 lots, 24 labels]: read them only through a host that counts lots; crossed: the replies another recipient got",
+ "asked": "256 row numbers a recipient, half on either side of the donor's border, except where everything lies inside",
+ "answers": "npz with logp [arms, groups, 4, 256, 4] (log probabilities, -inf beyond k; 16 bits are enough) and arms (names); lock its sha256 before I judge",
+ "quarter of the groups": "the first operation has no order either (its true table is even, open to everybody); turning it is worth nothing there",
+ "private": "kinds, sides, true answers: here, not in the repository"
+}

@@ -21,3 +21,7 @@
 **Credit for a learned way of acquiring** only above the exact mixture with discard, above *blind*, above the strongest start at the same purse, and with true labels above crossed ones. I have no such arm: four orders can be listed. The GPU worker's live path is what this packet is for.
 
 **Expected.** 1 holds clearly with true tables (about +.2) and more weakly with found ones; 2 holds, smaller than 1; the mixture is the best cheap answer; 5: about +.02.
+
+## Sealed 03:25 UTC 2026-12-29
+
+128 groups (96 ordered, 32 even), `LINKED_V5.json`; tables of found words with their origins in `WORDS_V5.npz`. Seen before sealing: a practice run on 12 groups with practice families (routing +.20 with true, +.12 with found tables; nulls exact; found tables keep about half of the gain). It changed nothing but a further breakdown by operation. **Known weakness of the found tables, measured on normal inputs by rank correlation with the true operation:** *length* .99 to 1.00, *wave* .69 to .96, *angle* .49 to .88, *nearer* .21 to .37. A found table of an even operation is not exactly even, so the null in even groups is exact for true tables only.
