@@ -14,6 +14,19 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 - **New mechanisms: no gain.** Ours over the averaged transformers -.000 [-.026, .026], over the plan +.005 [-.014, .024]. The hope that the faulty problems had hidden a gain is refuted and dropped.
 - **Known mechanisms: a gain in absolute quality at equal operations a target:** +.096 [.053, .138] over the averaged transformers, +.087 [.033, .141] over the plan. The first graphs come from research on practice problems of the same mechanisms (its cost is not in the table), and the older set of graphs shows it too (+.080, +.071): it is knowledge of these mechanisms, not a better way to learn.
 - The found first graphs over the old ones: +.016 [-.002, .033] new, +.016 [-.000, .033] known. Not established.
+- The supervisor recomputed the main contrasts from the published records and gets the same numbers (R000048: -.00017 [-.02598, .02564] new, +.09593 [.05343, .13843] known).
+
+## 1a. What carries over from a solved problem (few rows; rounds 26, 27, 29; 192 groups, fresh laws)
+
+| A law that reads one other column than before; 16 rows bought where it changed | loss |
+|---|---|
+| Learned anew from the rows | 1.018 |
+| The old function, every renaming or merging of its classes weighed by the rows | .883 |
+| The right columns handed over, fresh weights | .833 |
+| **The old function kept, every exchange of one input weighed by the rows** | **.433** |
+| The same, right exchange handed over | .404 |
+
+- **The function carries over, not the wiring:** +.450 [.416, .484] over the best change of outputs; the same exchanges with fresh weights -.014 [-.054, .026]. The CPU worker found the same independently (+.326). This is ordinary inference over a list; no learner is credited.
 
 ## 1b. The first comparison (old worlds, 64 + 64 targets, seed 61): superseded by section 1
 
