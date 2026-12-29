@@ -22,7 +22,7 @@ from . import learn as LE
 from . import solve as SO
 from . import bank as BK, tables as TB
 from . import workspace as WS
-from . import plastic as PL, routes as RT, integrate as IM, switches as SW
+from . import plastic as PL, routes as RT, integrate as IM, switches as SW, assembly as AS, combine as CO
 
 A = {n: i for i, n in enumerate(WS.ACTIONS)}
 M = 1e6                                                                                      # work is counted in millions of floating point operations
@@ -426,6 +426,11 @@ def research_episode(investigator, public_env, budget, rng, intervention=None, *
         assert intervention is None and state is None and questions is None and candidates is None      # an experimenter's hand goes into the policy (``scouted``: tell)
         return LAB.episode(policy, public_env, budget, rng, memory, **scarce)
     assert not scarce, sorted(scarce)
+    if isinstance(public_env, AS.Host):
+        assert intervention is None and state is None and memory is None and questions is None and candidates is None
+        if isinstance(policy, CO.Search):
+            return CO.run(investigator, public_env, policy, budget)
+        return AS.run(investigator, public_env, policy, budget)
     if isinstance(public_env, SW.Host):
         assert intervention is None and state is None and memory is None
         return SW.run(investigator,public_env,policy,budget)
@@ -491,6 +496,12 @@ def updates(art, plan, budget):
 def deploy(art, env, budget, key, judge, prob=None, train=False, seed="deployment", **routes):
     """Outside the researcher: a fresh learner from the artifact alone, new random weights, new memories of the update rule; it learns from the rows that were bought and is judged on private ones.
     ``prob`` [G]: problem of every artifact when there are several for one problem. ``routes``: only for graphs with ordered table nodes (tables.deploy)."""
+    if isinstance(art, CO.Program):
+        assert not train and prob is None and not routes
+        return CO.deploy(art, env, judge)
+    if isinstance(art, AS.Circuit):
+        assert not train and prob is None
+        return AS.deploy(art, env, judge, **routes)
     if isinstance(art, SW.Circuit):
         assert not routes and not train and prob is None
         return SW.deploy(art,env,judge)
