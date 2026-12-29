@@ -29,6 +29,7 @@ class Explore:
     routing: object=None
     retain: object=None
     pause_after: int=None
+    final_refresh: bool=True
 
 
 def edits(policy):
@@ -147,7 +148,7 @@ def _explore(bank,h,p,budget):
     fits=refreshes=proposed=0
     for k in range(budget+1):
         evicted=False
-        if k==0 or (not p.screen_once and (k%p.refresh==0 or k==budget)):
+        if k==0 or (not p.screen_once and (k%p.refresh==0 or (p.final_refresh and k==budget))):
             rank,cost=screen(h.X,h.y)
             fits+=cost
             if p.routing is not None or refreshes==0:

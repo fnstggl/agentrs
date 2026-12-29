@@ -8,8 +8,8 @@ from swm2.v3gpu.weave import CV,E
 from audit_motif import read,verify
 
 
-def judge(i):
-    seed=START_M+3000*i
+def judge(i,origin=START_M):
+    seed=origin+3000*i
     f,gate=generator(seed,i)
     gen=np.random.default_rng(seed+2723)
     links=np.array([gen.permutation(4) for _ in range(2)])
