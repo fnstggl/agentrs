@@ -66,3 +66,33 @@ def candidates(words, X, y, k, rows=256, best=32, keep=16, units=None):
 def explain(words, X, y, k, rows=256, units=None):
     C, l = candidates(words, X, y, k, rows, units=units)
     return list(C[0]), float(l[0])
+
+
+def free(X, y, k, rows=512, best=40, knots=5):
+    """Which two pairs of inputs matter, asked without any word: a free surface over each pair (a grid of bumps), the two added; the best few are judged again with a kernel in which they may also act together
+    -> [(pair, pair)], losses. Pairs without order; the two may share one input"""
+    t = torch.as_tensor(np.asarray(y[:rows])).long()
+    n = len(t)
+    x = torch.as_tensor(np.asarray(X[:rows]), dtype=torch.float32)
+    x = ((x - x.mean(0)) / (x.std(0) + 1e-6)).clamp(-3, 3)
+    pairs = list(itertools.combinations(range(x.shape[1]), 2))
+    c = torch.linspace(-1.8, 1.8, knots)
+    b = bumps(x, c, .75)                                                                     # [rows, inputs, knots]
+    F = torch.stack([(b[:, i, :, None] * b[:, j, None, :]).flatten(1) for i, j in pairs])
+    two = [(i, j) for i in range(len(pairs)) for j in range(i + 1, len(pairs))]
+    one = torch.ones(1, n, 1)
+    l = torch.cat([ridge(torch.cat([F[[i for i, _ in q]], F[[j for _, j in q]], one.expand(len(q), -1, -1)], -1), t, k) for q in (two[a:a + 128] for a in range(0, len(two), 128))])
+    top = [two[i] for i in l.argsort()[:best].tolist()]
+    D = {i: ((x[:, None, list(pairs[i])] - x[None, :, list(pairs[i])]) ** 2).sum(-1) for q in top for i in q}
+    out = []
+    Y = torch.nn.functional.one_hot(t, k).float() - 1 / k
+    for i, j in top:
+        L = []
+        for w in (.35, .7):
+            a, c_ = torch.exp(-D[i] / (2 * w * w)), torch.exp(-D[j] / (2 * w * w))
+            A = torch.linalg.inv((a + c_ + a * c_) / 3 + .1 * torch.eye(n))
+            f = Y - (A @ Y) / torch.diagonal(A)[:, None]
+            L += [torch.log_softmax(f * s, -1)[torch.arange(n), t].sum() for s in SHARP]
+        out.append(float(math.log(len(L)) - torch.logsumexp(torch.stack(L), 0)) / n)
+    o = np.argsort(out)
+    return [(pairs[top[i][0]], pairs[top[i][1]]) for i in o], np.array(out)[o]

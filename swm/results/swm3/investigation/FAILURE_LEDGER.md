@@ -1303,3 +1303,20 @@ By operation (stream over anew / what there was to gain): **ring +.052 / .207**,
 - Corrections: purity .94 is against .66 by chance, not .5; the efficiency (29.0 rows for 32) has an interval of 27.7 to 30.4 when trainings are drawn again.
 
 **The claim as it stands:** *carrying over its own relevant inventions lowers the loss of later origins slightly on average over these six operations, mainly for ring, somewhat for corner.* Nothing more. **Consequence for the design of everything that follows: operations have to be the units.** Four or six chosen by hand cannot carry a statement about operations; they have to be drawn from a distribution, many of them, and none may be a simple transform of one used in development.
+
+## V85. New experience makes the words better, repeating the old does not; but under the contract's frozen scaling ripening has almost nothing left to show (10:09 UTC 2026-12-29, F104, development, 12 worlds)
+
+`DESIGN_REPLAY.md`, `RESULT_replay-dev.json`, raw rows `dev/replay_one.jsonl`. Same state after four problems, same number of steps, looks, searches and checks. Streams as units (6), 95%; words beside raw.
+
+| | 8 | 32 | 128 | 1024 rows |
+|---|---|---|---|---|
+| **new over replay**, scaling of rows 1 to 8 | -.003 [-.010, .004] | -.003 [-.009, .003] | **+.011 [.006, .016]** | **+.011 [.007, .014]** |
+| replay over four | +.002 | +.004 [-.003, .012] | -.000 [-.006, .006] | -.003 [-.006, -.000] |
+| new over replay, known scaling | -.000 | +.009 [-.004, .021] | +.025 [.008, .042] | +.029 [.012, .047] |
+| **new over frozen words, scaling of rows 1 to 8** | +.000 | -.002 [-.007, .004] | **+.006 [-.007, .019]** | **+.005 [-.009, .019]** |
+| new over frozen words, known scaling | -.001 | +.016 [.002, .031] | +.047 [.017, .077] | +.045 [.016, .074] |
+
+**Registered verdicts.** 1 (32 rows): no. 2 (increase from 8 to 32): no. 3 (no loss at 8): not shown, the lower bounds are -.0104 and -.0139 against -.01. New over replay at 128 and 1024: **SUPPORTED in both intervals**. *Replay is level*: no. Every repeat was of the same operation. My expectation was right on where and how much, wrong in *a part of the growth is practice*: repeats gave nothing.
+**So the growth of the words is growth by experience** (explanation N), at 128 rows and more.
+**V80 and V81 are narrowed.** Their words saw inputs scaled by 1024 unlabelled rows. With the scaling of the first eight rows, fixed for good, the gain of ripening over frozen words is **INCONCLUSIVE at every number of rows** (+.005 at 1024). With it the words lose .117 at 1024 rows (.604 to .721), raw rows lose nothing.
+**What this says about the limitation.** The learner has a belief that no evidence can reach: what one unit of an input is. A better word needs better units to pay. This is a cause of "too little from additional evidence" that sits in front of representation and search. Next: `DESIGN_UNITS.md`, that belief made revisable (running).
