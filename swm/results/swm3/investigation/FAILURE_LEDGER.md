@@ -1165,3 +1165,19 @@ Their answers (31 arms, sha256 8d147047..., locked in their ledger before mine w
 
 **Reading.** (1) F97's linked evidence exists twice, from two implementations. An edit matters at the questions and at the fit, with tables that nobody labelled as well. (2) No learner is credited: the mixture of the listed orders is level or better, state is worth nothing. The live purse saves lots, not loss (on *other law* it loses .053 against the cheap rule with true tables). (3) A null slightly off zero with found tables in even groups (-.015): a found table of an even operation is not even; said before sealing.
 **(4) The finding that matters for what comes next:** inside the known region, with the donor's 1000 rows, the live path loses .178 with true tables and .600 with found ones; the donor's own readout on *raw inputs* loses .593. **The words of unlabelled streams, frozen, are worth nothing there.** Their use is confined to the place where the law has changed. Same cause as V75: precision.
+
+## V78. Choosing rows for the sake of a reusable operation: a small gain that is not due to the word (screen, 24 histories, 06:02 UTC 2026-12-29)
+
+Six histories of four operations, pairs told, 32 rows a problem, 24 of them bought from a pool; words judged in fresh origins by the same sequential learner; `SCREEN_ask.json`; histories as units, 95%; mean of 1, 2 and 4 origins.
+
+| Choice of rows | saves over rows by chance |
+|---|---|
+| by what the *word* is (target that outlives the problem) | +.023 [.002, .043] |
+| the same with beliefs about another operation (*word, wrong*) | +.018 [-.003, .039] |
+| by the *answer* to the present problem | +.023 [.004, .042] |
+| *spread* over the inputs | +.006 [-.014, .025] |
+| the true operation instead of a word | +.212 |
+
+**By the letter of the rule there is room** (.107 of what the truth would save, bound .1; ahead of *spread* and *word, wrong* in the mean). **In substance the claim is not supported:** word over word-wrong +.005 [-.013, .022], over answer -.001 [-.018, .017]. Rows chosen by any model's disagreement help a little; that the target is a *reusable* operation adds nothing that can be seen. My rule was too weak: it did not ask for a lower bound over *word, wrong*. I do not use the letter.
+**Size:** a chosen purse is worth about half an origin (two origins more by chance: +.049). Ripening moves the same words by a multiple of that (V75, DESIGN_SHARPEN.md).
+**Decision.** No learned policy for questions on this ground now. INCONCLUSIVE for a gain of the reusable target, NOT SUPPORTED as the way to precision. It can come back when words are ripe: then the question is which *problem* to take, not which row.
