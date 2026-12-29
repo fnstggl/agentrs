@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Learning to ask and to teach](inquiry.md) reports two failed promotion tests on fresh recipients.
+
 [Learning to select programs](survival.md) tests which wiring to preserve.
 [Preserving a candidate through revision](protect.md) reports the earlier
 fresh comparison and traces what went wrong in the hardest cases.
