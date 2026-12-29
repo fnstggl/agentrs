@@ -2,7 +2,7 @@
 python kernel.py train NAME SEED stream=STREAM programs=0|0.5 [steps=8000 B=256 lr=4e-4 d=192 layers=3 M=8 D=64 split=4 every=2000 gb=5]
 A network with fixed topology (a small transformer over the eight positions of ONE example) gives M sets of D features; each set is solved on the labelled rows by solve.py, the solver of the library, and the M answers are mixed by their
 leave-one-out scores. Learned by descent through the solve on the same stream of practice problems, portions of rows and questions as read.py (same names, same draws). Nothing about a new problem is learned but the solve.
-python kernel.py exam NAME KERNELS READERS RIVALS exam=7 [fit=8 batches=8 B=64 gb=4]      KERNELS, READERS: names divided by commas (records v3_kernel_*, v3_read_*); RIVALS: record of rivals.py on the same problems"""
+python kernel.py exam NAME KERNELS READERS RIVALS exam=8 [fit=8 batches=8 B=64 gb=4]      KERNELS, READERS: names divided by commas (records v3_kernel_*, v3_read_*); RIVALS: record of rivals.py on the same problems"""
 import json
 import math
 import os

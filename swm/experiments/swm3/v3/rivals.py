@@ -59,6 +59,7 @@ def everybody(env, J, key, n, lib, pool, configs, copies):
         if kind != "boost" or n >= 32:
             jobs = [(kind, x[b], y[b].cpu().numpy(), int(env.k[b]), z[b], J.y[b].cpu().numpy()) for b in range(B)]
             out[kind] = torch.stack(list(pool.map(tree, jobs, chunksize=4))).cuda()
+    out["even odds"] = -torch.log(env.k.float())[:, None].expand(-1, J.y.shape[1]).to(out["kernel"].dtype)      # an audit of round 24: without it the blend could not hedge at 8 rows
     for i, c in configs.items():
         out[f"net {i}"] = nets(c, copies, X[..., :4], y, on, env.classes, key, J.X[..., :4], J.y)
     return out

@@ -1,4 +1,4 @@
-"""Round 30, the decision. python advice.py NAME ADVISED TWIN RIVALS exam=7 [fit=8 batches=8 B=64 gb=4]
+"""Round 30, the decision. python advice.py NAME ADVISED TWIN RIVALS exam=8 [fit=8 batches=8 B=64 gb=4]
 ADVISED: the core that saw its tools in practice; TWIN: the same practice without them (records of advised.py; both runs must agree in everything else); RIVALS: record of rivals.py on the same problems. All read all rows at once.
 What the core has to beat are ordinary ways to combine the same four learners (twin, library's mixture, its best graph, raw solver), fitted on practice problems of their own (half kinds, half programs), for every number of rows apart:
   one weight           probabilities of twin and library mixed (as shelf.py)

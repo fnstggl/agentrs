@@ -986,3 +986,14 @@ Fingerprint `8d147047..` confirmed. Its verdicts 1 to 3 hold for both programs. 
 - Choice against mixture on the same lots: -.001 and -.004 [-.006, -.002]: the mixture is never worse.
 - **Precision is the limit:** inside, where the donor's 1024 rows speak, my live path loses .600 with found tables, .593 without any table (raw inputs), .178 with the true ones. A frozen word is worth nothing where rows are many.
 **Consequence.** Order contests end here (R000051). What is worth work: finding the operation (rounds 34, twins; V6 with five recipients a group and two banks) and words that go on learning (CPU worker, `DESIGN_RIPEN.md`).
+
+### Round 24, second audit (05:03 UTC): code, disjointness, fairness of the rivals
+
+An independent reader of the code rebuilt the problems and ran `rdA3` itself. **No leak:** same rows and questions for both sides; one question alone or 256 together change an answer by 2e-6; destroying the rows not bought changes nothing; practice drew only the eleven kinds; none of the exam's keys occurs among 3.84 million practice keys. Weaker than I wrote:
+1. **"Problems nobody used (seed 5)" was false.** My trial of 22:55 had scored `rank0` on the first 64 + 64. Without them the result at 32 rows is +.0107 [.0007, .0206]: nothing changes, the sentence is withdrawn.
+2. **The blend could not hedge.** It had no member "even odds", and it was tuned on 64 practice problems where my rule says 128. With hedging, fitted on 256 practice problems, it has .9884 at 8 rows and the reader's lead there is **+.023 [.014, .033]** instead of +.033. About 190 more settings of simple learners (logistic regression, naive Bayes, LDA, forests, kernels) do not help it at 32 rows.
+3. **One family carries it:** without *select* +.016 at 8 rows and +.004 (p .44) at 32.
+4. No rival learned from other problems, so this is the worth of practice, not of this core.
+**Statement that stands:** on four development families that share practice's input generator, one trained reader is ahead of a practice-tuned ordinary blend at 8 rows (about +.02, mostly *select*), suggestively ahead at 32 alone, ahead there with the library beside it (+.022, all four families), and clearly behind at 128.
+**Consequences, before any of these runs:** the exam of rounds 30 and 32 moves from seed 7 (its first 64 problems were seen in mechanical trials) to **seed 8**, which nothing has touched; the rivals there (`riv8`, `riv7` is dropped) get the member "even odds" and 128 practice problems. The ordinary combinations of round 30 can hedge already (their factors are free). Seed 9 stays for round 35. Every exam seed is from now on written here when anything, a trial too, first uses it: 5, 7 spent; 6 looks during practice; 97 trials.
+
