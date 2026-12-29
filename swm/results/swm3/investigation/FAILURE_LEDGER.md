@@ -1199,3 +1199,23 @@ GPU worker's core (`full late`, trained on revisions, sha256 f4dc511d..., locked
 **What fails is buying:** half of its lots are placebo (3.3 of 6.2 telling). At six telling lots it is level with the inference that buys four (-.003 [-.013, .007]).
 **What survives, provisional (one training seed, chosen among 37 arms):** on the same six telling lots, the inference mixed with the core is ahead of the inference mixed with the core's deaf twin by +.025 [.017, .033], in *holds* +.041 and *reversed* +.034, nothing in *other law*. So the trained hearing holds something the listed inference lacks. Whether another ordinary companion supplies the same is their round 37.
 **Consequence:** agrees with V71: a trained reviser learns what an exact weighing of listed changes does, no more, and pays for it with wrong purchases.
+
+## V80. Words ripen in use: abstractions that go on learning from unlabelled problems, and get better with every one (development, 12 worlds, 06:56 UTC 2026-12-29)
+
+`DESIGN_RIPEN.md`, `RESULT_ripen-dev.json`. Two to four rough words found in an unlabelled stream; then 16 problems of 1024 rows, nobody says which operation or which inputs matter; the learner assigns word and inputs by evidence and moves all words together, readouts solved anew. Tests: 6 fresh problems a world with held-out readouts, word and inputs found by the learner itself. Worlds as units (streams as units, 6, in the second bracket), 95%, words beside the raw inputs.
+
+| | 32 rows | 128 rows | 1024 rows |
+|---|---|---|---|
+| Loss: raw / frozen / **ripened** / true operations | 1.148 / 1.067 / **1.047** / 1.028 | .952 / .774 / **.725** / .659 | .738 / .565 / **.517** / .464 |
+| 1. after 16 problems over frozen | +.020 [.008, .031] [.003, .037] | **+.049 [.032, .066] [.021, .077]** | **+.048 [.030, .065] [.021, .075]** |
+| 3. after 16 over after 4 | +.009 [-.000, .017] | +.022 [.008, .036] | +.032 [.012, .053] [.006, .059] |
+| 2. over labels of other problems | +.080 | +.194 | +.183 [.141, .224] |
+| 6. over words nobody discovered | +.040 [.013, .066] | +.088 [.048, .128] | +.075 [.034, .116] [.042, .107] |
+| *told* word and inputs, over ripened | -.007 [-.021, .006] | -.002 [-.014, .011] | -.002 [-.013, .009] |
+| words alone: ripened over frozen | +.066 [.030, .102] | +.133 [.091, .174] | +.146 [.113, .179] |
+
+**Verdicts as fixed:** 1 learning from experience: **yes**. 2 it is the evidence: **yes** (foreign labels do harm: -.135). 3 growth from 4 to 16 problems: **yes**. 6 the discovery in small origins mattered: **yes**. **4 no, as worded:** the lead over the raw readout does not fall, but neither does that of frozen words; it *rises* from 32 to 1024 rows for all (frozen by .093, ripened by .121). My premise from V75 was wrong for this comparison: against a learner that has to find its inputs among 6 to 12, words gain more the more rows there are. **5 no:** right inputs are not found more often with ripe words (+.042 [-.065, .149] at 128 rows); the loop "sharper, so better recognised" is not shown.
+**By operation** (1024 rows, beside raw): length +.022, wave +.081, angle +.038, nearer +.053, all intervals above zero.
+**No label is missing:** told is not better than self-assigned; 92 to 95% of the assigned words are of the right operation, right inputs 66% early, 76% later.
+**What is not shown.** (1) Raw inputs are read by one fixed ordinary readout; the strongest conventional learners on the same problems are being run (`ripen_rivals.py`). (2) One learned space, words of four trainings, six streams used twice, four development operations: development, not confirmation. (3) Shared features trained over several tasks are ordinary; what is new for this system is that nobody says which problems share what. (4) 47% of the gap to the true operations is closed at 1024 rows (61% with the words alone).
+**Why it matters for the question of this track.** V72 found that the state carried *within* a problem holds nothing the rows do not give back. Words are state carried *over* problems: they hold something no row of the new problem says, and it grows with experience.

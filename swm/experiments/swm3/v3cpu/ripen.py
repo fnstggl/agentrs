@@ -29,6 +29,12 @@ LOOK, PROBLEMS, TESTS, AT = (4, 16), 16, 6, (32, 128, 1024)
 ARMS = ("frozen", "ripened 4", "ripened 16", "crossed 4", "crossed 16", "told 4", "told 16", "drawn 4", "drawn 16", "true")
 
 
+def names(w):
+    """The operations of a world's stream (host)"""
+    z, (t, s) = np.load(FILE), STREAMS[w % 6]
+    return [str(n) for n, k in zip(z["names"], z["kin"]) if tuple(k[2:]) == (s, t)]
+
+
 def words(space, w):
     """The words of a stream (a number, or training and stream), back as points of the space -> {name: Free}, {name: operation} (for the host), how closely the point writes the table again"""
     z, (t, s) = np.load(FILE), STREAMS[w % 6] if isinstance(w, int) else w
