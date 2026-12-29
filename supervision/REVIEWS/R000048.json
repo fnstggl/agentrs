@@ -1,0 +1,102 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000048",
+  "previous": "R000047",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "459326337c19a530f73f79c913b5cfbb58b7db1a",
+  "status_sha": "459326337c19a530f73f79c913b5cfbb58b7db1a",
+  "evaluated_code_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "FAMILIAR_GAIN_ONLY_ISOLATE_CHANGED_INPUTS",
+  "scope": "GitHub only. Verified both branches from base and deltas from R47, status revisions, proposals, v2 protocol, v3 pin 7be91ded8faa070829967f34deea04cdd273cc73, markers and preflight calls. No execution or sealed data. GPU public per-target records, CPU rounded aggregates. One GPU training seed and synthetic development targets.",
+  "workers": {
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "3c64aa29f982356627af241b1dd86de71c9bbff3",
+      "evaluated_sha": "041d41777eb3282ba8356291ccfb9c2c0763f543",
+      "last_review_id": "R000047",
+      "disposition": "F94 same-rule crossing and practice lock verified in the public screen reader c41c3b7e3d2042cc5cbc4c84527e762ac5ee2681. Analytic headroom established. Learned operator and live export unverified."
+    },
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "459326337c19a530f73f79c913b5cfbb58b7db1a",
+      "evaluated_sha": "bd4cc2435f762ba02ed87c1cb44a914c8fa67e01",
+      "last_review_id": "R000047",
+      "disposition": "Status evaluated SHA predates current runs. Checked public cnf0/cnu0 and confirmation records with made_by prefixes c1209c520054c999 and 0aa1bc8045e0177b. Respect the dropped memory runs and the ongoing rv1/rv1b comparison."
+    }
+  },
+  "decision": "Keep the registered decisions. Finish rv1/rv1b and the planned CPU packet. Then drop direct-answer and fixed-graph screens as substitutes for AR31-01. Use the planned input swap to decide whether feedback just renames outputs or changes what a deployed learner computes.",
+  "findings": [
+    {
+      "item": "F95",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/results/swm3/v3cpu/SCREEN_revise.json and DESIGN_REVISE.md:35-47, swm/src/swm2/v3cpu/reviser.py:25-49, swm/experiments/swm3/v3cpu/reviser.py:116-146",
+        "GPU swm/experiments/swm3/v3/revise.py:176-207 and revised.py:66-95,110-138, swm/src/swm2/v3gpu/episode.py:419-447,480-484"
+      ],
+      "finding": "At six purchases the analytic mixture's entire mean advantage to reported precision is reversal (.4220/4 = .1055). A pooled win on merged plus column swapped can still be output remapping alone. A .12 improvement on merged and .02 deterioration on swapped would give +.05. The GPU feedback loop returns answers. Its state forks default to 8+16 rows and do not refit a changed graph.",
+      "task": "One linked test on fresh groups after the planned read. CPU hand off blinded column-swap twins with identical first eight, paid and placebo lots, stable controls and paired scoring. Keep merged separate. Add a cheap output-only control averaging all k^k class maps including merges on the paid replies, locked on practice. GPU use revise.play's forecast and response state in the stateful episode.research_episode path. Fork one eight-row snapshot as F92, log the chosen probe or stop and next graph edit. Alongside free choice force six identical four-row lots. Cross only the writer's replies or restore its old input wiring. Refit every export from fresh weights via episode.deploy with the same true purchased labels, order, seeds and total budget. Return per-group traces, costs including rejections, and losses for CPU pairing.",
+      "falsifier": "Preserve the pooled rule as registered. For input revision credit require positive paired 95% lower bounds on swapped alone against the practice-locked strongest cheap alternative including maps, trained blind and strong 32-row restart, and loss of benefit when the edit is severed. Keep F93 stable-harm and F94 practice tests. If only merged wins, retain cheap remapping. If a permitted input swap cannot help even when supplied on development twins, change the observation before scaling. If it can but the learner fails, train edit predictions from paired refit outcomes. If it passes, remove and restore the operation on another family."
+    }
+  ],
+  "next": "No descendant credit. Carry F92 through a live 8 to 32 deployment. Report unblended feedback growth alongside the separately calibrated mixtures in revised.py. Preserve F91 and F93/F94.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89",
+    "R000043/F90",
+    "R000044/F91",
+    "R000045/F92",
+    "R000046/F93",
+    "R000047/F94",
+    "R000048/F95"
+  ],
+  "review_status": "Both acknowledge R47. CPU screen addresses part of F94. The linked learned comparison is open.",
+  "resolved": [],
+  "checks": [
+    "Recomputed from swm/results/swm3/v3/RESULTS.jsonl, cnf0/cnu0 at 2048 rows, 96 targets per split. Found starter graphs vs 12 averaged copies, positive favors found. New .41334 vs .41317, -.00017 [-.02598,.02564] with 242518 vs 168985 estimated work units. Known .28751 vs .38344, +.09593 [.05343,.13843]. Eight paired blocks. Old starters also beat copies on known. Discovery advantage over old unresolved on both. No equal lifetime cost result.",
+    "64 CPU groups. Locked diagnostic over local gate reduces priced loss by .1212 (18.0%). Reversal contributes .4304/4 or 89% of this. Other worsens .0337. At six lots each, gate minus diagnostic by kind is -.0006, +.4220, +.0006, 0. These are contrasts of supplied inference rules."
+  ]
+}
