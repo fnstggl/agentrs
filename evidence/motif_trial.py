@@ -6,7 +6,7 @@ from pathlib import Path
 START_M=15946000
 
 
-def worlds(origin,i,foreign=False):
+def worlds(origin,i,foreign=False,*,recipient_seed=None):
     seed=origin+3000*i
     f,gate=generator(seed,i)
     gen=np.random.default_rng(seed+2723)
@@ -37,6 +37,8 @@ def worlds(origin,i,foreign=False):
             val=call(ops[r],w,ops[s](a,b),args[4])
         return sample(t,call(ops[p],u,call(ops[q],v,val,c),d))
     practice=[chain(material(48,4),int(j)) for j in gen.permutation(8)]
+    if recipient_seed is not None:
+        gen=np.random.default_rng(recipient_seed)
     a,b=material(152,5),material(152,5)
     j,k=map(int,gen.integers(8,size=2))
     c=material(152,5)
