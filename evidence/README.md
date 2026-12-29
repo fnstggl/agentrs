@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Learning a new command rule](scan.md) reached 83/96 exact at 24 versus 39 before practice and 81 with the equally practised fixed investigator. Transfer harmed unrelated and older devices.
+
 [Composing learned commands](lift.md) recovered 96/96 editors and 87/96 new combinations exactly. A fitted blind script solved 65 combinations, supplied mechanics 96. All failed on the new local operation.
 
 [Extrapolating controller size](grow.md) solved 88/96 larger queues exactly after 32 commands, versus 68 blind. No graph was exported on the independent bit editor. The source rewrite language failed.
