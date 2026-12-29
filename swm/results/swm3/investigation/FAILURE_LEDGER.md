@@ -975,3 +975,30 @@ Seven kinds of change outside the known region, 64 groups on held-out mechanisms
 **Credit:** none for a learner. This is ordinary inference over a list a person wrote.
 **What it means for F95's task.** Refitting every export from fresh weights destroys exactly what is worth keeping; it is a control, not the deployment.
 **What is left for a mechanism that learns:** (1) changes that cannot be listed (several edits at once); (2) learning over time *which* changes happen in a world; (3) *thresholds shifted* and *other law*, where no list helps yet (.70 and .89 against .42).
+
+## V67. Several edits at once leave no room for a learned proposer (screen by the rule of the third part, 64 groups on held-out mechanisms, 02:03 UTC 2026-12-29)
+
+Loss without the price of lots; *told* = the donor's function at the true edited inputs and answers; the donor here is a group of six small networks, since a search asks it up to 10^5 times. `SCREEN_several.json`, `compose.py`, `several.py`.
+
+| | told | listed (one edit) | greedy | beam 8 | beam 32 | random states, same calls | told below beam 32 |
+|---|---|---|---|---|---|---|---|
+| two edits, 2 / 4 / 6 lots | .733 | .801 / .722 / .712 | .795 / .707 / .698 | .783 / .684 / .660 | .782 / .673 / .653 | .782 / .682 / .660 | 6% / -9% / -12% |
+| four edits, 2 / 4 / 6 lots | .695 | .858 / .789 / .807 | .852 / .758 / .773 | .846 / .744 / .729 | .844 / .736 / .718 | .846 / .744 / .731 | 18% / **6%** / 3% |
+
+**Rule: told over beam 32 less than 10% at 4 lots on both: no room, the world is dropped**, for the GPU worker and for me. The search found a state at least as good as the truth in **100%** of the cases, with every purse; random states with the same number of calls are level with the beam (+.000 to +.014). So where something is left (four edits, 8 labels, 18%), **labels are missing, not search**; only knowing beforehand which edits are likely could help.
+**A flaw of my bound, found in the table:** *told* is no upper bound. On *holds* the average over found states is better than the donor itself (.695 against .812): averaging many slightly edited versions of an overconfident function calibrates it. The verdict rests on that comparison being too lenient towards the search, if anything; on *four edits* at 4 lots the truth added to the states changes nothing (+.000).
+
+## V68. `precision-dev`: an invented operation gets better with every origin, by searching again; loosening adds nothing; ordinary training is as good (development, four operations x four trainings, 02:03 UTC 2026-12-29; independent verifier still due)
+
+Loss at 32 rows after 1 / 2 / 4 / 8 / 16 origins of the operation:
+
+| True pairs told | 1 | 2 | 4 | 8 | 16 |
+|---|---|---|---|---|---|
+| climbed from the first guess (as in V56) | 1.139 | 1.121 | 1.108 | 1.099 | 1.076 |
+| **searched again with all origins** | 1.139 | 1.111 | 1.075 | 1.041 | **1.024** |
+| loosened from the 8th origin on | 1.139 | 1.111 | 1.075 | 1.047 | 1.020 |
+| ordinary network on the same origins and pairs, same seconds | 1.147 | 1.082 | 1.073 | 1.033 | 1.018 |
+
+No operation 1.309, the nearest given one 1.066, true 0.934. With graphs the learner found itself: 1.147 to 1.104 (none 1.223, true 1.090).
+**Decisions as written.** (1) Growth, 16 over 1 origin: **SUPPORTED**, +.119 [.104, .134]; on found graphs +.043 [.021, .065]. (2) Revision over climbing at 16: **SUPPORTED**, +.056 [.025, .087]; found +.015 [.004, .026]. All of it is the second search: loosened over searched again +.004 [-.008, .016]. (3) Better than ordinary training at 2 and 4 origins: **INCONCLUSIVE**, -.029 [-.086, .027] and -.001 [-.087, .084], means at or below zero. So, as the design says: *a conventional network with grouped origins and known pairs does the same, and what remains of the mechanism is finding groups and pairs* (V65: groups found without labels).
+**Consequences.** Searching again goes into the stream's memory; loosening is dropped. Since V53 climbing had been the limit, not the space: *nearer* 1.262 to 1.139 with experience, *angle* 1.108 to .976. The true operation is still .086 ahead with true pairs, .015 on found graphs: **with found graphs the pairs are now the larger lack** (only 59% of them had a slot for the operation).

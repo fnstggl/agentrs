@@ -1,7 +1,8 @@
 """The learned revisor (results/swm3/v3cpu/DESIGN_REVISE.md, second part):
   reviser.py make practice|test START STOP OUT.npz     groups with seven kinds of change, donor's forecasts included
   reviser.py train OUT.pt SEED STEPS full|deaf DATA.npz ...
-  reviser.py judge LOCK.json OUT.json DATA.npz FULL.pt[,..] DEAF.pt[,..]     test groups with seven kinds, beside the locked cheap control and the exact mixture"""
+  reviser.py judge LOCK.json OUT.jsonl DATA.npz FROM TO full_1.pt deaf_1.pt ...     test groups with seven kinds, beside the policies locked by changes.py
+  reviser.py read LOCK.json OUT.jsonl ..."""
 import importlib.util
 import json
 import os
@@ -115,41 +116,86 @@ def act(M, deaf, D, g, kind, hears=None, fixed=None):
     return float(losses(M(x, p, s, y, RW.bought(n, m), real, deaf)[0], yq)), int(n[0]), int(m[0])
 
 
-def rivals(D, g, kind, y, plans=(0, 1, 2, 4, 6)):
-    """Cheap controls and the exact mixture on the same rows and donor's forecasts (``use`` of the screen)"""
+HEARS = {"holds": "reversed", "reversed": "other", "renamed": "holds", "other": "holds", "shifted": "reversed", "merged": "other", "column swapped": "holds"}
+
+
+def _changes():
+    spec = importlib.util.spec_from_file_location("changes", os.path.join(HERE, "changes.py"))
+    M = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(M)
+    return M
+
+
+def rivals(CH, law, D, g, y, yq, rules):
+    """The locked policies of ``changes.py`` on the same rows, with the donor's forecasts the network got; *exchanges* ask the donor's own model again"""
     k, x = int(D["k"][g]), D["x"][g].numpy()
     d = int((np.abs(x).sum(0) > 0).sum())
-    x, P, s, y = x[:, :d] / (10 / d) ** .5, D["p"][g][:, :k].numpy().astype(float), D["s"][g].numpy(), y.numpy().astype(int)
-    out, ins, outs, at, yq = {}, np.arange(RV.FIRST, RV.FIRST + W), np.arange(RV.FIRST + W, RV.FIRST + 2 * W), np.arange(RV.FIRST + 2 * W, len(x)), D["y"][g, kind].numpy()[RV.FIRST + 2 * W:].astype(int)
-    H = type("H", (), {})()
-    H.X, H.k, H.P, H.pub, H.far = x, k, P, dict(first=np.arange(RV.FIRST), lots=np.stack([ins, outs])), 1
-    told = np.log(P[outs[:RV.LOT], y[outs[:RV.LOT]]]).mean() > -np.log(k)
-    for way in ("discard", "gate", "local gate", "stack", "mixture"):
-        for n in plans:
-            rows = np.r_[np.arange(RV.FIRST), outs[:n * RV.LOT]]
-            out[f"{ROOM.WAYS[way]} {n}"] = [RV.loss(ROOM.use(way, H, at, y[rows], rows, rows >= RV.FIRST + W), yq), n]
-        out[f"{ROOM.WAYS[way]} as the first lot says"] = out[f"{ROOM.WAYS[way]} {1 if told else 4}"]
+    X, P, s = x[:, :d] / (10 / d) ** .5, D["p"][g][:, :k].numpy().astype(float), D["s"][g].numpy()
+    I, outs, at, out = CH.ideas(X, law, P, k), np.arange(RV.FIRST + W, RV.FIRST + 2 * W), np.arange(RV.FIRST + 2 * W, len(x)), {}
+    y = y.numpy().astype(int)
+    for rule in rules:
+        way, n = rule.rsplit(" ", 1)
+        rows = np.r_[np.arange(RV.FIRST), outs[:int(n) * RV.LOT]]
+        out[rule] = [RV.loss(CH.answer(way, I, P, X, y[rows], rows, at, s, k), yq), int(n)]
     return out
 
 
-def judge(lock, out, data, full, deaf):
-    D, nets = load([data]), {f: restore(f) for f in full.split(",") + deaf.split(",")}
-    hears = {"holds": "reversed", "reversed": "other", "renamed": "holds", "other": "holds", "shifted": "reversed", "merged": "other", "column swapped": "holds"}
-    R = []
-    for g in range(len(D["k"])):
-        ROOM._CACHE.clear()
-        for j, kind in enumerate(KINDS):
-            x = KINDS.index(hears[kind])
-            r = dict(group=int(D["number"][g]), k=int(D["k"][g]), kind=kind, rivals=rivals(D, g, j, D["y"][g, j]), nets={}, crossed_diagnostic=rivals(D, g, j, torch.cat([D["y"][g, j][:RV.FIRST], D["y"][g, x][RV.FIRST:]]), (1, 4)) if g % 2 == 0 else None)
-            for f, (M, dumb) in nets.items():
-                r["nets"][os.path.basename(f)] = {"free": act(M, dumb, D, g, j), "crossed": act(M, dumb, D, g, j, x), **{str(n): act(M, dumb, D, g, j, fixed=n) for n in (0, 1, 2, 4, 6)}}
-            R.append(r)
-        with open(out, "w") as h:
-            json.dump({"lock": json.load(open(lock)), "rows": R}, h)
+def judge(lock, out, data, a, b, *nets):
+    """Groups a to b of ``data``; every network acts freely, with crossed replies, and with fixed numbers of telling lots"""
+    D, N, CH, K = load([data]), {f: restore(f) for f in nets}, _changes(), json.load(open(lock))
+    CH.ROOM = ROOM                                                                           # one cache
+    rules = list(dict.fromkeys([*K["plan"].values(), "maps 6", "renamings 6", "maps and exchanges 6"]))
+    with open(out, "a") as h:
+        for g in range(int(a), int(b)):
+            ROOM._CACHE.clear()
+            G = RW.group(("test", int(D["number"][g])), E.HELD_FAM)
+            X = RV.inputs(G["seed"], G["d"], RV.DONOR + 2048)
+            law = ROOM.fit(X[:RV.DONOR], G["donor_y"], G["k"], trees=100)
+            assert np.allclose(law(X[G["rows"][:4]]), D["p"][g][:4, :G["k"]].numpy(), atol=1e-5) and (G["y"] == D["y"][g].numpy()).all()
+            for j, kind in enumerate(KINDS):
+                y = D["y"][g, j]
+                r = dict(group=g, k=int(D["k"][g]), kind=kind, rivals=rivals(CH, law, D, g, y, y[RV.FIRST + 2 * W:].numpy().astype(int), rules), nets={})
+                for f, (M, dumb) in N.items():
+                    r["nets"][os.path.basename(f)[:-3]] = {"free": act(M, dumb, D, g, j), "crossed": act(M, dumb, D, g, j, KINDS.index(HEARS[kind])), **{str(n): act(M, dumb, D, g, j, fixed=n) for n in (0, 1, 2, 4, 6)}}
+                h.write(json.dumps(r) + "\n")
+            h.flush()
+
+
+def read(lock, *files):
+    """By the rules of the second part and its addendum. Groups as units, seeds averaged; with more than one seed also t over seeds"""
+    K, R = json.load(open(lock)), [json.loads(l) for f in files for l in open(f)]
+    G, seeds = sorted({r["group"] for r in R}), sorted({n.rsplit("_", 1)[1] for r in R for n in r["nets"]})
+    V = {}
+    for r in R:
+        at = (G.index(r["group"]), KINDS.index(r["kind"]))
+        for a, (l, n) in r["rivals"].items():
+            V.setdefault(a, np.full((len(G), len(KINDS), 1), np.nan))[at] = l + RV.PRICE * n
+        for net, P in r["nets"].items():
+            way, s = net.rsplit("_", 1)[0].split("_")[-1], seeds.index(net.rsplit("_", 1)[1])
+            for p, (l, n, m) in P.items():
+                V.setdefault(f"{way} {p}", np.full((len(G), len(KINDS), len(seeds)), np.nan))[(*at, s)] = l + RV.PRICE * (n + m)
+                V.setdefault(f"lots {way} {p}", np.full((len(G), len(KINDS), len(seeds)), np.nan))[(*at, s)] = n + 100 * m
+    assert all(np.isfinite(v).all() for v in V.values())
+    c = lambda a, b, q: RV.interval(np.mean([(V[b] - V[a]).mean(2)[:, KINDS.index(i)] for i in q], 0))
+    cheap, mix = K["cheap"], K["plan"]["maps and exchanges"]
+    show = [a for a in V if not a.startswith("lots")]
+    old, new = ("holds", "reversed", "other"), RW.NOVEL
+    o = {"groups": len(G), "seeds": len(seeds), "cheap": cheap, "loss with price": {a: {q: round(float(V[a][:, i].mean()), 3) for i, q in enumerate(KINDS)} for a in sorted(show, key=lambda a: V[a].mean())},
+         "telling lots bought": {a: {q: round(float((V[f"lots {a}"][:, i] % 100).mean()), 2) for i, q in enumerate(KINDS)} for a in ("full free", "full crossed", "deaf free")}, "placebo lots bought": round(float((V["lots full free"] // 100).mean()), 3)}
+    for b in (cheap, K["plan"]["local gate"], mix, "deaf free", "full crossed", K["plan"]["discard"]):
+        o[f"full over {b}"] = {"holds, reversed, other": c("full free", b, old), "merged and column swapped": c("full free", b, new), **{q: c("full free", b, (q,)) for q in KINDS}}
+    o["full over deaf, six lots each"] = {q: c("full 6", "deaf 6", (q,)) for q in KINDS}
+    a, b = np.mean([V["full free"][:, KINDS.index(q)].mean() for q in old]), np.mean([V[cheap][:, KINDS.index(q)].mean() for q in old])
+    f = o[f"full over {cheap}"]
+    o["rules"] = {"1, as registered: a tenth below cheap on holds, reversed, other; lower bound above zero; better on reversed; at most 2% worse on holds; gain gone when crossed":
+                  bool(1 - a / b >= .1 and f["holds, reversed, other"][1] > 0 and f["reversed"][1] > 0 and V["full free"][:, 0].mean() <= 1.02 * V[cheap][:, 0].mean() and c("full crossed", cheap, old)[1] <= 0),
+                  "2, as registered: merged and swapped together over cheap and over the mixture": bool(f["merged and column swapped"][1] > 0 and o[f"full over {mix}"]["merged and column swapped"][1] > 0),
+                  "credit for revising inputs (F95): column swapped alone over cheap, deaf and learning anew": bool(all(o[f"full over {b}"]["column swapped"][1] > 0 for b in (cheap, "deaf free", K["plan"]["discard"])))}
+    return o
 
 
 if __name__ == "__main__":
     pins.preflight()
     torch.set_num_threads(1)
     a = sys.argv[2:]
-    {"make": lambda: make(*a), "train": lambda: train(*a[:4], a[4:]), "judge": lambda: judge(*a)}[sys.argv[1]]()
+    {"make": lambda: make(*a), "train": lambda: train(*a[:4], a[4:]), "judge": lambda: judge(*a), "read": lambda: print(json.dumps(read(*a), indent=1))}[sys.argv[1]]()
