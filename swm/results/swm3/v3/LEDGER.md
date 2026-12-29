@@ -1487,3 +1487,40 @@ A donor's law with two known quantities; beyond a border one of them may be read
 
 The made bank over the replayed one, change carried out on the common 32 rows: +.060 [.004, .117]; the part of it that the change brings (gain over keeping): +.031 [.008, .054]. At own 16: +.037 [-.008, .081], not decided. **Practice, not a result:** the sealed packet decides, and the CPU worker's judge carries the changes out itself (F121). An ordinary reader gets all of this, so nothing here speaks for a learned investigator; what is under test is the founder's bank. The refit throws the donor's law away: the mixture before the refit has .51, the refitted graph .83 (own 16) and .73 (common 32).
 **For the sealed packet the settings stay as they are:** two lots of four, 32 draws of the units, trust 1, both priors handed in, *open* first.
+
+### Round 46: does an operation inferred earlier make a new COMPOSITION cheaper? (R000074/F122; rule written 15:03 UTC; `deeper.py room`; trial of 32 streams, seed 7300, practice)
+
+**Limitation.** Round 45 can only show recall: the same operation comes back whole. Nothing here has yet shown that what was inferred becomes *material* for something new.
+**Two explanations of a gain.** (A) The earlier operation f is material: with f known, only the unseen g of g(f(a,b),c) must be inferred. (B) Any flexible function helps, or the old rows help as rows. Told apart by a foreign history and by the raw rows inferred together with the new ones at equal work.
+**Mechanism.** The belief that a history of paid labels left behind (128 functions) enters a new graph as an inner node; the outer one is inferred from the labels of the new problem.
+**Cheapest falsifier: the room,** place of f told, chance rows, near-exact reader. If f *true* does not beat scratch by .03 after 16 labels, the line is dropped. If f true does and *kept* does not, the history is too short to know f: then the question is how many labels must be *invested* in f, and nothing is built before that number is known.
+**Said before running:** a belief made from the old rows cannot know more than the old rows. Kept level with raw rows is expected; what memory may then claim is less work, not more information.
+**From the trial (not counted):** f true +.06, +.12, +.16 over scratch after 8, 16, 32 labels; kept after a history of 32 labels +.03 at 16. **Expected for a history of 128 labels:** kept +.06 at 16 labels, +.08 at 32.
+**If there is room:** through `kept.stream`, `research_episode` and one graph with three nodes, place of f and "f is not needed" unsaid, frozen at 8 + 8 labels, refits on those 16 and on the common 32, misleading f' included, histories of the CPU worker as the independent set.
+
+### Round 45, outcome (15:21 UTC; `kp45`, 64 streams a kind, seeds 9800 and 9810, opened once): keeping pays on return, and costs on first meetings; the rule is NOT met in full
+
+Gain in loss, positive = the first is better, streams in 16 blocks, 8 labels a problem:
+
+| | waves | named |
+|---|---|---|
+| kept over alone, operation came back | **+.052 [.038, .067]** | **+.042 [.025, .058]** |
+| kept over one idea / over a neighbour's ideas, came back | +.449 / +.122 [.103, .141] | +.379 / +.059 [.039, .079] |
+| kept over alone, first meetings | **-.019 [-.033, -.005]** | **-.026 [-.041, -.011]** |
+| lead in the second half over the first | +.020 [-.006, .045] | +.035 [.017, .054] |
+| kept over frozen after a third | +.006 [-.005, .016] | +.013 [.005, .020] |
+| told over kept (price of recognising) | +.039 [.025, .054] | +.035 [.025, .045] |
+| kept over alone, all problems | +.035 [.023, .046] | +.025 [.012, .038] |
+
+**By the rule:** *keeping pays* fails its last clause (first meetings lose .02 to .03, allowed was .01); the clauses on return hold on both kinds. *It grows* holds on *named*, not on *waves*. *What limits it:* recognising, .035 to .04.
+**What this is (R000074/F122):** recall and accumulation of an operation that returns exactly. No transfer, no compounding, no learned part.
+**Recognising, one repair tried on practice** (`tk1`, 32 streams): 16 competing histories instead of one decision a problem, three weights of the evidence: over kept -.007, +.004, +.002, none decided; first meetings stay as bad. The line of better recognition of exact returns is closed.
+**Spending labels unevenly, practice** (`iv1`, 64 streams, told which problems belong together, 8 labels a problem on average): 14 at the first meeting and 6 later beats 8 each by +.022 [.017, .027], 20 and 4 by +.026 [.017, .036]. So a decision whose effect comes later has room; it is the first candidate for something an improver could learn.
+
+### Round 46, the room (15:21 UTC; `rm16`, practice, 128 streams of *waves*, history of 16 problems with 8 labels each, f of the new composition told by place only)
+
+After 16 labels of the new problem, loss: true .431, f true .718, **kept .749**, raw rows .751, scratch .816, a foreign history .910. Kept over scratch **+.067 [.044, .089]**, over the foreign one +.161 [.122, .199], over the raw rows +.002 [-.002, .005] (level, as said before running), f true over kept +.031 [.016, .045]. **The room is there** (rule: .03). It needs a long history: after 32 labels in all (trial) kept won +.03 only. The CPU worker finds the same in its own world with 1,024 rows (+.169 [.034, .304], F122).
+
+### Packet V8, correction (15:21 UTC, R000075/F123)
+
+In my table above, *over keeping, own 16 rows* compared a change fitted on the purchases of one prior with KEEP fitted on those of the other. Superseded by the second practice run (`SECOND_V8_practice`): KEEP on the very rows of the arm, changed and stable recipients apart, the first-eight changes with their crossed twins. The common-32 numbers are not touched by the fault.

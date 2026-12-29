@@ -187,17 +187,17 @@ def answer(z, bank, donor, g, trust, seed=0):
             logp[f"{name}: {fit}, donor's rows too"] = E.deploy(art, q, None, None, None, donor=True)
     for prior in ("open", "knowing"):
         s, art, p, e = run(prior)
-        put(prior, art, s)
+        put(prior, art, s), put(f"keep, rows of {prior}", p.graph([(0, 0, 0, 0)] * 3), s)      # KEEP on the very rows it is compared on (R000075/F123)
         logp[f"{prior}: its 16"] = p.forecast()
         _, _, c, x = run(prior, heard=y.roll(-1, 0))                                         # the next recipient's replies, the same draws
         put(f"{prior}, crossed", c.graph(x), s)                                              # decided by foreign replies, fitted on the rows and labels of the own purchase
         s2, art2, p2, e2 = run(prior)
         assert e2 == e and torch.equal(s2.rows, s.rows), "not restored"
         out[prior] = dict(change=e, lots=s.rows.view(3, 2, 4).tolist(), change_crossed=x, lots_crossed=c.bought.view(3, 2, 4).tolist(), share=p.belief().max(1).values.tolist())
-    _, _, p, e = run("open", given=torch.arange(8, device="cuda").expand(3, -1))             # the first eight offers, the same for all banks (F116)
+    s, _, p, e = run("open", given=torch.arange(8, device="cuda").expand(3, -1))             # the first eight offers, the same for all banks (F116)
     _, _, c, x = run("open", given=torch.arange(8, device="cuda").expand(3, -1), heard=y.roll(-1, 0))
     out["first eight"] = dict(change=e, change_crossed=x)
-    put("keep", p.graph([(0, 0, 0, 0)] * 3), s)
+    put("first eight", p.graph(e), s), put("first eight, crossed", c.graph(x), s), put("keep, first eight", p.graph([(0, 0, 0, 0)] * 3), s)
     return out, {k: v.cpu() for k, v in logp.items()}, R.nodes.tolist()
 
 
@@ -206,7 +206,7 @@ if __name__ == "__main__":
     packet, prefix, kw, t0 = sys.argv[1], sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time()
     print("card", RD.cap(float(kw.get("gb", 5))), "GB", flush=True)
     z, banks, donor = opened(packet)
-    G, trust, rec = int(kw.get("groups", len(z["k"]))), float(kw.get("trust", 1)), {}
+    G, trust, rec, all_ = int(kw.get("groups", len(z["k"]))), float(kw.get("trust", 1)), {}, {}
     for b in kw.get("banks", "new,replay").split(","):
         rows, L, words = [], {}, []
         for g in range(G):
@@ -229,15 +229,26 @@ if __name__ == "__main__":
             for k, v in loss.items():
                 print("   ", b, k.ljust(44), [round(float(x), 4) for x in v.mean(0)], round(float(v.mean()), 4), flush=True)
             n = len(hist.unique())
-            over = {f"{x} over {y_}": evidence.pair(by(loss[y_]).mean(1), by(loss[x]).mean(1), min(n, 16)) for x, y_ in (("open: own 16", "keep: own 16"), ("open: own 32", "keep: own 32"), ("open: own 16", "open, crossed: own 16"), ("open: own 32", "open, crossed: own 32"),
-                    ("knowing: own 16", "open: own 16"), ("knowing: own 32", "open: own 32"))}
+            over = {f"{x} over {y_}, {fit}, {part}": evidence.pair(by(loss[f"{y_}: {fit}"])[:, at].mean(1), by(loss[f"{x}: {fit}"])[:, at].mean(1), min(n, 16)) for part, at in (("changed", [1, 2]), ("stable", [0])) for fit in ("own 16", "own 32") for x, y_ in
+                    (("open", "keep, rows of open"), ("open", "open, crossed"), ("knowing", "keep, rows of knowing"), ("knowing", "open"), ("first eight", "keep, first eight"), ("first eight", "first eight, crossed"))}
             for k, v in over.items():
                 print("       ", b, k.ljust(52), v, flush=True)
             right = lambda r, g, i: (r[0] == 0 if z["key_kind"][g, i] == 0 else r[0] == 1 and r[1] == z["key_node"][g] and set(r[2:]) == set(z["key_other"][g][z["key_node"][g]].tolist()) if z["key_kind"][g, i] == 1 else
                                      r[0] == 2 and r[1] == z["key_node"][g] and z["key_like"][g, BANKS.index(b), r[2], 2] > .5)
             hit = {who: [round(float(np.mean([right(rows[g][who]["change"][i], g, i) for g in range(G) for i in range(3) if z["key_kind"][g, i] == q])), 3) for q in range(3)] for who in ("open", "knowing", "first eight")}
             print("   ", b, "right changes (stable, rebound, swapped)", hit, flush=True)
+            all_[b] = loss
             rec[b] = dict(loss={k: [round(float(x), 4) for x in v.mean(0)] for k, v in loss.items()}, over=over, right=hit, by_group={k: [[round(float(x), 4) for x in r] for r in v] for k, v in loss.items()})
     print("done", round(time.time() - t0), "s", flush=True)
+    if "new" in rec and "replay" in rec:                                                     # more kinds of experience: the bank in the graph as it is, and what the decision adds to it
+        for part, at in (("changed", [1, 2]), ("stable", [0])):
+            for k in ("open: own 16", "open: own 32", "first eight: own 16", "first eight: own 32"):
+                who = k.split(":")[0]
+                a = {b: by(all_[b][k])[:, at].mean(1) for b in rec}
+                q = {b: by(all_[b][k.replace("open:", "keep, rows of open:").replace("first eight:", "keep, first eight:")])[:, at].mean(1) for b in rec}
+                c = {b: by(all_[b][k.replace(who, who + ", crossed")])[:, at].mean(1) for b in rec}
+                rec.setdefault("new over replay", {})[f"{k}, {part}"] = v = dict(whole=evidence.pair(a["replay"], a["new"], min(n, 16)), kept_graph=evidence.pair(q["replay"], q["new"], min(n, 16)),
+                    gain_of_the_change=evidence.pair(q["new"] - a["new"], q["replay"] - a["replay"], min(n, 16)), harm_of_crossing=evidence.pair(c["new"] - a["new"], c["replay"] - a["replay"], min(n, 16)))
+                print("    new over replay", k.ljust(22), part.ljust(8), v, flush=True)
     if rec:
         RD.save("v3_fork8_" + prefix.split("/")[-1], dict(packet=packet.split("/")[-1], groups=G, trust=trust, results=rec, complete=True))
