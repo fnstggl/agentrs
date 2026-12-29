@@ -24,6 +24,17 @@ def material(salt, folder):
     return F, W
 
 
+def exchanged(z):
+    """Arms that exist for both blocks as one: ``X/same`` (chosen and fitted on one block) and ``X/other`` (chosen on one block, fitted on the other), as pairs of arms to be averaged in loss"""
+    out = {}
+    for a in z:
+        if a.startswith("arm:") and "chosen on A" in a and "fitted on" in a:
+            b = a.replace("chosen on A", "chosen on B").replace("fitted on A", "fitted on ?").replace("fitted on B", "fitted on A").replace("fitted on ?", "fitted on B")
+            if b in z:
+                out[a[4:].replace(", chosen on A", "").replace(", one, fitted on A", "/same").replace(", one, fitted on B", "/other")] = (a[4:], b[4:])
+    return out
+
+
 def judge(pub, prv, z, ask=()):
     y, un, h, away = prv["yq"], prv["unseen"], pub["history"], prv["away"]
     H, out, L = sorted(set(h.tolist())), {}, {}
@@ -33,6 +44,8 @@ def judge(pub, prv, z, ask=()):
             l = -np.log(np.take_along_axis(p / p.sum(-1, keepdims=True), y[..., None].astype(int), -1)[..., 0])          # [pairs, twins, questions]
             w = np.broadcast_to(away[:, None], l.shape)
             L[a[4:]] = {"beyond": (l * w).sum(-1) / w.sum(-1), "within": (l * ~w).sum(-1) / (~w).sum(-1)}
+    for a, (b, c) in exchanged(z).items():
+        L[a] = {q: (L[b][q] + L[c][q]) / 2 for q in L[b]}
     pick = lambda v, u: np.array([v[i, list(un[i]).index(u)] for i in range(len(v))])
     unit = lambda v: np.array([v[h == i].mean() for i in H])
     for kind, u in (("shared", 0), ("unseen", 1)):

@@ -8,3 +8,5 @@
 **To send back:** `arm:NAME` [144, 2, 256, 4] probabilities for every arm, and beside it graphs, rows bought, seconds. Scores: loss beyond the border, shared and unseen apart, 24 histories.
 **Decisions they allow.** F124: memory over scratch on *shared*, harm on *unseen* above -.01. F127: after 4 against after 16. F130: selection from A or B, each fitted on prefix + A and on prefix + B: D = crossed minus truthful loss, *reuse* says D(disjoint) > D(same), *scarcity* says no recovery. F128: a buyer against `worth` at equal particles.
 **Private file** sha256 7fd65bf8a3ebdb593b7c189aad06b56ea08cd5ca782edf9bb2486bedfafe9f1d, opened after the answers are in.
+
+**Judged 22:10 UTC** (V97): reuse of labels, not scarcity; memory pays with 64 labels on shared twins only; places are the bottleneck. The answers are open now (`NESTED1_private_opened.npz`, same sha256 as above); a fresh packet comes from `nested.py pack` with another secret.
