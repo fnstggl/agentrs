@@ -66,3 +66,21 @@ def test_crossed_answers_touch_only_the_belief(world):
     own, x = B.bench(g, R, i), B.bench(g, R, i, C)
     s, z = BK.episode(rule, own)[2], BK.episode(rule, x)[2]
     assert torch.equal(own.bought()[1], x.bought()[1]) and not torch.equal(s.belief, z.belief)
+
+
+def test_the_packet_player_swaps_like_the_twin_test():
+    """banked.answered (packet V6) and twins.judged are two programs for the same swap (R000052/F99): same losses on the same twins, and the swap moves something"""
+    import banked as B
+    import twins as TW
+    g, R, y = TW.invent(77, 6)
+    rule, blind = dict(keep=.4, prior=.2, trust=1., gain=.02), lambda t, n: TW.seen(BK.units(t), n)[..., 0]
+    A, notes = TW.judged(g, R, y, rule, blind)
+    one = torch.arange(len(R), device="cuda")
+    P, N, note, kept = B.answered(g, R, R, rule, one ^ 1, blind, 4)
+    far = B.bench(g, R, one).outside(g["asked"]).float().cpu()
+    l = lambda n: ((-P[n].float().clamp(min=-9.2103).gather(2, y.cpu()[..., None])[..., 0]) * far).sum(1) / far.sum(1)
+    for mine, his in (("choice", "own"), ("swapped identity", "swapped"), ("trained blind selector", "blind"), ("donor's nodes", "keep")):
+        assert (l("fresh: " + mine) - A[his + ", fresh"][:, 0]).abs().max() < 2e-2, mine
+    assert notes[:, 0].mean() > 0.4 and (l("fresh: swapped identity") - l("fresh: choice")).abs().max() > 0.05
+    H = B.answered(g | dict(tables=g["sharper"]), R, R, rule, one ^ 1, blind, 4, kept)[0]
+    assert (H["fresh: held choice"].float().clamp(min=-9.2103).gather(2, y.cpu()[..., None])[..., 0].neg() * far).sum(1).div(far.sum(1)).sub(A["own, sharper, fresh"][:, 0]).abs().max() < 2e-2

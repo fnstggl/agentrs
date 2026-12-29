@@ -220,22 +220,27 @@ def report(A, picks, kind):
 
 def opened(folder, stem):
     p, h = (dict(np.load(f"{folder}/{stem}_{f}.npz", allow_pickle=False)) for f in ("public", "replies"))
-    n, i = len(p["k"]), np.repeat(np.arange(len(p["k"])), 4)
+    n, m = p["asked"].shape[:2]                                                              # groups, recipients a group
+    i = np.repeat(np.arange(n), m)
     X = np.stack([np.pad(np.random.default_rng(int(s)).normal(0, 1, (4096, int(d))).astype(np.float32), ((0, 0), (0, D - int(d)))) for s, d in zip(p["seed"], p["d"])])
     t = lambda x: torch.as_tensor(x, device="cuda")
     e = lambda x: t(np.asarray(x).astype(np.int64)[i])
-    g = dict(first=t(np.stack([X[j][p["first"][j]] for j in range(n)])[i]), first_y=e(p["first_y"]), lots=t(np.stack([X[j][p["lots"][j]] for j in range(n)])[i]), asked=t(np.stack([X[j][p["asked"][j, m]] for j in range(n) for m in range(4)])),
+    g = dict(first=t(np.stack([X[j][p["first"][j]] for j in range(n)])[i]), first_y=e(p["first_y"]), lots=t(np.stack([X[j][p["lots"][j]] for j in range(n)])[i]), asked=t(np.stack([X[j][p["asked"][j, q]] for j in range(n) for q in range(m)])),
              donor_X=t(X[:, :1024][i]), donor_y=e(p["donor_y"]), k=e(p["k"]), slots=e(p["slots"]))
     banks = p["bank"][:, None] if p["bank"].ndim == 4 else p["bank"]                         # [groups, banks, tables, 65, 65]
-    return g, [t(banks[:, b].astype(np.float32)[i]) for b in range(banks.shape[1])], *(h[q].astype(np.int64).reshape(-1, 2, 24) for q in ("replies", "crossed"))
+    twin = h["twin"].astype(int) if "twin" in h else np.full((n, m), -1)                     # by position in the group; -1: none
+    twin = np.where(twin < 0, -1, twin + np.arange(n)[:, None] * m).reshape(-1)
+    return g, [t(banks[:, b].astype(np.float32)[i]) for b in range(banks.shape[1])], *(h[q].astype(np.int64).reshape(-1, 2, 24) for q in ("replies", "crossed")), torch.as_tensor(twin, device="cuda"), m
 
 
 @torch.no_grad()
-def answered(g, R, C, rule):
-    """All arms without a true answer -> {arm: log probabilities}, {arm: lots}, what was read, chosen and forecast"""
-    A, N, note = {}, {}, []
+def answered(g, R, C, rule, twin, blind, size, held=None):
+    """All arms without a true answer -> {arm: log probabilities}, {arm: lots}, notes, (donor's nodes, chosen changes of six lots, those with the twin's table). ``held``: these three from another bank, whose tables stand in the same places"""
+    from twins import oriented
+    A, N, note, kept = {}, {}, [], []
+    T_ = g["tables"].shape[1]
     fixed = lambda most, cheap=False: BK.Rule(1., most, rule["prior"], not cheap, cheap, rule["keep"], rule["gain"], rule["trust"])
-    for i in groups_of(R):
+    for i in torch.arange(len(R), device="cuda").split(size):
         put = lambda n, v, l: (A.setdefault(n, []).append(v.half().cpu()), N.setdefault(n, []).append(l.cpu()))
         b = bench(g, R, i)
         art, tr, s = go(b, BK.Rule(1., 6, **rule))
@@ -248,38 +253,59 @@ def answered(g, R, C, rule):
         put("cheap rule", c, q.sold.clone()), put("cheap rule, mixture", m, q.sold.clone())
         b, x = bench(g, R, i), bench(g, R, i, C)
         (art, tr6, s), (xa, _, xs) = go(b, fixed(6), nodes), go(x, fixed(6), nodes)
-        n, zero, r = b.sold.clone(), torch.zeros_like(art.change), torch.Generator().manual_seed(int(i[0]))
-        some = [torch.randint(1, 8 * b.T + 1, (len(i),), generator=r).cuda() for _ in range(12)]
+        n, zero, r = b.sold.clone(), torch.zeros_like(art.change), torch.arange(len(i), device="cuda")
+        seed = torch.Generator().manual_seed(int(i[0]))
+        some = [torch.randint(1, 8 * T_ + 1, (len(i),), generator=seed).cuda() for _ in range(12)]
+        at = torch.where(twin[i] >= 0, twin[i] - i[0], r)                                    # a group is never split between two parts
+        edit, k = (art.change > 0) & (art.change <= 8 * T_), (art.change - 1).clamp(0, 8 * T_ - 1)
+        node = k // (4 * T_)
+        put_in = lambda t, on: torch.where(edit & on, oriented(s.belief, node, t), art.change)
+        his = put_in(s.belief[:, 1:8 * T_ + 1].view(-1, 2, T_, 4).amax(3)[at][r, node].argmax(1), twin[i] >= 0)
+        said = put_in(blind(b.tables, nodes)[r, node].argmax(1), torch.ones_like(edit))
         for way, donor in (("all rows: ", True), ("fresh: ", False)):
+            go_ = lambda h, art=art: E.deploy(art.swapped(h), b, None, None, None, donor=donor)
             c, m, _ = BK.answers(art, b, s, donor)
             put(way + "choice", c, n), put(way + "mixture", m, n)
             c, m, _ = BK.answers(xa, x, xs, donor)
             put(way + "crossed choice", c, n), put(way + "crossed mixture", m, n)
-            put(way + "donor's nodes", E.deploy(art.swapped(zero), b, None, None, None, donor=donor), n)
-            put(way + "taken out and put back", E.deploy(art.swapped(zero).swapped(art.change), b, None, None, None, donor=donor), n)
-            put(way + "blind", torch.logsumexp(torch.stack([E.deploy(art.swapped(h), b, None, None, None, donor=donor) for h in some]), 0) - math.log(len(some)), n)
+            put(way + "donor's nodes", go_(zero), n)
+            put(way + "swapped identity", go_(his), n)
+            put(way + "own table put back", E.deploy(art.swapped(his).swapped(art.change), b, None, None, None, donor=donor), n)
+            put(way + "trained blind selector", go_(said), n)
+            put(way + "average replacement", torch.logsumexp(torch.stack([go_(h) for h in some]), 0) - math.log(len(some)), n)
+            if held is not None:
+                H = BK.Grafted(b.tables, b.slots, held[0][i], held[1][i])
+                put(way + "held choice", E.deploy(H, b, None, None, None, donor=donor), n), put(way + "held, swapped identity", E.deploy(H.swapped(held[2][i]), b, None, None, None, donor=donor), n)
+                put(way + "held, donor's nodes", E.deploy(H.swapped(zero), b, None, None, None, donor=donor), n)
         X, ya, on = b.bought()
         put("no operations", BK.TB.solved(X, b.asked, ya, on, b.classes, 64), n)
         f = lambda v: [[None if x != x else round(float(x), 3) for x in t.tolist()] for t in v]
-        note.append(dict(nodes=nodes.tolist(), change=art.change.tolist(), crossed=xa.change.tolist(), expected=f([t.expected for t in tr6]), seen=f([t.seen for t in tr6]), live_lots=N["live"][-1].tolist()))
-    return {k: torch.cat(v) for k, v in A.items()}, {k: torch.cat(v) for k, v in N.items()}, note
+        note.append(dict(nodes=nodes.tolist(), change=art.change.tolist(), swapped=his.tolist(), crossed=xa.change.tolist(), expected=f([t.expected for t in tr6]), seen=f([t.seen for t in tr6]), live_lots=N["live"][-1].tolist()))
+        kept.append((nodes, art.change, his))
+    return {k: torch.cat(v) for k, v in A.items()}, {k: torch.cat(v) for k, v in N.items()}, note, [torch.cat(v) for v in zip(*kept)]
 
 
-def packet(name, practice, folder, stem):
+def packet(name, practice, folder, stem, train):
+    import twins as TW
     t0, rule = time.time(), RD.facts(f"v3_banked_{practice}")["locked"]
-    g, banks, R, C = opened(folder, stem)
-    logp, lots, arms, notes, gone = [], [], [], [], torch.arange(SO.C)[None, None] >= g["k"].cpu()[:, None, None]
+    q, qR, _ = TW.invent(2071, train)
+    blind, how = TW.selector(q, torch.cat([BK.donors(bench(q, qR, i)) for i in groups_of(qR)]))
+    print("blind selector", how, round(time.time() - t0), "s", flush=True)
+    g, banks, R, C, twin, m = opened(folder, stem)
+    logp, lots, arms, notes, gone, held = [], [], [], [], torch.arange(SO.C)[None, None] >= g["k"].cpu()[:, None, None], None
     for j, T_ in enumerate(banks):
-        A, N, note = answered(g | dict(tables=T_), R, C, rule)
+        A, N, note, kept = answered(g | dict(tables=T_), R, C, rule, twin, blind, 30 // m * m, held)
+        held = held or kept
         notes.append(note)
         for a in A:
-            arms.append(f"gpu, bank {j}: {a}"), lots.append(N[a].view(-1, 4).numpy().astype(np.int8))
-            logp.append(torch.log_softmax(A[a].float().masked_fill(gone, -torch.inf), 2).view(-1, 4, A[a].shape[1], SO.C).numpy().astype(np.float16))
+            arms.append(f"gpu, bank {j}: {a}"), lots.append(N[a].view(-1, m).numpy().astype(np.int8))
+            logp.append(torch.log_softmax(A[a].float().masked_fill(gone, -torch.inf), 2).view(-1, m, A[a].shape[1], SO.C).numpy().astype(np.float16))
+        print("bank", j, len(A), "arms", round(time.time() - t0), "s", flush=True)
     f = f"{RD.RUNS}/answers_{name}.npz"
     np.savez_compressed(f, logp=np.stack(logp), lots=np.stack(lots), arms=np.array(arms))
     h = hashlib.sha256(open(f, "rb").read()).hexdigest()
     print("answers", h, "arms", len(arms), flush=True)
-    RD.save(f"v3_banked_{name}", dict(practice=practice, locked=rule, arms=arms, sha256=h, notes=notes, seconds=round(time.time() - t0), complete=True))
+    RD.save(f"v3_banked_{name}", dict(practice=practice, locked=rule, selector=how, arms=arms, sha256=h, notes=notes, seconds=round(time.time() - t0), complete=True))
 
 
 if __name__ == "__main__":
@@ -287,7 +313,7 @@ if __name__ == "__main__":
     name, what, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x), time.time()
     print("card", RD.cap(float(kw.get("gb", 4))), "GB", flush=True)
     if what == "packet":
-        packet(name, sys.argv[3], kw["dir"], kw.get("file", "BANK_V6"))
+        packet(name, sys.argv[3], kw["dir"], kw.get("file", "BANK_V6"), int(kw.get("train", 384)))
         raise SystemExit
     seed, n, m = int(kw.get("seed", 61)), int(kw.get("groups", 96)), int(kw.get("lock", 48))
     g, R, C, y, kind = invent(seed + 1000, m)
