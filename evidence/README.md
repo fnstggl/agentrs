@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Fresh replication and 32-label continuation](fresh.md) tests a repair for early elimination. Both locked average-error criteria passed. Crossed decisions support better interpretation of evidence. The gap at 32 remains uncertain.
+
 [Transferring longer computations](motif.md) separates high practice accuracy from failed acquisition and tests a repair for prematurely discarded programs.
 
 [Expanded program induction and causal retention](weave.md) tests whether missing computational structures explain the failure of further practice. Larger search coverage helps. The extra practice criterion fails.
