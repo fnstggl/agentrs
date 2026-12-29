@@ -68,6 +68,31 @@ class State(unittest.TestCase):
         blind=update(w,s2.local,same)[0]
         np.testing.assert_array_equal(blind[0],blind[1])
 
+        # Independent pairs and fresh commissioning permutations. Episode one
+        # reveals a new bit. Episode two begins identically for every recipient.
+        from random import Random
+        from lab.worlds.bench import direct
+        r=Random(15327)
+        records=[]
+        for _ in range(64):
+            board=World()
+            for bit in (0,1):
+                box=Console(replace(board,rows=tuple(r.sample(board.rows,8)),
+                            initial=board.laws,laws=(direct(0,bit),*board.laws[1:])))
+                box.reset()
+                records.append(box.step(READ)[0])
+        state=restart(update(w,zero(128),batch(records))[0])
+        common=batch([Console(World()).reset()]*128)
+        z=update(w,state.memory,common)[0]
+        off=update(w,state.local,common)[0]
+        y=np.tile([-1,1],64)
+        x=z[:64]
+        m=x.mean(0)
+        p=np.linalg.solve((x-m).T@(x-m)+.01*np.eye(128),(x-m).T@y[:64])
+        score=lambda h:np.mean(np.where((h[64:]-m)@p>0,1,-1)==y[64:])
+        self.assertGreater(score(z),.8)
+        self.assertEqual(score(off),.5)
+
 
 class Actions(unittest.TestCase):
     def test_live_ranks(self):
@@ -130,7 +155,7 @@ class Prediction(unittest.TestCase):
             start=box.reset()
             end,paid=box.step(a)
             lamp=dict(end.items)[start.goal.handle][-1]
-            y.append([float(start.items[:6]!=end.items[:6]),max(0,lamp),.5*(1-paid/1000),1.])
+            y.append([float(start.items[:6]!=end.items[:6]),max(0,lamp),.5*(2-paid/1000),1.])
         goal=np.array(y)[None,:,None,:]
         for _ in range(180):
             g={k:np.zeros_like(a) for k,a in w.items()}

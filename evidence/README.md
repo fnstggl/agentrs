@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Two-move recurrent buyer](pilot.md) reached 69.24% versus 65.30% for a random press followed by a reading. Swapping the visible result never changed the next purchase. G1 remains open.
+
 [Learning to investigate](learner_plan.md) · [What is observable?](console.md) · [Reproduction receipts](lab_receipts.jsonl). The console requires ordinary actions to construct a comparison. Exact small-world planning exposes cases where the requested quality is impossible at the available cap.
 
 **[Start here. Controlled experimentation](INVENTION.md)** · [72 implementation tickets](TICKETS.md) · [Machine-readable queue](roadmap.json). The first calibration reached 95.24% on the two-goal intervention test versus 39.49% for the mean model. A hand-written correlation rule reaches the ceiling. Move on to constructing experiments from primitive actions.
