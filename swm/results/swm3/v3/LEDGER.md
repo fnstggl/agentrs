@@ -813,3 +813,27 @@ An independent audit of the code before the results found faults; I checked the 
 6. `revised.py` states the verdict itself.
 **New names:** `rv1c` (hears), `rv1d` (blind), 2000 steps, stream `round27b`. **Decisions, otherwise as written:** taken on 192 groups with fresh laws (seed 22), practice laws (seed 21) beside them. (a) a tenth better than the locked cheap control with a lower bound above zero, less loss on reversed, at most 2% worse on holds, no lead when crossed. (b) lower bound above zero over the locked ordinary inference, otherwise "not shown to be more than ordinary inference". (c) growth of hearing at six telling lots, both twins mixed with the ordinary inference, late minus early, lower bound above zero; unmixed growth is reported too. (d) neither (a) nor (c).
 **What I expect now, said in advance:** (b) will fail. Being told the change is worth only .01 more than the inference has, so in this world nothing can be much better than it. The round can show that practice teaches the core to use replies (information over replay, crossed replies harmful), which the contract asks before any recursion; it cannot show an advantage over ordinary inference, and a pass is revision of outputs only (F95).
+
+### Round 29: what of an exchanged input is worth handing over? (`wires.py`, `wir0`; written 2026-12-29 01:14 UTC, after a trial on 24 groups of seed 30, before the run on 192 groups of seed 31)
+
+**Question** (R000048/F95, "first question before a network is trained for it"): recipients whose law, outside, reads another column in the place of one it needs. Does the right wiring help if it is simply handed over, and with which body? (W) *Wiring* is what carries over: then fresh weights on the right columns are enough. (F) The *function* carries over: then the donor's own learner has to be kept and only asked at exchanged inputs (S1 and round 26 point here).
+**Decision.** Room for revision of inputs: the exchange, weighed among all single exchanges from the bought rows without being told, is ahead of the strongest learner without exchanges by at least .05 with a lower bound above zero at 4 lots. If only the kept function passes, revision keeps the body and edits its wiring; refitting an export from fresh weights, as F95 asks, is then run as the control and not as the deployment.
+**In the trial:** kept function .38 against .81 for all output maps at four lots; fresh weights on the right columns .75. (The row "handed over" was wrong there: pairs stored in the other order were missed; repaired.)
+**What it would not show.** Weighing all single exchanges is ordinary inference and here nearly as good as being told. A learner earns something only where the changes cannot be listed: several edits at once (exchanges, output maps, another region), where listing explodes and one has to search from the residuals. That would be the next world, with random, greedy and full enumeration at equal operations as rivals.
+
+### Round 29, outcome (`wir0`, 192 groups with fresh laws, read 2026-12-29 01:21 UTC): revision of inputs has much room, but only if the function is kept
+
+Loss on the questions outside after 2 / 4 / 6 lots (8 / 16 / 24 rows outside); the law reads another column in the place of one it needs:
+
+| | 2 lots | 4 lots | 6 lots |
+|---|---|---|---|
+| few-row learner, fresh weights, all columns | 1.096 | 1.018 | .970 |
+| strongest without exchanges: all output maps of the donor | .957 | .883 | .859 |
+| fresh weights, right columns handed over | .978 | .833 | .762 |
+| fresh weights, all exchanges weighed by the rows | 1.039 | .897 | .801 |
+| **donor's function kept, all exchanges weighed by the rows** | **.531** | **.433** | **.420** |
+| donor's function kept, right exchange handed over | .404 | .404 | .404 |
+
+At four lots, over the strongest without exchanges: kept function, weighed **+.450 [.416, .484]**; fresh weights, weighed -.014 [-.054, .026]; fresh weights with the wiring handed over +.049 [.012, .087]. Where the law holds, the wider set of hypotheses costs next to nothing (.407 against .404 at four lots).
+**(F) holds, (W) does not carry the effect.** The rule is met by the kept function only. So a revision of inputs keeps the body and edits what it reads; refitting the export from fresh weights (F95) is the control, not the deployment. This agrees with packet S1 (a function handed over is worth much, its wiring nothing) and with round 26 (true wiring +.000).
+**Credit:** none for a learner. Weighing all single exchanges is ordinary inference, and 13% short of being told at two lots, 4% at six. A learned editor has to be tried where the changes cannot be listed.

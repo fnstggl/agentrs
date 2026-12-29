@@ -90,8 +90,9 @@ def matters(X, y, classes, steps=D):
     return keep
 
 
-def groups(key, fams, extra=("law", "outside")):
-    """One batch of groups, unfiltered: ``ok`` says which obey the conditions. X rows: first and lots [G, BOUGHT, D], questions inside, questions outside [G, ASKED, D]"""
+def groups(key, fams, extra=("law", "outside"), exchanged=False):
+    """One batch of groups, unfiltered: ``ok`` says which obey the conditions. X rows: first and lots [G, BOUGHT, D], questions inside, questions outside [G, ASKED, D].
+    ``exchanged``: also the labels of a recipient for whom, outside, the law reads another column in the place of one it needs (``swap`` [G, 2]: which two)"""
     G, dev = len(key), key.device
     u = lambda n, *s: KE.uniform(key, ("group", n), *s)
     d, k = 6 + (u("d", 1)[:, 0] * 5).long(), 2 + (u("k", 1)[:, 0] * 3).long()
@@ -125,7 +126,16 @@ def groups(key, fams, extra=("law", "outside")):
     many = torch.nn.functional.one_hot(f[:, :DONOR], C).sum(1).masked_fill(torch.arange(C, device=dev)[None] >= k[:, None], DONOR).amin(1)
     q = slice(b + ASKED, b + 2 * ASKED)
     ok = (first != first[:, :1]).any(1) & (many >= DONOR / k / 3) & ((f[:, q] == h[:, q]).float().mean(1) <= (1 / k + 1) / 2)
-    return dict(X=X[:, DONOR:b + 2 * ASKED], y=y[:, :, DONOR:b + 2 * ASKED], donor_X=X[:, :DONOR], donor_y=call(f)[:, :DONOR], d=d, k=k, column=c, side=side, telling=name, used=used, fam=fam, ok=ok, names=names)
+    more = {}
+    if exchanged:
+        i1 = u("needed", D).masked_fill(used == 0, 9.0).argmin(1)
+        i2 = u("not needed", D).masked_fill((used == 1) | (torch.arange(D, device=dev)[None] >= d[:, None]), 9.0).argmin(1)
+        r = torch.arange(G, device=dev)
+        Xs = X.clone()
+        Xs[r, :, i1], Xs[r, :, i2] = X[r, :, i2], X[r, :, i1]
+        fs = bins(law(key, Xs, fams)[0])
+        more = dict(swap=torch.stack([i1, i2], 1), y_swapped=call(torch.where(outside, fs, f))[:, DONOR:b + 2 * ASKED])
+    return dict(**more, X=X[:, DONOR:b + 2 * ASKED], y=y[:, :, DONOR:b + 2 * ASKED], donor_X=X[:, :DONOR], donor_y=call(f)[:, :DONOR], d=d, k=k, column=c, side=side, telling=name, used=used, fam=fam, ok=ok, names=names)
 
 
 class Bank:
