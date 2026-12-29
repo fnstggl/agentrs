@@ -937,3 +937,22 @@ Hidden quantities U2(U1(a, b), c), four combinations of operations, one origin o
 Diagnostic over cheap +.121 [.108, .135], 18%; over itself hearing another recipient +.671 [.609, .732]; crossed it is far behind the cheap control. Retaining over discarding: +.553 on *holds*, -.825 on *reversed*. **All three conditions for room are met.** On a second set (sealed packet V1, 96 groups) the locked pair gives +.095 [.082, .108], 14%.
 **Reading.** Nearly the whole room is in *reversed* (.43 and .38): knowing the structure and changing its use beats learning anew from 24 rows. On *other* the diagnostic is a little worse than the cheap control (-.034, -.080), since it buys fewer lots and spreads belief over renamings. One telling lot of four labels is mostly enough.
 **Not shown:** that any learner of ours does this. The diagnostic is ordinary inference over changes a person listed.
+
+## V65. `stream-dev`: reuse without labels (F88), read by its design (development, 32 streams of 16 origins, four trainings; 00:45 UTC 2026-12-29; independent verifier still due)
+
+Judged at 32 rows, problems 5 to 9, origins 9 to 16. Positive = better.
+
+| | |
+|---|---|
+| stream (sorts by prediction) over within (invents anew in every origin) | **+.031 [.023, .038]** |
+| stream over swap (words of the partner stream under the same names) | **+.030 [.023, .037]** |
+| swap over within | +.001 [-.001, .003] |
+| stream over grouped (the host sorts) | -.004 [-.007, -.002] |
+| stream over pooled (fixed pooled search on the unsorted stream) | +.010 [.004, .016] |
+| stream over recent (last four proposals, unjudged) | +.008 [-.003, .019] |
+| told over stream | +.115 [.100, .130] |
+
+**By the decision written before the code:** reuse without labels is **SUPPORTED** (at least .01 over within, both lower bounds above zero); sorting by prediction is enough (.004 behind the host's sorting); that *judging* is worth its price is **INCONCLUSIVE** against the simplest rule, the last four proposals. 98.9% of a word's kin share its commonest operation (chance about 50%). Of 512 proposals 231 were kept as candidates, 107 of 438 became words, 149 of 239 revisions were accepted.
+**Growth with experience:** the lead over within grows from the first to the second half of a stream by +.020 [.010, .031].
+**What limits it:** *length* +.050 and *wave* +.056, but *nearer* +.005 and *angle* +.005, though .22 and .09 are to be had there. The same two operations as in V56 and V62: precision of the invented function, not its assignment. A word that is right in kind and off in detail is assigned rightly (98.9%) and worth little.
+**Scope:** operations from a family I chose, inputs in standard form, a taste common to the stream; no conventional memory of equal cost in this comparison (V57 found no advantage over one for records of inputs).

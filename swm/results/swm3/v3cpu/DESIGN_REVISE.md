@@ -45,3 +45,11 @@ Seen until now: three practice groups of the first version (salt 1); its longer 
 2. (R) needs lower bounds above zero over the locked cheap control and over the locked exact mixture on *merged* and *column swapped* taken together, and separately reported.
 3. Growth with practice: full minus deaf at 24 bought rows, at 1000 against 4000 steps, matched purchases (F94).
 **Decisions.** 1 and 2 hold: hand to the GPU worker as an operator for their live researcher, then confirm with fresh private mechanisms. Only 1: ordinary inference learned from data; the exact mixture stays, being cheaper. Neither: check training adequacy, then look at which kind fails; no second architecture without a named cause.
+
+## Addendum to the second part, 00:45 UTC (R000048/F95), before any trained network is judged
+
+The registered pooled rule (2) stays and will be reported. It cannot carry the claim: a gain on *merged* can be a mere renaming of outputs, and pooled with a loss on *column swapped* it would still look positive. Therefore:
+1. **Credit for revising inputs** needs *column swapped* **alone**: lower bounds above zero over the strongest cheap alternative locked on practice, over the deaf twin, and over a learner of 32 rows started anew.
+2. **A new cheap control, *maps*:** average over all k^k maps of the donor's classes (merges included), weighed by the bought labels. If only *merged* wins, *maps* is kept and nothing learned is claimed.
+3. **A privileged-free diagnostic for the input side, *exchanges*:** the donor's own model evaluated with two columns exchanged, average over all pairs of columns, weighed by the bought labels. If this has no room over *maps* on *column swapped*, the observation is changed before anything is scaled. If it has and the network fails there, the network lacks access to the donor's function (it only sees its outputs), as predicted above.
+4. Packet V2 for the GPU worker holds groups of *holds, column swapped, merged* and *no value* (columns exchanged where nobody asks).
