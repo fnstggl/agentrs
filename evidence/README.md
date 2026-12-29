@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[G1 development pass](partition.md) · [Active receipts](development.jsonl). The measured-return buyer learned an informative comparison. A simple fixed adaptive rule matched every primary path. The earlier negative and inconclusive tests remain recorded.
+
 [Development curves](panel.md) · [Training on uninformative readings](repair.md). On a separate four-command diagnostic, net increased from .6962 to .8803 after correcting the training distribution. An optimized blind plan scored .8378. This misses the five-point margin.
 
 [Buying conditional on feedback](value.md) passed its two-move development test. Net .5802 versus .5817 for the hand-built marginal rule. No G1 decision yet.
