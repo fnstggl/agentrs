@@ -1,7 +1,9 @@
 """Which operation of a nameless bank is needed? The live path of R000051/F98 (episode.research_episode on v3gpu/bank.py, episode.deploy of its artifact). Ordinary inference by listing, no learned part.
-python banked.py practice NAME [groups=96 seed=61 lock=48]      locks the rule on groups of seed + 1000, then judges fresh groups with operations of my own
+python banked.py NAME practice [groups=96 seed=61 lock=48]      locks the rule on groups of seed + 1000, then judges fresh groups with operations of my own
+python banked.py NAME packet PRACTICE dir=.. [file=BANK_V6]      the CPU worker's packet V6 with the rule locked in PRACTICE, for every bank in it; its key and judge are not here
 Told arms are ceilings: "matched" (which word stands for which operation, order and sign are told), "true" (the operations themselves).
 Matched purchases: six lots of the telling name for every arm. Priced: loss + .01 a lot; "cheap rule": six lots where somebody asks outside, else none."""
+import hashlib
 import json
 import math
 import sys
@@ -216,10 +218,77 @@ def report(A, picks, kind):
     return out
 
 
+def opened(folder, stem):
+    p, h = (dict(np.load(f"{folder}/{stem}_{f}.npz", allow_pickle=False)) for f in ("public", "replies"))
+    n, i = len(p["k"]), np.repeat(np.arange(len(p["k"])), 4)
+    X = np.stack([np.pad(np.random.default_rng(int(s)).normal(0, 1, (4096, int(d))).astype(np.float32), ((0, 0), (0, D - int(d)))) for s, d in zip(p["seed"], p["d"])])
+    t = lambda x: torch.as_tensor(x, device="cuda")
+    e = lambda x: t(np.asarray(x).astype(np.int64)[i])
+    g = dict(first=t(np.stack([X[j][p["first"][j]] for j in range(n)])[i]), first_y=e(p["first_y"]), lots=t(np.stack([X[j][p["lots"][j]] for j in range(n)])[i]), asked=t(np.stack([X[j][p["asked"][j, m]] for j in range(n) for m in range(4)])),
+             donor_X=t(X[:, :1024][i]), donor_y=e(p["donor_y"]), k=e(p["k"]), slots=e(p["slots"]))
+    banks = p["bank"][:, None] if p["bank"].ndim == 4 else p["bank"]                         # [groups, banks, tables, 65, 65]
+    return g, [t(banks[:, b].astype(np.float32)[i]) for b in range(banks.shape[1])], *(h[q].astype(np.int64).reshape(-1, 2, 24) for q in ("replies", "crossed"))
+
+
+@torch.no_grad()
+def answered(g, R, C, rule):
+    """All arms without a true answer -> {arm: log probabilities}, {arm: lots}, what was read, chosen and forecast"""
+    A, N, note = {}, {}, []
+    fixed = lambda most, cheap=False: BK.Rule(1., most, rule["prior"], not cheap, cheap, rule["keep"], rule["gain"], rule["trust"])
+    for i in groups_of(R):
+        put = lambda n, v, l: (A.setdefault(n, []).append(v.half().cpu()), N.setdefault(n, []).append(l.cpu()))
+        b = bench(g, R, i)
+        art, tr, s = go(b, BK.Rule(1., 6, **rule))
+        nodes = s.nodes
+        c, m, _ = BK.answers(art, b, s, True)
+        put("live", c, b.sold.clone()), put("live, mixture", m, b.sold.clone())
+        q = bench(g, R, i)
+        a, _, z = go(q, fixed(6, True), nodes)
+        c, m, _ = BK.answers(a, q, z, True)
+        put("cheap rule", c, q.sold.clone()), put("cheap rule, mixture", m, q.sold.clone())
+        b, x = bench(g, R, i), bench(g, R, i, C)
+        (art, tr6, s), (xa, _, xs) = go(b, fixed(6), nodes), go(x, fixed(6), nodes)
+        n, zero, r = b.sold.clone(), torch.zeros_like(art.change), torch.Generator().manual_seed(int(i[0]))
+        some = [torch.randint(1, 8 * b.T + 1, (len(i),), generator=r).cuda() for _ in range(12)]
+        for way, donor in (("all rows: ", True), ("fresh: ", False)):
+            c, m, _ = BK.answers(art, b, s, donor)
+            put(way + "choice", c, n), put(way + "mixture", m, n)
+            c, m, _ = BK.answers(xa, x, xs, donor)
+            put(way + "crossed choice", c, n), put(way + "crossed mixture", m, n)
+            put(way + "donor's nodes", E.deploy(art.swapped(zero), b, None, None, None, donor=donor), n)
+            put(way + "taken out and put back", E.deploy(art.swapped(zero).swapped(art.change), b, None, None, None, donor=donor), n)
+            put(way + "blind", torch.logsumexp(torch.stack([E.deploy(art.swapped(h), b, None, None, None, donor=donor) for h in some]), 0) - math.log(len(some)), n)
+        X, ya, on = b.bought()
+        put("no operations", BK.TB.solved(X, b.asked, ya, on, b.classes, 64), n)
+        f = lambda v: [[None if x != x else round(float(x), 3) for x in t.tolist()] for t in v]
+        note.append(dict(nodes=nodes.tolist(), change=art.change.tolist(), crossed=xa.change.tolist(), expected=f([t.expected for t in tr6]), seen=f([t.seen for t in tr6]), live_lots=N["live"][-1].tolist()))
+    return {k: torch.cat(v) for k, v in A.items()}, {k: torch.cat(v) for k, v in N.items()}, note
+
+
+def packet(name, practice, folder, stem):
+    t0, rule = time.time(), RD.facts(f"v3_banked_{practice}")["locked"]
+    g, banks, R, C = opened(folder, stem)
+    logp, lots, arms, notes, gone = [], [], [], [], torch.arange(SO.C)[None, None] >= g["k"].cpu()[:, None, None]
+    for j, T_ in enumerate(banks):
+        A, N, note = answered(g | dict(tables=T_), R, C, rule)
+        notes.append(note)
+        for a in A:
+            arms.append(f"gpu, bank {j}: {a}"), lots.append(N[a].view(-1, 4).numpy().astype(np.int8))
+            logp.append(torch.log_softmax(A[a].float().masked_fill(gone, -torch.inf), 2).view(-1, 4, A[a].shape[1], SO.C).numpy().astype(np.float16))
+    f = f"{RD.RUNS}/answers_{name}.npz"
+    np.savez_compressed(f, logp=np.stack(logp), lots=np.stack(lots), arms=np.array(arms))
+    h = hashlib.sha256(open(f, "rb").read()).hexdigest()
+    print("answers", h, "arms", len(arms), flush=True)
+    RD.save(f"v3_banked_{name}", dict(practice=practice, locked=rule, arms=arms, sha256=h, notes=notes, seconds=round(time.time() - t0), complete=True))
+
+
 if __name__ == "__main__":
     contract.check()
-    what, name, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x), time.time()
+    name, what, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x), time.time()
     print("card", RD.cap(float(kw.get("gb", 4))), "GB", flush=True)
+    if what == "packet":
+        packet(name, sys.argv[3], kw["dir"], kw.get("file", "BANK_V6"))
+        raise SystemExit
     seed, n, m = int(kw.get("seed", 61)), int(kw.get("groups", 96)), int(kw.get("lock", 48))
     g, R, C, y, kind = invent(seed + 1000, m)
     best, tried = lock(g, R, y)

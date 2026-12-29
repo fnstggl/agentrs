@@ -939,3 +939,20 @@ Known mechanisms: amount over start +.029 at 32 and 128; amount over the blend +
 **Credit.** None to a learner: everything is listed, one fit scores all candidates. A trained chooser would have to beat the mixture at the same six lots.
 **Seen in the trial** (8 groups, no evidence): found on the right node in 5 of 8, swap out and in restores exactly, *true over matched* +.31: precision looks like the larger loss.
 **Sent to the CPU worker before V6 is sealed:** its words have no common sign (66 and 87% of V5's found tables are the negative of the true one), which its packet did not allow for.
+
+### Round 35: does thinking again with the same weights earn its place? (rule written 04:08 UTC, before `c3s`, `c3u`, `c3f` start)
+
+**Limitation.** Everything so far runs on one recurrent core; nobody has shown that recurrence is worth anything here. **Explanations** for what the reader can do: (S) four blocks used again and again with one set of weights are a good procedure of reading, and may be used longer than usual; (C) any network with this many operations does the same. **Cheapest falsifier.** Three cores from random starts, width 384, 64 slots, the same stream (seed 0, 3000 steps of 256 problems of the eleven kinds, repaired worlds, the practice round 24 chose): *shared* (four blocks, 1, 2 or 3 passes drawn anew each step, two on average; 7.7 million weights in the core), *untied* (two passes, a set of weights each) and *flat* (eight blocks, one pass); both 15.3 million weights and the same operations a thought as two passes.
+**Judged** by `shelf.py` on 512 known and 512 new problems of seed 9 (nobody has used them), 16 blocks of 32, at 32 and 128 rows, two passes for the shared core.
+**Decisions.** (a) *shared* over BOTH others on new mechanisms at 32 and 128 rows, lower bounds above zero: recurrence is a gain in quality. (b) not behind either by more than .01 (upper bound of the loss) with half the weights, and three passes over two passes with a lower bound above zero: it earns its place by thinking longer. (c) otherwise it does not earn its place in reading; the long practice run then takes the better core, and the claim for recurrence rests on revision alone (rounds 27, 30). One seed each; a decision of (a) or (c) by less than .02 is repeated with a second seed before it is used in a claim.
+**After it:** the long run of practice with the core this chooses (round 24: practice still pays).
+
+### Round 33, repaired (`lin1b`, 96 fresh groups, seed 52, read 04:27 UTC): no credit for buying
+
+All four kinds together, blocks = groups, positive = the first is better. Locked before: donor's rows used, prior of another law .3, stop at .9999.
+- **Live buying over the cheap rule: -.007 [-.018, .004]** (raw loss -.021 [-.034, -.008]). It saves two lots where the donor's law holds or the order is exchanged (+.018 [.012, .024] each, all of it price) and stops too early where another law holds (-.062 [-.108, -.016]). By the rule: not credited. The sentence of round 33 "live over six lots +.022" had counted fees.
+- Choice against mixture from identical fits: -.005 [-.016, .005], no difference; the earlier .025 came from other fits.
+- Unchanged: own feedback over crossed +.675 [.553, .798], over blind +.268 [.196, .341]; carried belief over put back +.002 [-.019, .023].
+- (`lin1` is the same run under an argument order the queue does not accept; same seed, same numbers.)
+
+*Round 34, 04:27 UTC:* the CPU worker took over the sign for V6 (96 replacements; its *matched* takes order and sign from the true operation), found a reading fault of its own while checking, and will send every group with **two banks**, stream words as they are and sharpened ones, so that (R) and (P) can be separated in one packet. `banked.py NAME packet PRACTICE dir=..` plays any number of banks with the rule locked in `bnk1`.

@@ -1,6 +1,6 @@
 """The ordered node on the live path (R000049/F96, R000050/F97): episode.research_episode buys, forecasts and stops, episode.deploy fits a new readout from the artifact. No learned part.
-python linked.py practice NAME [groups=96 seed=51]      locks the rule of buying and the way of deploying on groups of seed + 1000, then judges fresh ones
-python linked.py packet NAME PRACTICE [dir=RUNS/packet_v5]      the CPU worker's packet V5 with the rule locked in PRACTICE; for the true tables and for those found in unlabelled streams; its judge is not here
+python linked.py NAME practice [groups=96 seed=51]      locks the rule of buying and the way of deploying on groups of seed + 1000, then judges fresh ones
+python linked.py NAME packet PRACTICE [dir=RUNS/packet_v5]      the CPU worker's packet V5 with the rule locked in PRACTICE; for the true tables and for those found in unlabelled streams; its judge is not here
 Way of deploying: "own" only the bought rows are fitted; "donor" the donor's 1024 rows too, his side as it is, the other through the order; where the belief says "another law", only the rows bought there speak outside.
 Arms with matched purchases (six telling lots for everyone, one choice of the order, frozen):  fit x ask y with e = the order chosen, d = the donor's; one fit answers both; crossed: the choice has heard another recipient, the fit has true labels
 State: belief carried; put back to the prior before lot 4 (rows and purchases unchanged); rebuilt from all lots (must be the same numbers)."""
@@ -134,7 +134,7 @@ def packet(name, practice, folder):
 
 if __name__ == "__main__":
     contract.check()
-    what, name, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x), time.time()
+    name, what, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x), time.time()
     print("card", RD.cap(3), "GB", flush=True)
     if what == "packet":
         packet(name, sys.argv[3], kw.get("dir", f"{RD.RUNS}/packet_v5"))
