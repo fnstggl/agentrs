@@ -30,6 +30,7 @@ class Explore:
     retain: object=None
     pause_after: int=None
     final_refresh: bool=True
+    evidence_rule: object=None
 
 
 def edits(policy):
@@ -182,8 +183,15 @@ def _explore(bank,h,p,budget):
         logw=-loss/temp+prior.log().repeat(p.width)
         if bias is not None:
             logw=logw+bias[keep].repeat_interleave(len(delta))
-        prob=logw.softmax(0)
         pred=a*values[:,start:]+b
+        if p.evidence_rule is not None:
+            lp=prior.log().repeat(p.width)
+            if bias is not None:
+                lp=lp+bias[keep].repeat_interleave(len(delta))
+            logw=p.evidence_rule(values[:,ix],h.y,a,b,pred,loss,lp)
+            if logw.shape!=loss.shape or not torch.isfinite(logw).all():
+                raise ValueError("invalid evidence")
+        prob=logw.softmax(0)
         mu=prob@pred
         # Choose a single executable program close to the predictive mean.
         risk=((pred[:,~used]-mu[~used])**2).mean(1) if not used.all() else loss*0.
