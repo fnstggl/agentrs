@@ -94,16 +94,33 @@ def write(D,ops,ridge,i):
 
 @torch.no_grad()
 def run(ops,h,policy,budget):
-    if budget<0 or budget>len(h.offers) or (policy.forced and len(policy.forced)!=budget):
+    if hasattr(policy,"policies"):
+        if not policy.policies or len(policy.policies)!=len(policy.settings) or any(p!=policy.policies[0] for p in policy.policies):
+            raise ValueError("inconsistent alternatives")
+    check_policy=policy.policies[0] if hasattr(policy,"policies") else policy
+    if budget<0 or budget>len(h.offers) or (check_policy.forced and len(check_policy.forced)!=budget):
         raise ValueError("bad budget")
-    D,Z=compile_all(ops,torch.cat((h.X,h.offers)),policy)
+    context=torch.cat((h.X,h.offers))
+    if hasattr(policy,'settings'):
+        views=[compile_all(option,context,p) for option,p in zip(policy.settings,policy.policies)]
+        Z=torch.cat([z for _,z in views])
+        if len(set(len(z) for _,z in views))!=1:
+            raise ValueError('all views must share the grammar')
+        def emit(j,policy=policy):
+            k,idx=divmod(j,len(views[0][1]))
+            return write(views[k][0],policy.settings[k],policy.policies[k].ridge,idx)
+        policy=policy.policies[0]
+    else:
+        D,Z=compile_all(ops,context,policy)
+        def emit(j,policy=policy):
+            return write(D,ops,policy.ridge,j)
     past,offers=Z.split((len(h.y),len(h.offers)),1)
     used=torch.zeros(len(h.offers),dtype=torch.bool)
     trace=[]
     for k in range(budget+1):
         loss,a,b=A.fit(past,h.y,policy.ridge)
         j=int(loss.argmin())
-        P=write(D,ops,policy.ridge,j)
+        P=emit(j)
         if k==budget:
             break
         temp=policy.temper*max(.006,1.8*float(loss[j])/(len(h.y)-2))

@@ -7,6 +7,9 @@ from assembly_study import A, host, r, law, task, trial
 from swm2.v3gpu import combine as C, branch as B
 
 
+from swm2.v3gpu import conventions as CV
+
+
 class Checks(unittest.TestCase):
     def setUp(self):
         self.x,self.y,_=task(170,law(np.random.default_rng(13),0),5,4,152)
@@ -60,6 +63,28 @@ class Checks(unittest.TestCase):
         self.assertEqual(len(tr),0)
         self.assertEqual(len(h.y),8)
         self.assertTrue(torch.isfinite(C.deploy(p,h,self.x)).all())
+
+    def test_joint_sign_search(self):
+        h,p,tr,s=trial(self.ops,self.x,self.y,CV.conventions(self.ops),4)
+        self.assertEqual(s['fits'],4*2200*5)
+        ix=tuple(t['row'] for t in tr)
+        opt=C.Search(forced=ix)
+        losses=[]
+        for z in range(4):
+            variants=CV.signs(self.ops,z)
+            _,table=C.compile_all(variants,h.X,opt)
+            losses.append(float(A.fit(table,h.y,opt.ridge)[0].min()))
+            self.assertEqual(tuple(q.sign for q in variants),
+                             (-1 if z&1 else 1,-1 if z&2 else 1))
+        got=float(A.fit(C.evaluate(p,h.X),h.y,opt.ridge)[0])
+        self.assertAlmostEqual(got,min(losses),places=5)
+        _,q,_,_=trial(self.ops,self.x,self.y,CV.conventions(self.ops,opt),4)
+        self.assertEqual(q.tree,p.tree)
+        torch.testing.assert_close(C.deploy(p,h,self.x),C.deploy(q,h,self.x))
+        with self.assertRaises(ValueError):
+            CV.conventions(self.ops[:1])
+        with self.assertRaises(ValueError):
+            trial(self.ops,self.x,self.y,CV.Alternatives((opt,),()),4)
 
     def test_feedback_replay(self):
         P=self.ops[0]

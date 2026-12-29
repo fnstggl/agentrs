@@ -22,7 +22,7 @@ from . import learn as LE
 from . import solve as SO
 from . import bank as BK, tables as TB
 from . import workspace as WS
-from . import plastic as PL, routes as RT, integrate as IM, switches as SW, assembly as AS, combine as CO
+from . import plastic as PL, routes as RT, integrate as IM, switches as SW, assembly as AS, combine as CO, conventions as CV
 
 A = {n: i for i, n in enumerate(WS.ACTIONS)}
 M = 1e6                                                                                      # work is counted in millions of floating point operations
@@ -428,7 +428,7 @@ def research_episode(investigator, public_env, budget, rng, intervention=None, *
     assert not scarce, sorted(scarce)
     if isinstance(public_env, AS.Host):
         assert intervention is None and state is None and memory is None and questions is None and candidates is None
-        if isinstance(policy, CO.Search):
+        if isinstance(policy, (CO.Search, CV.Alternatives)):
             return CO.run(investigator, public_env, policy, budget)
         return AS.run(investigator, public_env, policy, budget)
     if isinstance(public_env, SW.Host):
