@@ -429,6 +429,9 @@ def research_episode(investigator, public_env, budget, rng, intervention=None, *
     assert not scarce, sorted(scarce)
     if isinstance(public_env, AS.Host):
         assert intervention is None and state is None and memory is None and questions is None and candidates is None
+        from . import refine as RF
+        if isinstance(policy, RF.Explore):
+            return RF.run(investigator, public_env, policy, budget)
         if isinstance(policy, PB.Probe):
             return PB.run(investigator, public_env, policy, budget)
         if isinstance(policy, (CO.Search, CV.Alternatives)):
