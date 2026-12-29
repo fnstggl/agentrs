@@ -175,3 +175,61 @@ def asked(bank, kind):
     i, o = BOUGHT + torch.arange(ASKED, device=dev), BOUGHT + ASKED + torch.arange(ASKED, device=dev)
     mixed = torch.cat([i[:ASKED // 4], o[:3 * ASKED // 4]])
     return torch.where((kind == 3)[:, None], i[None], mixed[None])
+
+
+# ---------------------------------------------------------------- ordinary answers, all from the same prepared donor
+def renamings():
+    import itertools
+    return torch.tensor(list(itertools.permutations(range(C))))                              # [24, C]; the first is "nothing renamed"
+
+
+@torch.no_grad()
+def controls(g, kind, on, at=None):
+    """Answers [B, q, C] (log probabilities) of learners without practice for recipients ``kind`` [B] of the groups ``g`` with the rows ``on`` [B, BOUGHT]:
+      retain   the donor            discard   exact solve on the recipient's rows (all columns, or the donor's columns: mixed by leave-one-out evidence)            gate   whichever of the two forecast the rows better
+      local    the donor inside; outside whichever forecast the rows bought OUTSIDE better
+      mixture  the donor inside; outside every renaming of its classes and the few-row learner, weighted by prior (nothing renamed 1/4, another renaming 1/2, unrelated 1/4) x forecasts of the rows bought outside
+      told     PRIVILEGED: the relation is known"""
+    B, dev, r = len(g), g.k.device, torch.arange(len(g), device=g.k.device)
+    at = asked(g, kind) if at is None else at
+    take = lambda v: v.gather(1, at[..., None].expand(-1, -1, v.shape[2]))
+    y = g.y[r, kind].long()
+    y, X, Q = y[:, :BOUGHT], g.X[:, :BOUGHT], take(g.X)
+    classes = torch.arange(C, device=dev)[None] < g.k[:, None]
+    away = lambda x: (x.gather(2, g.column[:, None, None].expand(-1, x.shape[1], 1))[..., 0] * g.side[:, None]) > 0
+    out_rows, out_q = away(X) & on, away(Q)
+    truth = lambda lp: lp.gather(2, y[..., None])[..., 0]
+    donor, dq = g.said[:, :BOUGHT], take(g.said)
+    few = [SO.solve(X * m, Q * m, y * on, on, classes) for m in (torch.ones_like(g.keep)[:, None], g.keep[:, None])]
+    e = torch.stack([(truth(f[0]) * on).sum(1) for f in few], 1)
+    w = torch.log_softmax(SO.SURE * e, 1)
+    own, fq = (torch.logsumexp(torch.stack([f[i] for f in few], 1) + w[..., None, None], 1) for i in (0, 1))
+    ed, ef = truth(donor), truth(own)
+    pick = lambda c, a, b: torch.where(c, a, b)
+    out = dict(retain=dq, discard=fq, gate=pick(((ed - ef) * on).sum(1)[:, None, None] >= 0, dq, fq))
+    lo = ((ed - ef) * out_rows).sum(1) >= 0
+    out["local"] = pick((out_q & ~lo[:, None])[..., None], fq, dq)
+    R = renamings().to(dev)                                                                  # new name of every class
+    ok = (R == torch.arange(C, device=dev)).logical_or(classes[:, None]).all(2)              # [B, 24] only existing classes change
+    ok &= classes.gather(1, R.flatten()[None].expand(B, -1)).view(B, 24, C).logical_or(~classes[:, None]).all(2)
+    many = ok.sum(1, keepdim=True).float()
+    prior = torch.where(torch.arange(24, device=dev)[None] == 0, 0.25, 0.5 / (many - 1)).masked_fill(~ok, 0)
+    name = lambda lp: lp[:, None].expand(-1, 24, -1, -1).gather(3, R.argsort(1)[None, :, None].expand(B, -1, lp.shape[1], -1))      # [B, 24, rows, C]
+    er = (name(donor).gather(3, y[:, None, :, None].expand(-1, 24, -1, -1))[..., 0] * out_rows[:, None]).sum(2)
+    lw = torch.log_softmax(torch.cat([torch.log(prior + 1e-30) + er, math.log(0.25) + (ef * out_rows).sum(1, keepdim=True)], 1), 1)
+    outside = torch.logsumexp(torch.cat([name(dq), fq[:, None]], 1) + lw[..., None, None], 1)
+    out["mixture"] = pick(out_q[..., None], outside, dq)
+    q = g.y[r, 1].long().gather(1, at), g.y[r, 0].long().gather(1, at)
+    turned = torch.zeros(B, C, C, device=dev).index_put_((r[:, None].expand_as(q[0]).flatten(), q[1].flatten(), q[0].flatten()), out_q.flatten().float(), accumulate=True).argmax(2)      # privileged: the renaming itself
+    rev = torch.full_like(dq, -30.0).scatter_(2, turned[:, None].expand(-1, dq.shape[1], -1), dq)
+    rev = torch.log_softmax(torch.maximum(rev, torch.where(classes[:, None], -9.0, -1e9)), 2)
+    out["told"] = pick(out_q[..., None], torch.where((kind == 0)[:, None, None], dq, torch.where((kind == 2)[:, None, None], fq, rev)), dq)
+    return out
+
+
+def bought(g, telling, placebo):
+    """[B, BOUGHT] rows that are there after so many lots of either sort"""
+    i = torch.arange(LOT * LOTS, device=g.k.device)[None]
+    n = lambda m: i < m * LOT
+    many = torch.where((g.telling == 0)[:, None], torch.tensor([[telling, placebo]], device=i.device), torch.tensor([[placebo, telling]], device=i.device))
+    return torch.cat([torch.ones(len(g), FIRST, dtype=torch.bool, device=i.device), n(many[:, :1]), n(many[:, 1:])], 1)
