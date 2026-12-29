@@ -17,6 +17,7 @@ class Search:
     stop: bool=False
     ridge: float=.03
     temper: float=1.
+    controller: object=None
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,21 @@ def run(ops,h,policy,budget):
         yhat=a*offers+b
         mu=prob@yhat
         sigma=(prob@yhat.square()-mu.square()).masked_fill(used,-torch.inf)
+        if policy.controller is not None:
+            # Only pre-purchase evidence. Neither the host nor the offers'
+            # hidden replies, query distribution or task generator are accessible.
+            alive=~used
+            best=loss[j]
+            nearest=torch.topk(loss,min(8,len(loss)),largest=False).values
+            residual=(a[j]*past[j]+b[j]-h.y).abs()
+            signal=[k,float(sigma[alive].max()),float(sigma[alive].mean()),
+                    float(best/len(h.y)),float(prob[j]),float(prob.square().sum()),
+                    float(nearest[-1]-best),float((mu[alive]-yhat[j,alive]).square().mean()),
+                    float(a[j].abs().item()),float(h.y.std()),float(residual.max()),
+                    float(residual.mean()),abs(trace[-1]['error']) if trace else 0.,
+                    float((yhat[j,alive]-h.y.mean()).abs().max())]
+            if policy.controller(signal):
+                break
         if policy.stop and k>=4 and float(sigma.max())<.001 and float(loss[j])/len(h.y)<.006:
             break
         row=policy.forced[k] if policy.forced else int(sigma.argmax()) if policy.active else k
