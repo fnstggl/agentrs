@@ -8,8 +8,8 @@ from swm2.v3gpu import contract, records as RD
 import evidence
 
 contract.check()
-name, shelf, kw = sys.argv[1], RD.load(f"v3_shelf_{sys.argv[2]}"), dict(a.split("=", 1) for a in sys.argv[3:])
-S, res, ok = kw["shared"], {}, shelf["complete"]
+name, shelf, kw = sys.argv[1], RD.facts(f"v3_shelf_{sys.argv[2]}"), dict(a.split("=", 1) for a in sys.argv[3:])
+S, res, ok = kw["shared"], {}, shelf["problems"] == 512 and all(len(v) == 512 for q in ("known", "new") for v in shelf["results"][q]["by_problem"].values())      # the record is written once, after the last problem
 for part in ("known", "new"):
     P = {k: torch.tensor(v) for k, v in shelf["results"][part]["by_problem"].items()}
     get = lambda r, word, n: P[f"{r}, {word} {n}"]

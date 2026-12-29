@@ -1334,3 +1334,37 @@ Against the ordinary blend the core does **not** learn more from later rows; it 
 - In round 43 itself nothing is refitted on the chosen rows: donor's readout, node and columns are fixed, only the function is inferred. Decision 2 (*own over chance*) is therefore about asking alone; the questions' inputs are public to every policy, their labels to none. Own rows lie near those questions; chance rows are the control with the same investigator, `theirs` the same rows for both readers.
 - In the linked fork that follows (only if decision 3 holds): the same eight rows, the same unordered offers for all policies, two purchases of distinct rows, the second after the first replies; the returned change is frozen at 16 labels; it is then refitted once on its own 16 and once on the IDENTICAL 32 rows for every policy, both scored through `episode.deploy`. Controls: random order, disagreement of the listed operations, pooled, blind, restart; the first replies crossed for the second purchase only, then restored; both stages charged. Asking is credited only if it beats both controls at both refits with lower bounds above zero, is harmed by crossing and is restored exactly. If only the common refit gains, representative rows are kept aside for fitting and no label is called saved.
 - Trials so far (no judged problem): the rivals lock their settings on 128 practice problems; they may aim from the first label or after four chance rows. Early practice of the investigator has some problems with sharp replies (share .5, zero after a third of the steps); no judged problem has them.
+
+### Round 35, read 11:49 UTC (`sh35`, exam seed 9 opened once, `cores.py c35`): decision (c), weights used again do not earn their place in reading
+
+Loss on 512 new problems (positive = shared better, 16 blocks):
+
+| Rows | Shared (7.7 M) | Untied (15.3 M) | Flat (15.3 M) | Shared over untied | Shared over flat |
+|---|---|---|---|---|---|
+| 32 | .929 | .919 | .921 | -.010 [-.014, -.006] | -.007 [-.011, -.004] |
+| 128 | .843 | .837 | .840 | -.006 [-.008, -.004] | -.003 [-.005, -.001] |
+
+- **(a) no, (b) no.** The loss against both others is small, but three passes over two do nothing on new mechanisms (-.0003, -.0008) and eight passes harm (-.005, -.012); on known mechanisms three passes give +.003. The core does not reason longer to any use beyond what it practised.
+- Beside the solved library the three are level within .002; all three alone are behind the library on new mechanisms (.90, .77).
+- **What follows.** Longer practice of a reader takes the untied or flat core. No claim that shared recurrence helps reading; what is left of it rests on revising after observations (rounds 30 and 43), and there it needs its own untied and flat twins. One training each and differences under .02: a second seed would be needed before "recurrence is worse" is claimed; it is not claimed.
+- My expectation in the rule was open; the literature's gain of looping does not show here.
+
+### Round 42, outcome (`ho42`, 64 judged streams, 768 recipients, read once 11:56 UTC): paid replies are used, new words do not make better use of them
+
+Deployed alike on the common words (`four`), fresh refit on the true 32 rows, positive = the first is better:
+
+| Compared | Gain |
+|---|---|
+| Own replies over the twin's replies | **+.128 [.111, .146]** |
+| Over keeping the old operation | +.125 [.107, .142] |
+| Over the best blind action in hindsight | +.034 [.022, .045] |
+| **New words over replayed words as scorers** | **-.0004 [-.0024, .0016]**; beyond crossed replies -.0006 [-.0027, .0015] |
+| The right word told over the word chosen by the replies | -.002 [-.007, .004] |
+| Best of all 97 actions in hindsight, all questions (ceiling) | +.027 [.023, .031] |
+
+1. **Better use of replies (S): NO.** New, replayed, repeated and first words lead to edits of the same worth, after 24 replies and after 4, 8, 12, 16 and 20. New words foretell the replies better (surprise .010 [.006, .014] lower) and find the right word a little more often (+.018 [-.005, .041]); nothing of it reaches deployment.
+2. **They describe the deployed computation better (D): YES, little.** Edits of new over replayed words deployed with the new words +.0023 [.0001, .0045], with the true operations +.0035 [.0006, .0063].
+3. **Replies are used: YES** (first and third row). Later replies still teach: after the 8th +.050 [.044, .056], after the 16th +.009 [.005, .013].
+4. **Room for a better reader of replies among fixed words:** the upper bound .0306 is a hair above the stop at .03, so by the letter it is not closed. The ceiling chooses with the answers in hand; being TOLD the right word gains nothing. I train no reader for this list; that is a choice of priority, not a refutation.
+- **What it decides.** Among listed words neither better words nor a better reader help the replies. What is left is a function nobody has (round 43) and the binding of columns with few rows (round 39, decision 4).
+- *My expectation* ((S) fails, (D) holds) was right.
