@@ -1056,3 +1056,17 @@ Two recipients alike in everything visible, two different replacements in the sa
 - In `bnk1` *matched* does tell class, node and word: +.013 [-.037, .064] over choice with the donor's rows, and no better than choice in a fresh refit (.899 against .890, means only). That is no bound either: with rough words an edit that is right by construction need not be the best action.
 - **A fault of the choice itself:** .4 of the prior is spread over 96 edits and stands against .4 on ONE keep. The single likeliest hypothesis therefore depends on how many copies of a word are listed. Weights pooled by keep / edit / no operations do not.
 - What stands: the paid answers say WHICH operation (own over swapped, over the trained blind selector), restored exactly; sharper words +.060 at the frozen choice. "Sharper, chosen anew" (+.089 more) also lets the donor's nodes change, so it is not finding alone.
+
+### Round 36: WHEN is a node to be replaced? (R000053/F100; rule written 06:06 UTC, before the run; `gate.py`, `gat0`)
+
+**Limitation.** The researcher finds the right word if it edits, but until now edits by the single likeliest hypothesis, a rule that depends on how many copies are listed.
+**Two explanations of what is lost there.** (W) The decision is wrong: keep, edit and "no operations" are confused, and something that reads the course of forecasts and errors would decide better. (P) The decision is right as often as it matters: with rough words the wrong class costs little, precision costs much.
+**Mechanism offered.** A recurrent gate that reads, lot by lot, the forecast made before the purchase and the error after it, for keep / all edits / best edit / other law, then the pooled weights and each fit's own score; trained on the loss after deployment; it acts inside `bank.episode` before the artifact is made (`Rule.decide`).
+**Cheapest falsifier.** `gat0`: 768 practice groups (seed 1091), 256 fresh groups of seed 91, five recipients each (unchanged, two replacements, unrelated, a replacement nobody asks about); six lots; donor's nodes frozen; the same word inside the edits for everybody; fresh refit on the recipient's true 32 rows; all questions, groups as units. The strongest cheap rule is chosen on held practice groups among: single, pooled, always one class, own scores, two fitted linear rules.
+**Decisions.**
+- *Class told* over the strongest cheap rule not above zero, and *half told* (best class on half of the questions, judged on the other half) small: no room, (P). The strongest cheap rule goes into the path, no learner is credited, and the next round is precision.
+- Gate over the strongest cheap rule, over pooled, over blind and over crossed, all lower bounds above zero: credit for a learned decision to edit, and the main core gets it.
+- Room, but the gate equals a cheap rule: the cheap rule is used, no credit.
+- The harm to unchanged recipients is reported with each. Node and word told on top are diagnosis only. Sharper words at the frozen choice stand apart.
+**My prediction:** pooled over single about +.003; class told over the best cheap rule below +.005; gate equal to the linear rule; sharper words +.08. A mixture of the three deployments beats every choice.
+**What was seen before:** 12 trial groups of seed 905 with gates trained on 18 groups (these answered "edit" always): class told over pooled +.004 [-.007, .015], half told over the best cheap rule +.011, sharper +.09. The live path with the gate inside gave the same choices and answers.

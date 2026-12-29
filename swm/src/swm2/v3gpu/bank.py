@@ -36,6 +36,7 @@ class Rule(TB.Rule):
     prior: float = 0.2                                                                       # of another law
     gain: float = 0.02                                                                       # nats a label is expected to tell about the hypotheses; below it nothing more is bought
     trust: float = 1.0                                                                       # weight of a label in the belief: tables are not exact
+    decide: object = None                                                                    # (bench, trace, state) -> change [B], asked BEFORE the artifact is made; None: the single likeliest hypothesis
 
 
 class Bank(TB.Bench):
@@ -133,6 +134,7 @@ def episode(policy, bench, budget=None, rng=None, intervention=None, nodes=None)
         says = torch.cat([kept.gather(2, at[:, None, :, None].expand(-1, n + 1, -1, SO.C)), far[:, None]], 1)
         w = torch.log_softmax(s.belief, 1)
         said = torch.logsumexp(says + w[:, :, None, None], 1)
+        four = torch.stack([says[:, 0], torch.logsumexp(says[:, 1:-1] + torch.log_softmax(s.belief[:, 1:-1], 1)[:, :, None, None], 1), says[r, 1 + s.belief[:, 1:-1].argmax(1)], says[:, -1]], 1)      # keep, all edits, best edit, other law
         H = lambda p: -(p.exp() * p.clamp(min=-30)).sum(-1)
         tells = (H(said) - (w.exp()[:, :, None] * H(says)).sum(1)).mean(1)                   # what a label is expected to tell about the hypotheses
         go = s.alive & (s.need | policy.fixed)
@@ -145,8 +147,20 @@ def episode(policy, bench, budget=None, rng=None, intervention=None, nodes=None)
         seen = -said.gather(2, y.clamp(min=0)[..., None])[..., 0].mean(1)
         s.belief = torch.where(go[:, None], s.belief + policy.trust * says.clamp(min=TB.FLOOR).gather(3, y.clamp(min=0)[:, None, :, None].expand(-1, n + 2, -1, 1))[..., 0].sum(2), s.belief)
         heard = torch.where(go[:, None], heard.scatter(1, at, y), heard)
-        trace.append(SimpleNamespace(stage=t, bought=go, forecast=said, expected=H(said).mean(1), tells=tells, seen=torch.where(go, seen, torch.nan), belief=torch.log_softmax(s.belief, 1)))
-    return Grafted(bench.tables, bench.slots, nodes, s.belief.argmax(1)), trace, s
+        trace.append(SimpleNamespace(stage=t, bought=go, forecast=said, expected=H(said).mean(1), tells=tells, four=four, replies=y, seen=torch.where(go, seen, torch.nan), belief=torch.log_softmax(s.belief, 1)))
+    return Grafted(bench.tables, bench.slots, nodes, s.belief.argmax(1) if policy.decide is None else policy.decide(bench, trace, s)), trace, s
+
+
+def pooled(bench, trace, s):
+    """Keep, edit or other law by the weight of ALL its hypotheses; inside the edits the likeliest. Does not depend on how often a table is listed (R000053/F100)"""
+    w = torch.log_softmax(s.belief, 1)
+    mass = torch.stack([w[:, 0], torch.logsumexp(w[:, 1:-1], 1), w[:, -1]], 1)
+    return actions(s).gather(1, mass.argmax(1)[:, None])[:, 0]
+
+
+def actions(s):
+    """[B, 3] the three things that can be done: keep, the likeliest edit, other law"""
+    return torch.stack([torch.zeros_like(s.nodes[:, 0]), 1 + s.belief[:, 1:-1].argmax(1), torch.full_like(s.nodes[:, 0], s.belief.shape[1] - 1)], 1)
 
 
 @torch.no_grad()
