@@ -109,3 +109,47 @@ def practise(prior, D, says, slices, seed=0, its=3000, K=32, batch=192, lr=1e-3,
             examine(it)
     prior.load_state_dict(best[2])
     return prior, dict(kept=best[1], held_out=best[0], book=book)
+
+
+class Reader:
+    """Policy for forge.episode: the near-exact reader with a (learned) prior. ``worth``: inventor.worth; ``ways``: forge.ways; ``grid``: forge.grid()"""
+
+    def __init__(self, prior, says, slices, decode, worth, ways, grid, given=None, how="drawn", many=16, **more):
+        self.prior, self.says, self.slices, self.decode, self.worth, self.ways, self.grid, self.given, self.how, self.many, self.more = prior, says, slices, decode, worth, ways, grid, given, how, many, more
+
+    def begin(self, shop, rng):
+        self.D, self.g, self.free, self.y = shop.view(), rng, ~shop.taken, torch.zeros(shop.B, 0, dtype=torch.long, device="cuda")
+        self.j, self.e = self.y.clone(), None
+
+    @torch.no_grad()
+    def particles(self):
+        if self.e is None:
+            D, r = self.D, torch.arange(len(self.y), device="cuda")[:, None]
+            if self.y.shape[1] == 0:
+                self.e = torch.randn(len(self.y), 512, E, device="cuda", generator=self.g)
+            else:
+                from types import SimpleNamespace
+                b = SimpleNamespace(x=D.x[r, self.j], curves=D.curves[r, self.j], y=self.y, k=D.k)
+                self.e, _ = read(self.prior, b, self.y.shape[1], self.says, self.slices, self.g, **self.more)
+        return self.e
+
+    @torch.no_grad()
+    def ask(self, lot):
+        e, D, r = self.particles(), self.D, torch.arange(len(self.y), device="cuda")[:, None]
+        v = e[:, torch.randperm(e.shape[1], device="cuda", generator=self.g)[:256]]
+        P = self.decode(self.prior(v, D.x), D.curves, D.k)
+        even = torch.zeros(v.shape[:2], device="cuda")
+        j = self.worth(P, even, self.decode(self.prior(v, D.z), D.asked, D.k), self.free, lot, self.g) if self.given is None else self.given[:, self.j.shape[1]:self.j.shape[1] + lot]
+        self.free = self.free.scatter(1, j, False)
+        return j, torch.logsumexp(P[r, :, j], 2) - math.log(v.shape[1])
+
+    def listen(self, j, y):
+        self.j, self.y, self.e = torch.cat([self.j, j], 1), torch.cat([self.y, y], 1), None
+
+    @torch.no_grad()
+    def tables(self):
+        e, G = self.particles(), self.grid
+        f = torch.cat([self.prior(v, G.expand(len(e), -1, -1)) for v in e.split(64, 1)], 1)  # [B, particles, 65 * 65]
+        i = torch.randperm(f.shape[1], device="cuda", generator=self.g)[:self.many]
+        mean = f.mean(1)
+        return self.ways(mean, f[torch.arange(len(f), device="cuda"), ((f - mean[:, None]) ** 2).sum(2).argmin(1)], f[:, i])      # "likeliest": the particle nearest to the mean

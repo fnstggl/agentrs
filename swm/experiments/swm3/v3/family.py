@@ -171,3 +171,100 @@ if __name__ == "__main__" and sys.argv[1] == "learn":                           
                 print(f, n, {k: v for k, v in res[f][n].items() if k != "book"}, note["book"][::max(1, len(note["book"]) // 8)], round(time.time() - t0), "s", flush=True)
                 torch.save(p.state_dict(), f"{RD.RUNS}/v3_family_{name}_{f}_{H}{'_thin' * thin}.pt")
     RD.save(f"v3_family_{name}", dict(what="a family learned from own labels, practice", seed=seed, results=res, complete=True))
+
+
+# ---- the trained investigator goes on practising on its OWN paid labels: every prefix forecasts labels it has not heard yet (contract, CPU 7). No value of an operation, no simulator of the family ----
+def own_batch(D, i, g, heard=16):
+    """Past problems i, their paid rows in random order: ``heard`` are bought by chance, the others are the questions"""
+    n = D.y.shape[1]
+    p, r = torch.rand(len(i), n, device="cuda", generator=g).argsort(1), i[:, None]
+    a, b = p[:, :heard], p[:, heard:]
+    return SimpleNamespace(x=D.x[r, a], curves=D.curves[r, a].float(), y=D.y[r, a], z=D.x[r, b], asked=D.curves[r, b].float(), asked_y=D.y[r, b], k=D.k[i])
+
+
+@torch.no_grad()
+def answers(net, D, m, part=64, depth=2, S=32, seed=0):
+    """The net on the first rows of every problem -> log probability of the true label [problems, questions] after every m, the decoder everybody uses"""
+    lots = [b - a for a, b in zip((0, 4, 8, 16, 24, 32), (4, 8, 16, 24, 32, 48)) if b <= max(m)]
+    stops, out = [sum(lots[:t]) for t in range(len(lots) + 1)], {q: [] for q in m}
+    for i in torch.arange(len(D.k), device="cuda").split(part):
+        d, g = cut(D, i), torch.Generator("cuda").manual_seed(seed + int(i[0]))
+        o, _, _, _ = I.episode(net, d, lots=lots, choose="chance", depth=depth, S=16, g=g, given=torch.arange(max(m), device="cuda").expand(len(i), -1), shared=True)
+        z = I.draws(len(i), net.K, S, "cuda", g)
+        for q in m:
+            f, w = o[stops.index(q)]
+            out[q].append(I.scores(f, w, d, z, shared=True).float())
+    return {q: torch.cat(v) for q, v in out.items()}
+
+
+def practised(net, past, R, steps, seed=0, B=64, lr=1e-4, simulated=.5, check=250, log=print):
+    """Half of every batch is the generic simulator as before (nobody forgets), half are past problems. The net with the best forecasts on held-out past problems stays"""
+    import copy
+    g, H, t0, best, book = torch.Generator("cuda"), len(past.k), time.time(), None, []
+    held = torch.arange(H, device="cuda") % 10 == 0
+    own, off = (~held).nonzero()[:, 0], held.nonzero()[:, 0][:512]
+    o = torch.optim.AdamW([dict(params=[p for p in net.parameters() if p.dim() > 1], weight_decay=.01), dict(params=[p for p in net.parameters() if p.dim() < 2], weight_decay=0.)], lr=lr, betas=(.9, .98), fused=True)
+
+    def look(it):
+        nonlocal best
+        net.eval()
+        l = float(torch.stack([-answers(net, own_batch(past, off, g.manual_seed(5 + q)), (8, 16))[a].mean() for q in range(3) for a in (8, 16)]).mean())
+        net.train()
+        book.append((it, round(l, 4), round(time.time() - t0)))
+        if best is None or l < best[0]:
+            best = (l, it, copy.deepcopy(net.state_dict()))
+    look(0)
+    for it in range(steps):
+        g.manual_seed(seed * 1000003 + it)
+        for q in o.param_groups:
+            q["lr"] = lr * min(1, (it + 1) / 100) * (.05 + .95 * .5 * (1 + math.cos(math.pi * it / steps)))
+        D, m = own_batch(past, own[torch.randint(len(own), (B,), device="cuda", generator=g)], g), round(B * simulated)
+        out, _, _, _ = I.episode(net, D, lots=(4, 4, 8), choose="chance", depth=1 + it % 3, S=4, g=g, light=False)
+        z = I.draws(B, net.K, 8, "cuda", g)
+        l = torch.stack([torch.stack([v.mean() for v in I.scores(a, w, D, z, values=torch.zeros_like(D.asked_y, dtype=torch.float))[:2]]) for a, w in out])
+        weight = torch.tensor([.3, 1., 1., 2.], device="cuda")
+        ((l * torch.tensor([.5, 1.], device="cuda")).sum(1) * weight).sum().div(weight.sum()).backward()
+        if m:                                                                                # the simulator's part, with its true values as in the first practice
+            D = I.practice(R, m, g)
+            out, _, _, _ = I.episode(net, D, choose="chance", depth=1 + it % 3, S=4, g=g, light=False)
+            z = I.draws(m, net.K, 8, "cuda", g)
+            l = torch.stack([torch.stack([v.mean() for v in I.scores(a, w, D, z, values=D.value)]) for a, w in out])
+            (simulated * (l * torch.tensor([.5, 1., .3], device="cuda")).sum(1).mean()).backward()
+        torch.nn.utils.clip_grad_norm_(net.parameters(), 1.)
+        o.step(), o.zero_grad()
+        if it % check == check - 1:
+            look(it + 1)
+    net.load_state_dict(best[2])
+    return net.eval(), dict(kept=best[1], held_out=best[0], book=book)
+
+
+if __name__ == "__main__" and sys.argv[1] == "tune":
+    contract.check()
+    name, kw, t0, res = sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time(), {}
+    print("card", RD.cap(float(kw.get("gb", 9))), "GB", flush=True)
+    seed, steps = int(kw.get("seed", 7900)), int(kw.get("steps", 2000))
+    pool, test = I.readouts(int(kw.get("donors", 1024)), seed + 1), I.readouts(768, seed + 2)
+    first = torch.load(f"{RD.RUNS}/v3_invent_{kw.get('net', 'in43')}.pt", weights_only=False)
+    print("donors", round(time.time() - t0), "s", flush=True)
+    for f in kw.get("families", "bends").split(","):
+        D = world(256, f, seed + 100 + FAMILIES.index(f), donors=test)
+        exact = examined(PR.Prior(F.values, thin=True).cuda(), D)
+        L, res[f] = {"near-exact, generic": exact, "list of the true family": listed(D, Table(f))}, {}
+
+        def net():
+            n = I.Inventor(**first["cfg"]).cuda().eval()
+            n.load_state_dict(first["m"])
+            return n
+        L["net before"] = {m: -v.mean(1) for m, v in answers(net(), D, AT).items()}
+        for H in (int(h) for h in kw.get("H", "1024").split(",")):
+            of = kw.get("past", f)                                                           # control: the experience of another family
+            past = world(H, of, seed + 200 + FAMILIES.index(of), M=24, Q=1, donors=pool)
+            n, note = practised(net(), past, pool, steps, B=int(kw.get("B", 64)), lr=float(kw.get("lr", 1e-4)), simulated=float(kw.get("sim", .5)))
+            L[f"net after {H}"] = {m: -v.mean(1) for m, v in answers(n, D, AT).items()}
+            res[f][f"practice {H}"] = note
+            print(f, H, note, round(time.time() - t0), "s", flush=True)
+            torch.save(dict(m=n.state_dict(), cfg=first["cfg"]), f"{RD.RUNS}/v3_family_{name}_{f}_{H}_net.pt")
+        for a, l in L.items():
+            res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, over_exact={m: evidence.pair(exact[m], v, 16) for m, v in l.items()}, over_before={m: evidence.pair(L["net before"][m], v, 16) for m, v in l.items()})
+            print(f, a.ljust(26), res[f][a], flush=True)
+    RD.save(f"v3_family_{name}", dict(what="the trained investigator practises on its own labels", seed=seed, results=res, complete=True))

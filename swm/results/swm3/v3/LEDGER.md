@@ -1568,3 +1568,23 @@ So on *changed* recipients about three quarters of the lead comes with the chang
 **Two explanations of a gain.** (A) It learned the family: gain on new operations of this family, none on another, growing with experience. (B) It repaired the generic reader (scales, smoothness): the thin version (three sizes, ordinary empirical Bayes) or experience with a foreign family gains as much.
 **First trial** (`toyf`, *bends*, 256 past problems of 24 labels): +.001 [-.003, .004], +.012 [.006, .018], +.003 [-.010, .016] after 8, 24, 48 labels; the thin version learned nothing (kept at zero).
 **Next:** 1,024 and 4,096 past problems; then the rule and judged seeds.
+
+### Round 43, linked: outcome (`lk43`, both kinds, 256 donors each, read once; 17:21 UTC)
+
+Mean loss after 24 bought labels and a fresh refit on the arm's own rows (lower is better; common rows give the same order):
+
+| arm | waves, bundle | named, bundle | named, table |
+| --- | --- | --- | --- |
+| trained investigator | .674 | .625 | .821 |
+| ordinary, one label at a time | .616 | .577 | .723 |
+| ordinary, equal lots | .637 | .597 | .753 |
+| investigator without replies | .918 | .866 | .987 |
+| old operation kept | 1.030 | .993 | .993 |
+| true operation | .459 | .420 | .420 |
+
+- **A, worth it: holds** for table and bundle, both kinds, after 8 and 24 labels, for both the investigator and the ordinary whole.
+- **B, asking.** Bundle: the ordinary whole asks better than its controls everywhere; the investigator after 24 labels on both kinds, after 8 only on *named*. Table: both after 24 labels on *named*, the ordinary one also on *waves*, nobody after 8.
+- **C, replies used: holds everywhere** (24 labels, bundle: +.48 to +.61 over the same rows with the twin's replies; +.24 over no reply).
+- **D, investigator over the ordinary whole: fails everywhere.** Bundle, 24 labels, own fit: *waves* -.058 [-.067, -.049] against one at a time and -.037 [-.045, -.028] against equal lots; *named* -.048 [-.055, -.040] and -.028 [-.037, -.019]. On the ordinary buyer's own rows it still loses on both kinds: -.009 [-.015, -.003] and -.017 [-.022, -.011]. So most of the gap is asking, the rest reading.
+- **Decision by the rule:** ordinary inference invents; the investigator `in43` earns no place as inventor. What the operation is worth in later problems was rounds 45 and 46.
+- **Credit:** *SUPPORTED* that an operation inferred from paid replies survives a fresh refit, most of it only as a bundle of 16 (a forecast); one table keeps about half of the gain. *UNSUPPORTED* that a trained investigator does it better. One training of the net.
