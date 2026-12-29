@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Development curves](panel.md) · [Training on uninformative readings](repair.md). On a separate four-command diagnostic, net increased from .6962 to .8803 after correcting the training distribution. An optimized blind plan scored .8378. This misses the five-point margin.
+
 [Buying conditional on feedback](value.md) passed its two-move development test. Net .5802 versus .5817 for the hand-built marginal rule. No G1 decision yet.
 
 [Two-move recurrent buyer](pilot.md) reached 69.24% versus 65.30% for a random press followed by a reading. Swapping the visible result never changed the next purchase. G1 remains open.
