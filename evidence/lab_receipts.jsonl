@@ -29,3 +29,5 @@
 {"id":"C10","status":"pass","commit":"c2807d995135b65117f6b1a1c84fe1959daaa1cc","test":"python -m unittest test_baselines (exit 0)","evidence":"test_baselines.py"}
 {"id":"C11","status":"pass","commit":"d9d3bacbe57e9d7524ff71dd9ce32d32006d56af","test":"python -m lab.panel /tmp/lab_runs 101 109, python -m lab.panel_read, cmp panel_summary.json /tmp/rebuilt11.json (exit 0)","evidence":"panel_summary.json"}
 {"id":"C12","status":"pass","commit":"44bf13410b752ed8d8373252149475e9a4a7a304","test":"python -m unittest test_causal (exit 0)","evidence":"test_causal.py"}
+{"id":"C13","status":"pass","commit":"3ddd1d694d97d5e9d4e4acdadb1754ae6a12961d","evidence":"g1_summary.json","test":"python -m unittest test_cut, python -m lab.check_source /tmp/g1.jsonl (exit 0)"}
+{"id":"C14","status":"pass","verdict":"fail","commit":"3ddd1d694d97d5e9d4e4acdadb1754ae6a12961d","test":"python -m lab.decide /tmp/g1.jsonl, python -m lab.check_source /tmp/g1.jsonl","evidence":"g1.md"}

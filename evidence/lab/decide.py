@@ -40,12 +40,18 @@ def draw(base,offset):
     return int(np.random.default_rng([base,offset,715]).integers(2))
 
 
-def worlds(base,key):
+def worlds(base,key,novel=False):
     if key=='copies':
         extra=variants(base)[0].extra
+        if novel:
+            from .worlds.pairs import details
+            from .worlds.bench import circuit
+            w,groups,_=details(base)
+            u,v=[p for j,p in enumerate(groups) if j!=w.goal]
+            extra=tuple(circuit(lambda x:((x>>u[j%2])&(x>>v[j//2%2])^j//4)&1) for j in range(13))
         return tuple(replace(w,extra=extra) for w in twins(base))
     if key=='duplicate':
-        return tuple(replace(w,rows=w.rows[:-1]+(w.rows[0],)) for w in twins(base+100))
+        return tuple(replace(w,rows=w.rows[:6]+w.rows[1::-1] if novel else w.rows[:-1]+(w.rows[0],)) for w in twins(base+100))
     if key=='joint':
         return actuators(base+400,2,False)
     if key=='solved':
@@ -61,13 +67,13 @@ def brief(r,q):
     return [q,r['cost'],''.join(str(z.pre.legal.index(z.decision.command)) for z in rows)]
 
 
-def source(seed,i,a,refs,m):
-    base=810000000+seed*1000+i
+def source(seed,i,a,refs,m,origin=810000000):
+    base=origin+seed*1000+i
     out=dict(base=base)
     def run(w,domain,cap,agent):
         return episode(Challenge(w,domain,cap),agent,m,scorer=fast)
     for key,offset in zip(VAR,(0,100)):
-        pair=worlds(base,key)
+        pair=worlds(base,key,origin==830000000)
         side=draw(base,offset)
         domain=support(pair)
         z=fork(pair,side,a,4,m)
@@ -121,10 +127,10 @@ def score(raw,margin,lower,cutlower,goals,worst):
     return 'pass' if min(lower,cutlower)>0 else 'inconclusive'
 
 
-def report(data):
+def report(data,origin=810000000,extra=()):
     require([x['seed'] for x in data]==list(range(101,109)))
     for h in data:
-        require([z['base'] for z in h['rows']]==[810000000+h['seed']*1000+i for i in range(16)])
+        require([z['base'] for z in h['rows']]==[origin+h['seed']*1000+i for i in range(16)])
     boot=np.random.default_rng(901).integers(8,size=(20000,8))
     def array(f):
         return np.array([[f(r) for r in h['rows']] for h in data],float)
@@ -158,7 +164,7 @@ def report(data):
                 require(z['live']['quality']==z['restart']['quality'])
         raw={}
         gains={}
-        for n in MODES+BLIND+('adaptive',):
+        for n in MODES+BLIND+('adaptive',)+extra:
             raw[n]=array(lambda r:r[k][n]['quality'])
             gains[n]=raw[n]-array(lambda r:r[k][n]['fee'])/1000
         best=max(BLIND,key=lambda n:gains[n].mean())
