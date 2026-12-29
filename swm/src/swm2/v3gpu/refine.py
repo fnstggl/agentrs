@@ -19,6 +19,7 @@ class Explore:
     width: int=32
     refresh: int=4
     trust: float=.7
+    controller: object=None
 
 
 def edits(policy):
@@ -133,6 +134,19 @@ def run(bank,h,p,budget):
         if k==budget:
             break
         var=(prob@(pred-mu).square()).clamp_min(0.)
+        if p.controller is not None:
+            alive=~used
+            best=int(loss.argmin())
+            nearest=torch.topk(loss,8,largest=False).values
+            residual=(a[winner]*values[winner,ix]+b[winner]-h.y).abs()
+            signal=[k,float(var[alive].max()),float(var[alive].mean()),
+                    float(loss[best]/len(ix)),float(prob[winner]),float(prob.square().sum()),
+                    float(nearest[-1]-nearest[0]),float((pred[winner,alive]-mu[alive]).square().mean()),
+                    float(a[winner].abs()),float(h.y.std()),float(residual.max()),
+                    float(residual.mean()),abs(trace[-1]['error']) if trace else 0.,
+                    float((pred[winner,alive]-h.y.mean()).abs().max())]
+            if p.controller(signal):
+                break
         if k==0:
             first=var.clone()
         v={'active':var,'open':first,'passive':-torch.arange(len(used)).float()}[p.design]
