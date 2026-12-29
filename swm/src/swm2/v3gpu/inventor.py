@@ -81,9 +81,9 @@ class Inventor(nn.Module):
             return torch.einsum("bqd,bkrd->bkqr", t, b) / math.sqrt(self.d), torch.log_softmax(w, 1)
 
 
-def again(f, *a):
-    """Memory for time while practising: computed once more on the way back"""
-    return checkpoint(f, *a, use_reentrant=False) if torch.is_grad_enabled() else f(*a)
+def again(light, f, *a):
+    """``light``: memory for time while practising, computed once more on the way back"""
+    return checkpoint(f, *a, use_reentrant=False) if light and torch.is_grad_enabled() else f(*a)
 
 
 def draws(B, K, S, dev, g=None):
@@ -122,8 +122,10 @@ def worth(P, w, A, free, lot, g=None):
     return torch.stack(out, 1)
 
 
-def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, hear=None, autocast=True):
+def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, hear=None, autocast=True, light=False, clear=None, mute=None):
     """D: x [B, M, 2] open rows with curves [B, M, C, BINS] and labels y [B, M] (opened only when bought), z [B, Q, 2] questions with curves. ``choose``: "own", "chance", or a mask [B] (True: own); ``given`` [B, labels]: rows somebody else chose;
+    ``clear`` [B]: only while practising, a spread > 0 = replies of this problem say the value itself with this spread (0: they say what their label says);
+    ``mute`` (examination only): "errors" = the single errors of the hypotheses are exchanged between the rows of a lot that got the same label, "beliefs" = nobody tells it any error;
     ``hear`` [B, M]: labels the state hears instead (crossed replies). -> per prefix (0, 2, 4, ..): functions of the questions, beliefs, the rows bought, the forecast of every lot before it was opened"""
     B, M, dev = len(D.x), D.x.shape[1], D.x.device
     r, heard = torch.arange(B, device=dev)[:, None], D.y if hear is None else hear
@@ -154,9 +156,18 @@ def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, h
             err = each.gather(3, y[..., None, None].expand(-1, -1, net.K, 1))[..., 0]
             miss = mix.gather(2, y[..., None])
             said = torch.cat([mu / 2, sd, err - miss, miss, -(mix.exp() * mix).sum(-1, keepdim=True)], -1)
+            if mute == "beliefs":
+                said = torch.cat([said[..., :2 * net.K], torch.zeros_like(said[..., 2 * net.K:])], -1)
+            elif mute == "errors" and lot > 1:                                               # sorted by label twice, with different chance orders inside a label
+                a, b = ((y + torch.rand(B, lot, device=dev, generator=g) * .9).argsort(1) for _ in (0, 1))
+                turn = torch.empty_like(a).scatter_(1, a, b)
+                said = torch.cat([said[..., :2 * net.K], said[..., 2 * net.K:].gather(1, turn[..., None].expand(-1, -1, said.shape[-1] - 2 * net.K))], -1)
             curve = D.curves[r, j].gather(2, y[..., None, None].expand(-1, -1, 1, BINS))[:, :, 0]
+            if clear is not None:
+                sharp = -.5 * ((GRID.to(dev) - D.told[r, j][..., None]) / clear.clamp(min=.05)[:, None, None]) ** 2
+                curve = torch.where(clear[:, None, None] > 0, sharp, curve)
         with amp():
-            s = SimpleNamespace(**dict(zip("ZE", again(net.read_, s.Z, s.E, D.x[r, j], curve, said, depth))))
+            s = SimpleNamespace(**dict(zip("ZE", again(light, net.read_, s.Z, s.E, D.x[r, j], curve, said, depth))))
             out.append(net.functions(s, D.z))
         got.append(j), seen.append(SimpleNamespace(forecast=mix, miss=-miss[..., 0]))
     return out, torch.cat(got, 1), seen, s
@@ -168,9 +179,9 @@ def scores(f, w, D, z, group=8, values=None):
     u = sampled(f, z)
     l = forecast(u, D.asked).gather(3, D.asked_y[:, None, :, None].expand(-1, u.shape[1], -1, 1))[..., 0]      # [B, N, Q]
     ww = (w - math.log(S)).repeat_interleave(S, 1)
+    if group == 0:                                                                           # log probability of the true label for every question
+        return torch.logsumexp(l + ww[..., None], 1)
     one = -torch.logsumexp(l + ww[..., None], 1).mean(1)
-    if group == 0:
-        return one
     joint = -torch.logsumexp(l.unflatten(2, (-1, group)).sum(3) + ww[..., None], 1).mean(1) / group
     near = -.5 * ((u - values[:, None]) / .4) ** 2
     near = -torch.logsumexp(near.unflatten(2, (-1, group)).sum(3) + ww[..., None], 1).mean(1) / group
@@ -242,4 +253,4 @@ def practice(R, B, g, open_=96, asked=64):
     x = torch.randn(B, n, 4, device="cuda", generator=g)
     u, v = Waves(B, g)(x[..., :2]), Waves(B, g)(x[..., 2:])
     y, c = truth(r, torch.stack([u, v], 2)), curves(r["table"], v)
-    return SimpleNamespace(x=x[:, :open_, :2], curves=c[:, :open_], y=y[:, :open_], z=x[:, open_:, :2], asked=c[:, open_:], asked_y=y[:, open_:], value=u[:, open_:], k=r["k"])
+    return SimpleNamespace(x=x[:, :open_, :2], curves=c[:, :open_], y=y[:, :open_], z=x[:, open_:, :2], asked=c[:, open_:], asked_y=y[:, open_:], value=u[:, open_:], told=u[:, :open_], k=r["k"])
