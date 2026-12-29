@@ -49,3 +49,15 @@ python evidence/audit_panels.py teach evidence/offspring_?.jsonl
 ```
 
 The decision reader independently evaluates the frozen policies in double precision. The standard-library reader validates all 176 decision sequences, every start's contrasts, operation counts and reported means from the saved trajectories. This is reproducibility within the evidence branch. No external approval, human comparison, autonomous invention of an update language or general RSI is implied.
+
+## Did the policy train on the wrong kind of experience?
+
+[Exploratory chronological replay](relearn.py) used the first four complete histories for warm-up, then tested the next eight in their original seed order. After each history its outcomes became available. For each decision the rule compares stopping now with each possible later budget using log price differences from similar prior diagnostics at that step. It reevaluates after every purchase. This is a different, simple algorithm used identically on two experience sources. It does not change the frozen test.
+
+With prior trajectories of the current solver, the new rule bought 2.875 measurements and scored .05107 including price (.04244 MSE). With an equally large rotating sample of old trajectories it bought 1.1875 and scored .08203 (.07846 MSE). The difference was .03096 [.00940, .05423] across eight groups. A fitted constant based on previous current histories scored .06471 with the same average purchases. Always buying two scored .05379. Its difference from using recent experience was .00273 [-.01200, .02282]. Even a hindsight choice with access to all query losses is bounded by .02808 on these paths. Hindsight is unavailable to the investigator.
+
+This comparison is exploratory, on 32 recipients with overlapping practice sets. Use the intervals descriptively. Data sources differ in both solver and task distribution. The experiment motivates teaching on current investigations, but cannot attribute the difference to the solver alone. No new environment answers or simulation runs were needed. The full traces used as training data cost more than a real truncated policy would have spent. See [all decisions](relearn.json).
+
+```sh
+python evidence/relearn.py | cmp - evidence/relearn.json
+```
