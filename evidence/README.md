@@ -104,3 +104,73 @@ neither compute-matched training nor a demonstrated all-in speedup.
 These programs use an engineered grammar, an explicit sign boundary and
 a supplied observation model. Open-ended invention, continual acquisition,
 human efficiency and recursive improvement require separate evidence.
+
+## Retaining uncertainty
+
+The current implementation can also export conditional distributions over
+graphs. It fits the candidates on the purchased rows, learns weights and
+calibration from practice outcomes, and discards all fitted readouts. The
+deployment step fits the candidates again from the same true purchases.
+The stored graph and mixing parameters are sufficient for deployment.
+
+Run the following commands after the experiments above. The working caches
+are compressed or packed tensors in the current directory. Cached per-class
+log probabilities are stored in float16 to limit size. Analysis casts them
+back to float32 before normalization. The separate caller uses full precision.
+
+```sh
+python evidence/mixtures.py mix_train 935001 96 mixed
+python evidence/mixtures.py mix_probe 936001 64 peer --novel
+python evidence/mixtures.py mix_full 936001 64 full --novel
+python evidence/integrate.py mix_train.npz mix_probe.npz mix_full.npz > integration.json
+python evidence/challenge.py
+python evidence/confirm.py > confirm.json
+python evidence/attribute.py > attribution.json
+python evidence/caller.py > caller.json
+```
+
+For a candidate j with support diagnostics x_j, the network maps x_j and
+the mean and maximum embeddings across all competing graphs to a logit
+and a positive scale. It learns to minimize held-out negative log likelihood
+of the weighted sum of rescaled class probabilities. Practice alternates
+the near and far regions and uses 300 updates, with 48 tasks and 24 questions
+per batch. It draws these with replacement. Smaller practice pools reuse
+examples more often. Each donor group has five recipients, so four and 96
+groups correspond to 20 and 480 practice recipients. The operation memory
+in mixed practice is present in alternating groups of four donors. Changing
+the number of groups changes the diversity and the mix of memory conditions.
+This is a limitation of interpreting the four-group result.
+
+The original development comparison is integration.json. The subsequent
+challenge was specified in challenge.md before scoring. confirm.json uses
+96 donor groups, four primary recipients per group and 256 questions per
+recipient. The fifth recipient is excluded by design. Donor bootstrap
+intervals are conditional on the three training seeds. The linear comparison
+uses the same candidate statistics, position, pooled mean and maximum, a
+linear map to mixing logits and temperature parameters and 300 AdamW steps
+with a higher learning rate. All methods receive the same candidate fits.
+The nonlinear model has a larger learned scorer. This is not a comparison
+to every conventional ensemble or to the old 512-task regression suite.
+
+The 96-group confirmation always buys six outside lots, so it evaluates
+evidence use at a fixed schedule. The separate caller.json traces the actual
+dispatcher with the learned allocation, five outside lots and one inside.
+It crosses only feedback and holds the true rows used for refitting fixed.
+There are only four donor groups in this execution check.
+
+For the separate editor experiment see lineage_protocol.md. It was specified
+before evaluating the lineages. The same precomputed candidate outcomes are
+shared by every descendant and control. Editor training cannot revise the
+task stream or the graph vocabulary in that experiment.
+
+### Practice diversity control
+
+After discovering the four-group confound, run the exploratory check
+below. Every subset has equal numbers of peer-only and historical banks.
+Each seed shuffles whole blocks within each condition. The 8, 24, 48 and
+96 donor subsets are nested within a seed. The number of optimizer steps is
+held fixed, so repeated exposure to fewer distinct histories is the control.
+
+```sh
+python evidence/balanced.py > balanced.json
+```
