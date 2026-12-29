@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Extrapolating controller size](grow.md) solved 88/96 larger queues exactly after 32 commands, versus 68 blind. No graph was exported on the independent bit editor. The source rewrite language failed.
+
 [Learning hidden controllers](word.md) reached 89.3% and 84.7% after 32 commands on two related mechanisms. Truthful feedback helped. The supplied composition family matched those devices. A two-slot queue memory failed to transfer to three slots.
 
 [When two measurements help](duel.md) compares two different objectives on 18,432 fresh software jobs. The learned buyer used feedback, but a myopic rule beat it on all three forecasting panels. On scanned cache deployment a planner with both method identities fixed in advance tied unrestricted planning.
