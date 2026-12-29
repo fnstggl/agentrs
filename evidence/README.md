@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[G2 protocol test](protocol_g2.md) · [512 cases](pg2_summary.json). Genuine structural edits survive refitting. Retention and learned buying fail the strong controls. G2 stays open.
+
 [G2 failed](g2_decision.md) · [42 of 72 tickets evaluated](development.jsonl). The editor can select, buy, change and deploy on small word machines. A full restart ties every endpoint. Stage E is held.
 
 [G1 development pass](partition.md) · [Active receipts](development.jsonl). The measured-return buyer learned an informative comparison. A simple fixed adaptive rule matched every primary path. The earlier negative and inconclusive tests remain recorded.
