@@ -24,7 +24,7 @@ ARMS = ("alone", "kept", "told", "one idea", "foreign", "frozen")
 
 
 @torch.no_grad()
-def world(S, T, pool, kind, seed, M=256, Q=256):
+def world(S, T, pool, kind, seed, M=256, Q=256, give=False):
     """S streams of T problems; each problem one of ``pool`` operations of its stream -> a list of T problems for all streams, which operation [S, T]"""
     g, c = torch.Generator("cuda").manual_seed(seed), torch.Generator().manual_seed(seed)
     which = torch.stack([torch.cat([torch.randperm(pool, generator=c), torch.randint(pool, (T - pool,), generator=c)])[torch.randperm(T, generator=c)] for _ in range(S)]).cuda()      # every operation at least once
@@ -37,6 +37,7 @@ def world(S, T, pool, kind, seed, M=256, Q=256):
             f.W, f.p, f.o, f.m, f.s = (getattr(ops, k)[o] for k in "Wpoms")
             return f(x)
         return torch.stack([A.named(ops[i // pool][i % pool], q) for i, q in zip(o.tolist(), x)])
+    op.names = lambda s: () if kind == "waves" else ops[s]
     need, at, out = (torch.arange(S, device="cuda")[:, None] * pool + which).flatten(), 0, [None] * (S * T)
     left = torch.arange(S * T, device="cuda")
     while len(left):                                                                         # a readout for which the operation matters; others are thrown away
@@ -55,7 +56,7 @@ def world(S, T, pool, kind, seed, M=256, Q=256):
     for t in range(T):
         x, cu, y, k, u = (torch.stack([out[s * T + t][q] for s in range(S)]) for q in range(5))
         ps.append(SimpleNamespace(x=x[:, :M], curves=cu[:, :M].float(), y=y[:, :M], z=x[:, M:], asked=cu[:, M:].float(), asked_y=y[:, M:], k=k, u=u[:, M:]))
-    return ps, which
+    return (ps, which, op) if give else (ps, which)
 
 
 class Ideas:
@@ -89,7 +90,7 @@ def improve(v, x, c, k, y, on, steps, g):
 
 
 @torch.no_grad()
-def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0, take=None):
+def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0, take=None, give=False):
     """-> loss [S, T], whether an old idea was recognised rightly [S, T], chance given to a new idea [S, T]
     ``take`` (problem number, how often the operation was there before [S]) -> labels bought [S], at most ``m``: the rows beyond are neither paid nor read"""
     S, T, g = len(which), len(ps), torch.Generator("cuda").manual_seed(seed)
@@ -156,7 +157,7 @@ def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0, take=None):
             M.V[s, to] = torch.where(use[:, None, None], vO, vN)
         M.n[s, to] += 1
         owner[s, to] = torch.where(use, owner[s, to], which[:, t])
-    return torch.stack(L, 1), torch.stack(right, 1).float(), torch.stack(fresh, 1)
+    return (torch.stack(L, 1), torch.stack(right, 1).float(), torch.stack(fresh, 1), *((M, owner) if give else ()))
 
 
 @torch.no_grad()

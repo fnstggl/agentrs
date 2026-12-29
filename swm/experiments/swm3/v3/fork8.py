@@ -244,9 +244,9 @@ if __name__ == "__main__":
         for part, at in (("changed", [1, 2]), ("stable", [0])):
             for k in ("open: own 16", "open: own 32", "first eight: own 16", "first eight: own 32"):
                 who = k.split(":")[0]
-                a = {b: by(all_[b][k])[:, at].mean(1) for b in rec}
-                q = {b: by(all_[b][k.replace("open:", "keep, rows of open:").replace("first eight:", "keep, first eight:")])[:, at].mean(1) for b in rec}
-                c = {b: by(all_[b][k.replace(who, who + ", crossed")])[:, at].mean(1) for b in rec}
+                a = {b: by(all_[b][k])[:, at].mean(1) for b in all_}
+                q = {b: by(all_[b][k.replace("open:", "keep, rows of open:").replace("first eight:", "keep, first eight:")])[:, at].mean(1) for b in all_}
+                c = {b: by(all_[b][k.replace(who, who + ", crossed")])[:, at].mean(1) for b in all_}
                 rec.setdefault("new over replay", {})[f"{k}, {part}"] = v = dict(whole=evidence.pair(a["replay"], a["new"], min(n, 16)), kept_graph=evidence.pair(q["replay"], q["new"], min(n, 16)),
                     gain_of_the_change=evidence.pair(q["new"] - a["new"], q["replay"] - a["replay"], min(n, 16)), harm_of_crossing=evidence.pair(c["new"] - a["new"], c["replay"] - a["replay"], min(n, 16)))
                 print("    new over replay", k.ljust(22), part.ljust(8), v, flush=True)

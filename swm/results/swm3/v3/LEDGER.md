@@ -1524,3 +1524,31 @@ After 16 labels of the new problem, loss: true .431, f true .718, **kept .749**,
 ### Packet V8, correction (15:21 UTC, R000075/F123)
 
 In my table above, *over keeping, own 16 rows* compared a change fitted on the purchases of one prior with KEEP fitted on those of the other. Superseded by the second practice run (`SECOND_V8_practice`): KEEP on the very rows of the arm, changed and stable recipients apart, the first-eight changes with their crossed twins. The common-32 numbers are not touched by the fault.
+
+### Packet V8, practice, second reading (15:59 UTC; `SECOND_V8_practice`, R000075/F123, R000076/F125; same settings; all changes, lots, crossed twins and forecasts identical to the first run to the last digit)
+
+New bank over replayed bank, on the recipients in which something had changed, histories in 16 blocks:
+
+| | own 16 | common 32 |
+|---|---|---|
+| whole (committed change carried out) | +.042 [.011, .072] | +.040 [.009, .071] |
+| the donor's graph left as it is | +.013 [-.008, .034] | +.010 [-.004, .023] |
+| gain of the change over that graph, more with the new bank | **+.029 [.010, .048]** | **+.030 [.007, .053]** |
+| harm of crossed replies, more with the new bank | +.033 [.016, .051] | +.035 [.012, .058] |
+| the same gain when the first eight offers are forced | +.031 [.013, .049] | +.036 [.015, .057] |
+
+Where nothing had changed the lead is the bank in an unchanged graph (+.066 [.012, .120] at 32) and the change adds nothing (+.003 [-.002, .008]); changing something there costs .000 to .006.
+So on *changed* recipients about three quarters of the lead comes with the change, not with the donor's old graph: the share of 57% "survives KEEP" of the review mixed both kinds. **Still open:** whether the change is *chosen* better or only *carried out* with a better word. That needs both decision banks in both execution banks, which the CPU worker's replay does. Practice only.
+
+### Round 46, linked: material for a new composition, and left alone where it does not fit (rule written 16:12 UTC, before seeds 8700 and 8800 are drawn; `carried.py ca46 seed=8600 streams=160 tune=48`; trials 8400, 8500)
+
+**What is tested.** History: 12 problems, 2 operations nobody has, 16 paid labels each, grouped by the reader itself. Then twins with one prefix (donor, rows, questions, place, outer operation): u = g(f(a,b),c), g new, f from the history (*shared*) or never met (*unseen*). Quantity, columns, order, and whether an old idea is inside are not said. 16 labels (8, 8) through `research_episode`; ONE explicit graph (and, apart from it, a bundle of 16) through `episode.deploy`, fresh readout from the own 16 rows and unchanged from 32 common ones.
+**Two explanations.** (A) The old operation is material: gain on *shared* only, not with a foreign history, not when the twin's replies are heard. (B) A larger pool of functions helps anywhere: the same gain on *unseen* and with foreign ideas.
+**Decision** (streams in 16 blocks, 95%, each kind of operation apart; *one graph* and *bundle* apart; both fits needed):
+1. *Material:* on *shared*, memory over scratch, foreign, crossed, no reply and keep, all above zero.
+2. *Harmless:* on *unseen*, the loss of memory against scratch has an upper bound below .01.
+3. *Odds:* memory with equal odds over the frequency odds of round 45 on *unseen* above zero: then the harm of round 45 was the prior, and equal odds stay.
+4. *Rejection by labels:* memory over the same two populations with halves fixed above zero on *unseen*, no loss on *shared*. Otherwise no adaptive rejection is claimed.
+**Said before:** *rebuilt* (raw rows of the history) is expected level: what memory adds over raw rows is saved work, not information. The practice trial (96 streams, shared only, place unsaid): belief .778 against .806 from scratch, .808 foreign, .862 flat functions of three columns, bundle .819 / .800 against .852 / .830.
+**Expected:** 1 holds for the bundle on *waves* (+.03) and is open for one graph and for *named* (+.015); 2 open (bound near .01); 3 holds; 4 fails: the belief that an old idea is inside hardly moves with 16 labels (.53 when it is, .48 when not, in trials).
+**If 1 and 2 hold:** the next question is the cost to a fixed quality on new sources (F122), and how many labels to invest in an operation before it is material, which is the first decision an improver could learn. **If 1 fails:** recall credit only, this line ends.

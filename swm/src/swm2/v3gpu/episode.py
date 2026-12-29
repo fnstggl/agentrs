@@ -487,8 +487,8 @@ def updates(art, plan, budget):
 def deploy(art, env, budget, key, judge, prob=None, train=False, seed="deployment", **routes):
     """Outside the researcher: a fresh learner from the artifact alone, new random weights, new memories of the update rule; it learns from the rows that were bought and is judged on private ones.
     ``prob`` [G]: problem of every artifact when there are several for one problem. ``routes``: only for graphs with ordered table nodes (tables.deploy)."""
-    if isinstance(art, FO.Bundle):
-        return FO.deploy(art, env, judge, **routes)
+    if isinstance(art, FO.Bundle) or hasattr(art, "side_by_side"):
+        return FO.deploy(art if isinstance(art, FO.Bundle) else [art], env, judge, **routes)
     if isinstance(art, (TB.Ordered, BK.Grafted)):
         return (TB if isinstance(art, TB.Ordered) else BK).deploy(art, env, judge, **routes)
     assert not routes, sorted(routes)

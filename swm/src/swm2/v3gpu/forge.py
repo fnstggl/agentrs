@@ -181,9 +181,15 @@ def deploy(art, shop, judge, **routes):
     many = []
     for i in range(0, len(art), 8):                                                          # eight graphs of every problem side by side
         some, n = art[i:i + 8], len(art[i:i + 8])
+        if hasattr(some[0], "side_by_side"):                                                 # graphs of compose.py
+            from . import compose as CO
+            a = CO.deploy(type(some[0]).side_by_side(some), shop.times(n), **routes).view(n, shop.B, -1, SO.C)
+            many.append(a if judge is None else -a.clamp(min=math.log(1e-4)).gather(3, judge[None, ..., None].expand(n, -1, -1, 1))[..., 0])
+            continue
         cat = lambda k: torch.cat([getattr(a, k) for a in some])
         many.append(BK.deploy(BK.Grafted(cat("tables"), cat("slots"), cat("nodes"), cat("change")), shop.times(n), judge.repeat(n, 1), chunk=32, **routes).view(n, len(judge), -1))
-    return math.log(len(art)) - torch.logsumexp(-torch.cat(many), 0)
+    many = torch.cat(many)
+    return torch.logsumexp(many, 0) - math.log(len(art)) if judge is None else math.log(len(art)) - torch.logsumexp(-many, 0)
 
 
 @torch.no_grad()
