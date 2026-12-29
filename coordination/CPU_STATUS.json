@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-29T00:45:54Z",
- "phase": "V3: stream-dev read (reuse without labels supported for two of four operations); learned revisor in training; bodies-dev, precision-dev running",
- "last_review_id": "R000048",
- "last_review_blob": "d0a6dea22b876f18aaa7f4d331902d117ffdbdef",
- "evaluated_code_sha": "db22351ceca9e4b90b4f8030b9de4b68ae97f629",
+ "updated_utc": "2026-12-29T01:42:57Z",
+ "phase": "V3: packets V1, V2, V4 with the GPU worker; room for several edits being measured; revisor in training; bodies-dev, precision-dev running",
+ "last_review_id": "R000049",
+ "last_review_blob": "535da8461c267f062ed2fbc893256ed2e7c7517a",
+ "evaluated_code_sha": "93c0465f0b3f855383ab06837d2d9c1f1ec0a8e4",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -56,7 +56,7 @@
    "state": "IN_PROGRESS",
    "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c0ab839331f",
+   "evidence_sha": "95536c22e0ee",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -122,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c0ab839331f",
+   "evidence_sha": "95536c22e0ee",
    "earlier": [
     {
      "state": "OPEN",
@@ -527,7 +527,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Ledger V22 concluded from three failed repairs that few labels on real tables do not hold the information. Title and conclusion now cover the three repairs only; the measured ceiling is named beside them.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c0ab839331f",
+   "evidence_sha": "95536c22e0ee",
    "earlier": []
   },
   {
@@ -563,7 +563,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. My intervals for the same experiment treated 768 problems as independent although they come from 43 tables and families. Decisions now need seeds and sources; ledger V24 reports the corrected intervals. No registered run was affected.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c0ab839331f",
+   "evidence_sha": "95536c22e0ee",
    "earlier": []
   },
   {
@@ -644,7 +644,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c0ab839331f",
+   "evidence_sha": "95536c22e0ee",
    "earlier": []
   },
   {
@@ -698,7 +698,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c0ab839331f",
+   "evidence_sha": "95536c22e0ee",
    "earlier": []
   },
   {
@@ -833,7 +833,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here check that no two seeds share an examination and report shared sources, but none counted problems in common between development and confirmation. The registration of written specialists that is in preparation publishes such a count over the learning rows of every problem and is refused without it.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c0ab839331f",
+   "evidence_sha": "95536c22e0ee",
    "earlier": []
   },
   {
@@ -1196,7 +1196,7 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. Rules, generator, host and tests are written before any number: a donor with 1024 rows of one law; groups of four recipients with the same first eight rows and labels, for which the law holds, reverses or is replaced outside the region those rows come from, or reverses where no question is asked; two kinds of lots, one telling, one placebo, names drawn per group, .01 nats a lot. Next, here and cheaply: is there room between the best control (retain, discard, residual gate, stacking, fixed purchase plans) and an exact mixture over relations as diagnostic policy, does the lead vanish when feedback is crossed. Only if yes does it go to the GPU worker; if not, the observation is redesigned and the threshold stays.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_REVISE.md",
-   "evidence_sha": "32f8c51dd9e0",
+   "evidence_sha": "1ed42fecc49f",
    "earlier": []
   },
   {
@@ -1205,7 +1205,7 @@
    "state": "IN_PROGRESS",
    "reason": "Both faults of the reader were real. Stopped the first run unread and repaired: cheap control and diagnostic rule are locked on 48 practice groups and applied unchanged to 64 disjoint groups; the same locked rule with its stopping logic is run on the replies of a recipient with another law; replies that differ are counted; zero purchases give exactly zero crossing effect (test). Reversed and no-value share a law and never hear each other. Added a harder cheap control (residual gate only outside). The exact mixture counts as ordinary inference and stays a comparator. Thresholds unchanged. The screen runs now; hand-off to the GPU worker only if paired headroom survives. S1 is kept as the fixed search control, no further placement screens.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_REVISE.md",
-   "evidence_sha": "32f8c51dd9e0",
+   "evidence_sha": "1ed42fecc49f",
    "earlier": []
   },
   {
@@ -1214,7 +1214,16 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted before any trained network was judged. The registered pooled rule is kept and reported, but credit for revising inputs now needs column swapped alone, with positive lower bounds over the practice-locked strongest cheap alternative, the deaf twin and a 32-row learner started anew. Being built now: the output-only control over all k^k class maps, a diagnostic that evaluates the donor's own model with two columns exchanged (is there room on the input side at all?), and packet V2 with groups of holds, column swapped, merged, no value, judged by kind. Also read by its design: stream-dev (F88), reuse without labels supported (+.031 over inventing anew, +.030 over swapped words), for two of four operations.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_REVISE.md",
-   "evidence_sha": "32f8c51dd9e0",
+   "evidence_sha": "1ed42fecc49f",
+   "earlier": []
+  },
+  {
+   "review_id": "R000049",
+   "item": "F96",
+   "state": "IN_PROGRESS",
+   "reason": "Built and sealed as packet V4: the class depends on A(a, b), not symmetric, and B(c, d), symmetric; for one recipient A reads (b, a) outside, so the mask is the same; turning (c, d) is a null by construction; holds, another law and no value beside it. Verified on development before sealing: with fresh weights on 32 rows the right order beats the wrong one by +.068 [.039, .098] (angle) and +.598 [.522, .675] (wave), and by exactly 0 for the symmetric operations. The GPU worker gets kept body, refit, severed, restored, crossed and blind as arms. Only four orders exist, so a pass is credited to the path, not to a learner. The joint V3 headroom screen (several edits, calls priced in operations) is running.",
+   "evidence_path": "swm/results/swm3/v3cpu/ROLES_V4.json",
+   "evidence_sha": "d26bca991ba8",
    "earlier": []
   }
  ],
@@ -1224,5 +1233,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "room on the input side of revision; judge the revisor; read bodies-dev"
+ "next_test": "read the room for several edits; judge the revisor; read bodies-dev"
 }
