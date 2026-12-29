@@ -126,7 +126,37 @@ def both(name, kw):
     RD.save(f"v3_refined_{name}", dict(what="two unknown operations", problems=B, seed=seed, keep=K, steps=steps, by_problem=res, loss={q: {k: round(sum(v) / len(v), 4) for k, v in r.items()} for q, r in res.items()}, complete=True))
 
 
-if __name__ == "__main__" and sys.argv[1] == "both":
+@torch.no_grad()
+def opened(name, exam, rivals, kw):
+    """After the examination, on its opened problems and the SAME bought rows (the list buying one at a time): the improving list beside the net and the locked ordinary whole. Trust as chosen on practice (1 up to 24 labels, .85 beyond). A diagnosis, no verdict"""
+    import evidence
+    import invent as V
+    t0, X, r = time.time(), RD.facts(f"v3_invent_{exam}"), RD.facts(f"v3_invent_{rivals}")
+    Z = torch.load(f"{RD.RUNS}/v3_invent_{rivals}_rivals.pt", weights_only=False)
+    lib, K, steps, res = O.Lib(65536, torch.Generator("cuda").manual_seed(4300)), int(kw.get("keep", 128)), int(kw.get("steps", 400)), {}
+    for kind in ("waves", "named"):
+        W, rows, res[kind] = V.seen_by(V.problems(r["seed"], kind, r["problems"], r["open"])), Z[kind]["single", "rows"].cuda(), {}
+        for m in (8, 24, 48):
+            out = []
+            for i in torch.arange(r["problems"], device="cuda").split(64):
+                D, g = type(W)(**{k: v[i] for k, v in vars(W).items()}), torch.Generator("cuda").manual_seed(int(i[0]))
+                b, trust, tot = O.rows(D, rows[i, :m]), 1. if m <= 24 else .85, []
+                v, _ = start(lib, 65536, b, trust, K, g)
+                move(v, b, trust, steps, g, look=lambda t, v: tot.append(torch.logsumexp(O.true(I.decode(values(v, D.z), D.asked, D.k), D.asked_y), 1) - math.log(K)) if t > steps // 4 and t % 10 == 0 else None)
+                out.append(-(torch.logsumexp(torch.stack(tot), 0) - math.log(len(tot))).mean(1))
+            l = torch.cat(out).cpu()
+            old = {a: torch.tensor(X["results"][kind]["by_problem"][f"{a} {m}"]) for a in ("on single", "ordinary single strongest")}
+            res[kind][m] = dict(loss=round(float(l.mean()), 4), **{f"over {a}": evidence.pair(v, l, 16) for a, v in old.items()}, by_problem=[round(float(x), 5) for x in l])
+            print(kind, m, {k: v for k, v in res[kind][m].items() if k != "by_problem"}, {a: round(float(v.mean()), 4) for a, v in old.items()}, round(time.time() - t0), "s", flush=True)
+    RD.save(f"v3_refined_{name}", dict(what="opened problems of the examination, diagnosis", exam=exam, rivals=rivals, keep=K, steps=steps, results=res, complete=True))
+
+
+if __name__ == "__main__" and sys.argv[1] == "opened":
+    contract.check()
+    kw_ = dict(a.split("=", 1) for a in sys.argv[5:])
+    print("card", RD.cap(float(kw_.get("gb", 5))), "GB", flush=True)
+    opened(*sys.argv[2:5], kw_)
+elif __name__ == "__main__" and sys.argv[1] == "both":
     contract.check()
     kw_ = dict(a.split("=", 1) for a in sys.argv[3:])
     print("card", RD.cap(float(kw_.get("gb", 5))), "GB", flush=True)

@@ -1450,3 +1450,24 @@ If the ordinary whole is level, it goes on to the later problems, not the net. I
 **Decision** (streams in 16 blocks, 95%, each kind apart). *Keeping pays:* kept over alone on returning operations above zero, over one idea and over the neighbour's too, no loss above .01 on first meetings. *It grows:* the lead is larger in the second half of the stream than in the first, and kept beats frozen. *What limits it:* told over kept is the price of recognising; true over told what more rows would still teach.
 **If (K):** the ideas go through one table and bundle and a fresh refit, the investigator of round 41 is offered the ideas as tools, and the improver of the recursive experiment gets decisions with a delayed effect: how many labels to invest in which problem. **If (M):** recognition is the next problem.
 **Expected:** +.04 to +.06 on returning operations, told .02 to .03 better; growing.
+
+### Round 43, outcome (14:23 UTC; `ex43`: net `in43` at 8,000 steps, rivals `eq43b`, 512 problems a kind, opened once; recomputed from the public lines of every problem, same numbers): the trained investigator does not win
+
+Gain in loss, positive = the first is better, 16 blocks, 24 labels:
+
+| | waves | named |
+|---|---|---|
+| 1. *Inference:* net over the ordinary whole on identical rows | -.006 [-.009, -.003] | -.016 [-.021, -.012] |
+| 2. *Asking:* net on its own rows over chance rows | **+.039 [.028, .049]** | **+.043 [.033, .053]** |
+| 3. *Whole:* over the ordinary whole buying in equal lots | -.033 [-.043, -.024] | -.032 [-.044, -.019] |
+| 3. *Whole:* over the ordinary whole buying one at a time | -.054 [-.064, -.044] | -.050 [-.060, -.040] |
+| net pooled with the ordinary whole, over it alone | +.005 [.003, .007] | +.001 [-.001, .002] |
+| replies used: own over the twin's | +.773 | +.732 |
+| told how every hypothesis erred, over not told | +.030 [.027, .034] | +.017 [.014, .021] |
+| errors of the right row, over errors of another row with the same label | +.004 [.002, .005] | +.002 [.001, .003] |
+| 3 passes over 1 / over 2, 4, 6 | +.002 / .000 | +.001 / .000 |
+
+**Decision, by the rule:** 1 and 3 fail on both kinds, "behind". Practice is *not* continued: over the last 2,000 steps the loss on own rows did not fall (.6495 to .6504), on chance rows by .004, and the lead of the rival is .03 to .05. The ordinary tools stay for one unknown operation. Asking works, but it is the fixed information rule applied to the net's belief, and the list's belief asks better: on the list's rows the same net is .048 better than on its own.
+**Not "unresolved headroom" any more (F117).** Diagnosis after the exam on its opened problems, same rows (`op43`, the improving list of round 44): it beats the net by .007 [.003, .012], .017 [.011, .023], .016 [.009, .024] after 8, 24, 48 labels (*waves*) and the locked ordinary whole by -.003, .011 [.006, .016], .024 [.017, .031]. So the net was not at the limit of information; a cheaper method without practice was nearer to it. At 48 labels the net had led the locked rival (+.008 [.005, .012] on identical rows, not a registered point); that lead was the rival's weakness.
+**My expectation** (asking holds; inference and whole +.01 on *waves*, level or behind on *named*) was too high.
+**What I take from it.** A net practised on a simulator approximates the inference that the simulator already allows. It can earn something only where the ordinary side lacks what practice gives: a family of functions nobody can write down, or knowledge carried from problem to problem. Cost: 2.5 hours of the card.
