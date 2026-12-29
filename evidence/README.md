@@ -307,3 +307,16 @@ highest losses. The protected investigator is selected explicitly
 with `refine.Explore(direction, carry=True)`. Old configurations
 continue to use the original screen. The density comparison uses
 privileged information for diagnosis only.
+
+## A question worth asking
+
+[Acquisition experiment](remote.md) evaluates a different question
+selection rule in the same protected solver. [Paired local protocol](paired_session.md)
+offers eight or twelve observations for a direct comparison with a
+participant. No human has been scored in the studies here.
+
+The latest complete evidence test suite can be checked with
+
+```sh
+python -m unittest discover -s evidence -p 'test_*.py'
+```
