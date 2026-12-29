@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Matching practice observations](diversity.md) finds that fresh measurements on one task suffice for the benefit. Varying task wiring failed its test.
+
 [Practice and soft assignments](uncertain.md) separates a benefit over repeated data from a failed component repair across 96 histories.
 
 [Paired active investigation](transfer_twins.md) finds a reproducible benefit from revising what runs. Even fixed wiring retains a large feedback effect. Adaptive question choice failed its test.
