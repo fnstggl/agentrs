@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Rewarding the ability to teach](consequence.md) tests whether assigning credit through a fresh pupil improves later learning. It also separates the effects of wiring, signs and changes to the gate.
+
 [Learning to ask and to teach](inquiry.md) reports two failed promotion tests on fresh recipients.
 
 [Learning to select programs](survival.md) tests which wiring to preserve.
