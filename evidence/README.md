@@ -281,3 +281,6 @@ the full live runs from controls reconstructed using identical prefixes.
 separate replacing an input, editing an operation and remembering an
 investigation. Holding the original tree, undoing the change, crossing
 replies and rebuilding from the same rows answer different questions.
+
+[Learning a direction of change](edit.md) measures useful and harmful
+transfer at eight and 32 observations, including matched replay.
