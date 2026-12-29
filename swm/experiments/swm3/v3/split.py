@@ -63,7 +63,7 @@ def invent(seed, groups):
             y, ask = np.where(outside, z, f), only if j == 4 else mixed
             G.append(dict(first=X[inn[:F]], first_y=f[inn[:F]], lots=X[lots], asked=X[ask], donor_X=X[:1024], donor_y=f[:1024], k=k, slots=slots, tables=t0, sharper=t1, replies=y[lots], y=y[ask], what=what, node=node, new=new if j in (2, 4) else -1))
     t = lambda q: torch.as_tensor(np.stack([g[q] for g in G]), device="cuda")
-    return {q: t(q) for q in G[0] if q not in ("replies", "y")}, np.stack([g["replies"] for g in G]), t("y")
+    return {q: GT.Shared(G, q, J) if q in GT.COMMON else t(q) for q in G[0] if q not in ("replies", "y")}, np.stack([g["replies"] for g in G]), t("y")
 
 
 def actions(s, T_):

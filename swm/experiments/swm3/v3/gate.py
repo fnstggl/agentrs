@@ -29,6 +29,19 @@ T, D, F, J, KINDS = B.T, B.D, B.F, 5, ("holds", "replaced A", "replaced B", "oth
 CLASS, HEARS = [0, 1, 1, 2, 1], [1, 3, 0, 2, 3]                                                # the right class by construction; whose feedback the crossed arm gets
 
 
+class Shared:
+    """What the recipients of a group have in common, kept once; asked for by recipient"""
+
+    def __init__(self, G, key, n=5):
+        self.v, self.n = torch.as_tensor(np.stack([G[i][key] for i in range(0, len(G), n)]), device="cuda"), n
+
+    def __getitem__(self, i):
+        return self.v[i // self.n]
+
+
+COMMON = ("tables", "sharper", "donor_X", "donor_y", "lots")
+
+
 def invent(seed, groups):
     G, key = [], 0
     a, b = np.meshgrid(B.grid, B.grid, indexing="ij")
@@ -63,7 +76,7 @@ def invent(seed, groups):
             G.append(dict(first=X[inn[:F]], first_y=f[inn[:F]], lots=X[lots], asked=X[ask], donor_X=X[:1024], donor_y=f[:1024], k=k, slots=slots, tables=t0, sharper=t1, replies=y[lots], y=y[ask], what=what, node=node,
                           new=int(new[1 if j == 2 else 0]) if CLASS[j] == 1 else -1))
     t = lambda q: torch.as_tensor(np.stack([g[q] for g in G]), device="cuda")
-    return {q: t(q) for q in G[0] if q not in ("replies", "y")}, np.stack([g["replies"] for g in G]), t("y")
+    return {q: Shared(G, q, J) if q in COMMON else t(q) for q in G[0] if q not in ("replies", "y")}, np.stack([g["replies"] for g in G]), t("y")
 
 
 def batches(R):
