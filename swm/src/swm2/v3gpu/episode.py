@@ -20,7 +20,7 @@ from . import keyed as KE
 from . import lab as LAB
 from . import learn as LE
 from . import solve as SO
-from . import bank as BK, tables as TB
+from . import bank as BK, forge as FO, tables as TB
 from . import workspace as WS
 
 A = {n: i for i, n in enumerate(WS.ACTIONS)}
@@ -428,6 +428,9 @@ def research_episode(investigator, public_env, budget, rng, intervention=None, *
     if isinstance(public_env, TB.Bench):                                                     # operations supplied as tables: ``policy`` is the rule of buying and stopping (tables.py)
         assert investigator is None and state is None and questions is None and candidates is None and memory is None
         return (BK if isinstance(public_env, BK.Bank) else TB).episode(policy, public_env, budget, rng, intervention)
+    if isinstance(public_env, FO.Shop):                                                      # the needed operation is in no bank: ``policy`` is who asks, listens and writes it down (forge.py)
+        assert investigator is None and state is None and questions is None and candidates is None and memory is None
+        return FO.episode(policy, public_env, budget, rng, intervention)
     iv = intervention or Intervention()
     s = state or begin(investigator, public_env, budget, rng)
     if memory is not None and getattr(s, "had", None) is None:                               # which entries were taken in this episode, and which entry a hypothesis is (-1: written)
@@ -484,6 +487,8 @@ def updates(art, plan, budget):
 def deploy(art, env, budget, key, judge, prob=None, train=False, seed="deployment", **routes):
     """Outside the researcher: a fresh learner from the artifact alone, new random weights, new memories of the update rule; it learns from the rows that were bought and is judged on private ones.
     ``prob`` [G]: problem of every artifact when there are several for one problem. ``routes``: only for graphs with ordered table nodes (tables.deploy)."""
+    if isinstance(art, FO.Bundle):
+        return FO.deploy(art, env, judge, **routes)
     if isinstance(art, (TB.Ordered, BK.Grafted)):
         return (TB if isinstance(art, TB.Ordered) else BK).deploy(art, env, judge, **routes)
     assert not routes, sorted(routes)

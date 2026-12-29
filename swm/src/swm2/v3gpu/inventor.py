@@ -145,52 +145,68 @@ def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, h
     ``hear`` [B, M]: labels the state hears instead (crossed replies). -> per prefix (0, 2, 4, ..): functions of the questions, beliefs, the rows bought, the forecast of every lot before it was opened"""
     B, M, dev = len(D.x), D.x.shape[1], D.x.device
     r, heard = torch.arange(B, device=dev)[:, None], D.y if hear is None else hear
-    amp = lambda: torch.autocast("cuda", torch.bfloat16, enabled=autocast)
-    with amp():
+    with _amp(autocast):
         s = net.fresh(B)
         out, free, got, seen = [net.functions(s, D.z)], torch.ones(B, M, dtype=torch.bool, device=dev), [], []
     for t, lot in enumerate(lots):
         have = sum(lots[:t])
-        with torch.no_grad(), amp():
-            z = draws(B, net.K, S, dev, g)
-            f, w = net.functions(s, D.x)
-            with torch.autocast("cuda", enabled=False):
-                P = forecast(sampled(f, z), D.curves)
-            if given is not None:
-                j = given[:, have:have + lot]
-            else:
-                j = torch.rand(B, M, device=dev, generator=g).masked_fill(~free, -1).topk(lot, 1).indices
-                if choose != "chance":
-                    with torch.autocast("cuda", enabled=False):
-                        if shared:
-                            P = decode(sampled(f, z), D.curves, D.k)
-                        own = worth(P, (w - math.log(S)).repeat_interleave(S, 1), (decode(sampled(out[-1][0], z), D.asked, D.k) if shared else forecast(sampled(out[-1][0].detach(), z), D.asked)), free, lot, g)
-                    j = own if isinstance(choose, str) else torch.where(choose[:, None], own, j)
-            if shared:
-                P = forecast(sampled(f, z), D.curves)
-            free[r, j] = False
-            Pj, mu, sd = P[r, :, j].float(), f[r, :, j][..., 0].float(), f[r, :, j][..., 1:].float().square().sum(-1).sqrt()      # [B, lot, N, C], [B, lot, K]
-            y = heard[r, j]
-            each = torch.logsumexp(Pj.view(B, lot, net.K, S, C), 3) - math.log(S)
-            mix = torch.logsumexp(each + w[:, None, :, None], 2)
-            err = each.gather(3, y[..., None, None].expand(-1, -1, net.K, 1))[..., 0]
-            miss = mix.gather(2, y[..., None])
-            said = torch.cat([mu / 2, sd, err - miss, miss, -(mix.exp() * mix).sum(-1, keepdim=True)], -1)
-            if mute == "beliefs":
-                said = torch.cat([said[..., :2 * net.K], torch.zeros_like(said[..., 2 * net.K:])], -1)
-            elif mute == "errors" and lot > 1:                                               # sorted by label twice, with different chance orders inside a label
-                a, b = ((y + torch.rand(B, lot, device=dev, generator=g) * .9).argsort(1) for _ in (0, 1))
-                turn = torch.empty_like(a).scatter_(1, a, b)
-                said = torch.cat([said[..., :2 * net.K], said[..., 2 * net.K:].gather(1, turn[..., None].expand(-1, -1, said.shape[-1] - 2 * net.K))], -1)
-            curve = D.curves[r, j].gather(2, y[..., None, None].expand(-1, -1, 1, BINS))[:, :, 0]
-            if clear is not None:
-                sharp = -.5 * ((GRID.to(dev) - D.told[r, j][..., None]) / clear.clamp(min=.05)[:, None, None]) ** 2
-                curve = torch.where(clear[:, None, None] > 0, sharp, curve)
-        with amp():
-            s = SimpleNamespace(**dict(zip("ZE", again(light, net.read_, s.Z, s.E, D.x[r, j], curve, said, depth))))
+        j, note = ask(net, s, D, out[-1], free, lot, choose, None if given is None else given[:, have:have + lot], S, g, autocast, shared)
+        free[r, j] = False
+        s, miss = listen(net, s, D, j, heard[r, j], note, depth, g, autocast, light, clear, mute)
+        with _amp(autocast):
             out.append(net.functions(s, D.z))
-        got.append(j), seen.append(SimpleNamespace(forecast=mix, miss=-miss[..., 0]))
+        got.append(j), seen.append(SimpleNamespace(forecast=note.mix, miss=miss))
     return out, torch.cat(got, 1), seen, s
+
+
+def _amp(on=True):
+    return torch.autocast("cuda", torch.bfloat16, enabled=on)
+
+
+@torch.no_grad()
+def ask(net, s, D, now, free, lot, choose="own", given=None, S=8, g=None, autocast=True, shared=False):
+    """The next lot and what is forecast for it, from the state and public things alone (no label is touched). ``now``: functions of the questions in this state"""
+    B, M, dev = len(D.x), D.x.shape[1], D.x.device
+    r = torch.arange(B, device=dev)[:, None]
+    with _amp(autocast):
+        z = draws(B, net.K, S, dev, g)
+        f, w = net.functions(s, D.x)
+        with torch.autocast("cuda", enabled=False):
+            P = forecast(sampled(f, z), D.curves)
+        if given is not None:
+            j = given
+        else:
+            j = torch.rand(B, M, device=dev, generator=g).masked_fill(~free, -1).topk(lot, 1).indices
+            if not isinstance(choose, str) or choose != "chance":
+                with torch.autocast("cuda", enabled=False):
+                    see = (lambda f, c: decode(sampled(f, z), c, D.k)) if shared else (lambda f, c: forecast(sampled(f, z), c))
+                    own = worth(see(f, D.curves), (w - math.log(S)).repeat_interleave(S, 1), see(now[0].detach(), D.asked), free, lot, g)
+                j = own if isinstance(choose, str) else torch.where(choose[:, None], own, j)
+        Pj, mu, sd = P[r, :, j].float(), f[r, :, j][..., 0].float(), f[r, :, j][..., 1:].float().square().sum(-1).sqrt()      # [B, lot, N, C], [B, lot, K]
+        each = torch.logsumexp(Pj.view(B, j.shape[1], net.K, S, C), 3) - math.log(S)
+        return j, SimpleNamespace(mu=mu, sd=sd, each=each, mix=torch.logsumexp(each + w[:, None, :, None], 2))
+
+
+def listen(net, s, D, j, y, note, depth=2, g=None, autocast=True, light=False, clear=None, mute=None):
+    """The labels y [B, lot] of the rows j are known now -> the next state, surprise of every label"""
+    B, lot, dev = *j.shape, j.device
+    r, K = torch.arange(B, device=dev)[:, None], net.K
+    with torch.no_grad(), _amp(autocast):
+        err = note.each.gather(3, y[..., None, None].expand(-1, -1, K, 1))[..., 0]
+        miss = note.mix.gather(2, y[..., None])
+        said = torch.cat([note.mu / 2, note.sd, err - miss, miss, -(note.mix.exp() * note.mix).sum(-1, keepdim=True)], -1)
+        if mute == "beliefs":
+            said = torch.cat([said[..., :2 * K], torch.zeros_like(said[..., 2 * K:])], -1)
+        elif mute == "errors" and lot > 1:                                                   # sorted by label twice, with different chance orders inside a label
+            a, b = ((y + torch.rand(B, lot, device=dev, generator=g) * .9).argsort(1) for _ in (0, 1))
+            turn = torch.empty_like(a).scatter_(1, a, b)
+            said = torch.cat([said[..., :2 * K], said[..., 2 * K:].gather(1, turn[..., None].expand(-1, -1, said.shape[-1] - 2 * K))], -1)
+        curve = D.curves[r, j].gather(2, y[..., None, None].expand(-1, -1, 1, BINS))[:, :, 0]
+        if clear is not None:
+            sharp = -.5 * ((GRID.to(dev) - D.told[r, j][..., None]) / clear.clamp(min=.05)[:, None, None]) ** 2
+            curve = torch.where(clear[:, None, None] > 0, sharp, curve)
+    with _amp(autocast):
+        return SimpleNamespace(**dict(zip("ZE", again(light, net.read_, s.Z, s.E, D.x[r, j], curve, said, depth)))), -miss[..., 0]
 
 
 def scores(f, w, D, z, group=8, values=None, shared=False):

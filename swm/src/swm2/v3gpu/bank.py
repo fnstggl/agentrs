@@ -166,7 +166,7 @@ def actions(s):
 
 
 @torch.no_grad()
-def deploy(art, bench, judge=None, donor=False):
+def deploy(art, bench, judge=None, donor=False, chunk=8):
     """-> log probabilities [B, q, C] or, with ``judge``, the loss of every question. Another law: inside as the donor (his nodes), outside from all columns of the recipient's labelled rows.
     Two actions no episode proposes by itself (R000055/F103), change 8T + 2: the donor's nodes stay, but either side of the border gets a readout of its own; 8T + 3: as another law, outside from the rows bought outside alone"""
     X, y, on = bench.bought()
@@ -177,7 +177,7 @@ def deploy(art, bench, judge=None, donor=False):
     if donor:
         K = torch.cat([K, quantities(art.tables, art.slots, art.nodes, art.change, bench.donor_X, torch.zeros_like(bench.donor_y, dtype=torch.bool))], 1)
         y_, on_ = torch.cat([y, bench.donor_y], 1), torch.cat([on_, torch.ones_like(bench.donor_y, dtype=torch.bool)], 1)
-    a = TB.solved(K, Q, y_ if donor else y, on_, bench.classes)
+    a = TB.solved(K, Q, y_ if donor else y, on_, bench.classes, chunk)
     if bool(none.any()):
         for code, wide, rows in ((1, True, on), (2, False, on & o), (3, True, on & o)):
             j = (art.change == last + code).nonzero()[:, 0]
