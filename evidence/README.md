@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Planning experiments that distinguish learned rules](bound.md) cut error by 24% and 31% with a chosen third measurement on recurring rules. On unrelated devices the same design failed the harm criterion. Choosing two measurements together did not reliably beat one-step planning.
+
 [Recovering two recurring rules from unlabelled experience](group.md) reduced 16-observation error by 42% and 51% versus a pooled program. More distinct practice beat replay on new recipients. Repeated clustering and active acquisition failed their stronger tests.
 
 [The limit of four measurements](end.md) gives exact counterexamples for 12,276 of 12,288 unrelated-switch questions. Training on terminal outcomes failed to beat the immediate learner.
