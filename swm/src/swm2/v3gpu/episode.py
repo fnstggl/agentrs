@@ -22,7 +22,7 @@ from . import learn as LE
 from . import solve as SO
 from . import bank as BK, tables as TB
 from . import workspace as WS
-from . import plastic as PL, routes as RT
+from . import plastic as PL, routes as RT, integrate as IM
 
 A = {n: i for i, n in enumerate(WS.ACTIONS)}
 M = 1e6                                                                                      # work is counted in millions of floating point operations
@@ -488,6 +488,9 @@ def updates(art, plan, budget):
 def deploy(art, env, budget, key, judge, prob=None, train=False, seed="deployment", **routes):
     """Outside the researcher: a fresh learner from the artifact alone, new random weights, new memories of the update rule; it learns from the rows that were bought and is judged on private ones.
     ``prob`` [G]: problem of every artifact when there are several for one problem. ``routes``: only for graphs with ordered table nodes (tables.deploy)."""
+    if isinstance(art, IM.Distribution):
+        assert not routes and not train and prob is None
+        return IM.deploy(art,env,judge)
     if isinstance(art, RT.Routed):
         assert not routes and not train and prob is None
         return RT.deploy(art,env,judge)

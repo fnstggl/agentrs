@@ -3,7 +3,7 @@ import unittest
 from dataclasses import replace
 import torch
 from panels import groups,r,P
-from swm2.v3gpu import routes as RT
+from swm2.v3gpu import routes as RT, integrate as IM
 
 
 class Fixed:
@@ -57,6 +57,21 @@ class Integration(unittest.TestCase):
         self.assertEqual(self.play(self.fresh(),0)[1],[])
         with self.assertRaises(AssertionError):
             env.pay(torch.ones(5,dtype=torch.long),2)
+
+    def test_distribution_refit_and_independence(self):
+        torch.manual_seed(71)
+        a=Fixed()
+        a.builder=IM.Mixer().eval()
+        env=self.fresh()
+        dist,_,s=self.play(env,agent=a)
+        ref=r.E.deploy(dist,env,None,None,None)
+        torch.testing.assert_close(ref.exp().sum(2),torch.ones_like(ref[:,:,0]))
+        # A fresh deployment cannot use mutable training or investigator state.
+        with torch.no_grad():
+            for p in a.builder.parameters():
+                p.zero_()
+            s.logit.fill_(float('nan'))
+        torch.testing.assert_close(ref,r.E.deploy(dist,env,None,None,None),atol=0,rtol=0)
 
     def test_routed_fresh_matches_practice(self):
         torch.manual_seed(22)
