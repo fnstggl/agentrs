@@ -267,3 +267,10 @@ vary by experiment. The sign study adds a fifth assembly test.
 a learned instruction before it is reused on new problems. The strongest
 simple comparator fixes the whole purchase ranking at the start of each
 practice task. The locked decision is in [the plan](practice_plan.md).
+
+## Learning when to stop
+
+[Stopping study](stopping.md) reports when the learned decision buys
+another measurement inside graph induction. The nonlinear policy failed
+its primary criterion. The [locked design](stopping_plan.md) distinguishes
+the full live runs from controls reconstructed using identical prefixes.
