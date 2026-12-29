@@ -284,3 +284,7 @@ replies and rebuilding from the same rows answer different questions.
 
 [Learning a direction of change](edit.md) measures useful and harmful
 transfer at eight and 32 observations, including matched replay.
+
+[Recovering from a misleading prior](refine.md) compares five policies
+at the same search budget. [Self-teaching](teaching.md) tests whether
+three generations improve the ability to train a fresh optimizer.
