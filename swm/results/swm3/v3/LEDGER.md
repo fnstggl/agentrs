@@ -1217,3 +1217,47 @@ All kinds, all questions, loss: ordinary combination .832, bank's mixture .834, 
 - **What it is worth:** .004 of a loss of .41. The "+.025 beyond inference" of round 27 and of V1 was to five sixths my weak model of the donor's 1024 rows. It is **replaced by +.004 [.003, .005]**, provisional: one training, twelve small networks as the donor model; a still better one may take the rest.
 - **Consequence.** The rule did not say what follows from credit of this size. I decide by size: no second training seed, no further training in this world. It is set aside as too small to matter, not refuted. Ordinary inference with a good donor model is the tool there.
 - **Lesson for all rounds:** a missing ordinary ability (here: fitting 1024 rows well) looks exactly like a learned skill. Rivals get the strongest available fit of every part before a learner is judged.
+
+**Packet V6, judged by the CPU worker (09:06 UTC, `RESULT_bank-v6-gpu.json` on its branch; my fingerprint checked).** Words that went on learning in 16 unlabelled problems over the rough ones, all recipients and questions: my mixture **+.073 [.059, .087]**, in a fresh refit +.028 [.014, .042]. My choice over the twin's table +.387 / +.570 (fresh +.139 / +.174), over my trained blind selector +.230 / +.384 (fresh +.079 / +.112); own table put back restores exactly. The mixture beats *always the likeliest edit* by .138 / .181 where the donor's rows are used and by .013 / .008 where not: **round 36's rule holds only for a choice without the donor's rows, and there the mixture is still a little better.** Live buying over the cheap rule +.002 [-.002, .005]: no buyer. *My expectations:* choice, identity and the better bank held; "always editing at least level with the locked choice" is refuted where the donor's rows are used.
+Not to be claimed from V6: new operations, or growth by NEW experience (round 39).
+**Narrower still (R000061/F109):** *held* fixes the donor's nodes AND the edit; the gain mixes a better reading of the donor with a better choice for the recipient (with edits switched off, the reading alone gives +.0108). V6 does not show that anybody learned more from paid replies, and no trained investigator is in that path.
+
+### Round 30, outcome (`adc0`, exam seed 8, 512 new and 512 known problems, opened once, read 09:30 UTC): the core that sees its tools' errors passes, PROVISIONALLY
+
+| New mechanisms, advised over | 32 rows | 128 rows |
+|---|---|---|
+| Strongest combination of the same four learners | +.0035 [.0007, .0062] | **+.0179 [.0113, .0245]** |
+| The same core shown the errors of other problems | +.0145 [.0101, .0188] | +.0408 [.0313, .0503] |
+| Ordinary blend tuned on practice | +.0207 [.0122, .0291] | +.0176 [.0110, .0243] |
+| Strongest pool of the ordinary three | +.0304 [.0192, .0417] | +.0354 [.0261, .0447] |
+| Its twin without tools | +.0145 [.0078, .0213] | +.0549 [.0454, .0644] |
+
+- **As written, credit:** more than an ordinary combination, and an absolute gain, with lower bounds above zero at 32 AND 128 rows. The same on known mechanisms. With only 16 graphs in the library: +.0034 [.0001, .0068] and +.0149 [.0101, .0197].
+- **At 8 rows nothing:** -.0009 [-.0040, .0022] against the strongest combination.
+- **By mechanism at 128 rows** (advised / strongest combination / ordinary blend): select .503 / .566 / .536, waves .799 / .818 / .836, order .741 / .736 / .736, twohop .926 / .926 / .934. **Two of four carry it**; on *order* it is slightly behind.
+- **What it is not:** the comparisons are apart from one another. It has not been compared with a pool of ALL ordinary learners (networks, forests and the four together). Round 37 has just shown what that omission can hide. Hence round 41. One training.
+- Cost of a problem: thought 3.3 and 7.3 GFLOP at 32 and 128 rows, library 1.8 and 5.0, both needed.
+
+### Round 32, outcome (`kx0`, the same problems, read 09:30 UTC): (F), learned features do not carry over either
+
+Features learned through an exact solve (`kB`, 6000 steps) on new mechanisms: over the random graphs of the library -.0043 [-.0112, .0027] at 32 and **-.0228 [-.0289, -.0167]** at 128 rows; over the reader `rdB3` -.0138 [-.0237, -.0039] and -.0013 [-.0071, .0045]. Even on known mechanisms they are only level with the library. In the strongest combination they add +.0003 at both: the kernel does not join it. Weak evidence as announced (6000 steps against the reader's 11,000), but the direction is that of round 7. **Set aside:** learned features with exact inference.
+
+### Round 40, practice only (`ppr`, 16 practice streams, trust .6): choosing rows is closed before a judged run
+
+| Telling over chance, loss | 32 labels | 64 | 128 | labels to loss .75 |
+|---|---|---|---|---|
+| Operations after 16 new problems | +.085 [-.015, .185] | -.011 [-.061, .039] | -.045 [-.087, -.004] | 12 more [-3, 27] |
+| True operations | +.096 [.038, .155] | -.070 [-.106, -.035] | -.033 [-.062, -.005] | 3 more [-4, 9] |
+
+- Telling rows find the right columns sooner (true operations at 32 labels: .56 against .33 of the leaders) and then **hurt the readout**, which is fitted on a crooked sample. Even with the TRUE operations no labels are saved: the headroom is missing, so better operations cannot open it here. No judged run, seed 101's part 5 stays unopened.
+- Seen on the side: banks grown on new problems need 31 [7, 54] fewer labels than replay under chance rows. Practice streams, decides nothing; round 39 decides.
+- *Set aside, not refuted:* a mixture of both kinds of rows. If it returns, then only inside the linked deployment.
+
+### Round 41: does the core add anything to EVERYTHING ordinary? (rule written 09:30 UTC; `everything.py`)
+
+*State at writing:* `adv31` and `twn31` have been training since 09:17 and 09:24 without a look; the program was tried on 16 problems of seed 909. `riv10` was stopped after one minute while still tuning on practice; exam seed 10 is untouched and used here first.
+**Limitation.** Round 30 compared the core with each ordinary side separately. **Two explanations of its lead.** (T) Trust that is read off the errors on the bought rows, for this problem and this question, which fixed factors cannot give. (W) A weak ordinary side: four learners in the pool, networks and trees only in a blend beside it.
+**Cheapest falsifier.** Full forecasts of all ordinary learners (twin, library, best graph, raw solver, two forests, boosting, three tuned networks of 8 copies, even odds), pooled in three ways (factors, shares, round 30's own combination), fitted and chosen on 512 practice problems, for every number of rows; the same with the core among the learners; the same with the core shown foreign errors. 512 new and 256 known problems of seed 10.
+**Second training:** `adv31` with twin `twn31` from another reader (`rdB3`) on another stream.
+**Decision**, new mechanisms, 32 AND 128 rows, t over 16 blocks of 32. The core adds something if "+ core" is over "everything ordinary" AND over "+ blamed core" with lower bounds above zero. **Both trainings pass:** (T); this core becomes the investigator of the linked episode and of F92's forks. **One passes:** inconclusive, a third training decides. **None:** (W); round 30's credit is withdrawn and the pool of everything ordinary is the tool. A gain below .005 at both is called too small to matter, as in round 37.
+**My expectation:** passes at 128 rows with about half the lead, fails or is below .005 at 32.
