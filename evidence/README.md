@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Learning transferable relationships](polarity.md) reduced 32-reading error from .07695 with mixed practice to .01188 with related practice despite identical initial forecasts. It rejected the rule on 92 of 96 unrelated recipients. Active purchases did not beat fixed ones. A generated measurement repaired a large failure but did not establish an average improvement.
+
 [Joint diagnosis](joint.md) reduced 32-observation error by 33.0% versus ordinary reopening. A hand-specified prior selected the same 288 wirings. Extra practice from 12 to 96 histories showed no advantage for this decision.
 
 [Reopening a decision](confirm.md) beat replay but failed the full test. In 26 of 288 linked worlds the correct wiring was already absent from both candidates. Those cases account for half the final error.
