@@ -165,9 +165,11 @@ def actions(s):
 
 @torch.no_grad()
 def deploy(art, bench, judge=None, donor=False):
-    """-> log probabilities [B, q, C] or, with ``judge``, the loss of every question. Another law: inside as the donor (his nodes), outside from all columns of the recipient's labelled rows"""
+    """-> log probabilities [B, q, C] or, with ``judge``, the loss of every question. Another law: inside as the donor (his nodes), outside from all columns of the recipient's labelled rows.
+    Two actions no episode proposes by itself (R000055/F103), change 8T + 2: the donor's nodes stay, but either side of the border gets a readout of its own; 8T + 3: as another law, outside from the rows bought outside alone"""
     X, y, on = bench.bought()
-    o, far, none = bench.outside(X), bench.outside(bench.asked), art.change > 8 * art.tables.shape[1]
+    o, far, last = bench.outside(X), bench.outside(bench.asked), 8 * art.tables.shape[1]
+    none = art.change > last
     K, Q = quantities(art.tables, art.slots, art.nodes, art.change, X, o), quantities(art.tables, art.slots, art.nodes, art.change, bench.asked, far)
     on_ = on & ~(none[:, None] & o)
     if donor:
@@ -175,9 +177,11 @@ def deploy(art, bench, judge=None, donor=False):
         y_, on_ = torch.cat([y, bench.donor_y], 1), torch.cat([on_, torch.ones_like(bench.donor_y, dtype=torch.bool)], 1)
     a = TB.solved(K, Q, y_ if donor else y, on_, bench.classes)
     if bool(none.any()):
-        j = none.nonzero()[:, 0]
-        b = TB.solved(X[j], bench.asked[j], y[j], on[j], bench.classes[j], 64)
-        a[j] = torch.where(far[j][..., None], b, a[j])
+        for code, wide, rows in ((1, True, on), (2, False, on & o), (3, True, on & o)):
+            j = (art.change == last + code).nonzero()[:, 0]
+            if len(j):
+                b = TB.solved((X if wide else K[:, :X.shape[1]])[j], (bench.asked if wide else Q)[j], y[j], rows[j], bench.classes[j], 64)
+                a[j] = torch.where(far[j][..., None], b, a[j])
     return a if judge is None else -a.clamp(min=math.log(1e-4)).gather(2, judge[..., None])[..., 0]
 
 
