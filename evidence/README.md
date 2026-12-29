@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Correction](clean_plan.md) invalidates the original reliability screen. The corner generator reversed the change to the recipient law. The new screen uses fresh histories and the frozen weights.
+
 [Assigning ambiguous observations](alternatives.md) cut average error by 31% at 12 examples and 29% at 32 on new curved histories. [Crossed deployment](omit.md) traced most of the gain to 19 changed decisions. A simple exclusion rule was competitive.
 
 [Nonlinear experiments and transfer](moment.md) improve deployment with fixed purchase IDs. End-to-end gains remain uncertain and the learned prior fails its promotion test.
