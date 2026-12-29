@@ -1200,7 +1200,7 @@ GPU worker's core (`full late`, trained on revisions, sha256 f4dc511d..., locked
 **What survives, provisional (one training seed, chosen among 37 arms):** on the same six telling lots, the inference mixed with the core is ahead of the inference mixed with the core's deaf twin by +.025 [.017, .033], in *holds* +.041 and *reversed* +.034, nothing in *other law*. So the trained hearing holds something the listed inference lacks. Whether another ordinary companion supplies the same is their round 37.
 **Consequence:** agrees with V71: a trained reviser learns what an exact weighing of listed changes does, no more, and pays for it with wrong purchases.
 
-## V80. Words ripen in use: abstractions that go on learning from unlabelled problems, and get better with every one (development, 12 worlds, 06:56 UTC 2026-12-29)
+## V80. Words ripen in use: abstractions that go on learning from unlabelled problems, better after 16 than after 4 (development, 12 worlds, 06:56 UTC 2026-12-29)
 
 `DESIGN_RIPEN.md`, `RESULT_ripen-dev.json`. Two to four rough words found in an unlabelled stream; then 16 problems of 1024 rows, nobody says which operation or which inputs matter; the learner assigns word and inputs by evidence and moves all words together, readouts solved anew. Tests: 6 fresh problems a world with held-out readouts, word and inputs found by the learner itself. Worlds as units (streams as units, 6, in the second bracket), 95%, words beside the raw inputs.
 
@@ -1219,3 +1219,22 @@ GPU worker's core (`full late`, trained on revisions, sha256 f4dc511d..., locked
 **No label is missing:** told is not better than self-assigned; 92 to 95% of the assigned words are of the right operation, right inputs 66% early, 76% later.
 **What is not shown.** (1) Raw inputs are read by one fixed ordinary readout; the strongest conventional learners on the same problems are being run (`ripen_rivals.py`). (2) One learned space, words of four trainings, six streams used twice, four development operations: development, not confirmation. (3) Shared features trained over several tasks are ordinary; what is new for this system is that nobody says which problems share what. (4) 47% of the gap to the true operations is closed at 1024 rows (61% with the words alone).
 **Why it matters for the question of this track.** V72 found that the state carried *within* a problem holds nothing the rows do not give back. Words are state carried *over* problems: they hold something no row of the new problem says, and it grows with experience.
+
+*Correction, 07:05 UTC: the title first said the words get better "with every one" of the problems. Only 0, 4 and 16 problems were measured, and at 32 rows the step from 4 to 16 is not certain (-.000).*
+
+## V81. Positive learning with declining relative performance: against the strongest conventional learners the lead of ripened words falls from 128 to 1024 rows (development, 07:05 UTC 2026-12-29)
+
+`ripen_rivals.py`, `RESULT_ripen-rivals-dev.json`; the same 72 test problems (the raw readout is reproduced to .002). Rivals: the mixture of conventional learners chosen on practice mechanisms (V45; its settings for 128 rows also at 1024), boosting, the raw readout, and the average of the three (the strongest at every size). Worlds as units; streams (6) in the second bracket.
+
+| | 32 rows | 128 rows | 1024 rows |
+|---|---|---|---|
+| Loss: strongest conventional | 1.142 | .917 | .650 |
+| ripened words beside raw | 1.047 | .725 | .517 |
+| lead of ripened words | +.095 [.062, .127] [.047, .142] | +.192 [.139, .244] [.113, .271] | +.133 [.097, .168] [.082, .184] |
+| lead of frozen words | +.075 [.045, .105] | +.143 [.101, .185] | +.085 [.058, .112] |
+
+**Change of the lead.** 32 to 1024 rows: ripened +.038 [.012, .064] [.003, .073], frozen +.010 [-.026, .047]. **128 to 1024 rows: ripened -.059 [-.087, -.031], frozen -.058 [-.082, -.034].** So the learner improves with rows and its relative lead **declines** over the last factor of eight; ripening lifts the whole curve by about .05 and does not remove the decline.
+**Correction to V80.** "The lead does not fall for anybody" was true only against the raw readout, which is a weak rival at 1024 rows (.738 against .650). V80's verdict 4 stays *no*.
+**Two explanations of the decline, not yet told apart.** (P) precision that is still missing: the true operations lose .464, ripened .517, at 1024 rows. (R) the reader of the words: one ordinary readout, while the rivals bring trees and networks. Under P the same conventional learners given the words as inputs decline too and given the true operations do not; under R giving them the words ends the decline.
+**Not shown.** The rivals carry nothing from problem to problem. The arm that does without a discovery is *drawn* (words from random points, same 16 problems): over the strongest conventional +.058 [.011, .105] at 1024 rows, with streams as units [-.012, .127].
+*Addition to V80, 07:21 UTC (the 20 words of the second bank of V6, ripened on other problems; exploratory).* Which words get better? Share of an operation's rank variance that the word determines: nearer .32 to .72, .65 to .78; angle .62 to .90, .49 to .89; 15 of 20 better, 4 worse, mean +.053, streams as units +.063 [-.014, .140]. **The worst losses are duplicates:** where a stream holds two words for *wave*, the one that is used goes .95 to .98 and .90 to .98, the other .83 to .51 and .82 to .42. A word moves by every problem it is assigned to; a word that is second for its own operation is assigned to the wrong ones and forgets. Ripening therefore needs a rule for keeping (a word accepts a change only if its own problems are foretold better) or for merging. Not tried yet.
