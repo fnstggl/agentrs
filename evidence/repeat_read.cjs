@@ -28,7 +28,7 @@ function read(){
        a.over[name+'_cross']=compare(values(q=>q[name].cross-q[name].refit));
      }
    }
-   for(const other of ['wire','zero','variance','blind','pool','upfront']){
+   for(const other of ['wire','zero','blind','upfront']){
      const [t,c]=other==='wire'?['wire','impact']:['impact',other];
      const v=a.over[t+'_'+c]={};
      for(const k of metrics)v[k]=compare(values(q=>['tree','site'].includes(k)?q[t][k]-q[c][k]:q[c][k]-q[t][k]));
