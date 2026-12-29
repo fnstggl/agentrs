@@ -1,13 +1,16 @@
 """The ordered node on the live path (R000049/F96, R000050/F97): episode.research_episode buys, forecasts and stops, episode.deploy fits a new readout from the artifact. No learned part.
 python linked.py practice NAME [groups=96 seed=51]      locks the rule of buying and the way of deploying on groups of seed + 1000, then judges fresh ones
+python linked.py packet NAME PRACTICE [dir=RUNS/packet_v5]      the CPU worker's packet V5 with the rule locked in PRACTICE; for the true tables and for those found in unlabelled streams; its judge is not here
 Way of deploying: "own" only the bought rows are fitted; "donor" the donor's 1024 rows too, his side as it is, the other through the order; where the belief says "another law", only the rows bought there speak outside.
 Arms with matched purchases (six telling lots for everyone, one choice of the order, frozen):  fit x ask y with e = the order chosen, d = the donor's; one fit answers both; crossed: the choice has heard another recipient, the fit has true labels
 State: belief carried; put back to the prior before lot 4 (rows and purchases unchanged); rebuilt from all lots (must be the same numbers)."""
+import hashlib
 import json
 import math
 import sys
 import time
 
+import numpy as np
 import torch
 
 from swm2.v3gpu import contract, episode as E, records as RD, solve as SO, tables as TB
@@ -62,10 +65,78 @@ def lock(seed, groups):
     return best, tried
 
 
+def opened(folder):
+    p, h = (dict(np.load(f"{folder}/LINKED_V5_{f}.npz", allow_pickle=False)) for f in ("public", "replies"))
+    n, i = len(p["k"]), np.repeat(np.arange(len(p["k"])), 4)
+    X = np.stack([np.pad(np.random.default_rng(int(s)).normal(0, 1, (4096, int(d))).astype(np.float32), ((0, 0), (0, 10 - int(d)))) for s, d in zip(p["seed"], p["d"])])
+    t = lambda x: torch.as_tensor(x, device="cuda")
+    e = lambda x: t(np.asarray(x).astype(np.int64)[i])
+    g = dict(first=t(np.stack([X[j][p["first"][j]] for j in range(n)])[i]), first_y=e(p["first_y"]), lots=t(np.stack([X[j][p["lots"][j]] for j in range(n)])[i]), asked=t(np.stack([X[j][p["asked"][j, m]] for j in range(n) for m in range(4)])),
+             donor_X=t(X[:, :1024][i]), donor_y=e(p["donor_y"]), k=e(p["k"]), slots=e(p["slots"]))
+    return g, {"true": t(p["tables"][:, 0][i]), "found": t(p["tables"][:, 1][i])}, *(h[q].astype(np.int64).reshape(-1, 2, 24) for q in ("replies", "crossed"))
+
+
+@torch.no_grad()
+def answered(g, R, C, rule, way):
+    """All arms without a single true answer -> {arm: log probabilities}, {arm: lots}, trace"""
+    A, N, trace = {}, {}, []
+    for a in range(0, len(R), SIZE):
+        i = torch.arange(a, min(a + SIZE, len(R)), device="cuda")
+        put = lambda n, v, l: (A.setdefault(n, []).append(v.half().cpu()), N.setdefault(n, []).append(l.cpu()))
+        z, D = torch.zeros(len(i), dtype=torch.long, device="cuda"), dict(donor=way == "donor")
+        b = bench(g, R, i)
+        art, tr, s = go(b, rule)
+        put("live", E.deploy(art, b, None, None, None, **D), b.sold.clone()), put("live, exact mixture", mixture(b, art, s), b.sold.clone())
+        trace.append(dict(lots=b.sold.tolist(), order=art.order.tolist(), bought=[t.bought.tolist() for t in tr], expected=[[round(float(v), 3) for v in t.expected] for t in tr], seen=[[None if v != v else round(float(v), 3) for v in t.seen.tolist()] for t in tr]))
+        fixed = TB.Rule(1.0, 6, rule.prior, True)
+        b = bench(g, R, i)
+        art, tr, s = go(b, fixed)
+        n, e = b.sold.clone(), torch.where(art.order == TB.NONE, z, art.order)
+        for f, w in (("edited", e), ("in the donor's order", z)):
+            for q, v in zip(("edited", "in the donor's order"), E.deploy(art, b, None, None, None, fit=w, ask=[e, z])):
+                put(f"fit {f}, ask {q}", v, n)
+        put("six lots", E.deploy(art, b, None, None, None, **D), n), put("six lots, exact mixture", mixture(b, art, s), n)
+        c = bench(g, R, i, C)
+        x = go(c, fixed)[0].order
+        put("crossed", E.deploy(TB.Ordered(b.tables, b.slots, x), c, None, None, None, **D), n)
+        x = torch.where(x == TB.NONE, z, x)
+        put("crossed, fit edited, ask edited", E.deploy(TB.Ordered(b.tables, b.slots, x), c, None, None, None), n)
+        put("blind", torch.logsumexp(torch.stack([E.deploy(TB.Ordered(b.tables, b.slots, z + o), b, None, None, None) for o in range(4)]), 0) - math.log(4), n)
+        put("discard", E.deploy(TB.Ordered(b.tables, b.slots, z + TB.NONE), b, None, None, None, donor=True), n)
+        back = torch.tensor([(1 - rule.prior) / 4] * 4 + [rule.prior], device="cuda").log()
+        r = bench(g, R, i)
+        put("belief put back before lot 4", E.deploy(go(r, fixed, lambda t, v: back.expand_as(v).clone() if t == 3 else v)[0], r, None, None, None, **D), n)
+    return {k: torch.cat(v) for k, v in A.items()}, {k: torch.cat(v) for k, v in N.items()}, trace
+
+
+def packet(name, practice, folder):
+    t0, P = time.time(), RD.facts(f"v3_linked_{practice}")
+    _, way, prior, sure = P["locked"]
+    g, tables, R, C = opened(folder)
+    logp, lots, arms, trace = [], [], [], {}
+    gone = torch.arange(SO.C, device="cpu")[None, None] >= g["k"].cpu()[:, None, None]
+    for kind, T_ in tables.items():
+        A, N, trace[kind] = answered(g | dict(tables=T_), R, C, TB.Rule(sure, 6, prior), way)
+        for a in A:
+            arms.append(f"gpu, {kind}: {a}"), lots.append(N[a].view(-1, 4).numpy().astype(np.int8))
+            logp.append(torch.log_softmax(A[a].float().masked_fill(gone, -torch.inf), 2).view(-1, 4, 256, SO.C).numpy().astype(np.float16))
+    X = g["first"]
+    x = SO.solve(torch.cat([X, X[:, :0]], 1), g["asked"], g["first_y"], torch.ones_like(g["first_y"], dtype=torch.bool), torch.arange(SO.C, device="cuda")[None] < g["k"][:, None])[1].cpu()
+    arms.append("gpu: eight rows, all columns, nothing bought"), lots.append(np.zeros_like(lots[0])), logp.append(torch.log_softmax(x.masked_fill(gone, -torch.inf), 2).view(-1, 4, 256, SO.C).numpy().astype(np.float16))
+    f = f"{RD.RUNS}/answers_{name}.npz"
+    np.savez_compressed(f, logp=np.stack(logp), lots=np.stack(lots), arms=np.array(arms))
+    h = hashlib.sha256(open(f, "rb").read()).hexdigest()
+    print("answers", h, "arms", len(arms), {k: dict(lots=round(float(np.mean([l for t in v for l in t["lots"]])), 2), orders=np.bincount([o for t in v for o in t["order"]], minlength=5).tolist()) for k, v in trace.items()}, flush=True)
+    RD.save(f"v3_linked_{name}", dict(practice=practice, locked=P["locked"], arms=arms, sha256=h, trace=trace, seconds=round(time.time() - t0), complete=True))
+
+
 if __name__ == "__main__":
     contract.check()
-    what, name, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:]), time.time()
+    what, name, kw, t0 = sys.argv[1], sys.argv[2], dict(x.split("=", 1) for x in sys.argv[3:] if "=" in x), time.time()
     print("card", RD.cap(3), "GB", flush=True)
+    if what == "packet":
+        packet(name, sys.argv[3], kw.get("dir", f"{RD.RUNS}/packet_v5"))
+        raise SystemExit
     seed, groups = int(kw.get("seed", 51)), int(kw.get("groups", 96))
     best, tried = lock(seed + 1000, groups)
     _, way, prior, sure = best

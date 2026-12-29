@@ -907,3 +907,5 @@ Alignment at fit time alone would have given nothing outside from the questions'
 (3) **Feedback holds** (roles exchanged): own over crossed +.429 [.290, .569], over blind +.175 [.139, .212].
 (4) **State: no credit,** as predicted: carried over put back +.004 [-.010, .017] over all kinds. Rebuilt from all lots the belief is the same number for number, by construction.
 (5) **The exact mixture is better** than the one exported order: .025 [.014, .037], all of it where another law holds (.101 [.056, .147]). It is the supported ordinary answer. No learner is credited.
+
+*03:40 UTC, the ordinary rivals of round 24 are in (`riv0`, 512 known and 512 new problems of seed 5, tuned on 64 practice problems).* Blend: known .830 at 32 and .633 at 128 rows, new **.889** and **.745**. The library of solved graphs is the best single learner everywhere (.839, .662; .892, .763) and carries 70 to 85% of every blend; small networks add .02 to .03 at 128 rows. This is what a reader has to beat for an absolute claim. The decision of round 24 waits for `sh24` on the same problems.
