@@ -278,3 +278,27 @@ if __name__ == "__main__" and sys.argv[1] == "tune":
             res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, over_exact={m: evidence.pair(exact[m], v, 16) for m, v in l.items()}, over_before={m: evidence.pair(L["net before"][m], v, 16) for m, v in l.items()})
             print(f, a.ljust(26), res[f][a], flush=True)
     RD.save(f"v3_family_{name}", dict(what="the trained investigator practises on its own labels", seed=seed, results=res, complete=True))
+
+
+if __name__ == "__main__" and sys.argv[1] == "span":                                        # the ordinary rival: mean and full covariance learned from the same labels
+    contract.check()
+    from swm2.v3gpu import span as SP
+    name, kw, t0, res = sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time(), {}
+    print("card", RD.cap(float(kw.get("gb", 5))), "GB", flush=True)
+    seed = int(kw.get("seed", 7900))
+    pool, test = I.readouts(int(kw.get("donors", 1024)), seed + 1), I.readouts(768, seed + 2)
+    for f in kw.get("families", "plates,bends,gates").split(","):
+        D = world(256, f, seed + 100 + FAMILIES.index(f), donors=test)
+        exact, at_ = examined(PR.Prior(F.values, thin=True).cuda(), D), (0,) + AT
+        M = SP.Span(D=int(kw.get("D", 192)))
+        L = {"smooth field, no experience": {m: -SP.read(M, D, m).mean(1) for m in at_}}
+        for H in (int(h) for h in kw.get("H", "64,256,1024,4096").split(",")):
+            past = world(H, f, seed + 200 + FAMILIES.index(f), M=24, Q=1, donors=pool)
+            n, note = SP.practise(M, past, cut)
+            L[f"mean and full covariance, {H} problems"] = {m: -SP.read(n, D, m).mean(1) for m in at_}
+            print(f, H, note, round(time.time() - t0), "s", flush=True)
+        res[f] = {"near-exact, generic": {m: round(float(v.mean()), 4) for m, v in exact.items()}}
+        for a, l in L.items():
+            res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, over_exact={m: evidence.pair(exact[m], l[m], 16) for m in AT}, over_field={m: evidence.pair(L["smooth field, no experience"][m], v, 16) for m, v in l.items()})
+            print(f, a.ljust(44), res[f][a], flush=True)
+    RD.save(f"v3_family_{name}", dict(what="ordinary empirical Bayes, practice", seed=seed, results=res, complete=True))
