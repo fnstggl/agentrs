@@ -54,3 +54,18 @@ def test_the_seller_counts():
         assert go.all() and np.array_equal(y.cpu().numpy(), REPLIES[:, 0, 4 * t:4 * t + 4])
     _, y, go = s.buy(name, all_)
     assert not go.any() and (y == RL.C).all() and torch.equal(s.sold[0].cpu(), torch.tensor([6, 0]))
+
+
+def test_a_locked_rule_lives_as_it_was_counted():
+    from revised import paid, table
+    from revise import Host
+    T = table(HOME)
+    for rule in (dict(learner="maps", most=5, skip=True, sure=0.9), dict(learner="local", most=3, skip=False, sure=2.0), dict(learner="mixture", most=6, skip=True, sure=0.99)):
+        want, n = paid(rule, T)
+        for kind in range(4):
+            k = torch.full((20,), kind, device="cuda")
+            at = RL.asked(HOME, k)
+            y = HOME.y[r, k].long()
+            a, lots = P.follow(rule, HOME, k, Host(y[:, :RL.BOUGHT]), at)
+            l = -a.gather(2, y.gather(1, at)[..., None])[..., 0].clamp(min=-9.21).mean(1) + RL.PRICE * lots.sum(1)
+            assert torch.equal(lots.sum(1).cpu(), n[:, kind]) and (l.cpu() - want[:, kind]).abs().max() < 2e-3

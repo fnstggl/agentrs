@@ -40,7 +40,7 @@ def uniform(key, name, *shape):
     """[M, *shape] in (0, 1)"""
     n = math.prod(shape) if shape else 1
     x = ((bits(key, name, n) >> 40) & 0xFFFFFF).float()
-    return ((x + 0.5) / (1 << 24)).reshape(len(key), *shape)
+    return ((x + 0.5) / (1 << 24)).clamp(max=1 - 2 ** -24).reshape(len(key), *shape)          # the largest draw would otherwise round to one: a place that does not exist
 
 
 def normal(key, name, *shape):

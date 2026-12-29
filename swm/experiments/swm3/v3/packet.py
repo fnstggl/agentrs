@@ -1,5 +1,5 @@
-"""The CPU worker's packet V1 (R000046/F93, R000047/F94) played by the trained reviser. python packet.py NAME DECISIONS FULL BLIND [marks=500,2000 dir=...]
-DECISIONS: name of the record of revised.py: the cheap control, the plan of the exact mixture and all weights are the ones locked there on practice groups; nothing is chosen here. Labels come only through ``Seller``, one lot at a time;
+"""The CPU worker's packet V1 (R000046/F93, R000047/F94) played by the trained reviser. python packet.py NAME DECISIONS [dir=...]
+DECISIONS: name of the record of revised.py: the policies, the cheap control and the ordinary inference with their ways of buying, and all weights are the ones locked there on practice groups; nothing is chosen here. Labels come only through ``Seller``, one lot at a time;
 the packet's answer key is not here and the judge is the CPU worker. Writes answers_NAME.npz (logp [arms, 96, 4, 256, 4], lots [arms, 96, 4, 2], arms) and its sha256."""
 import hashlib
 import json
@@ -12,7 +12,7 @@ import torch
 
 from swm2.v3gpu import contract, records as RD, relations as RL, solve as SO
 from revise import Episodes, F, L_, S_, play
-from revised import SAME, policy
+from revised import SAME, follow, policy
 
 
 class Seller:
@@ -95,6 +95,17 @@ def ordinary(b, replies, plan, chunk=96):
     return {n: torch.cat(v) for n, v in out.items()}, torch.cat(lots)
 
 
+@torch.no_grad()
+def ruled(rule, b, replies, chunk=96):
+    """A locked ordinary rule (learner and way of buying) on every recipient -> answers, lots"""
+    A, N = [], []
+    for c in torch.arange(len(b), device="cuda").split(chunk):
+        g, kind = b.pick(c), torch.full((len(c),), 3, device="cuda")
+        a, n = follow(rule, g, kind, Seller(replies[c.cpu().numpy()]), RL.asked(g, kind))
+        A.append(a), N.append(n)
+    return torch.cat(A), torch.cat(N)
+
+
 def tidy(lp, k):
     """Log probabilities over the classes that exist"""
     return torch.log_softmax(lp.float().masked_fill(torch.arange(RL.C, device=lp.device)[None, None] >= k[:, None, None], -torch.inf), 2)
@@ -123,38 +134,34 @@ def opened(folder):
 
 if __name__ == "__main__":
     contract.check()
-    name, dec, full, blind, kw = *sys.argv[1:5], dict(x.split("=", 1) for x in sys.argv[5:])
-    marks, folder, t0 = [int(x) for x in kw.get("marks", "500,2000").split(",")], kw.get("dir", f"{RD.RUNS}/packet_v1"), time.time()
+    name, dec, kw = *sys.argv[1:3], dict(x.split("=", 1) for x in sys.argv[3:])
+    folder, t0 = kw.get("dir", f"{RD.RUNS}/packet_v1"), time.time()
     print("card", RD.cap(float(kw.get("gb", 4))), "GB", flush=True)
-    locked = RD.load(f"v3_revised_{dec}")["locked"]
+    D = RD.load(f"v3_revised_{dec}")
+    locked, partner = D["locked"], D["locked"]["inference"]["learner"]
     b = opened(folder)
     z = np.load(f"{folder}/REVISE_V1_replies.npz", allow_pickle=False)
     replies, crossed = (z[q].reshape(len(b), 2, L_ * S_) for q in ("replies", "crossed"))
     hit = b.said[:, :F].argmax(2) == b.y[:, 0, :F]
     print("groups", len(b) // 4, "the donor's forecast is right on", round(float(hit.float().mean()), 3), "of the first rows", round(time.time() - t0), "s", flush=True)
     arms, lots = {}, {}
-    control, plan = locked["cheap"]
-    o, n = ordinary(b, replies, plan_of(b, *plan))
-    arms["cheap, mine"], lots["cheap, mine"] = o[control], n
-    o, n = ordinary(b, replies, plan_of(b, *locked["mixture"]))
-    arms["exact mixture, mine"], lots["exact mixture, mine"] = o["mixture"], n
-    o, n = ordinary(b, replies, plan_of(b, 0, 0))
-    arms["always retain"], lots["always retain"] = o["retain"], n
-    o, n = ordinary(b, replies, plan_of(b, *plan))
-    arms["discard"], lots["discard"] = o["discard"], n
-    X = {s: ordinary(b, replies, plan_of(b, *p))[0]["mixture"] for s, p in SAME.items()}
-    for w, who in (("full", full), ("blind", blind)):
-        for m in marks:
-            a, bl = policy(who, m)
-            tag = "deaf" if bl else "full"
-            arms[f"{tag} {m}"], lots[f"{tag} {m}"] = run(a, bl, b, replies)[:2]
-            arms[f"{tag} {m} crossed"], lots[f"{tag} {m} crossed"] = run(a, bl, b, crossed)[:2]
-            for s, p in SAME.items():
-                if s != "none":
-                    x, n, _, _ = run(a, bl, b, replies, plan_of(b, *p))
-                    arms[f"{tag} {m}, {s}"], lots[f"{tag} {m}, {s}"] = x, n
-                    arms[f"{tag} {m}, {s}, with mixture"], lots[f"{tag} {m}, {s}, with mixture"] = mixed(tidy(x, b.k), tidy(X[s], b.k), locked["weights"][f"{w} {m} {s}"]), n
-            print(tag, m, "lots", round(float(lots[f"{tag} {m}"].float().sum(1).mean()), 2), "crossed", round(float(lots[f"{tag} {m} crossed"].float().sum(1).mean()), 2), round(time.time() - t0), "s", flush=True)
+    for word, q in (("cheap, mine", "cheap"), ("inference, mine", "inference"), ("output maps, mine", "maps")):
+        arms[word], lots[word] = ruled(locked[q], b, replies)
+    for word, learner in (("always retain", "retain"), ("discard after six", "discard")):
+        o, n = ordinary(b, replies, plan_of(b, *((0, 0) if learner == "retain" else (6, 0))))
+        arms[word], lots[word] = o[learner], n
+    X = {s: ordinary(b, replies, plan_of(b, *p))[0][partner] for s, p in SAME.items()}
+    e = D["early"]
+    for w, m, who, mark in (("full", "early", e[0], int(e[2])), ("blind", "early", e[1], int(e[2])), ("full", "late", D["full"], D["steps"]), ("blind", "late", D["blind"], D["steps"])):
+        a, bl = policy(who, mark)
+        tag = f"{'deaf' if bl else 'full'} {m}"
+        arms[tag], lots[tag] = run(a, bl, b, replies)[:2]
+        arms[f"{tag} crossed"], lots[f"{tag} crossed"] = run(a, bl, b, crossed)[:2]
+        for s, p in SAME.items():
+            x, n, _, _ = run(a, bl, b, replies, plan_of(b, *p))
+            arms[f"{tag}, {s}"], lots[f"{tag}, {s}"] = x, n
+            arms[f"{tag}, {s}, with inference"], lots[f"{tag}, {s}, with inference"] = mixed(tidy(x, b.k), tidy(X[s], b.k), locked["weights"][f"{w} {m} {s}"]), n
+        print(tag, "lots", round(float(lots[tag].float().sum(1).mean()), 2), "crossed", round(float(lots[f"{tag} crossed"].float().sum(1).mean()), 2), round(time.time() - t0), "s", flush=True)
     G = len(b) // 4
     lp = torch.stack([tidy(v, b.k) for v in arms.values()]).view(len(arms), G, 4, RL.ASKED, RL.C).cpu().numpy().astype(np.float32)
     n = torch.stack(list(lots.values())).view(len(arms), G, 4, 2).cpu().numpy().astype(np.int8)
@@ -163,4 +170,4 @@ if __name__ == "__main__":
     np.savez_compressed(out, logp=lp, lots=n, arms=np.array(list(arms)))
     sha = hashlib.sha256(open(out, "rb").read()).hexdigest()
     print(out, sha, flush=True)
-    RD.save(f"v3_packet_{name}", dict(decisions=dec, full=full, blind=blind, marks=marks, locked=locked, arms=list(arms), sha256=sha, lots={a: round(float(v.float().sum(1).mean()), 3) for a, v in lots.items()}, complete=True))
+    RD.save(f"v3_packet_{name}", dict(decisions=dec, locked=locked, arms=list(arms), sha256=sha, lots={a: round(float(v.float().sum(1).mean()), 3) for a, v in lots.items()}, complete=True))

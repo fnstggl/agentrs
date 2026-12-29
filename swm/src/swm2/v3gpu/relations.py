@@ -184,12 +184,22 @@ def renamings():
 
 
 @torch.no_grad()
-def controls(g, kind, on, at=None):
+def output_maps():
+    """[256, C, C] every map of the classes into the classes, T[m, new, old]"""
+    import itertools
+    m = torch.tensor(list(itertools.product(range(C), repeat=C)))
+    return torch.nn.functional.one_hot(m, C).transpose(1, 2).float()
+
+
+@torch.no_grad()
+def controls(g, kind, on, at=None, sure=None):
     """Answers [B, q, C] (log probabilities) of learners without practice for recipients ``kind`` [B] of the groups ``g`` with the rows ``on`` [B, BOUGHT]:
       retain   the donor            discard   exact solve on the recipient's rows (all columns, or the donor's columns: mixed by leave-one-out evidence)            gate   whichever of the two forecast the rows better
       local    the donor inside; outside whichever forecast the rows bought OUTSIDE better
       mixture  the donor inside; outside every renaming of its classes and the few-row learner, weighted by prior (nothing renamed 1/4, another renaming 1/2, unrelated 1/4) x forecasts of the rows bought outside
-      told     PRIVILEGED: the relation is known"""
+      maps     as mixture, but over ALL k^k maps of the donor's classes, merges included (R000048/F95: everything that changes outputs only)
+      told     PRIVILEGED: the relation is known
+    "..., outside rows": the few-row learner outside is fitted to the rows bought outside alone (an auditor found that better). ``sure``: a dict that gets, for every learner that weighs hypotheses, the weight of its best one [B]"""
     B, dev, r = len(g), g.k.device, torch.arange(len(g), device=g.k.device)
     at = asked(g, kind) if at is None else at
     take = lambda v: v.gather(1, at[..., None].expand(-1, -1, v.shape[2]))
@@ -209,6 +219,16 @@ def controls(g, kind, on, at=None):
     out = dict(retain=dq, discard=fq, gate=pick(((ed - ef) * on).sum(1)[:, None, None] >= 0, dq, fq))
     lo = ((ed - ef) * out_rows).sum(1) >= 0
     out["local"] = pick((out_q & ~lo[:, None])[..., None], fq, dq)
+    any_out = out_rows.any(1)
+    away_on = torch.where(any_out[:, None], out_rows, on)                                    # without a row outside there is nothing to fit there
+    few2 = [SO.solve(X * m, Q * m, y * away_on, away_on, classes) for m in (torch.ones_like(g.keep)[:, None], g.keep[:, None])]
+    w2 = torch.log_softmax(SO.SURE * torch.stack([(truth(f[0]) * away_on).sum(1) for f in few2], 1), 1)
+    own2, fq2 = (torch.logsumexp(torch.stack([f[i] for f in few2], 1) + w2[..., None, None], 1) for i in (0, 1))
+    even = torch.where(classes, -torch.log(g.k.float())[:, None], -1e9)[:, None]
+    own2, fq2 = pick(any_out[:, None, None], own2, even.expand_as(own2)), pick(any_out[:, None, None], fq2, even.expand_as(fq2))
+    ef2 = truth(own2)
+    d1, d2 = ((ed - ef) * out_rows).sum(1), ((ed - ef2) * out_rows).sum(1)
+    out["local, outside rows"] = pick((out_q & (d2 < 0)[:, None])[..., None], fq2, dq)
     R = renamings().to(dev)                                                                  # new name of every class
     ok = (R == torch.arange(C, device=dev)).logical_or(classes[:, None]).all(2)              # [B, 24] only existing classes change
     ok &= classes.gather(1, R.flatten()[None].expand(B, -1)).view(B, 24, C).logical_or(~classes[:, None]).all(2)
@@ -216,11 +236,26 @@ def controls(g, kind, on, at=None):
     prior = torch.where(torch.arange(24, device=dev)[None] == 0, 0.25, 0.5 / (many - 1)).masked_fill(~ok, 0)
     name = lambda lp: lp[:, None].expand(-1, 24, -1, -1).gather(3, R.argsort(1)[None, :, None].expand(B, -1, lp.shape[1], -1))      # [B, 24, rows, C]
     er = (name(donor).gather(3, y[:, None, :, None].expand(-1, 24, -1, -1))[..., 0] * out_rows[:, None]).sum(2)
-    lw = torch.log_softmax(torch.cat([torch.log(prior + 1e-30) + er, math.log(0.25) + (ef * out_rows).sum(1, keepdim=True)], 1), 1)
-    outside = torch.logsumexp(torch.cat([name(dq), fq[:, None]], 1) + lw[..., None, None], 1)
-    out["mixture"] = pick(out_q[..., None], outside, dq)
-    q = g.y[r, 1].long().gather(1, at), g.y[r, 0].long().gather(1, at)
-    turned = torch.zeros(B, C, C, device=dev).index_put_((r[:, None].expand_as(q[0]).flatten(), q[1].flatten(), q[0].flatten()), out_q.flatten().float(), accumulate=True).argmax(2)      # privileged: the renaming itself
+    said = {}
+    for word, e_, f_ in (("mixture", ef, fq), ("mixture, outside rows", ef2, fq2)):
+        said[word] = lw = torch.log_softmax(torch.cat([torch.log(prior + 1e-30) + er, math.log(0.25) + (e_ * out_rows).sum(1, keepdim=True)], 1), 1)
+        out[word] = pick(out_q[..., None], torch.logsumexp(torch.cat([name(dq), f_[:, None]], 1) + lw[..., None, None], 1), dq)
+    T = output_maps().to(dev)
+    I = torch.eye(C, device=dev)
+    fits = ((T.argmax(1)[None] < g.k[:, None, None]) | ~classes[:, None]).all(2) & ((T == I).all(1)[None] | classes[:, None]).all(2)      # [B, 256] existing classes go to existing ones, the rest stay
+    prior = torch.where((T == I).flatten(1).all(1)[None], 0.25, 0.5 / (fits.sum(1, keepdim=True) - 1)).masked_fill(~fits, 0)
+    soft = lambda p: (1 - 0.02) * p + 0.02 * classes[:, None] / g.k[:, None, None]
+    moved = soft(torch.einsum("brc,mdc->bmrd", donor.exp(), T).flatten(1, 2)).view(B, len(T), -1, C)
+    em = (torch.log(moved.gather(3, y[:, None, :, None].expand(-1, len(T), -1, -1))[..., 0] + 1e-30) * out_rows[:, None]).sum(2)
+    said["maps"] = lw = torch.log_softmax(torch.cat([torch.log(prior + 1e-30) + em, math.log(0.25) + (ef2 * out_rows).sum(1, keepdim=True)], 1), 1)
+    joint = soft(dq.exp() @ torch.einsum("bm,mdc->bcd", torch.softmax(lw[:, :-1], 1), T))      # a mixture of maps is one map with fractions
+    rest = lw[:, -1].exp().clamp(max=1 - 1e-7)[:, None, None]
+    out["maps"] = pick(out_q[..., None], torch.log((1 - rest) * joint + rest * fq2.exp() + 1e-30), dq)
+    if sure is not None:
+        sure.update({k_: v.exp().amax(1) for k_, v in said.items()} | {"local": torch.sigmoid(d1.abs()), "local, outside rows": torch.sigmoid(d2.abs())})
+    y1, y0, o_ = g.y[r, 1].long(), g.y[r, 0].long(), away(g.X) & (g.X.abs().sum(2) > 0)
+    turned = torch.zeros(B, C, C, device=dev).index_put_((r[:, None].expand_as(y1).flatten(), y0.flatten(), y1.flatten()), o_.flatten().float(), accumulate=True)
+    turned = (turned + turned.transpose(1, 2) + 1e-3 * I).argmax(2)                          # privileged: the renaming itself, from all rows outside; a reversal undoes itself
     rev = torch.full_like(dq, -30.0).scatter_(2, turned[:, None].expand(-1, dq.shape[1], -1), dq)
     rev = torch.log_softmax(torch.maximum(rev, torch.where(classes[:, None], -9.0, -1e9)), 2)
     out["told"] = pick(out_q[..., None], torch.where((kind == 0)[:, None, None], dq, torch.where((kind == 2)[:, None, None], fq, rev)), dq)

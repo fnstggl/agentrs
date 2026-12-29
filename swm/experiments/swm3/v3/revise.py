@@ -95,11 +95,17 @@ class Episodes:
         return s, self.bought < S_
 
 
+def begin(a, ep, st=None):
+    """An empty state. With ``st``: that state is emptied, but its stages, the rows and the errors noted on them are kept; everything is read anew"""
+    return dict(Z=a.core.slots[None].expand(ep.B, -1, -1), E=None, on=torch.zeros(ep.B, RL.BOUGHT, dtype=torch.bool, device=ep.dev),
+                miss=torch.full((ep.B, RL.BOUGHT), torch.nan, device=ep.dev) if st is None else st["miss"], round=0 if st is None else st["round"])
+
+
 def stage(a, ep, st, blind):
     """One stage of thought about all rows that are there. ``st``: state (None at the start) -> state and what can be read off it"""
     c, on, dev, B = a.core, ep.on(), ep.dev, ep.B
     if st is None:
-        st = dict(Z=c.slots[None].expand(B, -1, -1), E=None, on=torch.zeros_like(on), miss=torch.full((B, RL.BOUGHT), torch.nan, device=dev), round=0)
+        st = begin(a, ep)
     fresh = on & ~st["on"]
     y, miss = ep.y, st["miss"]
     if blind:
@@ -126,7 +132,7 @@ def stage(a, ep, st, blind):
 
 
 def purchase(ep, st, o, name, go=None):
-    """Buy the next lot of ``name`` [B] (where ``go``); the learner's own error on it is written down"""
+    """Buy the next lot of ``name`` [B] (where ``go``); the learner's own error on it is written down. ``st`` may be missing before the first stage"""
     r = torch.arange(ep.B, device=ep.dev)
     at, y, go = ep.host.buy(name, torch.ones_like(name, dtype=torch.bool) if go is None else go)
     put = lambda old, new: old.scatter(1, at, torch.where(go[:, None], new, old.gather(1, at)))
@@ -142,22 +148,31 @@ def score(o, ep):
 
 
 def practise(a, bank, s, r, B, q, blind, stream, price=RL.PRICE):
-    """Loss of one batch of practice episodes: 8 rows, a random purchase of 0 to 6 lots, then three lots one after the other"""
+    """Loss of one batch of practice episodes. Two thirds: 8 rows, a purchase of 0 to 6 lots opened together, then three stages with a lot each; one third: seven stages with a lot each. So that everything a policy is later examined in
+    has been practised (an audit found gaps): some recipients lean to one name; now and then the first purchase is read together with the eight rows; a stage brings no lot; the state is emptied and everything read anew"""
     key = KE.keys(f"revise {stream} {s}", B)
     g = bank.pick((KE.uniform(key, "group") * len(bank)).long().flatten())
     ep = Episodes(g, (KE.uniform(key, "kind") * 4).long().flatten(), ask=q, key=key)
+    lean = torch.tensor([0.5, 0.5, 0.9, 0.1], device=ep.dev)[KE.integers(key, "lean", 4)]
+    draw = lambda *what: torch.where(KE.uniform(key, what).flatten() < lean, g.telling, 1 - g.telling)
+    long = r.random() < 0.34
+    early, together, void = 0 if long else r.choice((0, 1, 1, 2, 2, 3, 4, 6)), r.random() < 0.12, r.choice(range(7 if long else 3)) if r.random() < 0.15 else None
+    if together:                                                                             # read with the first eight rows: nothing is forecast
+        for j in range(early):
+            purchase(ep, None, None, draw("early", j))
     st, o = stage(a, ep, None, blind)
     outs = [(o, score(o, ep), None)]
-    for j in range(r.choice((0, 1, 1, 2, 2, 3, 4))):                                         # opened together, forecast from the state at hand
-        name = (KE.uniform(key, ("early", j)) * 2).long().flatten()
-        st = purchase(ep, st, None if j else o, name)
-    if int(ep.bought.sum()):
+    if early and not together:
+        for j in range(early):                                                               # opened together, forecast from the state at hand
+            st = purchase(ep, st, None if j else o, draw("early", j))
         st, o = stage(a, ep, st, blind)
         outs.append((o, score(o, ep), None))
-    for j in range(3):
-        name = (KE.uniform(key, ("then", j)) * 2).long().flatten()
-        before, could = o, o["can"][torch.arange(B, device=ep.dev), name]
-        st = purchase(ep, st, o, name)
+    for j in range(7 if long else 3):
+        name, go = draw("then", j), torch.full((B,), r.random() >= 0.1, device=ep.dev)       # a stage without a lot: only thought
+        before, could = o, o["can"][torch.arange(B, device=ep.dev), name] & go
+        st = purchase(ep, st, o, name, go)
+        if j == void:
+            st = begin(a, ep, st)
         st, o = stage(a, ep, st, blind)
         outs.append((o, score(o, ep), (before, name, could)))
     answers = torch.stack([l for _, l, _ in outs]).mean()
@@ -174,7 +189,7 @@ def practise(a, bank, s, r, B, q, blind, stream, price=RL.PRICE):
 
 
 @torch.no_grad()
-def live(a, g, kind, blind, plan=None, source=None, most=12):
+def live(a, g, kind, blind, plan=None, source=None, most=7):
     """Episodes on whole groups with all questions. ``plan`` [B, stages] of names (-1: stop) or None: the policy's own choice. ``source`` [B]: whose replies it hears (feedback crossed). -> answers [B, ASKED, C], lots [B, 2],
     loss [B], trace of choices"""
     ep = Episodes(g, kind, source=source)
@@ -183,7 +198,7 @@ def live(a, g, kind, blind, plan=None, source=None, most=12):
 
 
 @torch.no_grad()
-def play(a, ep, blind, plan=None, most=12):
+def play(a, ep, blind, plan=None, most=7):
     """One episode of every recipient: forecast, buy, hear, think, until it stops -> answers, lots, trace of choices"""
     st, o = stage(a, ep, None, blind)
     ans, over, trace = o["answers"], torch.zeros(ep.B, dtype=torch.bool, device=ep.dev), []
