@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Reopening a contradicted graph](reopen.md) · [All measured effects](reopen_summary.json). On previously seen trajectories, exact hidden-state recoveries rose from 24 with replay to 65 with new evidence. A full restart recovered the same 65. No promotion.
+
 [G2 protocol test](protocol_g2.md) · [512 cases](pg2_summary.json). Genuine structural edits survive refitting. Retention and learned buying fail the strong controls. G2 stays open.
 
 [G2 failed](g2_decision.md) · [42 of 72 tickets evaluated](development.jsonl). The editor can select, buy, change and deploy on small word machines. A full restart ties every endpoint. Stage E is held.
