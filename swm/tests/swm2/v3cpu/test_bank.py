@@ -84,6 +84,17 @@ def test_swapping_the_identity_only():
         assert B.swapped(C, own, twin) == q                                                  # keeping and falling back are left alone
 
 
+def test_the_class_is_chosen_by_its_pooled_weight():
+    import bank as B
+    C = B.candidates(BK.SIZE)
+    e = np.full(98, -9.)
+    e[0], e[5], e[6], e[7] = 0, -.5, -.6, -.7                                                # no single edit outweighs keeping, together they do
+    assert int(e.argmax()) == 0 and B.gated(C, e) == 5
+    e[0] = 3
+    assert B.gated(C, e) == 0 and B.gated(C, e, "edit") == 5 and B.gated(C, e, "raw") == 97
+    assert C[B.gated(C, e, "edit", lambda c: c[0] == 1)][0] == 1 and B.gated(C, e, "edit", lambda c: c[1] == C[7][1] and c == C[7]) == 7
+
+
 def test_two_banks_keep_their_order_and_the_arms_run():
     import bank as B
     W = words()

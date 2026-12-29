@@ -22,7 +22,7 @@ from swm2.v3cpu import roles as RO                                              
 ROOM = RS.ROOM
 SETS = ("all rows", "own rows")                                                               # the last readout is fitted on the donor's rows and the 32 of the recipient; on the 32 alone. The choice is the same
 BANKS = ("rough", "sharp")
-OWN = ("choice", "mixture", "crossed choice", "crossed mixture", "swapped identity", "average replacement", "donor's nodes", "matched")
+OWN = ("choice", "mixture", "crossed choice", "crossed mixture", "swapped identity", "average replacement", "donor's nodes", "matched", *("pooled choice", "told class", "told class and node", "told class, node and word"))
 PARTS = ("donor's nodes", "average replacement", "no operations")                            # what the blind selector mixes
 REPLACED = ("replaced A", "replaced B")
 
@@ -106,6 +106,9 @@ def one(D, banks, slots, r, host, heard, prv):
         ev = {w: np.array([*np.log(P[:, np.arange(len(lot)), v[RV.FIRST:]]).sum(1), none[w]]) + prior for w, v in (("own", y), ("crossed", z))}
         i, j = int(ev["own"].argmax()), int(ev["crossed"].argmax())
         own = swapped(C, ev["own"], ev["crossed"])
+        need = {"holds": "keep", "other law": "raw"}.get(prv["kind"], "edit")
+        gates = {"pooled choice": gated(C, ev["own"]), "told class": gated(C, ev["own"], need), "told class and node": gated(C, ev["own"], need, lambda c: c[0] == int(prv["node"])),
+                 "told class, node and word": gated(C, ev["own"], need, lambda c: c[0] == int(prv["node"]) and prv["what"][c[1]] == prv["needs"])}
         for s in SETS:
             F = {}
 
@@ -121,7 +124,7 @@ def one(D, banks, slots, r, host, heard, prv):
                 q = np.where(q / q.sum() > 1e-3, q, 0)
                 return sum(a * p(int(i)) for a, i in zip(q / q.sum(), top) if a)
             got = {"choice": p(i), "mixture": mixed(ev["own"]), "crossed choice": p(j), "crossed mixture": mixed(ev["crossed"]), "swapped identity": p(own), "average replacement": sum(p(int(q)) for q in some) / FITS, "donor's nodes": p(0),
-                   "matched": deploy(s, *ceiling(prv, bank))}
+                   "matched": deploy(s, *ceiling(prv, bank)), **{a: p(q) for a, q in gates.items()}}
             if b:                                                                            # nodes and replacement as chosen with the rough bank, the tables sharp
                 c, nodes = held
                 got["held choice"] = out["no operations"] if c == len(C) else deploy(s, [(bank[t], o, 1) for t, o in nodes], change(C[c]))
@@ -129,8 +132,16 @@ def one(D, banks, slots, r, host, heard, prv):
                 out[f"{s}: true"] = deploy(s, *ceiling(prv))
             out |= {f"{BANKS[b]}, {s}: {a}": q for a, q in got.items()}
         held = held or (i, D.nodes[b])
-        picks.append((i, j, own))
+        picks.append((i, j, own, gates["pooled choice"]))
     return out, np.array(picks), np.array(D.nodes)
+
+
+def gated(C, e, what=None, among=lambda c: True):
+    """First whether to keep, to edit or to start without operations, by the pooled weight of all candidates of a kind (96 edits share one prior: the best single one would have to outweigh a keep with all of it), then the best of the kind. ``what``, ``among``: said by the host (diagnosis)"""
+    edits = [j for j, c in enumerate(C) if c != KEEP]
+    mass = {"keep": e[0], "edit": np.logaddexp.reduce(e[edits]), "raw": e[len(C)]}
+    what = what or max(mass, key=mass.get)
+    return {"keep": 0, "raw": len(C)}[what] if what != "edit" else max((j for j in edits if among(C[j])), key=lambda j: e[j])
 
 
 def swapped(C, own, twin):
@@ -162,12 +173,12 @@ def needs(prv, g, kind):
 def own(pub, rep, prv, answers=None, a=0, b=None):
     G, B, R = np.arange(len(pub["seed"]))[int(a):None if b is None else int(b)], pub["bank"].shape[1], len(BK.KINDS)
     names = arms(B)
-    lp, picks, nodes, t = np.full((len(names), len(G), R, RV.ASKED, 4), -np.inf, np.float32), np.zeros((len(G), R, B, 3), np.uint8), np.zeros((len(G), B, 2, 2), np.uint8), time.process_time()
+    lp, picks, nodes, t = np.full((len(names), len(G), R, RV.ASKED, 4), -np.inf, np.float32), np.zeros((len(G), R, B, 4), np.uint8), np.zeros((len(G), B, 2, 2), np.uint8), time.process_time()
     for j, g in enumerate(G):
         ROOM._CACHE.clear()
         D = ROOM.Known({q: pub[q][g] for q in ("seed", "d", "k", "donor_y", "first", "first_y", "lots", "asked")})
         for r in range(R):
-            said = dict(ops=prv["ops"][g], node=prv["node"][g], what=prv["what"][g], needs=needs(prv, g, BK.KINDS[prv["kind"][g, r]]))
+            said = dict(kind=BK.KINDS[prv["kind"][g, r]], ops=prv["ops"][g], node=prv["node"][g], what=prv["what"][g], needs=needs(prv, g, BK.KINDS[prv["kind"][g, r]]))
             p, picks[j, r], nodes[j] = one(D, pub["bank"][g], pub["slots"][g], r, rep["replies"][g], rep["crossed"][g], said)
             for i, n in enumerate(names):
                 q = np.clip(p[n], 1e-6, None)
@@ -218,8 +229,10 @@ def judged(pub, prv, weights, *answers):
         for s in SETS:
             n = lambda a: a if a == "no operations" else f"{s}: true" if a == "true" else f"{BANKS[b]}, {s}: {a}"
             m = o[f"{BANKS[b]}, {s}"] = {f"{x} over {q}": c(n(x), n(q)) for x, q in (("matched", "donor's nodes"), ("matched", "no operations"), ("true", "matched"), ("choice", "donor's nodes"), ("choice", "no operations"), ("choice", "crossed choice"), ("choice", "blind selector"),
-                 ("choice", "swapped identity"), ("mixture", "choice"), ("mixture", "crossed mixture"), ("mixture", "blind selector"), ("mixture", "donor's nodes"), ("mixture", "no operations"), ("matched", "mixture"))}
+                 ("choice", "swapped identity"), ("pooled choice", "choice"), ("told class", "pooled choice"), ("told class and node", "told class"), ("told class, node and word", "told class and node"), ("mixture", "pooled choice"), ("mixture", "choice"), ("mixture", "crossed mixture"), ("mixture", "blind selector"), ("mixture", "donor's nodes"), ("mixture", "no operations"), ("matched", "mixture"))}
             m["mixture over donor's nodes, by kind"], m["mixture over no operations, by kind"] = ({q: c(n("mixture"), n(x), (q,)) for q in BK.KINDS[:4]} for x in ("donor's nodes", "no operations"))
+            m["pooled over single choice, by kind"], m["told class over pooled choice, by kind"] = ({q: c(n(x), n(y), (q,)) for q in BK.KINDS[:4]} for x, y in (("pooled choice", "choice"), ("told class", "pooled choice")))
+            m["pooled choice over donor's nodes, by kind"] = {q: c(n("pooled choice"), n("donor's nodes"), (q,)) for q in BK.KINDS[:4]}
             m["by the operation that is needed (A)"] = {q: {"groups": int((new[:, 0] == q).sum()), **{f"{x} over donor's nodes": c(n(x), n("donor's nodes"), ("replaced A",), g=new[:, 0] == q) for x in ("matched", "choice", "mixture", "true")}} for q in BK.OPS if (new[:, 0] == q).sum() > 1}
             if b:
                 r = lambda a: f"{BANKS[0]}, {s}: {a}"
@@ -227,14 +240,15 @@ def judged(pub, prv, weights, *answers):
     if "picks" in answers[0]:
         A, C, W = answers[0], [*candidates(BK.SIZE), "none"], {}
         for b in range(B):
-            hit = {q: np.zeros(5) for q in BK.KINDS}
-            for g in range(len(new)):
-                for r in range(len(BK.KINDS)):
-                    q = BK.KINDS[prv["kind"][g, r]]
-                    p, w = (C[A["picks"][g, r, b, i]] for i in (0, 2))
-                    on = p not in (KEEP, "none") and p[0] == int(prv["node"][g])
-                    hit[q] += (p == KEEP, p == "none", on, on and str(prv["what"][g][p[1]]) == needs(prv, g, q), p not in (KEEP, "none") and p[1] != w[1])
-            W[BANKS[b]] = {q: (v / len(new)).round(3).tolist() for q, v in hit.items()}
+            for way, i in (("choice", 0), ("pooled choice", 3)):
+                hit = {q: np.zeros(5) for q in BK.KINDS}
+                for g in range(len(new)):
+                    for r in range(len(BK.KINDS)):
+                        q = BK.KINDS[prv["kind"][g, r]]
+                        p, w = (C[A["picks"][g, r, b, x]] for x in (i, 2))
+                        on = p not in (KEEP, "none") and p[0] == int(prv["node"][g])
+                        hit[q] += (p == KEEP, p == "none", on, on and str(prv["what"][g][p[1]]) == needs(prv, g, q), i == 0 and p not in (KEEP, "none") and p[1] != w[1])
+                W[f"{BANKS[b]}, {way}"] = {q: (v / len(new)).round(3).tolist() for q, v in hit.items()}
         o["share of recipients: kept, another law, right node replaced, by a word of the right operation, table changed by the swap"] = W
         o["donor's nodes found by name"] = {BANKS[b]: round(float(np.mean([[str(prv["what"][g][A["nodes"][g, b, j, 0]]) == str(prv["ops"][g, j]) for j in (0, 1)] for g in range(len(new))])), 3) for b in range(B)}
         o["choices right by name"] = "a word counts by the commonest operation among its origins"
