@@ -74,22 +74,21 @@ def balanced(r, n):
 class Problems:
     """[S, P, ...] problems of S streams on the card"""
 
-    def __init__(self, seed, streams, P, part, dev="cuda"):
+    def __init__(self, seed, streams, P, part, dev="cuda", n=ROWS + ASKED, foreign=False):
         got = []
         for s in streams:
-            ops, two = operations(seed, s), balanced(np.random.default_rng([seed, s, 2, part]), P)
-            got += [(*problem(ops, two[i], [seed, s, 3 + part, i]), two[i]) for i in range(P)]
+            ops, two = operations(seed, s + 100000 * foreign), balanced(np.random.default_rng([seed, s, 2, part]), P)
+            got += [(*problem(ops, two[i], [seed, s, 3 + part, i], n), two[i]) for i in range(P)]
         S = len(streams)
         t = lambda j, ty=None: torch.as_tensor(np.stack([np.asarray(g[j]) for g in got]), device=dev).view(S, P, *np.shape(got[0][j]))
         self.X, self.y, self.d, self.k, self.columns, self.q, self.two = t(0), t(1).long(), t(2), t(3), t(4), t(5), t(6)
         self.S, self.P, self.dev = S, P, dev
 
-    def pick(self, i):
-        """Problems ``i`` [n] of every stream"""
+    def rows(self, a, b):
+        """The same problems, other rows of them"""
         new = object.__new__(Problems)
-        new.S, new.P, new.dev = self.S, len(i), self.dev
-        for f in ("X", "y", "d", "k", "columns", "q", "two"):
-            setattr(new, f, getattr(self, f)[:, i])
+        new.__dict__.update(self.__dict__)
+        new.X, new.y, new.q = self.X[:, :, a:b], self.y[:, :, a:b], self.q[:, :, a:b]
         return new
 
 
@@ -308,3 +307,79 @@ def ripen(W, T, kin, steps=400, lr=2e-3, rows=256, at_once=2, every=50, seed=0):
                 m = won.repeat_interleave(T).view(-1, *(1,) * (p.dim() - 1))
                 q.copy_(torch.where(m, p.detach(), q))
     return state, torch.stack(log)
+
+
+# ---------------------------------------------------------------- a fresh problem
+@torch.no_grad()
+def baked(W):
+    """The scale of a word fixed once, on a common sample of inputs: no row of a problem changes it"""
+    x = torch.randn(1, 8192, 2, device="cuda", generator=torch.Generator("cuda").manual_seed(3))
+    v = torch.cat([say([p[i] for p in W], x.expand(len(i), -1, -1)) for i in torch.arange(len(W[0]), device="cuda").split(64)])
+    m, s = v.mean(1)[:, None, None], v.std(1)[:, None, None] + 1e-4
+    return [*W[:4], W[4] / s, (W[5] - m) / s]
+
+
+@torch.no_grad()
+def values(W, T, X):
+    """W: T words of each of M problems, or per problem a list of T functions. X [M, n, D] -> [M, T x pairs, n]"""
+    M, n, pairs = len(X), X.shape[1], PAIRS.cuda()
+    x = X[:, :, pairs].permute(0, 2, 1, 3)
+    if torch.is_tensor(W[0]):
+        return say(W, x.flatten(1, 2).repeat_interleave(T, 0)).view(M, -1, n).clamp(-6, 6)
+    r, z, out = np.random.default_rng(3).normal(size=(2, 8192)), x.cpu().numpy().astype(float), []
+    for m in range(M):
+        for f in W[m]:
+            v = f(*r)
+            out.append(((f(z[m, ..., 0], z[m, ..., 1]) - v.mean()) / v.std()).clip(-6, 6))
+    return torch.as_tensor(np.stack(out).reshape(M, -1, n), dtype=torch.float32, device="cuda")
+
+
+@torch.no_grad()
+def search(V, y, k, bad, best=24, K=64):
+    """V [M, N, n]: the ``best`` single quantities, each with every second one on another pair of columns -> the K best sets [M, K, 2], their mean left-out loss, how many sets there are"""
+    M, N, n = V.shape
+    P, r = len(PAIRS), torch.arange(M, device=V.device)
+    two = PAIRS.cuda().sort(1).values
+    code = (two[:, 0] * D + two[:, 1]).repeat(N // P)                                        # the unordered pair of a quantity
+    one = scored(V[..., None], y, k).masked_fill(bad, 1e9)
+    top = one.topk(best, 1, largest=False).indices
+    place = torch.full((M, N), best, device=V.device).scatter(1, top, torch.arange(best, device=V.device).expand(M, -1))
+    L = []
+    for b, q in enumerate(top.unbind(1)):
+        l = scored(torch.stack([V[r, q][:, None].expand_as(V), V], -1), y, k)
+        L.append(l.masked_fill(bad | bad[r, q][:, None] | (code[q][:, None] == code[None]) | (place < b), 1e9))
+    l, i = torch.stack(L, 1).flatten(1).topk(K, 1, largest=False)
+    c = (~bad).sum(1).double()
+    return torch.stack([top.gather(1, i // N), i % N], 2), l, (c * c / 2).log().float()
+
+
+@torch.no_grad()
+def foretell(V, y, k, Q):
+    """V [B, n, q], Q [B, a, q] -> log probabilities [B, a, C]; kernel readouts, their settings weighed by the rows left out"""
+    n = V.shape[1]
+    d, e = ((V[:, :, None] - V[:, None]) ** 2).sum(-1), ((Q[:, :, None] - V[:, None]) ** 2).sum(-1)
+    no = torch.arange(C, device=V.device)[None, None] >= k[:, None, None]
+    Y = (torch.nn.functional.one_hot(y, C).to(V.dtype) - 1 / k[:, None, None]).masked_fill(no, 0)
+    L, P, I = [], [], NOISE * torch.eye(n, device=V.device)
+    for w in WIDTHS if n > 32 else WIDTHS[1:]:
+        A = torch.cholesky_inverse(torch.linalg.cholesky(torch.exp(-d / (2 * w * w)) + I))
+        f, g = Y - (A @ Y) / A.diagonal(dim1=1, dim2=2)[..., None], torch.exp(-e / (2 * w * w)) @ (A @ Y)
+        for t in SHARP:
+            L.append(torch.log_softmax((f * t).masked_fill(no, -1e9), 2).gather(2, y[..., None])[..., 0].sum(1))
+            P.append(torch.log_softmax((g * t).masked_fill(no, -1e9), 2))
+    return torch.logsumexp(torch.stack(P) + torch.log_softmax(torch.stack(L), 0)[:, :, None, None], 0)
+
+
+@torch.no_grad()
+def raw(X, d):
+    """All sets of one to four columns, the others zero, one scale for all sizes -> [M, sets, n, D], which do not exist"""
+    s = [c for r in (1, 2, 3, 4) for c in itertools.combinations(range(D), r)]
+    m = torch.zeros(len(s), D, device=X.device)
+    for i, c in enumerate(s):
+        m[i, list(c)] = 1 / math.sqrt(len(c))
+    return X[:, None] * m[None, :, None], ((m > 0)[None] & (torch.arange(D, device=X.device)[None] >= d[:, None])[:, None]).any(2)
+
+
+def mixed(P, w):
+    """P [M, K, a, C] log probabilities, w [M, K] log weights"""
+    return torch.logsumexp(P + torch.log_softmax(w, 1)[:, :, None, None], 1)

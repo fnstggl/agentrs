@@ -1147,3 +1147,17 @@ Two recipients alike in everything visible, two different replacements in the sa
 - The live path with the gate inside gave the same choices and answers on 240 recipients, restored exactly.
 
 **Correction to round 36 (07:34 UTC, R000057/F105).** "All the room there is" is withdrawn: *half told* chooses on one half of the questions and is scored on the other, so it can lie below what a choice could gain. Optimistic measure instead, computed from the saved losses: the best of keep / edit / raw for every recipient IN HINDSIGHT, on the very questions it is scored on, over always editing: +.012 [.010, .014] (unchanged .016, replaced .008 and .006, other law .021, no value .010). It is too high by construction, a gate reaches less. The sharper words (+.068) are sharper by construction; "ten times the whole decision" is withdrawn as a comparison of ceilings. The decision stands: no gate beat always editing here (all of them chose it), and no further gate or buyer is trained. Choosing WHICH edit still uses the paid replies; only the choice WHETHER to edit is constant.
+
+### Packet V6 (CPU worker, sealed 07:43 UTC), before it is played (07:50 UTC)
+
+Copied from `4a38f2333`; sha256 of both files as in `BANK_V6.json`. Played once with the rule locked in `bnk1` (keep .4, prior .2, trust .6, gain .08), for both banks; bank 1 also at the choices of bank 0 (*held*). Two changes to the player, made before any answer is computed: it unpacks the stored tables, and one more arm, *always the likeliest edit* (round 36). No other arm changes. The CPU worker judges.
+*Expected:* choice over the donor's nodes clearly; swapped identity does harm; bank 1 a little better than bank 0 (15 of 20 words better); always editing at least level with the locked choice over all five kinds; no learned part is involved, so nothing here can credit a learner.
+
+### Round 34, third part, outcome (`bc0`, 128 groups of seed 82, read 07:57 UTC): NO CREDIT for the core; reading tools carries over, but only as far as an average
+
+All kinds, all questions, loss: ordinary combination .832, bank's mixture .834, bank's choice .854, **core .871**, core with another recipient's advisers 1.049, raw solver 1.164, twin without advisers 1.185.
+
+- Core over the strongest ordinary combination: **-0.039 [-0.046, -0.032]**; over the mixture -0.037 [-0.045, -0.028]; over another recipient's advisers +0.178 [0.162, 0.195]; over its twin +0.314 [0.286, 0.342].
+- **Decision, as written: no credit.** It uses the advisers of THIS recipient in a world it never saw (a donor, a border and a bank were new to it), so reading tools carries over; but it spoils a little of what the best adviser already says, in every kind, inside and outside. My prediction held.
+- Where an operation was replaced (outside) it is ahead of the hard choice (+.059 [.034, .085]) and behind the mixture (-.026 [-.040, -.012]): it averages, it does not find.
+- Training the core on banks could only teach it to repeat the mixture; the listed inference is cheaper. Not done.

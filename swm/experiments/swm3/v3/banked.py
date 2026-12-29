@@ -227,7 +227,8 @@ def opened(folder, stem):
     e = lambda x: t(np.asarray(x).astype(np.int64)[i])
     g = dict(first=t(np.stack([X[j][p["first"][j]] for j in range(n)])[i]), first_y=e(p["first_y"]), lots=t(np.stack([X[j][p["lots"][j]] for j in range(n)])[i]), asked=t(np.stack([X[j][p["asked"][j, q]] for j in range(n) for q in range(m)])),
              donor_X=t(X[:, :1024][i]), donor_y=e(p["donor_y"]), k=e(p["k"]), slots=e(p["slots"]))
-    banks = p["bank"][:, None] if p["bank"].ndim == 4 else p["bank"]                         # [groups, banks, tables, 65, 65]
+    whole = p["pool"][p["place"]].swapaxes(1, 2) if "pool" in p else p["bank"]               # V6 stores every table once
+    banks = whole[:, None] if whole.ndim == 4 else whole                                     # [groups, banks, tables, 65, 65]
     twin = h["twin"].astype(int) if "twin" in h else np.full((n, m), -1)                     # by position in the group; -1: none
     twin = np.where(twin < 0, -1, twin + np.arange(n)[:, None] * m).reshape(-1)
     return g, [t(banks[:, b].astype(np.float32)[i]) for b in range(banks.shape[1])], *(h[q].astype(np.int64).reshape(-1, 2, 24) for q in ("replies", "crossed")), torch.as_tensor(twin, device="cuda"), m
@@ -270,6 +271,7 @@ def answered(g, R, C, rule, twin, blind, size, held=None):
             put(way + "crossed choice", c, n), put(way + "crossed mixture", m, n)
             put(way + "donor's nodes", go_(zero), n)
             put(way + "swapped identity", go_(his), n)
+            put(way + "always the likeliest edit", go_(BK.actions(s)[:, 1]), n)              # round 36, added before the packet was played
             put(way + "own table put back", E.deploy(art.swapped(his).swapped(art.change), b, None, None, None, donor=donor), n)
             put(way + "trained blind selector", go_(said), n)
             put(way + "average replacement", torch.logsumexp(torch.stack([go_(h) for h in some]), 0) - math.log(len(some)), n)
