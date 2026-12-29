@@ -49,3 +49,10 @@ Loss of a fresh problem at 1024 rows: raw .667, best from scratch (words of thre
 **No looking** before 48 of 48 files are written; one reader (`compound.py read`); then an independent verifier. The same registration, without any change, is applied afterwards to 24 new lives on a private generator (`compound2`, histories running since 15:51 UTC, not one of them seen).
 
 **Correction, 17:06 UTC, before any private life existed and before `compound1` was read:** the private lives named above as *running since 15:51 UTC* never began: the private draw did not end (one kind had too few different members, my error, found after 75 minutes because the logs were silent). The generator's code was replaced and its new fingerprint announced (`coordination/PROPOSALS.md`); the histories of `compound2` start now. Its registration is otherwise unchanged.
+
+## Companion to statement 5, registered 17:07 UTC (R000078/F127), 2 of 48 files written, none opened
+
+Statement 5 as frozen compares 16 simple problems and one deep one (17,408 labels) with five deep ones (5,120). It can hold because of 3.4 times the evidence. It stays as it is and is reported as *more evidence of another kind*, never as a better curriculum.
+**5b, equal labels:** after 4 (four simple and this deep problem, 5,120 labels) over five deep problems from scratch (5,120), all 12 assigned histories, history 4 included although its operation is absent from its first four problems, at 32, 128 and 1024 rows. *Holds* if the lower bound at 1024 is above zero. Only then may a curriculum *parts first* be preferred, and only for this budget. The frozen reader prints the contrast already.
+**Total cost** is reported beside it: seconds of the history (search, rejected births), of this problem's search and of the refits, for both.
+**Said before:** if only the amount of evidence matters, after 4 is level with or behind five deep ones and the gain is confined to after 16. If parts are learned faster alone, after 4 leads by .02 or more. I expect the first (-.03 to +.02): five deep problems show the very operation of the test five times, four simple ones show its inner part about twice.

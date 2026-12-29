@@ -337,6 +337,19 @@ def crossing(pub, host, g, files):
     return out, facts
 
 
+def restored(pub, host, g, bank, what, stored=None):
+    """Real decisions of one group played, exchanged for the next recipient's and put back (R000077/F123) -> per recipient and end: largest difference of the probabilities after putting back, the mean difference while
+    exchanged, whether the exchange changed the decision at all; ``stored``: {name: [3, questions, 4] log probabilities} of an earlier run"""
+    c, l = what[""]
+    turn = lambda v: np.concatenate([v[:g], np.roll(v[g:g + 1], -1, 1), v[g + 1:]])
+    a, b, z = (replayed(pub, host, g, bank, {"": q})[0] for q in ((c, l), (turn(c), turn(l)), (c, l)))
+    out = []
+    for i in range(3):
+        same = [bool((c[g, i] == c[g, (i + 1) % 3]).all()), bool((np.sort(l[g, i]) == np.sort(l[g, (i + 1) % 3])).all())]
+        out.append({"group": g, "recipient": i, "same change": same[0], "same lots": same[1], **{end: [float(np.abs(z[i][q] - a[i][q]).max()), float(np.abs(b[i][q] - a[i][q]).mean())] for q in a[i] for end in (q.split(": ")[1],)}})
+    return out
+
+
 def own(public, replies, out, *groups, submission=None):
     """``submission``: one file, or several "PRIOR=FILE" joined by commas for the crossing of decisions and tables"""
     pub, host = FK.opened(dict(np.load(public))), dict(np.load(replies))
@@ -475,6 +488,14 @@ if __name__ == "__main__":
         pub, prv = FK.opened(dict(np.load(a[1]))), dict(np.load(a[2]))
         prv = {q[4:]: v for q, v in prv.items() if q.startswith("key_")} or prv
         print(json.dumps({"read_with": receipt, **crossed_read(pub, prv, *together(a[3:], len(pub["k"]))[:2])}, indent=1).replace("\n    ", " "))
+    elif a[0] == "restore":
+        pub, host = FK.opened(dict(np.load(a[1]))), dict(np.load(a[2]))
+        bank, what = submitted(a[3], len(pub["k"]))
+        with open(a[4], "a") as f:
+            for g in map(int, a[5:]):
+                for q in restored(pub, host, g, bank, what):
+                    f.write(json.dumps({"bank": bank, **q}) + "\n")
+                f.flush()
     elif a[0] == "replay":
         own(a[1], a[2], a[4], *a[5:], submission=a[3])
     else:
