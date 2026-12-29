@@ -1,11 +1,13 @@
-# Will the one-error screen replicate?
+# Why does a buyer measure an unchanged state?
 
-Freeze before testing recipients. A discovery on the same histories that motivated the method is weak evidence. Use all 16 additional independent banks starting at 18674000 in the same generated task distribution as motif_plan.md. Fresh histories, operations, conventions, practice and evaluation data. Banks and practice have been started before the lock, independent of the new recipient scores. The third practice history (different rule) is generated to keep the generator identical and charged as unused. All five policies run actively and choose their own purchases. Keep failures.
+C11 diagnostic written during panel collection, after examining action sequences for histories 101–103. Some value buyers immediately measure, then commit. Every extra practice board used six measurements after one press, but deployment ranks a measurement before any press as well. The score of that unobserved action context is an extrapolation.
 
-The repair solver scores all 107,520 signed wirings, then 48 more views for 256 standard and 256 one-error survivors. Compare with original (4,096 by six), deeper alone (512 by 48 without the one-error rule), repaired with no path prior, and repaired with a prior trained on the first two tasks repeated four times. Each arm is charged 284,192 solver fits per recipient, four bought rows after eight, and the same fresh readouts as the motif study. Report time separately.
+On the same 512 practice boards and final C05 checkpoints compare five buyers. Keep the actual archive and search rule fixed. Use new starts (8 histories of 16 boards, half direct). Primary development endpoint is paired net return at four commands. Preserve ceilings, conditional quality and all negative results. This is a diagnosis within C11.
 
-Primary endpoint is average MSE across five prefixes 8 through 12 and all four recipients, pairing whole histories with 5,000 bootstrap draws, seed 451. Count repair as replicated only if both original and deeper controls lose with positive 95% lower endpoints, the mean remains positive omitting the best history, and the average harm at twelve labels is at most .01 versus each. Separately require the same criteria against both flat and repeated practice to claim useful transfer. Report aligned, altered and branched problems, early versus late effects, fractions above .1 and failure to hit .1. Never infer examples saved from first crossing alone. Any further exploration on these records is diagnostic.
+1. Original receding window.
+2. Suppress a measurement on unchanged settings by construction. This is a supplied rule. It can fail when laws drift.
+3. Fit also on genuine measurements at the start against commitment there. The added interventions and costs count even if all empirical gains happen to be zero.
+4. Use the same expanded training observations but collapse item value names within binary co-occurrence histograms and use relative changes. This is an engineered symmetry. Retain press rankings learned from the first frame when planning the next press, so the press estimator receives the same context as in training. Measure again from current features.
+5. Same as 4 with the symmetry alone and original practice.
 
-    python evidence/fork_banks.py operation_cache 18674000 {0..15} > evidence/repair_banks.jsonl
-    python evidence/repair_fresh.py fit {0..15} > evidence/repair_practice.jsonl
-    python evidence/repair_fresh.py test {0..15} > fresh.jsonl
+Compare to the analytic blind schedule and adaptive projection rule on the same starts. For genuine evidence of support repair require a positive paired 95% lower bound for 3 over 1 and fewer immediate measurements. Attribute any further improvements separately. No structural edits, G1 or transfer credit. Retain the strongest simple rule as a control. One follow-up is allowed on this proxy if the result identifies a second cause.
