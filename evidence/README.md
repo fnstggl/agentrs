@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Joint diagnosis](joint.md) reduced 32-observation error by 33.0% versus ordinary reopening. A hand-specified prior selected the same 288 wirings. Extra practice from 12 to 96 histories showed no advantage for this decision.
+
 [Reopening a decision](confirm.md) beat replay but failed the full test. In 26 of 288 linked worlds the correct wiring was already absent from both candidates. Those cases account for half the final error.
 
 [Identical starts with different repairs](switch.md) showed that later replies can identify a new input. Caution protected unchanged devices but missed true changes. The simpler unrestricted rule beat it across this challenge.
