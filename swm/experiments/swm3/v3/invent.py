@@ -15,6 +15,7 @@ import torch
 from swm2.v3gpu import contract, inventor as I, records as RD
 import absent as A
 import evidence
+import ordinary as O
 
 AT = (4, 8, 16, 24, 32, 48)                                                                  # the same prefixes for everybody
 STOPS = [sum(I.LOTS[:t]) for t in range(len(I.LOTS) + 1)]
@@ -41,7 +42,7 @@ def part(D, i):
 def seen_by(D):
     """The same problems as the investigator sees them"""
     M, c = D["M"], D["curves"].transpose(2, 3)[..., ::2]
-    return SimpleNamespace(x=D["x"][:, :M, :2], curves=c[:, :M], y=D["y"][:, :M], z=D["x"][:, M:, :2], asked=c[:, M:], asked_y=D["y"][:, M:], value=D["true"][:, M:], k=D["k"])
+    return SimpleNamespace(x=D["x"][:, :M, :2], curves=c[:, :M], y=D["y"][:, :M], z=D["x"][:, M:, :2], asked=c[:, M:], asked_y=D["y"][:, M:], value=D["true"][:, M:], old=D["old"][:, M:], k=D["k"])
 
 
 @torch.no_grad()
@@ -109,6 +110,67 @@ def rivals(name, kw):
     RD.save(f"v3_invent_{name}", dict(what="rivals", seed=seed, problems=B, open=open_, listed=N, locked=dict(width=w, trust=t, listed=tl, share=best, begin=begin), tried=tried, hope=hope, loss=res, seconds=round(time.time() - t0), complete=True))
 
 
+@torch.no_grad()
+def equal(name, kw):
+    """The rivals with the investigator's decoder, rule and access (R000067/F115). Settings locked on practice problems (seed + 1); rows and forecasts are stored for the examination"""
+    t0, seed, B, N, open_ = time.time(), int(kw["seed"]), int(kw.get("problems", 512)), int(kw.get("list", 65536)), int(kw.get("open", 256))
+    lib, lap = O.Lib(N, torch.Generator("cuda").manual_seed(4300)), lambda *a: print(*a, round(time.time() - t0), "s", flush=True)
+    said = lambda D, p: p.gather(2, D.asked_y[..., None])[..., 0]
+    P = seen_by(problems(seed + 1, "waves", int(kw.get("tune", 128)), open_))
+    cut = lambda D, i: SimpleNamespace(**{k: v[i] for k, v in vars(D).items()})
+    parts = lambda D: [cut(D, i) for i in torch.arange(len(D.k), device="cuda").split(int(kw.get("size", 32)))]
+    gap = max(O.tie(d, lib, N) for d in parts(P))
+    lap("equal functions differ by at most", gap)
+    assert gap < 1e-6
+    chance = lambda D: torch.arange(max(AT), device="cuda").expand(len(D.k), -1)
+
+    def over(f):
+        """Mean loss over all numbers of labels, on the practice problems"""
+        l = [f(d) for d in parts(P)]
+        return round(float(torch.stack([torch.cat([loss(said(d, p[m])) for d, p in zip(parts(P), l)]).mean() for m in AT]).mean()), 4)
+    hope = {q: over(lambda d: O.listed(d, O.rows(d, chance(d)), lib, N, q, AT)) for q in (.15, .25, .35, .5, .7, 1.)}
+    tl = min(hope, key=hope.get)
+    lap("list", hope)
+    tried = {(w, t): over(lambda d: O.process(d, O.rows(d, chance(d)), w, t, AT)) for w in (.6, .8, 1., 1.2) for t in (.5, .7, 1.)}
+    w, t = min(tried, key=tried.get)
+    lap("process", {str(k): v for k, v in tried.items()})
+    ways = dict(single=(1,) * max(AT), lots=I.LOTS)
+
+    def whole(D, at):
+        b = O.rows(D, at)
+        return O.process(D, b, w, t, AT), O.listed(D, b, lib, N, tl, AT)
+    kept, res, best = {}, {}, None
+    for kind, word in (("practice", "waves"), ("waves", "waves"), ("named", "named")):
+        D, got = P if kind == "practice" else seen_by(problems(seed, word, B, open_)), {}
+        lap(kind, "drawn")
+        for d in parts(D):
+            for way in ("single", "lots", "chance"):
+                at = chance(d) if way == "chance" else O.buy(d, lib, N, tl, ways[way])
+                p, l = whole(d, at)
+                got.setdefault((way, "rows"), []).append(at.cpu())
+                for m in AT:
+                    for k, v in (("process", p[m]), ("listed", l[m])):
+                        got.setdefault((way, k, m), []).append(said(d, v).cpu())
+            if kind != "practice":
+                for k, v in (("true", d.value), ("keep", d.old)):
+                    got.setdefault(("", k, 0), []).append(O.true(I.decode(v[:, None], d.asked, d.k), d.asked_y)[:, 0].cpu())
+        got = kept[kind] = {k: torch.cat(v) for k, v in got.items()}
+        if best is None:                                                                     # share of the process, for every number of labels, on rows bought one at a time
+            best = {m: min((0., .25, .5, .75, 1.), key=lambda s: float(loss(O.mixed(got["single", "process", m], got["single", "listed", m], s)).mean())) for m in AT}
+            lap("locked", dict(width=w, trust=t, listed=tl, share=best))
+        for way in ("single", "lots", "chance"):
+            for m in AT:
+                got[way, "strongest", m] = O.mixed(got[way, "process", m], got[way, "listed", m], best[m])
+            for k in ("strongest", "process", "listed"):
+                print("   ", kind, f"{way} {k:12s}", [round(float(loss(got[way, k, m]).mean()), 3) for m in AT], flush=True)
+        res[kind] = {" ".join(map(str, k)): round(float(loss(v).mean()), 4) for k, v in got.items() if k[1] != "rows"}
+        if kind != "practice":
+            print("    true", res[kind][" true 0"], "keep", res[kind][" keep 0"], {f"{a} over {b}, {m}": pair(loss(got[b, "strongest", m]), loss(got[a, "strongest", m])) for a, b in (("single", "chance"), ("lots", "chance"), ("single", "lots")) for m in (8, 24)}, flush=True)
+        lap(kind)
+    torch.save(kept, f"{RD.RUNS}/v3_invent_{name}_rivals.pt")
+    RD.save(f"v3_invent_{name}", dict(what="equal rivals", seed=seed, problems=B, tune=len(P.k), open=open_, listed=N, equal_functions_differ_by=gap, locked=dict(width=w, trust=t, listed=tl, share=best), tried={str(k): v for k, v in tried.items()}, hope=hope, loss=res, seconds=round(time.time() - t0), complete=True))
+
+
 def mixed(a, b, s):
     return a if s == 1 else b if s == 0 else torch.logaddexp(a + math.log(s), b + math.log(1 - s))
 
@@ -168,52 +230,53 @@ def foreign(D, seed):
 
 @torch.no_grad()
 def exam(name, train_, rivals_, kw):
-    """Everything is locked on the rivals' practice problems: passes, share of the investigator beside the ordinary whole. Then both kinds, once"""
-    t0, d, r = time.time(), torch.load(f"{RD.RUNS}/v3_invent_{train_}.pt", weights_only=False), RD.load(f"v3_invent_{rivals_}")
-    O = torch.load(f"{RD.RUNS}/v3_invent_{rivals_}_rivals.pt", weights_only=False)
+    """Everything is locked on the rivals' practice problems: passes, share of the investigator beside the ordinary whole. Then both kinds, once. One decoder and one buyer's rule for everybody"""
+    t0, d, r = time.time(), torch.load(f"{RD.RUNS}/v3_invent_{train_}.pt", weights_only=False), RD.facts(f"v3_invent_{rivals_}")
+    Z = torch.load(f"{RD.RUNS}/v3_invent_{rivals_}_rivals.pt", weights_only=False)
     net = I.Inventor(**d["cfg"]).cuda().eval()
     net.load_state_dict(d["m"])
     B, seed = r["problems"], r["seed"]
-    f = f"{RD.RUNS}/v3_invent_problems_{seed + 1}_waves_*_{r['open']}.pt"
-    import glob
-    P = seen_by(problems(seed + 1, "waves", int(glob.glob(f)[0].split("_")[-2]), r["open"]))
-    tried = {n: {m: v for m, v in play(net, P, depth=n)[0].items() if m} for n in (1, 2, 3, 4)}
-    hope = {n: round(float(torch.stack([loss(v).mean() for v in l.values()]).mean()), 4) for n, l in tried.items()}
+    go = lambda D, **k: play(net, D, shared=True, **k)
+    P, G = seen_by(problems(seed + 1, "waves", r["tune"], r["open"])), {k: v.cuda() for k, v in Z["practice"].items()}
+    mean = lambda l: round(float(torch.stack([loss(l[m]).mean() for m in AT]).mean()), 4)
+    hope = {n: mean(go(P, depth=n)[0]) for n in (1, 2, 3, 4)}
     depth = min(hope, key=hope.get)
-    on = play(net, P, depth=depth, given=O["practice"]["rows"].cuda())[0]                   # on the rivals' rows: share of the investigator in a mixture with them
-    share = {m: min((0., .1, .25, .5, .75, .9, 1.), key=lambda s: float(loss(mixed(on[m], O["practice"]["strongest"][m].float().cuda(), s)).mean())) for m in AT}
+    on = go(P, depth=depth, given=G["single", "rows"])[0]
+    share = {m: min((0., .1, .25, .5, .75, .9, 1.), key=lambda s: float(loss(mixed(on[m], G["single", "strongest", m], s)).mean())) for m in AT}
     print("locked on practice: passes", hope, "->", depth, "share beside the ordinary whole", share, flush=True)
     res = {}
     for kind in ("waves", "named"):
-        W, G = problems(seed, kind, B, r["open"]), O[kind]
-        D, L, rows = seen_by(W), {}, G["rows"].cuda()
-        chance = torch.arange(max(AT), device="cuda").expand(B, -1)
-        runs = dict(own=dict(), chance=dict(given=chance), theirs=dict(given=rows), again=dict(seed=77), crossed=dict(given=rows, hear=foreign(W, seed + 5)), errors=dict(given=rows, mute="errors"), beliefs=dict(given=rows, mute="beliefs"))
-        for x in {1, 2, 3, 4, 6} - {depth}:
-            runs[f"theirs, {x} passes"] = dict(given=rows, depth=x)
+        W, G = problems(seed, kind, B, r["open"]), {k: v.cuda() for k, v in Z[kind].items()}
+        D, L = seen_by(W), {}
+        rows = {w: G[w, "rows"] for w in ("single", "lots", "chance")}
+        cross = foreign(W, seed + 5)
+        runs = {"own": {}, "own again": dict(seed=77), "on chance": dict(given=rows["chance"]), "on single": dict(given=rows["single"]), "on lots": dict(given=rows["lots"]), "crossed": dict(given=rows["single"], hear=cross),
+                "restored": dict(given=rows["single"]), "errors exchanged": dict(given=rows["single"], mute="errors"), "no errors told": dict(given=rows["single"], mute="beliefs"), **{f"on single, {x} passes": dict(given=rows["single"], depth=x) for x in (1, 2, 3, 4, 6) if x != depth}}
         for word, k in runs.items():
-            l, got = play(net, D, **{"depth": depth, **k})
+            l, got = go(D, **{"depth": depth, **k})
             for m in AT:
                 L[word, m] = loss(l[m])
-                if word == "theirs":
-                    L["pooled", m] = loss(mixed(l[m], G["said", m].float().cuda(), share[m]))
+                if word == "on single":
+                    L["pooled on single", m] = loss(mixed(l[m], G["single", "strongest", m], share[m]))
             if word == "own":
                 L["none", 0] = loss(l[0])
-                like = [round(float(torch.stack([torch.isin(got[b, :m], rows[b, :m]).float().mean() for b in range(B)]).mean()), 3) for m in AT]
+                like = {w: [round(float(torch.stack([torch.isin(got[b, :m], rows[w][b, :m]).float().mean() for b in range(B)]).mean()), 3) for m in AT] for w in rows}
+        assert all(torch.equal(L["restored", m], L["on single", m]) for m in AT), "not restored"
         for k, v in G.items():
-            if k != "rows" and k[0] != "said":
-                L["ordinary " + " ".join(map(str, k[:2])).strip(), k[2]] = v.cuda()
+            if k[1] != "rows":
+                L[f"ordinary {k[0]} {k[1]}".replace("  ", " "), k[2]] = loss(v)
         say = lambda a, b, m: pair(L[b, m if (b, m) in L else 0], L[a, m if (a, m) in L else 0])      # positive: a is better
-        w = "ordinary aimed strongest"
-        over = {f"{a} over {b}, {m}": say(a, b, m) for a, b in (("theirs", w), ("theirs", "ordinary aimed process"), ("theirs", "ordinary aimed listed"), ("own", "chance"), ("own", "theirs"), ("own", w), ("own", "ordinary chance strongest"), ("chance", "ordinary chance strongest"), ("pooled", w), ("pooled", "theirs"),
-                ("own", "ordinary aimed own law"), ("theirs", "none"), ("theirs", "crossed"), ("theirs", "errors"), ("theirs", "beliefs"), ("own", "again"), ("ordinary true", "own"), *((f"theirs", f"theirs, {x} passes") for x in (1, 2, 3, 4, 6) if x != depth)) for m in AT}
-        res[kind] = dict(loss={f"{a} {m}": round(float(v.mean()), 4) for (a, m), v in L.items()}, over=over, rows_shared_with_the_rivals=like, by_problem={f"{a} {m}": [round(float(x), 4) for x in v] for (a, m), v in L.items() if a in ("own", "theirs", "chance", "pooled", w)})
+        o = "ordinary {} strongest".format
+        over = {f"{a} over {b}, {m}": say(a, b, m) for a, b in (("on single", o("single")), ("on single", "ordinary single process"), ("on single", "ordinary single listed"), ("on lots", o("lots")), ("on chance", o("chance")), ("own", "on chance"), ("own", "on single"), ("own", "on lots"), ("own", o("lots")), ("own", o("single")),
+                (o("single"), o("lots")), (o("lots"), o("chance")), ("pooled on single", o("single")), ("pooled on single", "on single"), ("on single", "none"), ("on single", "crossed"), ("on single", "errors exchanged"), ("on single", "no errors told"), ("own", "own again"), ("ordinary true", "own"),
+                *(("on single", f"on single, {x} passes") for x in (1, 2, 3, 4, 6) if x != depth)) for m in AT}
+        res[kind] = dict(loss={f"{a} {m}": round(float(v.mean()), 4) for (a, m), v in L.items()}, over=over, rows_shared_with_the_list=like, by_problem={f"{a} {m}": [round(float(x), 5) for x in v] for (a, m), v in L.items() if a in ("own", "on single", "on lots", "on chance", "pooled on single", o("single"), o("lots"), o("chance"))})
         for a in dict.fromkeys(k[0] for k in L):
             print("   ", kind, a.ljust(34), {m: round(float(L[a, m].mean()), 3) for m in (0, *AT) if (a, m) in L}, flush=True)
         for k, v in over.items():
             print("       ", kind, k.ljust(52), v, flush=True)
-    good = lambda k: {q: res[q]["over"][k][1] > 0 for q in res}
-    verdict = dict(inference=good(f"theirs over {w}, 24"), choice=good("own over chance, 24"), whole=good(f"own over {w}, 24"), adds_beside_everything=good(f"pooled over {w}, 24"), replies_are_used=good("theirs over crossed, 24"))
+    good = lambda k: {q: res[q]["over"][k + ", 24"][1] > 0 for q in res}
+    verdict = dict(inference=good(f"on single over {o('single')}"), asking=good("own over on chance"), whole_equal_access=good(f"own over {o('lots')}"), whole_over_single_buyer=good(f"own over {o('single')}"), adds_beside_everything=good(f"pooled on single over {o('single')}"), replies_are_used=good("on single over crossed"))
     print("VERDICT", verdict, round(time.time() - t0), "s", flush=True)
     RD.save(f"v3_invent_{name}", dict(what="exam", net=train_, steps=d["step"], practice_seconds=round(d["seconds"]), rivals=rivals_, seed=seed, problems=B, passes=hope, depth=depth, share=share, results=res, verdict=verdict, complete=True))
 
@@ -224,18 +287,18 @@ def look_set(R, seed):
 
 
 @torch.no_grad()
-def play(net, D, size=64, depth=2, seed=0, **kw):
+def play(net, D, size=64, depth=2, seed=0, shared=False, **kw):
     """-> {labels: loss of every problem}, rows bought"""
     L, rows = {}, []
     for i in torch.arange(len(D.x), device="cuda").split(size):
         d = SimpleNamespace(**{k: v[i] for k, v in vars(D).items()})
         g = torch.Generator("cuda").manual_seed(seed + int(i[0]))
         k = {a: (v[i] if torch.is_tensor(v) else v) for a, v in kw.items()}
-        out, got, _, _ = I.episode(net, d, depth=depth, S=16, g=g, **k)
+        out, got, _, _ = I.episode(net, d, depth=depth, S=16, g=g, shared=shared, **k)
         rows.append(got)
         z = I.draws(len(i), net.K, 32, "cuda", g)
         for n, (f, w) in zip(STOPS, out):
-            L.setdefault(n, []).append(I.scores(f, w, d, z, 0))
+            L.setdefault(n, []).append(I.scores(f, w, d, z, 0, shared=shared))
     return {n: torch.cat(v).float() for n, v in L.items()}, torch.cat(rows)
 
 
@@ -265,6 +328,8 @@ if __name__ == "__main__":
     elif what == "train":
         train(name, rest[0], kw)
     elif what == "rivals":
-        rivals(name, kw)
+        rivals(name, kw)                                                                     # the first way (kept as run): own decoder of the rivals, 96 questions, four chance rows
+    elif what == "equal":
+        equal(name, kw)
     else:
         exam(name, rest[0], rest[1], kw)

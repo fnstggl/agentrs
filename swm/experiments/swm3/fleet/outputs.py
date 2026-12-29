@@ -77,7 +77,8 @@ def expected(cmd):
         return [("scaled", whole, False)]
     if p.startswith("../v3/"):                                                               # v3: program NAME ..; one record that repeats its arguments, weights from the programs that train
         k = p[6:-3]
-        return [(f"v3_{k}_{a[0]}", lambda d: whole(d) and d["arguments"] == a, k == "train")]
+        name = a[1] if k in ("everything", "invent") else a[0]                               # these two take their mode first, then NAME
+        return [(f"v3_{k}_{name}", lambda d: whole(d) and d["arguments"] == a, k == "train")]
     if p == "join.py":
         return [(f"prepare_{a[0]}", lambda d: bool(d["rows"]), True)]
     return None

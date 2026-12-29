@@ -103,6 +103,21 @@ def forecast(u, curves):
     return torch.log_softmax(p, 3).clamp(min=TB.FLOOR)
 
 
+DOUBT = .01
+
+
+def decode(u, curves, k):
+    """THE decoder of the examination, the same for listed functions, process and investigator (R000067/F115). Values u [B, N, n], curves [B, n, C, BINS], k [B] classes -> log probabilities [B, N, n, C]:
+    linear between the points, valid classes only, normalised, one percent of doubt spread over the valid classes. Mixtures are made of these"""
+    z = (u.clamp(-4, 4) + 4) * (BINS - 1) / 8
+    i = z.long().clamp(max=BINS - 2)
+    c, t = curves[:, None].expand(-1, u.shape[1], -1, -1, -1), (z - i)[..., None]
+    pick = lambda i: c.gather(-1, i[..., None, None].expand(-1, -1, -1, C, 1))[..., 0]
+    valid = (torch.arange(C, device=u.device)[None] < k[:, None])[:, None, None]
+    p = torch.softmax(((1 - t) * pick(i) + t * pick(i + 1)).masked_fill(~valid, -torch.inf), -1)
+    return ((1 - DOUBT) * p + DOUBT * valid / k[:, None, None, None]).clamp(min=1e-12).log()
+
+
 def worth(P, w, A, free, lot, g=None):
     """P [B, N, open, C] and A [B, N, asked, C]: what each function says about the open rows and the questions, w [B, N] log weights -> [B, lot] rows. One after the other the row whose label says most about the labels of the questions; after each choice
     the functions are weighed by a label drawn from their own forecast (no label is opened)"""
@@ -122,9 +137,10 @@ def worth(P, w, A, free, lot, g=None):
     return torch.stack(out, 1)
 
 
-def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, hear=None, autocast=True, light=False, clear=None, mute=None):
+def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, hear=None, autocast=True, light=False, clear=None, mute=None, shared=False):
     """D: x [B, M, 2] open rows with curves [B, M, C, BINS] and labels y [B, M] (opened only when bought), z [B, Q, 2] questions with curves. ``choose``: "own", "chance", or a mask [B] (True: own); ``given`` [B, labels]: rows somebody else chose;
     ``clear`` [B]: only while practising, a spread > 0 = replies of this problem say the value itself with this spread (0: they say what their label says);
+    ``shared``: buys by forecasts of ``decode``, as the rivals do (examination);
     ``mute`` (examination only): "errors" = the single errors of the hypotheses are exchanged between the rows of a lot that got the same label, "beliefs" = nobody tells it any error;
     ``hear`` [B, M]: labels the state hears instead (crossed replies). -> per prefix (0, 2, 4, ..): functions of the questions, beliefs, the rows bought, the forecast of every lot before it was opened"""
     B, M, dev = len(D.x), D.x.shape[1], D.x.device
@@ -146,8 +162,12 @@ def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, h
                 j = torch.rand(B, M, device=dev, generator=g).masked_fill(~free, -1).topk(lot, 1).indices
                 if choose != "chance":
                     with torch.autocast("cuda", enabled=False):
-                        own = worth(P, (w - math.log(S)).repeat_interleave(S, 1), forecast(sampled(out[-1][0].detach(), z), D.asked), free, lot, g)
+                        if shared:
+                            P = decode(sampled(f, z), D.curves, D.k)
+                        own = worth(P, (w - math.log(S)).repeat_interleave(S, 1), (decode(sampled(out[-1][0], z), D.asked, D.k) if shared else forecast(sampled(out[-1][0].detach(), z), D.asked)), free, lot, g)
                     j = own if isinstance(choose, str) else torch.where(choose[:, None], own, j)
+            if shared:
+                P = forecast(sampled(f, z), D.curves)
             free[r, j] = False
             Pj, mu, sd = P[r, :, j].float(), f[r, :, j][..., 0].float(), f[r, :, j][..., 1:].float().square().sum(-1).sqrt()      # [B, lot, N, C], [B, lot, K]
             y = heard[r, j]
@@ -173,10 +193,13 @@ def episode(net, D, lots=LOTS, choose="own", depth=2, S=8, g=None, given=None, h
     return out, torch.cat(got, 1), seen, s
 
 
-def scores(f, w, D, z, group=8, values=None):
+def scores(f, w, D, z, group=8, values=None, shared=False):
     """Loss of one prefix: joint log score of groups of questions, log score of single ones, log density of the true values where practice knows them (``values``)"""
     B, S = len(w), z.shape[2]
     u = sampled(f, z)
+    if shared:                                                                               # log probability of the true label for every question, by the decoder everybody uses
+        l = decode(u, D.asked, D.k).gather(3, D.asked_y[:, None, :, None].expand(-1, u.shape[1], -1, 1))[..., 0]
+        return torch.logsumexp(l + (w - math.log(S)).repeat_interleave(S, 1)[..., None], 1)
     l = forecast(u, D.asked).gather(3, D.asked_y[:, None, :, None].expand(-1, u.shape[1], -1, 1))[..., 0]      # [B, N, Q]
     ww = (w - math.log(S)).repeat_interleave(S, 1)
     if group == 0:                                                                           # log probability of the true label for every question
