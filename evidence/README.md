@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[New test plan](suspect_plan.md) allows an observation to be unreliable during graph search, before hypotheses can be lost.
+
 [Fresh corrected test](clean.md) shows that new evidence changes the program usefully. Learned ranking failed against simple controls. Fourteen wrong trees account for 78.6% of the 32-row error.
 
 [Correction](clean_plan.md) invalidates the original reliability screen. The corner generator reversed the change to the recipient law. The new screen uses fresh histories and the frozen weights.
