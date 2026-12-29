@@ -1,0 +1,21 @@
+# Can the update rule improve the next update rule?
+
+A predeclared test of recursive teaching in the active sensor investigator. No worker registration is affected. The uncertainty correction is fixed. No new target grades have been read. Development uses the original 96 source histories, 12 fresh four-history teaching packs and one disposable 20100 smoke test. Final target source estimates use 21100–21147 and 22100–22147, generated independently of the teaching packs. No target answers are used to train or select a procedure.
+
+## Mechanism
+
+Each practice decision has 12 possible measurements. The grade is the negative log of .004 plus held-out MSE after fitting the resulting graph from scratch. For each history compute a direction in the 19-feature measurement score space by multiplying features by centered grades. Separate stages for the first, second/third and fourth or later purchases.
+
+An editor maps four directions to one unit update. Its eight learned coefficients weight normalized estimates from mean direction, signs, medians, coordinatewise signal strength, covariance and alignment. The same computation accepts directions in the editor's own eight-dimensional space. This is a designed basis and a learned combination. It does not invent the language.
+
+For each meta-training block, apply the editor to four histories and reward the resulting score vector for putting softmax probability on high-utility choices on four other histories. Differentiate through the editor, including normalization. Four disjoint blocks yield four gradient proposals for the editor. The teacher maps them to a single normalized update of length .085, followed by projection onto the unit sphere. Thus the procedure that teaches buyers can also teach its successor. Train on archived practice forks from 12100–12195. Eight updates make the founder, then three generations of eight updates each. Freeze each parent for the next eight steps. Three seeds 552021–552023. Require finite differences below 1e-6 and identical generation one.
+
+## Matched comparison
+
+Continue the identical founder on the same sequence of proposals' input blocks with the founder permanently teaching or an unlearned mean teacher. Recompute each student's gradients at its own weights. Each has one teacher, one student, no retained trajectories beyond the shared training data and the same number of operations. Also deploy the frozen founder alone as a cheaper fixed discovery. Every editor then trains 12 new pupils, each from zero on the same four-history pack from 15100–15147. Each such history has 16 decision sets of 12 counterfactual grades from the corrected reader. Rotate only grades among measurements as the severed teaching control. Compare against normalized mean, local ridge, a fixed 96-history buyer, trained blind, variance, wire-first and passive four. These additional controls vary in prior cost.
+
+## Locked live test
+
+In each panel evaluate every pupil on four new histories. Each history gets both a related and an unrelated switch. Panel B changes timing and effect strengths. Each buyer receives eight identical calibration inputs and buys four sequential measurements. Active arms have the same 120 proposals per measurement and 32 posterior particles. Refit the chosen graph cold at 10 and 12 total observations, then refit the same 12-row graph with 20 further readings. Score 96 separate questions. Preserve all losses, path and graph identity within recipient, and sample trace. No wall-time advantage inferred.
+
+Use average loss across the three seeds, both recipients and four histories within each of 12 pupil packs as the paired unit. Report 95% percentile intervals resampling packs 10,000 times with seed 450819. Panels share practice packs. Do not pool them. To credit recursive improvement require a positive lower bound for third generation against generation two, founder-taught, mean-taught, frozen founder and rotated grades at both 12 and 32 in both panels, positive point effects for each seed and at least 5% mean reduction vs founder-taught at 12 in each panel. Separately require beating the best simple control before recommending deployment. No selection of best generation or seed. If failed, inspect changed purchases and graph choices to localize the failure, then retire this update family for this task.
