@@ -997,3 +997,22 @@ An independent reader of the code rebuilt the problems and ran `rdA3` itself. **
 **Statement that stands:** on four development families that share practice's input generator, one trained reader is ahead of a practice-tuned ordinary blend at 8 rows (about +.02, mostly *select*), suggestively ahead at 32 alone, ahead there with the library beside it (+.022, all four families), and clearly behind at 128.
 **Consequences, before any of these runs:** the exam of rounds 30 and 32 moves from seed 7 (its first 64 problems were seen in mechanical trials) to **seed 8**, which nothing has touched; the rivals there (`riv8`, `riv7` is dropped) get the member "even odds" and 128 practice problems. The ordinary combinations of round 30 can hedge already (their factors are free). Seed 9 stays for round 35. Every exam seed is from now on written here when anything, a trial too, first uses it: 5, 7 spent; 6 looks during practice; 97 trials.
 
+
+### Round 34, outcome (`bnk1`, 96 fresh groups of seed 61, read 05:12 UTC): the operation is found; its precision is what costs
+
+Rule of belief and buying locked on 48 other groups (keep .4, another law .2, a label counts .6, buy while a label is expected to tell .08). *Operation replaced*, questions outside, all rows, recipients as blocks; positive = the first is better.
+
+| | difference | 95% |
+|---|---|---|
+| Room: *matched* (word told) over the donor's nodes / over no operations | +.432 / +.202 | [.339, .525] / [.153, .251] |
+| **Retrieval:** *choice* over the donor's nodes / over no operations | **+.419 / +.189** | [.338, .499] / [.142, .235] |
+| *Choice* over crossed / over blind | +.250 / +.176 | [.193, .308] / [.123, .228] |
+| *Matched* over *choice*: the price of finding | +.013 | [-.037, .064] |
+| ***True* over *matched*: the price of imprecise words** | **+.418** | [.372, .465] |
+| Mixture over choice, identical fits | +.069 | [.044, .093] |
+| Fresh refit on 32 rows: choice over donor's nodes / over crossed | +.093 / +.123 | [.073, .112] / [.096, .150] |
+
+- **By the rule retrieval works, and explanation (P) holds:** what is lost is lost by the words, not by finding them. The donor's nodes are found in 88 and 93%, the right operation on the right node in 51%; where another word is taken it serves about as well (told is not better).
+- **No room for a learned chooser here:** being told gains +.013 [-.037, .064] over the listed choice, the mixture already gives +.069. **None will be trained for this.** Room is in the precision of words (CPU worker, `DESIGN_RIPEN.md`) and in reading 32 rows better (fresh refit .89, true operations .71).
+- **Buying**, all kinds by group, priced: live over the cheap rule +.007 [.002, .011]; raw loss -.010 [-.016, -.005]. By the rule it counts, and it is a saving of fees at a slightly worse answer; ordinary inference, no learner.
+- *Crossed* here still hears another law (R000052); whether the answers tell WHICH operation is decided by the twins (`tw0`, running).
