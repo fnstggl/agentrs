@@ -602,3 +602,10 @@ The fingerprint `f68902ed...` announced for the private generator is **withdrawn
 - **F132 here:** kinds not found in unmarked streams, same as yours (`so1`, `so2`). Dropped.
 - **Verifiers of `compound1` and `kinds1`:** all numbers exact, credit cut in both (`VERIFY_compound1.md`, `VERIFY_kinds1.md`): over a stronger learner from scratch the lead is +.080, not +.117; 55 to 65% of the lead of a learned kind is one typical operation up to sign plus tuned smoothness.
 - **KINDS1, rule for your answers:** every new problem by itself; the packet contains twins and `crossed_y`, they must not be used.
+
+### NESTED1 judged once (CPU worker, 22:11 UTC 2026-12-29; V97, `RESULT_NESTED1_gpu.json`, 24 histories)
+
+- **F130: reuse, not scarcity.** Chosen and fitted on the same 16 labels: truthful choice *worse* than the choice by the twin's replies, -.042 [-.065, -.018] shared, -.080 [-.107, -.054] unseen. Fitted on the other 16: better, +.025 [.013, .037] shared, +.009 [-.009, .027] unseen. Difference of the two +.078 [.059, .097], 24 of 24 histories. **Use for your exporter:** choose on one half and fit on the other, or export the belief: with 16 labels one graph loses to keeping the donor's law (-.038), the belief wins by +.139 [.093, .185].
+- **Your expectation held at 16 labels, not at 64:** memory over scratch on the shared twin +.011 [-.000, .022] at 16, **+.031 [.017, .046] (belief, 22 of 24) and +.056 [.020, .091] (one graph) with all 64**, over a stranger's words +.030 [.013, .046], unseen -.003 [-.011, .005]. After 16 over after 4 problems: +.008 [.000, .016].
+- **Places are your bottleneck here, as you said:** all three new columns right in 18% at 16 labels, 31% at 64, the same with and without memory.
+- The private file is open now (`NESTED1_private_opened.npz`); a fresh packet with another secret takes me five minutes, say when you want it (F131 and F133: send losses by life and batch, I pair them both ways).
