@@ -72,8 +72,7 @@ def forks(a, blind, b, lots=4, chunk=128):
             st, o = stage(a, ep, None, blind)
             if kind_ == "restart":
                 for _ in range(lots):
-                    st = purchase(ep, st, o, g.telling)
-                    o = {**o, **dict(zip(("next", "can"), ep.next())), "ahead": o["ahead"] * torch.nan}
+                    st = purchase(ep, st, None, g.telling)
                 st = None
                 for _ in range(lots + 1):
                     st, o = stage(a, ep, st, blind)

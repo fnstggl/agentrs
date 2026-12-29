@@ -33,10 +33,26 @@ class Reviser(nn.Module):
         return [p for k, p in self.core.named_parameters() if k.startswith(USE)] + [*self.stop.parameters(), *self.buy.parameters()]
 
 
-class Episodes:
-    """B recipients. ``g`` prepared groups (a Bank of B), ``kind`` [B]. Columns and class names are shuffled by ``key`` where ``turn`` (the same problem, told differently)"""
+class Host:
+    """Sells labels. [B, BOUGHT] labels of the rows on sale; nothing else in an episode holds a label that was not bought"""
 
-    def __init__(self, g, kind, ask=None, key=None):
+    def __init__(self, y):
+        self._y, self.sold = y, torch.zeros(len(y), 2, dtype=torch.long, device=y.device)
+
+    def buy(self, name, go):
+        """The next lot of ``name`` [B] where ``go`` -> places [B, LOT], labels [B, LOT] (C where nothing was sold)"""
+        r = torch.arange(len(name), device=name.device)
+        go = go & (self.sold[r, name] < S_)
+        at = F + name[:, None] * L_ * S_ + self.sold[r, name].clamp(max=S_ - 1)[:, None] * L_ + torch.arange(L_, device=name.device)
+        self.sold = self.sold + torch.nn.functional.one_hot(name, 2) * go[:, None]
+        return at, torch.where(go[:, None], self._y.gather(1, at), RL.C), go
+
+
+class Episodes:
+    """B recipients. ``g`` prepared groups (a Bank of B), ``kind`` [B]. Columns and class names are shuffled by ``key`` (the same problem, told differently). ``y`` holds the labels that are known, C elsewhere; ``source`` [B]: the
+    kind of the recipient whose replies the host sells (feedback crossed)"""
+
+    def __init__(self, g, kind, ask=None, key=None, source=None):
         self.B, self.dev, self.kind, self.k = len(g), g.k.device, kind, g.k
         B, dev = self.B, self.dev
         at = RL.asked(g, kind)
@@ -45,12 +61,13 @@ class Episodes:
         self.at, r = at, torch.arange(B, device=dev)
         X, said, keep = g.X, g.said, g.keep
         y = g.y[r, kind].long()
+        sold = y[:, :RL.BOUGHT] if source is None else torch.cat([y[:, :F], g.y[r, source].long()[:, F:RL.BOUGHT]], 1)
         if key is not None:
             c = KE.uniform(key, "columns", RL.D).argsort(1)
             X, keep = X.gather(2, c[:, None].expand(-1, X.shape[1], -1)), keep.gather(1, c)
             n = KE.uniform(key, "names", RL.C).masked_fill(torch.arange(RL.C, device=dev)[None] >= g.k[:, None], 9.0).argsort(1)      # new name of every old one: n
             said = torch.empty_like(said).scatter_(2, n[:, None].expand(-1, said.shape[1], -1), said)
-            y = n.gather(1, y)
+            y, sold = n.gather(1, y), n.gather(1, sold)
         self.classes = torch.arange(RL.C, device=dev)[None] < g.k[:, None]
         there = torch.where(self.classes[:, None], (said.clamp(min=-7) + torch.log(g.k.float())[:, None, None]) / 2, 0.0)
         m = X.shape[1]
@@ -58,9 +75,14 @@ class Episodes:
         lot = torch.stack([(i >= F) & (i < F + L_ * S_), (i >= F + L_ * S_) & (i < RL.BOUGHT)], 1).float()[None].expand(B, -1, -1)
         flat = torch.cat([X, lot, there, keep[:, None].expand(-1, m, -1), lot * 0, (g.own[:, None, None] + torch.log(g.k.float())[:, None, None]).expand(-1, m, -1), (g.k.float() / 4)[:, None, None].expand(-1, m, -1),
                           torch.zeros(B, m, 2, device=dev)], 2)
-        self.X, self.y = flat.view(B, m, 8, 4), y                                            # 10 + 2 + 4 + 10 + 2 + 1 + 1 + 2 = 32 numbers
+        self.X = flat.view(B, m, 8, 4)                                                       # 10 + 2 + 4 + 10 + 2 + 1 + 1 + 2 = 32 numbers
+        self.host = Host(sold)
+        self.y = torch.cat([sold[:, :F], torch.full((B, RL.BOUGHT - F), RL.C, device=dev)], 1)
         self.asked, self.truth = self.X.gather(1, at[..., None, None].expand(-1, -1, 8, 4)), y.gather(1, at)
-        self.bought = torch.zeros(B, 2, dtype=torch.long, device=dev)
+
+    @property
+    def bought(self):
+        return self.host.sold
 
     def on(self):
         """[B, BOUGHT] rows that are there"""
@@ -79,11 +101,10 @@ def stage(a, ep, st, blind):
     if st is None:
         st = dict(Z=c.slots[None].expand(B, -1, -1), E=None, on=torch.zeros_like(on), miss=torch.full((B, RL.BOUGHT), torch.nan, device=dev), round=0)
     fresh = on & ~st["on"]
-    y, miss = ep.y[:, :RL.BOUGHT], st["miss"]
+    y, miss = ep.y, st["miss"]
     if blind:
         late = torch.arange(RL.BOUGHT, device=dev)[None] >= F
         y, miss = torch.where(late, RL.C, y), torch.where(late, torch.nan, miss)
-    y = torch.where(on, y, RL.C)                                                             # what is not bought is not there, not even in its own token
     nxt, can = ep.next()
     q = torch.cat([ep.asked, ep.X.gather(1, nxt.flatten(1)[..., None, None].expand(-1, -1, 8, 4))], 1)
     n = on.sum(1).float()
@@ -100,18 +121,20 @@ def stage(a, ep, st, blind):
         buy = a.buy(torch.cat([lots, w[:, None].expand(-1, 2, -1)], 2)).float()[..., 0]
     said = c.direct(t, ep.classes)
     ahead = said[:, m:].unflatten(1, (2, L_))                                                # forecasts of the next lots, before they are bought
-    err = -ahead.gather(3, ep.y.gather(1, nxt.flatten(1)).view(B, 2, L_, 1))[..., 0]         # the learner hears this only for what it buys
     new = dict(Z=Z, E=E, on=on, miss=st["miss"], round=st["round"] + 1)
-    return new, dict(answers=said[:, :m], ahead=err, stop=stop, buy=buy.masked_fill(~can, -1e3), next=nxt, can=can)
+    return new, dict(answers=said[:, :m], ahead=ahead, stop=stop, buy=buy.masked_fill(~can, -1e3), next=nxt, can=can)
 
 
 def purchase(ep, st, o, name, go=None):
     """Buy the next lot of ``name`` [B] (where ``go``); the learner's own error on it is written down"""
     r = torch.arange(ep.B, device=ep.dev)
-    go = (torch.ones_like(name, dtype=torch.bool) if go is None else go) & o["can"][r, name]
-    miss = st["miss"].scatter(1, o["next"][r, name], torch.where(go[:, None], o["ahead"][r, name].detach().float(), st["miss"].gather(1, o["next"][r, name])))
-    ep.bought = ep.bought + torch.nn.functional.one_hot(name, 2) * go[:, None]
-    return {**st, "miss": miss}
+    at, y, go = ep.host.buy(name, torch.ones_like(name, dtype=torch.bool) if go is None else go)
+    put = lambda old, new: old.scatter(1, at, torch.where(go[:, None], new, old.gather(1, at)))
+    ep.y = put(ep.y, y)
+    if o is None:                                                                            # opened unread: nothing was forecast
+        return st
+    err = -o["ahead"][r, name].detach().float().gather(2, y.clamp(max=RL.C - 1)[..., None])[..., 0]
+    return {**st, "miss": put(st["miss"], err)}
 
 
 def score(o, ep):
@@ -127,7 +150,7 @@ def practise(a, bank, s, r, B, q, blind, stream, price=RL.PRICE):
     outs = [(o, score(o, ep), None)]
     for j in range(r.choice((0, 1, 1, 2, 2, 3, 4))):                                         # opened together, forecast from the state at hand
         name = (KE.uniform(key, ("early", j)) * 2).long().flatten()
-        st = purchase(ep, st, {**o, **dict(zip(("next", "can"), ep.next())), "ahead": o["ahead"] * torch.nan if j else o["ahead"]}, name)
+        st = purchase(ep, st, None if j else o, name)
     if int(ep.bought.sum()):
         st, o = stage(a, ep, st, blind)
         outs.append((o, score(o, ep), None))
@@ -138,7 +161,8 @@ def practise(a, bank, s, r, B, q, blind, stream, price=RL.PRICE):
         st, o = stage(a, ep, st, blind)
         outs.append((o, score(o, ep), (before, name, could)))
     answers = torch.stack([l for _, l, _ in outs]).mean()
-    ahead = torch.stack([(o["ahead"] * o["can"][..., None]).mean() for o, _, _ in outs]).mean()
+    aim = lambda o: -o["ahead"].gather(3, ep.host._y.gather(1, o["next"].flatten(1)).view(B, 2, L_, 1))[..., 0]      # practice only: the labels of both lots teach the forecast
+    ahead = torch.stack([(aim(o) * o["can"][..., None]).mean() for o, _, _ in outs]).mean()
     stop = torch.stack([torch.nn.functional.smooth_l1_loss(o["stop"], -l.detach(), beta=0.1) for o, l, _ in outs]).mean()
     worth = []
     for o, l, b in outs:
@@ -151,12 +175,16 @@ def practise(a, bank, s, r, B, q, blind, stream, price=RL.PRICE):
 
 @torch.no_grad()
 def live(a, g, kind, blind, plan=None, source=None, most=12):
-    """Episodes on whole groups with all questions. ``plan`` [B, stages] of names (-1: stop) or None: the policy's own choice. ``source`` [B, 3-D y] other replies (feedback crossed): rows bought carry the labels of recipient kind
-    ``source`` [B]. -> answers [B, ASKED, C], lots [B, 2], loss [B], trace of choices"""
-    ep = Episodes(g, kind)
-    if source is not None:
-        y = g.y[torch.arange(ep.B, device=ep.dev), source].long()
-        ep.y = torch.cat([y[:, :RL.BOUGHT], ep.y[:, RL.BOUGHT:]], 1)
+    """Episodes on whole groups with all questions. ``plan`` [B, stages] of names (-1: stop) or None: the policy's own choice. ``source`` [B]: whose replies it hears (feedback crossed). -> answers [B, ASKED, C], lots [B, 2],
+    loss [B], trace of choices"""
+    ep = Episodes(g, kind, source=source)
+    a_, *rest = play(a, ep, blind, plan, most)
+    return a_, rest[0], -a_.gather(2, ep.truth[..., None])[..., 0].clamp(min=math.log(1e-4)).mean(1), rest[1]
+
+
+@torch.no_grad()
+def play(a, ep, blind, plan=None, most=12):
+    """One episode of every recipient: forecast, buy, hear, think, until it stops -> answers, lots, trace of choices"""
     st, o = stage(a, ep, None, blind)
     ans, over, trace = o["answers"], torch.zeros(ep.B, dtype=torch.bool, device=ep.dev), []
     for t in range(most if plan is None else plan.shape[1]):
@@ -176,7 +204,7 @@ def live(a, g, kind, blind, plan=None, source=None, most=12):
         st = dict(Z=hold(new["Z"], old["Z"]), E=hold(new["E"], old["E"]), on=ep.on(), miss=st["miss"], round=new["round"])
         o = {k: hold(o2[k], o[k]) for k in o2}
         ans = torch.where(go[:, None, None], o2["answers"], ans)
-    return ans, ep.bought, -ans.gather(2, ep.truth[..., None])[..., 0].clamp(min=math.log(1e-4)).mean(1), torch.stack(trace, 1) if trace else torch.zeros(ep.B, 0, dtype=torch.long, device=ep.dev)
+    return ans, ep.bought, torch.stack(trace, 1) if trace else torch.zeros(ep.B, 0, dtype=torch.long, device=ep.dev)
 
 
 PLANS = {"none": [], **{f"telling {m}": [1] * m for m in (1, 2, 4, 6)}, "placebo 4": [0] * 4}

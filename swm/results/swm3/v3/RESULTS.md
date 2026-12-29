@@ -2,7 +2,20 @@
 
 Development results on synthetic problems with 2048 labelled rows. Lower is better. Nothing here is registered; the sealed mechanisms have not been opened. "New" means four families of mechanisms nobody practised on (*twohop, select, order, waves*), "known" the eleven of practice. **All intervals: 95%, t over 8 blocks of consecutive problems** (12 blocks where marked). One training seed of everything that is trained. Recomputed from the raw records by an independent agent at about 22:10 UTC on 2026-12-28; its corrections are in this version. History, rules written before each run and errata: `LEDGER.md`; records: `RESULTS.jsonl`.
 
-## 1. Absolute quality (the same 64 + 64 targets, seed 61)
+## 1. Absolute quality on repaired worlds (96 + 96 fresh targets, seed 101, about equal operations; round 23, rule written before)
+
+| Learner | new | known |
+|---|---|---|
+| *always*: graph search from found first graphs, tuned rule, four graphs | .413 | **.288** |
+| the same from the old first graphs | .429 | .304 |
+| One small transformer (width 24, depth 2), chosen on practice, 12 trainings averaged (70% of our operations) | **.413** | .383 |
+| Conventional plan for our purse | .419 | .375 |
+
+- **New mechanisms: no gain.** Ours over the averaged transformers -.000 [-.026, .026], over the plan +.005 [-.014, .024]. The hope that the faulty problems had hidden a gain is refuted and dropped.
+- **Known mechanisms: a gain in absolute quality at equal operations a target:** +.096 [.053, .138] over the averaged transformers, +.087 [.033, .141] over the plan. The first graphs come from research on practice problems of the same mechanisms (its cost is not in the table), and the older set of graphs shows it too (+.080, +.071): it is knowledge of these mechanisms, not a better way to learn.
+- The found first graphs over the old ones: +.016 [-.002, .033] new, +.016 [-.000, .033] known. Not established.
+
+## 1b. The first comparison (old worlds, 64 + 64 targets, seed 61): superseded by section 1
 
 | Learner | new | known | operations a target (10^12) |
 |---|---|---|---|
@@ -20,7 +33,7 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 - *always* is the best of four arms of `are6`; its learning rule was the best of 40 on 32 practice problems, chosen by the engineer (me). It is not a discovery of the system.
 - The bound from random labels is about .15 to .17 on new mechanisms. Everybody is far from it.
 
-- **Fault in the test problems (found 22:33 UTC):** in *order* (a quarter of "new") 28% and in *prototypes* 48% of the labels are decided by a number that has nothing to do with the mechanism. The comparisons above are still comparisons on equal targets, but "new" is partly not what it says. The worlds are repaired and the main comparison is being repeated on fresh targets with a stronger rival (round 23); until then no claim rests on this table.
+- **Fault in the test problems (found 22:33 UTC):** in *order* (a quarter of "new") 28% and in *prototypes* 48% of the labels are decided by a number that has nothing to do with the mechanism. The comparisons above are still comparisons on equal targets, but "new" is partly not what it says. The worlds are repaired and the main comparison was repeated on fresh targets with a stronger rival: section 1. No claim rests on this table.
 
 ## 2. What the system's own parts add
 
@@ -52,6 +65,5 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 
 ## 4. Open
 
-- The main comparison on repaired worlds, and whether the memory or my rule carries the lead (`cnf0`, `cnu0`, running)
 - Few rows: does a reader carry over to new mechanisms if it practises on random programs? (`rdA3`, `rdB3`, round 24, running)
-- Revision of a broken prior by paid observations (F93, F94): the CPU worker checks the headroom first
+- Does practice teach the core to revise a broken prior from paid replies? (`rv1`, `rv1b`, round 27, F93 and F94, running; then the CPU worker's packet V1)

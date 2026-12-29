@@ -771,3 +771,19 @@ Confirmed by running: `rdA3` and `rdB3` meet bit-equal problems in the shared ha
 **Decisions**, on 192 groups with practice laws and 192 with fresh laws, groups as units, own choice of lots, loss with price: (a) *learned revision*: at least 10% better than the best cheap control locked on practice groups, lower bound above zero, lower loss on *reversed*, at most 2% worse on *holds*, and the lead gone when replies are crossed. (b) *credit*: not better than the exact mixture (lower bound not above zero): what was learned is ordinary inference, and is called that. (c) *growth with evidence and practice* (F94): `rv1b` minus `rv1` at 32 rows with identical purchases, each mixed with the exact mixture on the same labels by one weight fitted on practice groups; larger at step 2000 than at step 500 with a paired lower bound above zero. (d) neither (a) nor (c): explanation (C); the core is not extended further in this direction, the exact mixture is taken as the component.
 
 *00:14 UTC:* `revised.py` (decisions, and the forks of F92 on the live policy: new, reset, replay, restart from the state after eight rows) and its tests were written before any trained policy. It was tried with a policy of 60 steps on 24 groups of seed 11; the decision is therefore taken on seeds 21 and 22, which nobody has looked at.
+
+### Round 23, outcome (`cnf0`, `cnu0`, read 2026-12-29 00:27 UTC by `confirm.py`): no absolute gain on new mechanisms, a clear one on known ones
+
+96 new and 96 known targets nobody had used (seed 101), repaired worlds, 2048 rows, about 240 000 million operations each (the copies: 169 000), t over 8 blocks; positive = ours is better.
+
+| | new | known |
+|---|---|---|
+| *always* from found / from old first graphs | .413 / .429 | **.288** / .304 |
+| plan for our purse / averaged copies of one small transformer (width 24, depth 2) | .419 / .413 | .375 / .383 |
+| found over the plan | +.005 [-.014, .024] | **+.087 [.033, .141]** |
+| found over the copies | **-.000 [-.026, .026]** | **+.096 [.053, .138]** |
+| old over the plan / the copies | -.010 [-.027, .006] / -.016 [-.034, .003] | +.071 [.026, .115] / +.080 [.040, .119] |
+| found over old first graphs | +.016 [-.002, .033] | +.016 [-.000, .033] |
+
+**C1 fails:** the hypothesis of 22:40 (ahead on new mechanisms once the faulty problems are gone) is **dropped**. Three of four mechanisms lean our way, *order* leans strongly the other (.379 against .316); that is an observation afterwards, not a result. **C2 holds.** It needs only first graphs that were chosen on practice problems of the same eleven kinds: the old ones do it too. **C3 is not met** on either part by its rule, though both means are the same (+.016).
+**What this ends.** At 2048 rows the system's knowledge pays where practice covered the mechanism, and nowhere else. The memory runs held back (`mr0` to `mr3`, `are7`, `mrs7`) are given up: their condition (an absolute lead carried by the memory) is not met. This is the same limit as at few rows (round 24): what was learned does not carry over to other mechanisms.
