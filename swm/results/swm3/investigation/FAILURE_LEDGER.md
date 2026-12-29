@@ -938,7 +938,7 @@ Diagnostic over cheap +.121 [.108, .135], 18%; over itself hearing another recip
 **Reading.** Nearly the whole room is in *reversed* (.43 and .38): knowing the structure and changing its use beats learning anew from 24 rows. On *other* the diagnostic is a little worse than the cheap control (-.034, -.080), since it buys fewer lots and spreads belief over renamings. One telling lot of four labels is mostly enough.
 **Not shown:** that any learner of ours does this. The diagnostic is ordinary inference over changes a person listed.
 
-## V65. `stream-dev`: reuse without labels (F88), read by its design (development, 32 streams of 16 origins, four trainings; 00:45 UTC 2026-12-29; independent verifier still due)
+## V65. `stream-dev`: reuse without labels (F88), read by its design (development, 32 streams of 16 origins, four trainings; 00:45 UTC 2026-12-29; **verified, wording narrowed in V74**)
 
 Judged at 32 rows, problems 5 to 9, origins 9 to 16. Positive = better.
 
@@ -996,7 +996,7 @@ Loss without the price of lots; *told* = the donor's function at the true edited
 
 **Verdict now:** no room with two edits from 16 labels on. With *four edits* there is room, and it is of kind (L): the search always finds states as good as the truth, so a learned *proposer* stays closed, for both workers; what could help is knowing beforehand which edits are likely in a world, a prior learned over earlier recipients. The change of the bound came after seeing the result and is marked as such; a campaign on it would need fresh groups.
 
-## V68. `precision-dev`: an invented operation gets better with every origin, by searching again; loosening adds nothing; ordinary training is as good (development, four operations x four trainings, 02:03 UTC 2026-12-29; independent verifier still due)
+## V68. `precision-dev`: an invented operation gets better with every origin, by searching again; loosening adds nothing; ordinary training is as good (development, four operations x four trainings, 02:03 UTC 2026-12-29; **verified, one wrong label and three sentences corrected in V74**)
 
 Loss at 32 rows after 1 / 2 / 4 / 8 / 16 origins of the operation:
 
@@ -1029,7 +1029,7 @@ No operation 1.309, the nearest given one 1.066, true 0.934. With graphs the lea
 **Credit:** four orders are listed and weighed, so none for a learner. **Open in F96:** the edit was rebuilt by a program of its own, not by the live researcher's `episode.deploy`, whose language has no node for a table over two columns.
 **Harm:** on *other law* the kept function without a way out is catastrophic in both programs (1.36 and 2.66 against .97 for maps with a few-row fallback): every use of a kept function needs the alternative "none of it".
 
-## V70. `bodies-dev`: the function in the slot matters, who proposed it does not; a longer simple search is as good as a second one (F89, F90; development, 16 jobs, 02:19 UTC 2026-12-29; independent verifier still due)
+## V70. `bodies-dev`: the function in the slot matters, who proposed it does not; a longer simple search is as good as a second one (F89, F90; development, 16 jobs, 02:19 UTC 2026-12-29; **verified, wording narrowed in V74**)
 
 One common state after eight rows, only the body in the slot is exchanged, 24 new rows; positive = better at 32 rows.
 
@@ -1097,3 +1097,24 @@ The review is right. "Restart" in `bodies.fork` computes the same course 8, 16, 
 
 **Reading.** With the operation known two problems are enough, with a lead of 9 nats; without it eight are not. Finding the inputs is therefore no separate skill that is missing: it is what a *precise* word buys. *nearer* shows it best: inputs found in .96 with the operation, .33 to .54 without. *angle* stays hard even then (.67 to .71): there is not enough in 32 rows a problem.
 **Consequence.** No detector of pairs is built. A generic test in place of the given operations would help a first invention a little (*wave*, *angle*), not *nearer*. What is binding is again the precision of words and the number of origins behind them (V58, V68); the missing slots of V70 are its shadow. So the arm *long* of the running confirmation is the right lever.
+
+## V74. Independent verification of V65, V68 and V70: every number reproduced, nine sentences narrowed or withdrawn (03:01 UTC 2026-12-29)
+
+A verifier with code of its own (`results/swm3/v3cpu/verify/`) recomputed the three campaigns from the raw rows: 48 of 48 jobs, no repeats, all digests right, **no wrong number**. What I had built on the numbers was partly too much. Checked by me against code and rows; what counts from now on:
+
+| Entry | I had written | What the rows carry |
+|---|---|---|
+| V65 | reuse without labels supported | supported **on average over these four operations, carried by *length* (+.051) and *wave* (+.059)**. *Angle* and *nearer* together +.006 over within and +.003 [-.003, .009] over swap: not shown for them. With operations as random units [-.015, .073]: nothing said about new operations. That is what `stream-confirm` is for |
+| V65 | chance purity about 50% | about 66% for words of these sizes (98.9% stays) |
+| V65 | the limit is precision, not assignment | assignment among kept words is right; but 37% of *angle* and 44% of *nearer* origins belong to no word. Seconds of the arms were not logged, *stream* works more than *within* |
+| V68 | better with every origin | better with more origins **and more search**: seconds grow with the origins (6 to 264, cumulative) |
+| V68 | "the nearest given one 1.066" | **wrong label.** This is the reference body: one search with 340 starts on four other origins. It is level with *searched again* after 4 origins and with *climbed* after 16. Sixteen origins beat it by .042 [.009, .075], not by .119 |
+| V68 | ordinary training is as good | not distinguishable (within .02 at 16 origins, within .06 to .09 at 2 to 8); it was given the donors' pairs |
+| V68 | climbing had been the limit, not the space | searching again inside the space closes about a third of the gap to the true operation |
+| V70 | who proposed it does not matter | no advantage shown; up to .023 is not excluded. Learned over random is *wave* alone (+.068) |
+| V70 | second search unsupported at equal seconds | seconds were not equal (74.6 against 85.3); corrected for that the verdict on true pairs is **INCONCLUSIVE** |
+| V70 | trainings as units: the same | true over learned on found graphs loses its bound too, +.021 [-.009, .051] |
+| V68, V70 | the missing slot is the binding limit | partly built in: graphs were fixed with the reference body. Where the operation may look for its own place, as in `stream-dev`, the true one keeps it in 99 to 100% of late origins, words of the stream in 34 to 38% for *nearer* and *angle*. V73 says the same and replaces it |
+
+**Noise to remember:** *unchanged* and *random* come from the same recipe and differ by +.023 [.001, .045] on true pairs: one history per cell of a reference is a spread as large as the effects I was judging.
+**Consequence for what comes next.** (1) Growth with origins must be measured at equal computation. (2) No claim beyond the operation it was seen in; tables by operation belong in every entry. (3) Seconds are logged per arm.

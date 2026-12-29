@@ -1,17 +1,17 @@
 # Research state
 
-**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V71 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
+**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V74 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
 
 | v3, last update 2026-12-29 02:32 UTC | |
 |---|---|
 | Question | Why does the learner gain less than conventional learners from further evidence, and which mechanism removes that? |
 | Strongest learner | Competing similarities, solved exactly, revised by their own leave-one-out failures (`swm2/v3cpu/relations.py`); a library of quantities written from the problems of an origin (`programs.py`); operations invented in a learned space by a long search over all origins of a word (`space.py`); a memory that sorts an unlabelled stream of origins by prediction (`stream.py`) |
 | Confirmed, independently verified (`relate-confirm`, V61) | Positive learning with declining relative performance from 8 to 32 rows against the mixture of all conventional learners; a steady lead of about .025 over the best conventional learner at each size. Lead over the strongest rival at 32 rows overall: INCONCLUSIVE |
-| Supported in development | Reuse of invented operations without labels +.031 [.023, .038] (V65); operations improve with origins +.119 [.104, .134] (V68); memory over problems of an origin +.05 to +.20 (V57); ordered inputs and functions carry over, wirings do not (V66, V69) |
-| Not supported | A carried state over a start from all rows with enough revisions (it saves computation only, V72); a learned proposer (V70); a second search instead of a longer one (V70); learning to revise beyond practised changes (V71); two floors of invention (V63); an advantage over an ordinary network on the same sorted origins (V68) |
-| Binding limitation now | Precision of the invented operations: 44% of found graphs have no slot for one (V70), but whoever knows the operation finds its inputs from two problems (V73) |
+| Supported in development | (verified, V74) Reuse of invented operations without labels +.031 [.023, .038], carried by *length* and *wave* (V65); operations improve with more origins and more search (V68); memory over problems of an origin +.05 to +.20 (V57); ordered inputs and functions carry over, wirings do not (V66, V69) |
+| Not supported | A carried state over a start from all rows with enough revisions (it saves computation only, V72); a learned proposer (V70); a second search instead of a longer one (V70); learning to revise beyond practised changes (V71); two floors of invention (V63); an advantage over an ordinary network on the same sorted origins (V68, not distinguishable) |
+| Binding limitation now | Precision of the invented operations: whoever knows the operation finds its inputs from two problems (V73); words of the stream keep a place in 34 to 38% of late origins for *nearer* and *angle* (V74) |
 | Running | `stream-confirm`: the stream on six operations never used in development (PREREG_STREAM_CONFIRM.md) |
-| Next | Packet V5 (R000050/F97): tables found in streams, routing of fit rows and of questions crossed; verifier for V65, V68, V70; prior over operations and changes learned over a stream; judge the GPU worker's V1, V2, T1, C1, C3, D1 submissions |
+| Next | Packet V5 (R000050/F97): tables found in streams, routing of fit rows and of questions crossed; choosing rows for the sake of an operation (DESIGN_ASK.md); prior over operations and changes learned over a stream; judge the GPU worker's V1, V2, T1, C1, C3, D1 submissions |
 | Launch / read | `experiments/swm3/v3cpu/launch.py show`, `frozen.sh DIR run NAME`, `read.py NAME`, always from `swm/` with `PYTHONPATH=src OMP_NUM_THREADS=1` |
 
 ---
