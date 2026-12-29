@@ -1083,3 +1083,17 @@ The review is right. "Restart" in `bodies.fork` computes the same course 8, 16, 
 (Intervals over problems; over trainings all of the *whole state* row stay above zero, the memory row does not. Gain of the 24 rows with everything carried: .126, .291, .134.)
 **What it says.** Erasing the state costs 10 to 25% of what 24 rows bring, so carrying is **SUPPORTED** against erasing at equal further revisions. Against the strongest start from all rows it is not: with 12 revisions the fresh learner is level or better. **The state saves computation; it holds nothing that the raw rows do not give back.** Weights of hypotheses are zero by construction too: they change only when a forecast is checked, which has not happened after the first eight rows.
 **Corrected wording** in V70 and the checkpoint: "no advantage over recomputing", not "worth nothing". The same holds for V62 (GPU worker's packet S1: over reset +.014 n.s., over restart -.006).
+
+## V73. Finding the inputs of an unknown operation: whoever knows the operation finds them, nobody else does (diagnosis `pairs.py`, 96 origins of four development operations, 02:41 UTC 2026-12-29)
+
+15 to 66 pairs an origin, two of them right. Share of origins in which the most probable pair is right / both right pairs are among the first six (length, wave, angle, nearer):
+
+| Reader of a pair | after 2 problems | after 4 | after 8 |
+|---|---|---|---|
+| operations people gave (today's choice of six pairs) | .42 .29 .38 .38 / .29 .17 .33 .29 | .75 .62 .42 .54 / .58 .33 .38 .58 | .96 .88 .54 .79 / .79 .58 .42 .67 |
+| any smooth function of both inputs | .75 .71 .50 .33 / .38 .42 .42 .29 | .67 .83 .58 .54 / .46 .62 .67 .29 | .96 .96 .62 .62 / .46 .67 .62 .33 |
+| average over the learner's space of operations | .71 .50 .38 .17 / .50 .38 .33 .25 | .79 .79 .46 .33 / .58 .54 .46 .33 | .96 .96 .42 .33 / .62 .67 .50 .42 |
+| **the operation itself** | **.92 .92 .67 .88 / .62 .75 .46 .79** | **.96 .96 .67 .96 / .83 .96 .58 .88** | **1.0 1.0 .71 1.0 / .96 1.0 .75 .96** |
+
+**Reading.** With the operation known two problems are enough, with a lead of 9 nats; without it eight are not. Finding the inputs is therefore no separate skill that is missing: it is what a *precise* word buys. *nearer* shows it best: inputs found in .96 with the operation, .33 to .54 without. *angle* stays hard even then (.67 to .71): there is not enough in 32 rows a problem.
+**Consequence.** No detector of pairs is built. A generic test in place of the given operations would help a first invention a little (*wave*, *angle*), not *nearer*. What is binding is again the precision of words and the number of origins behind them (V58, V68); the missing slots of V70 are its shadow. So the arm *long* of the running confirmation is the right lever.

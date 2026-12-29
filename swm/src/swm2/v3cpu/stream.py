@@ -118,8 +118,8 @@ def partner_words(own, other):
     return {n: have[i % len(have)] for i, n in enumerate(own.words)} if have else {}
 
 
-def live(m, space, key, ops, N=16, T=9, fams=None, arms=ARMS, D=20, effort=None, say=None, again=False):
-    """``ops`` [streams][operations], partner streams next to each other (0 and 1, 2 and 3 ...) -> rows {stream, origin, operation, arm, loss [T - 1][cuts], words, kept}, logs of the memories"""
+def live(m, space, key, ops, N=16, T=9, fams=None, arms=ARMS, D=20, effort=None, say=None, again=False, keep=False):
+    """``ops`` [streams][operations], partner streams next to each other (0 and 1, 2 and 3 ...) -> rows {stream, origin, operation, arm, loss [T - 1][cuts], words, kept}, logs of the memories. ``keep``: also the logs, and instead the memories, of *long*"""
     S, rows, kinds = len(ops), [], orders(key, len(ops), ops, N)
     taste = {a: [PG.Taste() for _ in range(S)] for a in arms}
     mem, longer = [Memory(space, again=again) for _ in range(S)], [Memory(space, look=N, again=True) for _ in range(S)]
@@ -157,4 +157,5 @@ def live(m, space, key, ops, N=16, T=9, fams=None, arms=ARMS, D=20, effort=None,
             last[s].append(here)
         if say:
             say(g, rows)
-    return rows, [dict(log=v.log, kin={n: [kinds[s][i] for i in k] for n, k in v.kin.items()}) for s, v in enumerate(mem)], mem
+    logs = [dict(log=v.log, kin={n: [kinds[s][i] for i in k] for n, k in v.kin.items()}) for s, v in enumerate(mem)]
+    return rows, logs + ([dict(long=s, log=v.log, kin={n: [kinds[s][i] for i in k] for n, k in v.kin.items()}) for s, v in enumerate(longer)] if keep else []), longer if keep else mem
