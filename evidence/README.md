@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Revising inherited graphs](reconsider.md) recovered 89/96 after timing changed, but one false replacement caused large harm. Transfer of topology alone remained competitive.
+
 [Output-only repair after calibration](internal.md) located 174/192 internal changes and reduced mean error by 49% versus output correction. The buyer did not reliably beat variance. Five wrong inherited graphs account for 43% of remaining error.
 
 [Eight-probe confirmation](propagate.md) reduced current observations from 268 to 148 within the specified tolerance. A fixed quadratic design challenges attribution to learned priors. The graph uncertainty method failed its equal-work control.
