@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Matched human comparison and software transfer](field.md) found 87.25% correct on 4,960 identical four-observation decisions vs 78.17% human. The sample mean reached 88.29%. Feedback mattered, but the learned strategy failed the stronger comparison in both software domains. This is a narrow decision task.
+
 [Fresh replication and graph revision](valid.md) failed to confirm third-measurement superiority and the fourth-measurement veto. Reopening the graph helped on the same examples but tied a restart.
 
 [Planning experiments that distinguish learned rules](bound.md) in an exploratory test cut error by 24% and 31% with a chosen third measurement on recurring rules. On unrelated devices the same design failed the harm criterion. Choosing two measurements together did not reliably beat one-step planning.
