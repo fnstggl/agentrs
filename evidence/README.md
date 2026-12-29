@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Fresh test of simulated measurements](belief.md) failed the promotion rule. The cheaper reference reopens search after receiving the answer.
+
 [Predicting the result of a measurement](imagined.md) compares simulated program changes with real observations and diagnoses overconfidence.
 
 [Rewarding the ability to teach](consequence.md) tests whether assigning credit through a fresh pupil improves later learning. It also separates the effects of wiring, signs and changes to the gate.
