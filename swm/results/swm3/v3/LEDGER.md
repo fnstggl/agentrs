@@ -894,3 +894,16 @@ The review is right that V4 mixes two things: the edit changes the routing of th
 | Symmetric pair exchanged | 0 exactly | 0 exactly |
 
 Alignment at fit time alone would have given nothing outside from the questions' routing: refuted. Both effects are real; half an edit does harm. On *holds* all are 0; on *other law* both together -.038 [-.071, -.005] outside. Operations are supplied, orders are listed: no learner is credited, and nothing here says that a carried state is worth anything.
+
+### Round 33: the ordered node on the live path (R000050/F97; `tables.py`, `linked.py`; written 2026-12-29 03:06 UTC, after a trial on 24 groups of seed 50, before 96 of seed 51 and before packet V5)
+
+**What is new.** `episode.research_episode` takes a bench of tables: before every lot the forecast is written down, then the labels are heard, then the belief over four orders and "another law" moves; it stops by itself. The exported artifact is tables, columns and order, no weight and no belief; `episode.deploy` fits a new readout from it, with the routing of fitted rows and of questions separately exchangeable at one fit.
+**Rule.** (1) *Live*: loss plus price below buying nothing AND below six lots for everyone, lower bounds above zero over all kinds. (2) *Routing at deployment*: roles exchanged, outside, questions' routing at the same weights, lower bound above zero; inside and symmetric 0. (3) *Feedback*: own over crossed and over blind. (4) *State*: belief carried over belief put back before lot 4, lower bound above zero, else no credit for state. (5) *Against the exact mixture on the same purchases*: reported; the cheaper supported one is kept.
+**Expected.** 1 to 3 hold; 4 fails: with exact likelihoods the belief holds nothing the rows do not give back; 5: the mixture is a little better where another law holds. No learner is credited: everything here is listed and weighed.
+
+*Round 33, outcome (`lin0`, 96 fresh groups of my own, read 03:11 UTC; loss plus price, groups as units).* Locked on other groups: donor's rows used, prior of another law .1, stop at .9999 (the edge of the grid).
+(1) **Live holds:** over buying nothing +.493 [.333, .653], over six lots for everyone +.022 [.017, .027]; 3.2 lots on average, none where nobody asks. Where the law simply holds it costs .039 [.033, .044] in lots.
+(2) **Routing at deployment holds:** roles exchanged, outside, only the questions rerouted at the same weights +.425 [.249, .601]; inside exactly 0. The fitted rows' routing +.151 [.095, .207] outside, +.171 [.113, .229] inside.
+(3) **Feedback holds** (roles exchanged): own over crossed +.429 [.290, .569], over blind +.175 [.139, .212].
+(4) **State: no credit,** as predicted: carried over put back +.004 [-.010, .017] over all kinds. Rebuilt from all lots the belief is the same number for number, by construction.
+(5) **The exact mixture is better** than the one exported order: .025 [.014, .037], all of it where another law holds (.101 [.056, .147]). It is the supported ordinary answer. No learner is credited.

@@ -20,6 +20,7 @@ from . import keyed as KE
 from . import lab as LAB
 from . import learn as LE
 from . import solve as SO
+from . import tables as TB
 from . import workspace as WS
 
 A = {n: i for i, n in enumerate(WS.ACTIONS)}
@@ -424,6 +425,9 @@ def research_episode(investigator, public_env, budget, rng, intervention=None, *
         assert intervention is None and state is None and questions is None and candidates is None      # an experimenter's hand goes into the policy (``scouted``: tell)
         return LAB.episode(policy, public_env, budget, rng, memory, **scarce)
     assert not scarce, sorted(scarce)
+    if isinstance(public_env, TB.Bench):                                                     # operations supplied as tables: ``policy`` is the rule of buying and stopping (tables.py)
+        assert investigator is None and state is None and questions is None and candidates is None and memory is None
+        return TB.episode(policy, public_env, budget, rng, intervention)
     iv = intervention or Intervention()
     s = state or begin(investigator, public_env, budget, rng)
     if memory is not None and getattr(s, "had", None) is None:                               # which entries were taken in this episode, and which entry a hypothesis is (-1: written)
@@ -477,9 +481,12 @@ def updates(art, plan, budget):
     return (art.left * M / (3 * plan.flops * art.n).clamp(min=1)).floor().clamp(1, budget.final)
 
 
-def deploy(art, env, budget, key, judge, prob=None, train=False, seed="deployment"):
+def deploy(art, env, budget, key, judge, prob=None, train=False, seed="deployment", **routes):
     """Outside the researcher: a fresh learner from the artifact alone, new random weights, new memories of the update rule; it learns from the rows that were bought and is judged on private ones.
-    ``prob`` [G]: problem of every artifact when there are several for one problem."""
+    ``prob`` [G]: problem of every artifact when there are several for one problem. ``routes``: only for graphs with ordered table nodes (tables.deploy)."""
+    if isinstance(art, TB.Ordered):
+        return TB.deploy(art, env, judge, **routes)
+    assert not routes, sorted(routes)
     prob = torch.arange(env.B, device=env.dev) if prob is None else prob
     X, y, on = env.rows(art.n if len(art.n) == env.B else torch.zeros(env.B, dtype=torch.long, device=env.dev).scatter_reduce(0, prob, art.n, "amax"))
     plan = G.Plan(art.graphs, prob, env.B)
