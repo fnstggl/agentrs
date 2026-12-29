@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Learning which measurement to buy](action.md) failed against simple acquisition and random choice on 80 fresh problems.
+
 [Learning how to weigh evidence](credit.md) improves the initial estimate and transfers on shorter problems. The live 80-problem test missed its promotion threshold.
 
 [Why the last answer can hurt](revision_timing.md) separates the question, the search schedule and the choice of a replacement. Calibration failed to eliminate large regressions.
