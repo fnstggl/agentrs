@@ -1771,3 +1771,19 @@ D = loss after the twin's replies minus loss after true ones, one graph chosen o
 2. *Ranking by a refit on simulated labels* beats agreement at the same rows after true replies (*waves* +.020 [.002, .039] met, +.033 [.011, .055] never met; *named* +.012 [-.006, .029] met, +.027 [.010, .044] never met) but still loses to *keep* on never-met parts: it softens the damage, it does not lift it.
 3. What a graph's structure says is worth little here even when it is not spoiled: +.013 to +.026 of a room of about .20 to the true graph. 32 labels are charged to every number.
 **What follows.** Clause 2 (8 choose, 8 fit) and the reviewer's rival (the same 16 labels, candidates ranked after their real refit, F134) are compared on the same candidates in the next integrated test, `abstract.py`; nothing is adopted before that.
+
+**Round 51, practice outcome** (`mk1`, `mk2`; kinds 1.0 to 1.3, 128 new operations each, 1,024 past problems of 24 labels; 23:24 UTC). Mean loss after 0, 8, 24, 48 labels:
+
+| what the past gave | 0 | 8 | 24 | 48 |
+| --- | --- | --- | --- | --- |
+| nothing, smooth field | .858 | .791 | .713 | .659 |
+| covariance, own kind | .805 | .725 | .659 | .616 |
+| **maker, own kind** | **.789** | **.683** | **.613** | **.582** |
+| covariance / maker, mixed kinds | .838 / .839 | .772 / .775 | .698 / .731 | .647 / .703 |
+| covariance / maker, a foreign kind | .854 / .878 | .825 / .917 | .756 / .871 | .704 / .829 |
+| the kind known (65,536 of its operations) | .786 | .666 | .562 | .516 |
+
+1. **(A) form, not capacity:** the own maker is under the own covariance on 4 of 4 kinds after 8 and 24 labels, on 3 of 4 after 48 (kind 1.2: .640 against .637); the maker of a mixed past of the same size is no better than its covariance after 8 labels and worse after 24 and 48. After 8 labels .017 are missing to somebody who knows the kind.
+2. **It is surer than it should be where it cannot make the operation:** gap to the known kind .017, .051, .066 with more labels, and a foreign maker does far more harm than a foreign covariance (.917 against .825 after 8). Two remedies run on the same kinds: an unknown roughness of every operation (the CPU worker's, `mk3`) and beside it a small free field of 32 numbers (`mk4`).
+3. My first ceiling was wrong (the likeliest 1,024 of the list, labels trusted by .85: .724 where the maker had .677). Replaced by `known`: all 65,536 weighed by the labels, drawn by weight. Numbers of "the kind known" in rounds before this one after 8 labels are too high by .01 to .05.
+**Next:** the better of the two remedies is frozen and answers KINDS1 (24 kinds) and MAKERS1 (16 kinds, registered by the CPU worker before drawing), own and mixed, once.

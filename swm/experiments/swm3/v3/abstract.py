@@ -220,7 +220,7 @@ if __name__ == "__main__":
         say("world", k, done[k]["note"], round(time.time() - t0), "s", "" if quiet else {arm: [round(float(done[k]["L"]["recurring", arm, "belief", n][0::2].mean()), 3) for n in STOPS] for arm in dict.fromkeys(q[1] for q in done[k]["L"] if ("recurring", q[1], "belief", 8) in done[k]["L"])} if kw.get("short") else {arm: [round(float(done[k]["L"]["recurring", arm, "belief", n][0::2].mean()), 3) for n in STOPS] for arm in ("words, maker", "words, own past", "words, mixed past", "words, smooth field", "words, waves", "no words, own past", "no words, waves")})
     U = {key: torch.stack([torch.stack([done[k]["L"][key][q::2].mean() for q in (0, 1)]) for k in range(a, b)]) for key in done[a]["L"]}       # [worlds, (word, never met)]
     for key in dict.fromkeys(k[:3] for k in U):
-        say("   ", " / ".join(key).ljust(56), {n: [round(float(v), 3) for v in U[(*key, n)].mean(0)] for n in STOPS})
+        say("   ", " / ".join(key).ljust(56), {n: [round(float(v), 3) for v in U[(*key, n)].mean(0)] for n in STOPS if (*key, n) in U})
     over, n_ = {}, b - a
     for who in ("recurring", "absent"):
         for arm in ("words, maker", "words, maker, crossed"):                                # ranked after the fit against ranked before, the same candidates
@@ -234,7 +234,7 @@ if __name__ == "__main__":
                                                                                                                                                          ("words, mixed past", "words, waves"), ("words, own past", "no words, waves")]:
                 if (who, x, what, 8) in U and (who, y, what, 8) in U:
                     for q, twin in enumerate(("f a word", "f never met")):
-                        over[f"{who}, {twin}, {what}: {x} over {y}"] = {n: evidence.pair(U[who, y, what, n][:, q], U[who, x, what, n][:, q], n_) for n in STOPS}
+                        over[f"{who}, {twin}, {what}: {x} over {y}"] = {n: evidence.pair(U[who, y, what, n][:, q], U[who, x, what, n][:, q], n_) for n in STOPS if (who, x, what, n) in U and (who, y, what, n) in U}
     for k, v in over.items():
         say("     ", k.ljust(92), v)
     RD.save(f"v3_abstract_{name}", dict(what="words and learned covariance inside a new composition", settings=kw, loss={" / ".join(map(str, k)): [round(float(q), 4) for q in v.mean(0)] for k, v in U.items()}, over=over, by_world={" / ".join(map(str, k)): [[round(float(q), 5) for q in r] for r in v] for k, v in U.items()},
