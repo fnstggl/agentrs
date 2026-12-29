@@ -1045,7 +1045,7 @@ One common state after eight rows, only the body in the slot is exchanged, 24 ne
 | state of eight rows over restart with 32 | +.001 [-.001, .003] | +.002 [.000, .003] |
 
 **Decisions as written.** Learned proposals do **not** advance: the proposer is dropped for good (packet S1 says the same with the GPU worker's placement, V62). Searching again is **UNSUPPORTED** against one long search of equal seconds: what V68 credits to searching again is *more search over all origins*, not the second round. **The simplest form stays: random starts, long search over all origins of a word.** The body matters: **SUPPORTED**. Trainings as units (F90): the same, except learned over random with true pairs +.017 [.009, .024], which does not help since *blind* is level with *learned*.
-**Third confirmation that a carried state of beliefs is worth nothing** within a problem (+.001 to +.002 over a restart), after V49 and V62.
+~~Third confirmation that a carried state of beliefs is worth nothing within a problem.~~ **Withdrawn, see V72:** the restart computes the same course again; +.001 to +.002 measures only the different first body.
 **Binding now:** on found graphs only 56% have a slot at all (*length* .96, *wave* .71, *angle* .33, *nearer* .25). Where there is no slot, no function can help; the two operations that gained nothing in V56 and V65 are the two that find no slot.
 
 ## V71. A network that learns to revise learns the changes it practised, nothing more (second part of DESIGN_REVISE; 200 groups with held-out mechanisms, one seed; 02:28 UTC 2026-12-29)
@@ -1066,3 +1066,20 @@ A small attention network (seven kinds of change, five of them practised in 4000
 **Limits:** one seed. Seeds 2 and 3 were announced and are stopped at 2500 of 4000 steps, because rules 2 and F95 fail by 7 to 17 half-widths and no seed turns that; for rule 1 (7.6% against 10%) this leaves the verdict INCONCLUSIVE over seeds. Training loss still falls by 1.5% per 1000 steps, so *practised* kinds are mildly training-limited. The purse is not learned well: 1.7 lots were bought on the side of no value.
 **Decision:** no second architecture for revising. Listed changes stay with exact weighing. What a learner could add is the *list*: kinds of change that experience shows to occur, which is what the network did for *shifted*. Not pursued before the next point.
 **What limits the strongest learner now** is not revising but finding (V65, V68, V70): on found graphs 44% of the problems have no slot for an invented operation. That is the next question.
+
+## V72. Correction to V49, V62 and V70: the carried state is worth something, but only as computation already done (R000050/F97; screen `resets.py`, 192 test problems, 4 trainings, 02:38 UTC 2026-12-29)
+
+The review is right. "Restart" in `bodies.fork` computes the same course 8, 16, 32 again. With the body the state was made with, it equals the carried state **exactly, by construction**. My sentence "a carried state of beliefs is worth nothing" does not follow from it; it only says that recomputing works. Now the state after eight rows is copied, one part is put back to its beginning, and every arm gets the same 24 rows and the same number of revisions.
+
+| Loss added at 32 rows against carrying | tables | mechanisms | made with operations |
+|---|---|---|---|
+| memory h put back | +.008 [.002, .013] | +.012 [.000, .025] | +.007 [.001, .013] |
+| weights of the hypotheses put back | 0 exactly | 0 exactly | 0 exactly |
+| scales and shares put back | +.021 [.010, .032] | +.055 [.031, .080] | +.008 [.002, .015] |
+| **whole state put back, rows kept** | **+.033 [.019, .047]** | **+.059 [.035, .083]** | **+.014 [.005, .024]** |
+| whole state and the first eight rows gone | +.062 [.041, .084] | +.145 [.101, .190] | +.051 [.032, .071] |
+| all 32 rows at once from the beginning, 12 revisions (number chosen on practice) | +.010 [-.005, .026] | **-.019 [-.035, -.003]** | +.005 [-.011, .022] |
+
+(Intervals over problems; over trainings all of the *whole state* row stay above zero, the memory row does not. Gain of the 24 rows with everything carried: .126, .291, .134.)
+**What it says.** Erasing the state costs 10 to 25% of what 24 rows bring, so carrying is **SUPPORTED** against erasing at equal further revisions. Against the strongest start from all rows it is not: with 12 revisions the fresh learner is level or better. **The state saves computation; it holds nothing that the raw rows do not give back.** Weights of hypotheses are zero by construction too: they change only when a forecast is checked, which has not happened after the first eight rows.
+**Corrected wording** in V70 and the checkpoint: "no advantage over recomputing", not "worth nothing". The same holds for V62 (GPU worker's packet S1: over reset +.014 n.s., over restart -.006).
