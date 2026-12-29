@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Paired active investigation](transfer_twins.md) finds a reproducible benefit from revising what runs. Even fixed wiring retains a large feedback effect. Adaptive question choice failed its test.
+
 [Inferring internal decisions](inverse.md) improved error in 20 of 24 histories at 12 examples. Two large failures left average superiority unresolved.
 
 [Testing which knowledge transfers](carry.md) shows strong early memory effects, a benefit over replay on straight boundaries and failure on the primary mixed test.
