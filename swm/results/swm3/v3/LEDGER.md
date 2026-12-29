@@ -1471,3 +1471,19 @@ Gain in loss, positive = the first is better, 16 blocks, 24 labels:
 **Not "unresolved headroom" any more (F117).** Diagnosis after the exam on its opened problems, same rows (`op43`, the improving list of round 44): it beats the net by .007 [.003, .012], .017 [.011, .023], .016 [.009, .024] after 8, 24, 48 labels (*waves*) and the locked ordinary whole by -.003, .011 [.006, .016], .024 [.017, .031]. So the net was not at the limit of information; a cheaper method without practice was nearer to it. At 48 labels the net had led the locked rival (+.008 [.005, .012] on identical rows, not a registered point); that lead was the rival's weakness.
 **My expectation** (asking holds; inference and whole +.01 on *waves*, level or behind on *named*) was too high.
 **What I take from it.** A net practised on a simulator approximates the inference that the simulator already allows. It can earn something only where the ordinary side lacks what practice gives: a family of functions nobody can write down, or knowledge carried from problem to problem. Cost: 2.5 hours of the card.
+
+### Packet V8 of the CPU worker, practice (14:55 UTC; `fork8.py`, my own ordinary reader, no learned part, first run, nothing tuned; the practice keys were opened by the scoring part only)
+
+A donor's law with two known quantities; beyond a border one of them may be read from *any* other ordered pair of columns, or be computed by another word of a bank. 96 groups of 24 histories, 3 recipients each (nothing changed, rebound, other word), two lots of four labels out of 24 bought through `research_episode`, ONE change committed after them, a fresh learner on the bought 16 rows and on the common 32. Gain in loss, positive = the first is better, histories in 16 blocks:
+
+| | bank the founder made | bank it replayed |
+|---|---|---|
+| committed change over keeping the donor's graph, own 16 rows | +.051 [.027, .075] | +.038 [.016, .060] |
+| the same, common 32 rows | +.074 [.049, .099] | +.053 [.035, .071] |
+| decided from own replies over the next recipient's, own 16 | +.107 [.076, .138] | +.076 [.050, .103] |
+| the same, common 32 | +.160 [.121, .200] | +.117 [.087, .146] |
+| *knowing* prior over the open one, common 32 | +.009 [-.003, .022] | +.005 [-.004, .015] |
+| right change found: nothing / rebound / word | .99 / .23 / .39 | .94 / .21 / .30 |
+
+The made bank over the replayed one, change carried out on the common 32 rows: +.060 [.004, .117]; the part of it that the change brings (gain over keeping): +.031 [.008, .054]. At own 16: +.037 [-.008, .081], not decided. **Practice, not a result:** the sealed packet decides, and the CPU worker's judge carries the changes out itself (F121). An ordinary reader gets all of this, so nothing here speaks for a learned investigator; what is under test is the founder's bank. The refit throws the donor's law away: the mixture before the refit has .51, the refitted graph .83 (own 16) and .73 (common 32).
+**For the sealed packet the settings stay as they are:** two lots of four, 32 draws of the units, trust 1, both priors handed in, *open* first.

@@ -89,13 +89,15 @@ def improve(v, x, c, k, y, on, steps, g):
 
 
 @torch.no_grad()
-def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0):
-    """-> loss [S, T], whether an old idea was recognised rightly [S, T], chance given to a new idea [S, T]"""
+def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0, take=None):
+    """-> loss [S, T], whether an old idea was recognised rightly [S, T], chance given to a new idea [S, T]
+    ``take`` (problem number, how often the operation was there before [S]) -> labels bought [S], at most ``m``: the rows beyond are neither paid nor read"""
     S, T, g = len(which), len(ps), torch.Generator("cuda").manual_seed(seed)
     s, M, L, right, fresh, owner = torch.arange(S, device="cuda"), Ideas(S, T, m), [], [], [], torch.full((S, T), -1, device="cuda")
     for t, D in enumerate(ps):
         R = M.rolled() if arm == "foreign" else M
         ks = D.k[:, None].expand(-1, D.x.shape[1])
+        paid = torch.ones(S, m, dtype=torch.bool, device="cuda") if take is None else torch.arange(m, device="cuda")[None] < take(t, (which[:, :t] == which[:, t][:, None]).sum(1))[:, None]
         had = torch.where(R.n > 0, (R.n / (t + 1)).log(), -torch.inf)                        # [S, T] ideas; the last place: a new one
         new = torch.full((S,), -math.log(t + 1), device="cuda")
         if arm == "alone":
@@ -114,16 +116,16 @@ def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0):
             j = I.worth(I.decode(F.values(v, D.x), D.curves, D.k), torch.log_softmax(a, 1), I.decode(F.values(v, D.z), D.asked, D.k), free, lot, g)
             free = free.scatter(1, j, False)
             got.append(j)
-            b = O.rows(D, j)
-            wI = wI + TRUST * score(F.values(V, b.x), b.curves, ks[:, :lot], b.y).sum(2)
-            wN = wN + TRUST * O.proof(lib, N, b).sum(2)
+            b, q = O.rows(D, j), paid[:, sum(len(v[0]) for v in got[:-1]):][:, None, :lot]
+            wI = wI + TRUST * (score(F.values(V, b.x), b.curves, ks[:, :lot], b.y) * q).sum(2)
+            wN = wN + TRUST * (O.proof(lib, N, b) * q).sum(2)
         j = torch.cat(got, 1)
         b = O.rows(D, j)
         each = torch.cat([torch.logsumexp(wI.view(S, T, P), 2), torch.logsumexp(wN, 1, keepdim=True)], 1)      # [S, T + 1]
         q = torch.softmax(each, 1)
         old = each[:, :T].argmax(1)
         # the likeliest old idea and a new one, each improved on its rows
-        k0, on0 = ks[:, :m], torch.ones(S, m, dtype=torch.bool, device="cuda")
+        k0, on0 = ks[:, :m], paid
         fromlist = F.packed(lib, torch.multinomial(torch.softmax(torch.where(torch.isfinite(wN), wN, -1e9), 1), P, replacement=True, generator=g))
         vN = improve(fromlist, b.x, b.curves, k0, b.y, on0, steps, g)
         rows = [torch.cat([getattr(R, n)[s, old], new_], 1) for n, new_ in (("x", b.x), ("c", b.curves), ("k", k0), ("y", b.y), ("on", on0))]
@@ -146,7 +148,7 @@ def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0):
             use, to = share > .5, torch.where(share > .5, old, torch.full_like(old, t))      # place t is free: at most one idea a problem
         place = M.on[s, to].sum(1, keepdim=True) + torch.arange(m, device="cuda")[None]
         r = s[:, None]
-        M.x[r, to[:, None], place], M.c[r, to[:, None], place], M.y[r, to[:, None], place], M.k[r, to[:, None], place], M.on[r, to[:, None], place] = b.x, b.curves, b.y, k0, True
+        M.x[r, to[:, None], place], M.c[r, to[:, None], place], M.y[r, to[:, None], place], M.k[r, to[:, None], place], M.on[r, to[:, None], place] = b.x, b.curves, b.y, k0, on0
         if arm == "foreign":
             a = [getattr(M, n)[s, to][:, :m * (t + 1)] for n in ("x", "c", "k", "y", "on")]
             M.V[s, to] = improve(torch.where(use[:, None, None], M.V[s, to], vN), a[0], a[1], a[2].clamp(min=2), a[3], a[4], steps, g)
@@ -157,7 +159,124 @@ def stream(ps, which, arm, lib, m=8, lots=(4, 4), steps=300, seed=0):
     return torch.stack(L, 1), torch.stack(right, 1).float(), torch.stack(fresh, 1)
 
 
-if __name__ == "__main__":
+@torch.no_grad()
+def several(ps, which, lib, m=8, lots=(4, 4), steps=300, seed=0, H=16, G=4, alpha=1., faith=TRUST):
+    """As ``kept``, but nobody has to decide at once which problems belong together: H competing histories (partitions of the problems so far) live on with their evidence. An idea is a SET of problems; the same set in several histories is one idea.
+    A new problem weighs every idea by the histories that hold it; the G likeliest and a new one take in its rows, are improved, and answer as a mixture; then every history branches and the H likeliest stay.
+    ``faith``: weight of a label in the evidence for a history, ``alpha``: how readily something new is expected. -> loss, share of belief on ideas made of the right problems alone [S, T]"""
+    S, T, g, r = len(which), len(ps), torch.Generator("cuda").manual_seed(seed), torch.arange(len(which), device="cuda")
+    U = T * (G + 1)
+    V, mask, live = torch.zeros(S, U, P, 4 * F.J, device="cuda"), torch.zeros(S, U, T, dtype=torch.bool, device="cuda"), torch.zeros(S, U, dtype=torch.bool, device="cuda")
+    part, lw = torch.zeros(S, H, U, dtype=torch.bool, device="cuda"), torch.full((S, H), -torch.inf, device="cuda")
+    lw[:, 0] = 0
+    X, C, Y, K, L, right = [], [], [], [], [], []
+    for t, D in enumerate(ps):
+        ks, n = D.k[:, None].expand(-1, D.x.shape[1]), mask.sum(2)
+        inside = torch.logsumexp(torch.where(part, lw[..., None], -torch.inf), 1) if t else torch.full((S, U), -torch.inf, device="cuda")
+        had, new = inside + torch.where(n > 0, n, 1).log() - math.log(t + alpha), torch.full((S,), math.log(alpha / (t + alpha)), device="cuda")
+        top = min(U, 24)
+        near = had.topk(top, 1).indices                                                      # ideas that some history holds
+        hs = had.gather(1, near)
+        Vn = V[r[:, None], near].flatten(1, 2)
+        wI, wN = (hs[..., None] - math.log(P)).expand(-1, -1, P).flatten(1), (new[:, None] - math.log(N)).expand(-1, N)
+        pI, pN, free, got = torch.zeros_like(wI), torch.zeros(S, N, device="cuda"), torch.ones(S, D.x.shape[1], dtype=torch.bool, device="cuda"), []
+        for lot in lots:
+            i, a = O.drawn(torch.cat([wI + TRUST * pI, wN + TRUST * pN], 1), 512, g)
+            a = torch.where(torch.isfinite(a), a, -1e9)
+            v = torch.where((i < Vn.shape[1])[..., None], Vn.gather(1, i.clamp(max=Vn.shape[1] - 1)[..., None].expand(-1, -1, 4 * F.J)), F.packed(lib, (i - Vn.shape[1]).clamp(min=0)))
+            j = I.worth(I.decode(F.values(v, D.x), D.curves, D.k), torch.log_softmax(a, 1), I.decode(F.values(v, D.z), D.asked, D.k), free, lot, g)
+            free = free.scatter(1, j, False)
+            got.append(j)
+            b = O.rows(D, j)
+            pI = pI + score(F.values(Vn, b.x), b.curves, ks[:, :lot], b.y).sum(2)
+            pN = pN + O.proof(lib, N, b).sum(2)
+        b, k0 = O.rows(D, torch.cat(got, 1)), ks[:, :m]
+        X.append(b.x), C.append(b.curves), Y.append(b.y), K.append(k0)
+        x, c, y, k = (torch.cat(q, 1) for q in (X, C, Y, K))                                 # all rows of the stream so far
+        eI, eN = torch.logsumexp((faith * pI).view(S, top, P), 2) - math.log(P), torch.logsumexp(faith * pN, 1) - math.log(N)
+        best = (hs + eI).topk(min(G, top), 1)
+        e, u = eI.gather(1, best.indices), near.gather(1, best.indices)                      # the ideas that take the new rows in
+        ids, there = t * (G + 1) + torch.arange(G + 1, device="cuda"), torch.isfinite(best.values)
+        for q in range(G + 1):
+            if q < G:
+                if not bool(there[:, q].any()):
+                    continue
+                m_ = mask[r, u[:, q]].clone()
+                w = (TRUST * pI).view(S, top, P)[r, best.indices[:, q]]
+                v0 = V[r, u[:, q]].gather(1, torch.multinomial(torch.softmax(w, 1), P, replacement=True, generator=g)[..., None].expand(-1, -1, 4 * F.J))
+            else:
+                m_, v0 = torch.zeros(S, T, dtype=torch.bool, device="cuda"), F.packed(lib, torch.multinomial(torch.softmax(TRUST * pN, 1), P, replacement=True, generator=g))
+            m_[:, t] = True
+            on = m_[:, :t + 1].repeat_interleave(m, 1)
+            most = int(on.sum(1).max())
+            at = on.float().topk(most, 1).indices                                            # only rows that somebody uses
+            V[:, ids[q]] = improve(v0, x[r[:, None], at], c[r[:, None], at], k[r[:, None], at], y[r[:, None], at], on.gather(1, at), steps, g)
+            mask[:, ids[q]] = m_
+        share = torch.log_softmax(torch.cat([best.values, (new + eN)[:, None]], 1), 1)       # [S, G + 1]
+        say = torch.stack([torch.logsumexp(O.true(I.decode(F.values(V[:, i], D.z), D.asked, D.k), D.asked_y), 1) - math.log(P) for i in ids.tolist()], 1)
+        L.append(-torch.logsumexp(say + share[..., None], 1).mean(1))
+        same = which[:, :t + 1] == which[:, t][:, None]
+        pure = torch.stack([(mask[:, i, :t + 1] & ~same).sum(1) == 0 for i in ids.tolist()], 1)
+        alone = mask[:, ids[G], :t + 1].sum(1)[:, None].expand(-1, G + 1).clone()
+        alone[:, :G] = 0
+        seen = same[:, :t].any(1)
+        fine = torch.where(seen[:, None], pure & (alone == 0), pure)
+        right.append((share.exp() * fine).sum(1))
+        # every history branches: the new problem joins one of its ideas, or stands alone
+        join = lw[..., None] + torch.where(part.gather(2, u[:, None].expand(-1, H, -1)), 0., -torch.inf) + (n.gather(1, u).clamp(min=1).log() + e)[:, None]
+        w = torch.cat([join, (lw + math.log(alpha) + eN[:, None])[..., None]], 2).flatten(1)
+        z = w.topk(H, 1)
+        h, q = z.indices // (G + 1), z.indices % (G + 1)
+        part = part.gather(1, h[..., None].expand(-1, -1, U)).clone()
+        old = torch.cat([u, torch.zeros(S, 1, dtype=torch.long, device="cuda")], 1).gather(1, q)
+        part.scatter_(2, old[..., None], part.gather(2, old[..., None]) & (q == G)[..., None])
+        part.scatter_(2, ids[q][..., None], True)
+        lw = z.values - torch.logsumexp(z.values, 1, keepdim=True)
+        part &= torch.isfinite(lw)[..., None]
+    return torch.stack(L, 1), torch.stack(right, 1).float(), torch.logsumexp(torch.where(part, lw[..., None], -torch.inf), 1).exp()
+
+
+PLANS = {"8 each": lambda t, n: torch.full_like(n, 8), "14 then 6": lambda t, n: torch.where(n == 0, 14, 6), "20 then 4": lambda t, n: torch.where(n == 0, 20, 4), "24, 8, then 0": lambda t, n: torch.where(n == 0, 24, torch.where(n == 1, 8, 0)),
+         "4 then 9": lambda t, n: torch.where(n == 0, 4, 9), "by place 14 to 2": lambda t, n: torch.full_like(n, (14, 13, 12, 11, 10, 9, 7, 6, 5, 4, 3, 2)[t])}
+
+if __name__ == "__main__" and sys.argv[1] == "invest":                                       # is there anything to win by spending the same labels unevenly? every arm is told which problems belong together
+    contract.check()
+    kw = dict(a.split("=", 1) for a in sys.argv[3:])
+    print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
+    S, T, t0 = int(kw.get("streams", 64)), 12, time.time()
+    lib, rec = O.Lib(N, torch.Generator("cuda").manual_seed(4300)), {}
+    ps, which = world(S, T, 3, kw.get("kind", "waves"), int(kw.get("seed", 9700)))
+    before = torch.stack([(which[:, :t] == which[:, t][:, None]).sum(1) for t in range(T)], 1)
+    for n, f in PLANS.items():
+        bought = torch.stack([f(t, before[:, t]) for t in range(T)], 1).float()
+        rec[n], _, _ = stream(ps, which, kw.get("arm", "told"), lib, m=24, lots=(4, 4, 8, 8), take=f)
+        print(n.ljust(20), round(float(rec[n].mean()), 4), "labels a problem", round(float(bought.mean()), 2), {b: round(float(rec[n][before == b].mean()), 3) for b in range(5)}, "over 8 each", evidence.pair(rec["8 each"].mean(1), rec[n].mean(1), 16), round(time.time() - t0), "s", flush=True)
+    RD.save(f"v3_kept_{sys.argv[2]}", dict(what="practice: labels spent unevenly", streams=S, loss={k: round(float(v.mean()), 4) for k, v in rec.items()}, over={k: evidence.pair(rec["8 each"].mean(1), v.mean(1), 16) for k, v in rec.items()}, complete=True))
+elif __name__ == "__main__" and sys.argv[1] == "tune":
+    contract.check()
+    kw = dict(a.split("=", 1) for a in sys.argv[3:])
+    print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
+    S, T, t0 = int(kw.get("streams", 32)), int(kw.get("length", 12)), time.time()
+    lib = O.Lib(N, torch.Generator("cuda").manual_seed(4300))
+    ps, which = world(S, T, 3, "waves", int(kw.get("seed", 9700)))
+    before = torch.stack([(which[:, :t] == which[:, t][:, None]).sum(1) for t in range(T)], 1)
+    out = {}
+    show = lambda n, L, R: print(n.ljust(40), round(float(L.mean()), 4), {b: round(float(L[before == b].mean()), 3) for b in range(5)}, "belief on the right", {b: round(float(R[before == b].mean()), 2) for b in range(5)}, round(time.time() - t0), "s", flush=True)
+    for a in kw.get("arms", "alone,kept,told").split(","):
+        out[a], R, _ = stream(ps, which, a, lib)
+        show(a, out[a], R)
+    for f in (float(q) for q in kw.get("faith", ".4,.6,.85").split(",")):
+        for al in (float(q) for q in kw.get("alpha", "1").split(",")):
+            for h in (int(q) for q in kw.get("H", "16").split(",")):
+                n = f"several, faith {f}, alpha {al}, H {h}"
+                out[n], R, _ = several(ps, which, lib, H=h, alpha=al, faith=f)
+                show(n, out[n], R)
+    a = "kept" if "kept" in out else None
+    for n in out:
+        if a and n != a:
+            print(n, "over kept", evidence.pair(out[a].mean(1), out[n].mean(1), 16), flush=True)
+    RD.save(f"v3_kept_{sys.argv[2]}", dict(what="practice", streams=S, length=T, loss={k: round(float(v.mean()), 4) for k, v in out.items()}, by_before={k: {b: round(float(v[before == b].mean()), 4) for b in range(5)} for k, v in out.items()}, complete=True))
+elif __name__ == "__main__":
     contract.check()
     name, kw, t0 = sys.argv[1], dict(a.split("=", 1) for a in sys.argv[2:]), time.time()
     print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)

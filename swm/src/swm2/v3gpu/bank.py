@@ -56,15 +56,15 @@ def readings(tables, slots, X):
     return torch.stack(out, 1).clamp(-4, 4)
 
 
-def quantities(tables, slots, nodes, change, X, outside):
-    """[B, n, 2]: the graph of an artifact on rows X. ``nodes`` [B, 2]: table * 2 + order; ``change`` [B]: hypothesis, used where ``outside``"""
+def quantities(tables, slots, nodes, change, X, outside, far=None):
+    """[B, n, 2]: the graph of an artifact on rows X. ``nodes`` [B, 2]: table * 2 + order; ``change`` [B]: hypothesis, used where ``outside``; ``far`` [B, 4]: the columns read there by the changed node, if not ``slots``"""
     B, T, n, r, out = len(X), tables.shape[1], X.shape[1], torch.arange(len(X), device=X.device), []
     c, on = (change - 1).clamp(0, 8 * T - 1), (change > 0) & (change <= 8 * T)
     for q in (0, 1):
         a, b = (X.gather(2, slots[:, 2 * q + i, None, None].expand(-1, n, 1))[..., 0] for i in (0, 1))
-        read = lambda t, o: TB.table(tables[r, t], torch.where(o[:, None] == 1, b, a), torch.where(o[:, None] == 1, a, b)).clamp(-4, 4)
+        read = lambda t, o, a=a, b=b: TB.table(tables[r, t], torch.where(o[:, None] == 1, b, a), torch.where(o[:, None] == 1, a, b)).clamp(-4, 4)
         old, m = read(nodes[:, q] // 2, nodes[:, q] % 2), c % (4 * T)
-        new = read(m // 4, m % 4 // 2) * torch.where(m % 2 == 1, -1.0, 1.0)[:, None]
+        new = read(m // 4, m % 4 // 2, *(() if far is None else (X.gather(2, far[:, 2 * q + i, None, None].expand(-1, n, 1))[..., 0] for i in (0, 1)))) * torch.where(m % 2 == 1, -1.0, 1.0)[:, None]
         out.append(torch.where((on & (c // (4 * T) == q))[:, None] & outside, new, old))
     return torch.stack(out, 2)
 
@@ -102,6 +102,7 @@ class Grafted:
     slots: torch.Tensor
     nodes: torch.Tensor
     change: torch.Tensor
+    far: object = None                                                                       # [B, 4] columns of the changed node beyond the border; None: the donor's
 
     def swapped(self, change):
         return replace(self, change=change)
@@ -172,7 +173,7 @@ def deploy(art, bench, judge=None, donor=False, chunk=8):
     X, y, on = bench.bought()
     o, far, last = bench.outside(X), bench.outside(bench.asked), 8 * art.tables.shape[1]
     none = art.change > last
-    K, Q = quantities(art.tables, art.slots, art.nodes, art.change, X, o), quantities(art.tables, art.slots, art.nodes, art.change, bench.asked, far)
+    K, Q = quantities(art.tables, art.slots, art.nodes, art.change, X, o, art.far), quantities(art.tables, art.slots, art.nodes, art.change, bench.asked, far, art.far)
     on_ = on & ~(none[:, None] & o)
     if donor:
         K = torch.cat([K, quantities(art.tables, art.slots, art.nodes, art.change, bench.donor_X, torch.zeros_like(bench.donor_y, dtype=torch.bool))], 1)

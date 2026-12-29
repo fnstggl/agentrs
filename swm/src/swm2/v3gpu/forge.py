@@ -202,7 +202,7 @@ def episode(policy, shop, budget, rng, intervention=None):
         y = shop.buy(j)
         trace.append(SimpleNamespace(stage=t, rows=j, forecast=said, replies=y, seen=-said.gather(2, y[..., None])[..., 0].mean(1)))
         policy.listen(j, y)
-    return graft(shop, policy.tables()[policy.how]), trace, policy
+    return policy.artifact(shop) if hasattr(policy, "artifact") else graft(shop, policy.tables()[policy.how]), trace, policy
 
 
 def graft(shop, table):
