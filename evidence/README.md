@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[The limit of four measurements](end.md) gives exact counterexamples for 12,276 of 12,288 unrelated-switch questions. Training on terminal outcomes failed to beat the immediate learner.
+
 [Teaching a successor to teach](self.md) failed against equal practice in both panels. A follow-up localized much of the loss to later experiments. Replacing only those choices with a simple predictive-impact rule reduced 12-reading MSE by 14% and 24%.
 
 [Normalizing competing graph likelihoods](density.md) reduced 32-reading error by 11.55% and 8.87% on fixed evidence. Evidence changed acquisition paths but the live buyer failed to beat both controls reliably.
