@@ -9,11 +9,11 @@ from . import lives as LI, revise as RV, roles as RO, swap
 KINDS, OPS, SIZE = ("holds", "operation replaced", "other law", "no value"), ("length", "wave", "angle", "nearer"), 12
 
 
-def read(table, X, slots, turned=0):
-    """[rows]: the operation of a table on two columns, in units of its own (mean 0, spread 1 on normal inputs: ``units``)"""
-    a, b = (X[:, slots[1 - turned]], X[:, slots[turned]]) if turned else (X[:, slots[0]], X[:, slots[1]])
+def read(table, X, slots, turned=0, sign=1):
+    """[rows]: the operation of a table on two columns, in units of its own (mean 0, spread 1 on normal inputs: ``units``). A word found without labels has no sign of its own"""
+    a, b = X[:, slots[1 if turned else 0]], X[:, slots[0 if turned else 1]]
     m, s = units(table)
-    return (swap.read(table, a, b) - m) / s
+    return sign * (swap.read(table, a, b) - m) / s
 
 
 def units(table):
@@ -90,7 +90,11 @@ def pack(secret, n, fams, words, points):
 
 
 def turned(table, op):
-    """Privileged: does a word read its inputs the other way round than the operation it stands for (whatever its sign)?"""
+    """Privileged: how does a word stand for the operation: does it read its inputs the other way round, and is it its negative? -> order, sign"""
     w = np.exp(-np.add.outer(RO.GRID ** 2, RO.GRID ** 2) / 2)
-    c = lambda t: abs(np.average((t - np.average(t, weights=w)) * (true(op) - np.average(true(op), weights=w)), weights=w)) / np.sqrt(np.average((t - np.average(t, weights=w)) ** 2, weights=w))
-    return int(c(table.T) > c(table))
+
+    def c(t):
+        u, v = t - np.average(t, weights=w), true(op) - np.average(true(op), weights=w)
+        return np.average(u * v, weights=w) / np.sqrt(np.average(u ** 2, weights=w))
+    o = int(abs(c(table.T)) > abs(c(table)))
+    return o, 1 if c(table.T if o else table) > 0 else -1

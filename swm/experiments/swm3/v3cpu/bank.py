@@ -25,7 +25,7 @@ SETS = ("fresh", "all rows")                                                    
 OWN = ("choice", "mixture", "crossed choice", "crossed mixture", "blind", "donor's nodes")
 TOLD = ("matched", "true")
 ARMS = ("no operations", *(f"{s}: {a}" for s in SETS for a in (*OWN, *TOLD)))
-KEEP = (-1, 0, 0)
+KEEP, FITS = (-1, 0, 0, 1), 16                                                                # as many candidates at most are fitted for a mixture; the rest has no weight worth it
 
 
 def points(n=64):
@@ -36,8 +36,8 @@ def points(n=64):
 
 
 def quick(Z, y, k, w=.6, noise=.3):
-    """A small kernel readout for searching: -> function of rows"""
-    G = lambda A: np.exp(-((A[:, None] - Z[None]) ** 2).sum(-1) / (2 * w * w))
+    """A small kernel readout for searching -> function of rows"""
+    G = lambda A: np.exp(-np.maximum((A ** 2).sum(1)[:, None] + (Z ** 2).sum(1)[None] - 2 * A @ Z.T, 0) / (2 * w * w))
     B = np.linalg.solve(G(Z) + noise * np.eye(len(Z)), np.eye(k)[y] - 1 / k)
 
     def f(A):
@@ -46,8 +46,15 @@ def quick(Z, y, k, w=.6, noise=.3):
     return f
 
 
+def tuned(Z, y, k):
+    """The same with width and noise chosen by one half of the rows foretelling the other"""
+    h = len(y) // 2
+    s = lambda w, e: RV.loss(quick(Z[:h], y[:h], k, w, e)(Z[h:]), y[h:]) + RV.loss(quick(Z[h:], y[h:], k, w, e)(Z[:h]), y[:h])
+    return quick(Z, y, k, *min(itertools.product((.2, .4, .8), (.1, .5)), key=lambda q: s(*q)))
+
+
 def donors(X, y, k, bank, pairs, rows=384):
-    """Which tables, read in which order, did the donor use? One node after the other, twice, by how well half of the donor's rows foretells the other half -> [(table, order), (table, order)]"""
+    """Which tables, read in which order, did the donor use? One node after the other, twice, by how well half of the donor's rows foretells the other half (a sign makes no difference to a readout) -> [(table, order), (table, order)]"""
     V = [[(np.clip(BK.read(t, X[:rows], p, o), -4, 4)) for t in bank for o in (0, 1)] for p in pairs]
     h, best = rows // 2, [None, None]
     raw = [X[:rows][:, list(p)] for p in pairs]
@@ -65,31 +72,35 @@ def one(D, bank, slots, r, host, heard, told):
     X, dy = D.X.astype(float), D.pub["donor_y"].astype(int)
     if "nodes" not in D.__dict__:
         D.nodes = donors(X[:RV.DONOR], dy, k, bank, pairs)
-    base = [(bank[t], o) for t, o in D.nodes]
+    base = [(bank[t], o, 1) for t, o in D.nodes]
     away = {"rows": ROOM.outside(D, rows), "at": ROOM.outside(D, at)}
     J = {"rows": rows, "at": at, "donor": np.arange(RV.DONOR)}
 
     def see(j, nodes, new=None):
-        """Quantities of both nodes; outside, node ``new[0]`` holds the table ``new[1]`` read in the order ``new[2]``"""
-        q = np.stack([BK.read(t, X[J[j]], p, o) for (t, o), p in zip(nodes, pairs)], 1)
+        """Quantities of both nodes; outside, node ``new[0]`` holds the table ``new[1]`` read in the order ``new[2]`` with the sign ``new[3]``"""
+        q = np.stack([BK.read(t, X[J[j]], p, o, s) for (t, o, s), p in zip(nodes, pairs)], 1)
         if new is not None and j != "donor":
-            q[:, new[0]] = np.where(away[j], BK.read(new[1], X[J[j]], pairs[new[0]], new[2]), q[:, new[0]])
+            q[:, new[0]] = np.where(away[j], BK.read(new[1], X[J[j]], pairs[new[0]], new[2], new[3]), q[:, new[0]])
         return np.clip(q, -4, 4)
-    C = [KEEP, *itertools.product((0, 1), range(len(bank)), (0, 1))]
-    change = lambda c: None if c[0] < 0 else (c[0], bank[c[1]], c[2])
+    C = candidates(len(bank))
+    change = lambda c: None if c[0] < 0 else (c[0], bank[c[1]], *c[2:])
     steps = [np.arange(i, i + RV.LOT) for i in range(RV.FIRST, len(rows), RV.LOT)]
     raw = X[rows].astype(np.float32)
     none = {w: sum(np.log(ROOM.fitted(raw[:i[0]], v[:i[0]], k)(raw[i])[np.arange(RV.LOT), v[i]]).sum() for i in steps) for w, v in (("own", y), ("crossed", z))}
     out, picks = {"no operations": ROOM.fitted(raw, y, k)(X[at].astype(np.float32))}, []
-    kept = quick(see("donor", base)[:512], dy[:512], k)                                      # the donor's readout on its own nodes
+    kept = tuned(see("donor", base)[:640], dy[:640], k)                                      # the donor's readout on its own nodes
     Q = {c: (see("rows", base, change(c)), see("at", base, change(c))) for c in C}
     for s in SETS:
         def fit(R, A, donor):
             if s == "fresh":
                 return ROOM.fitted(R.astype(np.float32), y, k)(A.astype(np.float32))
             return ROOM.fitted(np.r_[donor, R].astype(np.float32), np.r_[dy, y], k)(A.astype(np.float32))
-        d0 = see("donor", base)
-        P = np.stack([fit(*Q[c], d0) for c in C] + [out["no operations"]])
+        d0, P = see("donor", base), {len(C): out["no operations"]}
+
+        def p(i):
+            if i not in P:
+                P[i] = fit(*Q[C[i]], d0)
+            return P[i]
         ev = {}
         for w, v in (("own", y), ("crossed", z)):
             if s == "fresh":
@@ -98,9 +109,14 @@ def one(D, bank, slots, r, host, heard, told):
                 e = [np.log(kept(Q[c][0][RV.FIRST:])[np.arange(len(lot)), v[RV.FIRST:]]).sum() for c in C]
             prior = [np.log(.4), *[np.log(.4 / (len(C) - 1))] * (len(C) - 1), np.log(.2)]     # keep, one of the replacements, another law: fixed before any number
             ev[w] = np.array([*e, none[w]]) + prior
-        soft = lambda e: np.exp(e - e.max()) / np.exp(e - e.max()).sum()
+        def mixed(e):
+            """The candidates with the largest weights, together as good as all"""
+            top = np.argsort(-e)[:FITS]
+            q = np.exp(e[top] - e[top].max())
+            return sum(a * p(int(i)) for a, i in zip(q / q.sum(), top) if a > 1e-3) / (q / q.sum())[q / q.sum() > 1e-3].sum()
         i, j = int(ev["own"].argmax()), int(ev["crossed"].argmax())
-        got = {"choice": P[i], "mixture": np.tensordot(soft(ev["own"]), P, 1), "crossed choice": P[j], "crossed mixture": np.tensordot(soft(ev["crossed"]), P, 1), "blind": P[1:len(C)].mean(0), "donor's nodes": P[0]}
+        some = np.random.default_rng(int(D.pub["seed"]) % 2 ** 32).permutation(np.arange(1, len(C)))[:FITS]
+        got = {"choice": p(i), "mixture": mixed(ev["own"]), "crossed choice": p(j), "crossed mixture": mixed(ev["crossed"]), "blind": sum(p(int(q)) for q in some) / FITS, "donor's nodes": p(0)}
         for a in TOLD:
             nodes, new = told[a]
             got[a] = fit(see("rows", nodes, new), see("at", nodes, new), see("donor", nodes))
@@ -109,12 +125,17 @@ def one(D, bank, slots, r, host, heard, told):
     return out, np.array(picks), np.array(D.nodes)
 
 
+def candidates(n):
+    """Nothing replaced, or in one node one of the tables, in one of two orders, as it is or its negative"""
+    return [KEEP, *itertools.product((0, 1), range(n), (0, 1), (1, -1))]
+
+
 def ceilings(bank, prv, g, kind):
     """What the host would say: the words standing for the operations by name (the first of the two), and the operations themselves. In a law that holds nothing is replaced"""
     ops, node, new, what = prv["ops"][g], int(prv["node"][g]), str(prv["new"][g]), prv["what"][g]
-    word = lambda o: (lambda t: (t, BK.turned(t, o)))(bank[int(np.flatnonzero(what == o)[0])])
+    word = lambda o: (lambda t: (t, *BK.turned(t, o)))(bank[int(np.flatnonzero(what == o)[0])])
     on = kind in ("operation replaced", "no value")
-    return {"matched": ([word(o) for o in ops], (node, *word(new)) if on else None), "true": ([(BK.true(o), 0) for o in ops], (node, BK.true(new), 0) if on else None)}
+    return {"matched": ([word(o) for o in ops], (node, *word(new)) if on else None), "true": ([(BK.true(o), 0, 1) for o in ops], (node, BK.true(new), 0, 1) if on else None)}
 
 
 def own(pub, rep, prv, answers=None, a=0, b=None):
@@ -155,7 +176,7 @@ def judged(pub, prv, *answers):
         o[s]["mixture over no operations, by kind"] = {q: c(n("mixture"), "no operations", q) for q in BK.KINDS[:3]}
         o[s]["by the operation that is needed"] = {q: {"groups": int((new == q).sum()), **{f"{a} over donor's nodes": c(n(a), n("donor's nodes"), g=new == q) for a in ("matched", "choice", "mixture", "true")}} for q in BK.OPS if (new == q).sum() > 1}
     if "picks" in answers[0]:
-        A, C = answers[0], [KEEP, *itertools.product((0, 1), range(BK.SIZE), (0, 1)), "none"]
+        A, C = answers[0], [*candidates(BK.SIZE), "none"]
         hit = {s: {q: [0, 0, 0, 0] for q in BK.KINDS} for s in SETS}
         for g in range(len(new)):
             for r in range(4):

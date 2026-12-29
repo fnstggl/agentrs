@@ -1131,3 +1131,20 @@ Law on two operations, slots and operations told; only the *table* of each opera
 
 **Reading.** At 32 rows an imprecise word loses .22 against the truth, half of it because the space cannot write the operation. With 1000 rows it loses .51, and three fifths of that is the space. A readout learns what it is given ever more exactly; the error of the word stays. So every abstraction I hand over is worth less, relative to a learner that keeps fitting raw inputs, the more rows there are. **This is a candidate for the cause of positive learning with declining relative performance (V54, V61), and it lies neither in the state nor in the rule of updating but in the fixed precision of what is reused.** It also says why V68 saw nothing from loosening: sixteen origins of small problems hold too little to pay for a free function; one donor of 1000 rows holds more than all of them.
 **Consequences.** (1) V6 with stream words alone would mostly measure their imprecision; it is handed over with this ceiling named. (2) Next question: can words *sharpen* with evidence, across problems and within a rich one, and does the lead then stop falling? DESIGN_SHARPEN.md.
+
+## V76. Packet V5, my own arms: an ordered edit counts at the questions and at the fitted rows, also with tables nobody labelled (04:09 UTC 2026-12-29)
+
+128 sealed groups (96 with an ordered operation), held-out readouts; answers locked first (sha256 3666de7f6dc6...). Groups as units, 95%; *roles exchanged*, questions outside; `RESULT_linked-v5-own.json`.
+
+| Verdict fixed before sealing | true tables | tables found in unlabelled streams |
+|---|---|---|
+| 1 routing of the questions at the same fitted model | +.253 [.229, .277] | **+.143 [.123, .163]** |
+| 2 alignment of the fitted rows | +.159 [.143, .175] | +.090 [.077, .103] |
+| 3 nulls: even groups / inside / cost where the law holds | 0 / 0 / .002 | .004 [-.003, .011] / 0 / .007 [.000, .015] |
+| 4 whole edit over no quantities | +.284 [.264, .304] | +.176 [.155, .197], .62 of the gain kept |
+| 5 state carried over put back | +.054 [.042, .066] | +.021 [.012, .030] |
+
+**All five verdicts hold.** Own answers over another recipient's: +.092 [.068, .115] and +.059 [.042, .075]; over no choice at all (blind) +.068 and +.037.
+**What it does not show.** (1) The mixture of four listed orders is best or within .008 of it wherever the law is one of the four, and .018 better where it is not: no learner is credited. (2) *State:* the learner that carries is not better than the one that starts anew from all 32 rows (-.018 [-.033, -.003] and +.002 [-.009, .013]): as in V72 the state saves computation, nothing else. (3) Tables were matched to nodes by the private name of the operation (F98): this says nothing about finding the right one. (4) Even operations of the found tables are not exactly even.
+**Expected before sealing:** 1 about +.2 and weaker with found tables: yes. 2 smaller than 1: yes. State about +.02: more with true tables.
+**One flaw found by the GPU worker while V6 was being designed:** words found without labels have *no common sign*. V4 and V5 cannot feel it (the same table on both sides of the border), V6 would have: with one readout for both sides, the right word of opposite sign foretells the wrong half of every scale. V6 therefore gets the sign as part of the replacement, and its ceiling *matched* takes order and sign from the true operation. V75 is not touched (its row is *holds*, the same table everywhere).
