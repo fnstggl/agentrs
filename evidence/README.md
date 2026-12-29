@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[First experiments and delayed credit](horizon.md) changed the learned choices on 86 of 96 fresh systems. Accuracy failed to improve reliably. With two responses the current transfer model can give at most 2:1 evidence for reuse.
+
 [Learning which experiment to run](value.md) reduced related-device curve error by 28.4% over fixed order but lost to a fixed rule that scores the consequences for other inputs. Extra buyer practice and conditional stopping failed their stronger controls. Two graph expansion tests are exploratory.
 
 [Learning transferable relationships](polarity.md) reduced 32-reading error from .07695 with mixed practice to .01188 with related practice despite identical initial forecasts. It rejected the rule on 92 of 96 unrelated recipients. Active purchases did not beat fixed ones. A generated measurement repaired a large failure but did not establish an average improvement.
