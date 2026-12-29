@@ -25,6 +25,7 @@ class Explore:
     inquire: object=None
     grammar: object=None
     transfer: str="both"
+    exporter: object=None
 
 
 def edits(policy):
@@ -154,6 +155,8 @@ def run(bank,h,p,budget):
         op=CV.Oriented(ops.take(q),base.ops[1].sign)
         out=C.Program(base.tree,(base.ops[0],op),base.ridge)
         torch.testing.assert_close(C.evaluate(out,h.X),values[winner,ix],atol=2e-6,rtol=2e-5)
+        if p.exporter is not None:
+            out=p.exporter(h.offers,programs,ops,a,b,prob,pred,winner)
         if k==budget:
             break
         var=(prob@(pred-mu).square()).clamp_min(0.)
