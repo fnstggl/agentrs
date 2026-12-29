@@ -1124,3 +1124,24 @@ Two recipients alike in everything visible, two different replacements in the sa
 **What was seen before:** 48 practice and 24 + 24 judged groups of seed 931 to 933 (deleted): the stronger donor lowers the priced loss of the ordinary side by +.113 [.062, .165] on fresh laws; *+ core* over *ordinary* +.000 [-.021, .022]; against the ordinary side of round 27 it would still have had +.042 [.004, .080]. **My prediction: (B).**
 
 *07:10 UTC:* `gat0` stopped after 27 seconds for lack of memory while laying out its practice groups (the bank was stored once for every recipient); no evidence, no loss was computed. Shared parts are now kept once a group; groups, replies and labels are the same (checked for both programs). Started again unchanged. `gat0`, `spl1`, `spl0` run directly beside the queue (peak below 1.5 GB each).
+
+### Round 36, outcome (`gat0`, read 07:27 UTC): WHEN to edit hardly matters; always editing is the best rule, precision decides
+
+256 fresh groups, five recipients, six lots, fresh refit on 32 rows, all questions, groups as units; positive = the first is better.
+
+| | difference | 95% |
+|---|---|---|
+| Pooled weights over the single likeliest hypothesis (the fault of R000053) | +.009 | [.006, .011] |
+| **Strongest cheap rule over pooled: ALWAYS the likeliest edit** | **+.012** | [.010, .015] |
+| Gate over that rule / over blind / over crossed | .000 | they are the same: every one of them always edits |
+| *Class told* over always editing | **-.013** | [-.016, -.009] |
+| *Half told* over always editing: all the room there is | +.007 | [.005, .009] |
+| Harm of always editing where nothing changed | -.004 | [-.012, .003] over pooled |
+| Node told / word told on top of the class | -.000 / +.001 | |
+| **Sharper words, same choice** | **+.068** | [.062, .075] |
+| Mixture by pooled weights over always editing | -.001 | (`soft gate over soft pooled` +.001 [-.001, .003]) |
+
+- **Decision: (P).** No credit for a learned gate: it learned the constant answer "edit". The cheap rule goes into the path for a fresh refit: the likeliest edit, always. An edit without need costs little, because the likeliest "replacement" is then mostly another word for the same operation; an edit left out costs much.
+- The right class by construction is not the right action (told is WORSE than always editing, all of it on *other law*, .102 against .108): R000055 said so before the run.
+- Precision of the words is worth ten times the whole decision (+.068 against +.007). Selector, buyer and gate campaigns end with this and round 38.
+- The live path with the gate inside gave the same choices and answers on 240 recipients, restored exactly.
