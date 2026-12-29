@@ -21,6 +21,7 @@ class Explore:
     trust: float=.7
     controller: object=None
     carry: bool=False
+    screen_once: bool=False
 
 
 def edits(policy):
@@ -111,7 +112,7 @@ def run(bank,h,p,budget):
     fits=refreshes=proposed=0
     for k in range(budget+1):
         evicted=False
-        if k%p.refresh==0 or k==budget:
+        if k==0 or (not p.screen_once and (k%p.refresh==0 or k==budget)):
             losses=A.fit(coarse[:,:,ix],h.y,.03)[0]
             fits+=losses.numel()
             refreshes+=1
