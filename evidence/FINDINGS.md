@@ -111,3 +111,31 @@ Keep the original learned mixture as the reference. Retire the extra
 residual GRU. It could adjust confidence and weighting, but it could
 never express a previously missing feature. The next mechanism should
 change what candidate computations exist before the evidence is scored.
+
+## Challenge without supplied inputs or operation tables
+
+A separate synthetic experiment replaces numeric operation tables with a
+device responding to ten unknown switches. The trained continuous mixer
+transferred poorly. At 32 rows it had higher loss than a hand-designed
+Bayesian predictor on three of four families. Seeking information about
+wiring was inferior to maximizing predictive entropy on all three cases
+within the vocabulary. Unknown table outputs matter even after the inputs
+have been identified.
+
+A second experiment supplied noiseless semantics to all methods and
+tested 64 independent devices per family. On the five-input parity case,
+fixed up-to-four input graphs gave 49.80% accuracy, growing from two up
+to five when contradicted gave 82.13%, and a fixed up-to-five search gave
+83.59%. Growing examined 10,784 candidate graphs on average versus
+15,925 for fixed up-to-five. But the latter had lower mean log loss,
+and even passive growth had better log loss on that family. On random
+four-input functions the growing search got 99.01% accuracy and 0.1158
+loss, well behind the 0.0016 loss of the fixed up-to-four search.
+When the current vocabulary admits a spurious consistent graph,
+contradiction-only expansion can leave the solver overconfident.
+
+This experiment isolates the cost of an inadequate representation and
+the cost of ignoring uncertainty about table outputs. It is a diagnostic
+with an engineered search. It does not establish a general-purpose
+learned method of constructing circuits. Retire this device as a primary
+optimization target. Keep it as an independent negative transfer test.

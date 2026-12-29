@@ -199,3 +199,55 @@ under that schedule. It requires uniform stop points for batch members.
 Tests verify the first state, subsequent changes, causal masking,
 severing and restoring graph edges, and fresh deployment. They cannot
 establish a learned improvement by themselves.
+
+### Discrete switchboard transfer
+
+```sh
+python evidence/switchboard.py 40 9410001 > switchboard.json
+```
+
+The switchboard generator has ten binary inputs, no visible feature slots,
+no donor data and no previous tables. Each machine has an anonymous
+combination of active inputs. There are eight initial observations,
+128 permitted settings for experiments and 256 other settings for scoring.
+A common pool without replacement prevents purchasing test settings.
+The investigator enumerates all nonempty subsets of up to four inputs.
+An address graph routes the chosen input bits to the leaves of an unknown
+table. Integrating the table values under symmetric Beta priors gives
+model weights and predictions. A uniform prior over graph widths avoids
+assigning most of the prior to the most numerous width. The information
+buyer scores the reduction in graph entropy. The host records its
+forecasts before revealing each label. Deployment refits every leaf from
+the true purchased rows. The entropy and passive controls use the same
+graph set. The two and five input arms re-use the original buyer's rows.
+They test representation capacity. They are not equal-compute alternatives.
+
+The transfer arm reuses the continuous panel's trained mixer with the
+same diagnostics and frozen parameters. The alternative Bayesian
+weighting rule, query criterion and discrete grammar are engineered.
+Beating kernel regression on tasks aligned with this grammar does not
+show that AgentRS invented the grammar or learned a cross-domain strategy.
+
+### Revising capacity after contradictions
+
+```sh
+python evidence/capacity.py 64 9420001 > capacity.json
+```
+
+A second experiment tests a different inductive bias. Given the explicit
+noiseless observation assumption, discard a lookup program when two
+identical addresses produce different outcomes. A consistent graph with
+b occupied leaves has likelihood two to the power minus b. The unstructured
+fallback has likelihood two to the power minus the number of observations.
+Grow from two inputs only after all existing hypotheses fail. Stop at five
+inputs. Graph-only information maximization removes shared uncertainty
+about unobserved table cells, while total predictive entropy includes it.
+The fixed-width controls include all smaller graphs. Graphs examined count
+repeated evaluations, excluding verification work and deployment. The
+actual labels are fitted again by the exported circuit. The test recomputes
+the posterior over the final language separately and compares predictions.
+
+The noiseless assumption was supplied to every arm in this new test.
+This makes the two switchboard experiments incomparable as an isolated
+ablation of growth. Neither search procedure is itself a learned algorithm.
+The frozen continuous mixture was tested on the first experiment only.
