@@ -5,6 +5,7 @@
   grouped    one Memory for every operation, the host sorts the origins (diagnostic)
   pooled     the rule of cultures.py on the unsorted stream
   recent     the last four inventions, unjudged
+  long       like stream, but a word is searched for anew over all of its origins whenever they have doubled (V68, V70)
   swap       as many slots under the same names as in stream, filled from the partner stream, whose operations are the others"""
 import math
 
@@ -19,6 +20,12 @@ from . import programs as PG
 from . import space as SP
 
 ARMS = ("given", "within", "stream", "grouped", "pooled", "recent", "swap", "told")
+# For the confirmation only (FRESH_OPERATIONS.json, fixed on 2026-12-28 before any result with a richer space; never used in development). They get names in a job's own process, see campaigns.Stream
+FRESH = {"ring": lambda a, b: np.abs(np.sqrt(a * a + b * b) - 1.2), "leader": lambda a, b: np.where(np.abs(a) > np.abs(b), np.sign(a), np.sign(b)), "damped": lambda a, b: a / (1 + b * b) + .5 * b,
+         "stairs": lambda a, b: np.round(a) + .5 * np.round(b), "beat": lambda a, b: np.cos(2 * a * b), "corner": lambda a, b: np.maximum(a, 0) * np.maximum(b, 0) - np.maximum(-a, 0)}
+FRESH_PAIRS = ((("ring", "leader"), ("damped", "stairs")), (("ring", "damped"), ("leader", "stairs")), (("ring", "stairs"), ("beat", "corner")), (("ring", "beat"), ("leader", "corner")),
+               (("leader", "beat"), ("damped", "corner")), (("damped", "beat"), ("stairs", "corner")))                # every operation in four streams, never twice with the same other one
+CONFIRM = ("given", "within", "stream", "long", "recent", "swap", "told")
 PAIRS = ((("length", "angle"), ("wave", "nearer")), (("length", "nearer"), ("wave", "angle")))
 
 
@@ -115,12 +122,12 @@ def live(m, space, key, ops, N=16, T=9, fams=None, arms=ARMS, D=20, effort=None,
     """``ops`` [streams][operations], partner streams next to each other (0 and 1, 2 and 3 ...) -> rows {stream, origin, operation, arm, loss [T - 1][cuts], words, kept}, logs of the memories"""
     S, rows, kinds = len(ops), [], orders(key, len(ops), ops, N)
     taste = {a: [PG.Taste() for _ in range(S)] for a in arms}
-    mem = [Memory(space, again=again) for _ in range(S)]
+    mem, longer = [Memory(space, again=again) for _ in range(S)], [Memory(space, look=N, again=True) for _ in range(S)]
     group = [{o: Memory(space, again=again) for o in ops[s]} for s in range(S)]
     old, last = [IN.Vocabulary(space=space, seed=s) for s in range(S)], [[] for _ in range(S)]
     for g in range(N):
         P = [CU.problems(key, s, g, T, fams, kinds[s][g]) for s in range(S)]
-        words = {"given": lambda s: {}, "within": lambda s: {}, "stream": lambda s: mem[s].words, "grouped": lambda s: group[s][kinds[s][g]].words, "pooled": lambda s: old[s].words,
+        words = {"given": lambda s: {}, "within": lambda s: {}, "stream": lambda s: mem[s].words, "long": lambda s: longer[s].words, "grouped": lambda s: group[s][kinds[s][g]].words, "pooled": lambda s: old[s].words,
                  "recent": lambda s: {f"last{i}": w for i, w in enumerate(last[s][-4:])}, "swap": lambda s: partner_words(mem[s], mem[s ^ 1]), "told": lambda s: {"true": LI.UNKNOWN[kinds[s][g]]}}
         L = {}
         for a in arms:                                                                       # the invention of this origin is the same for all arms that have one
@@ -140,6 +147,8 @@ def live(m, space, key, ops, N=16, T=9, fams=None, arms=ARMS, D=20, effort=None,
                 taste[a][s].learn(L[a][s].kept)
             here = L["within"][s].words["here"]
             mem[s].live(L["within"][s], here)
+            if "long" in arms:
+                longer[s].live(L["within"][s], here)
             if "grouped" in arms:
                 group[s][kinds[s][g]].live(L["within"][s], here)
             if "pooled" in arms:

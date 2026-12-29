@@ -434,7 +434,7 @@ def stream(plan, rows, receipt):
     late, c32, c8 = slice(N // 2, N), plan["cuts"].index(32), plan["cuts"].index(8)
     X = lambda d: nested(d, world, training)
     g = lambda a, b, o, t, c: (L[b] - L[a])[:, o, t, c].mean((1, 2))
-    pairs = [(a, b) for a, b in (("within", "given"), ("stream", "within"), ("stream", "given"), ("stream", "swap"), ("swap", "within"), ("stream", "grouped"), ("stream", "pooled"), ("stream", "recent"), ("pooled", "within"), ("recent", "within"), ("grouped", "within"), ("told", "stream"),
+    pairs = [(a, b) for a, b in (("within", "given"), ("stream", "within"), ("stream", "given"), ("stream", "swap"), ("swap", "within"), ("stream", "grouped"), ("stream", "pooled"), ("stream", "recent"), ("long", "stream"), ("long", "within"), ("pooled", "within"), ("recent", "within"), ("grouped", "within"), ("told", "stream"),
                                  ("told", "given")) if a in A and b in A]
     P = {"first three problems": slice(0, 3), "problems 5 to 9": slice(3, None)}
     J = {f"{a} over {b}": X(g(a, b, late, P["problems 5 to 9"], c32)) for a, b in pairs}
@@ -452,10 +452,56 @@ def stream(plan, rows, receipt):
     out["by chance that would be about"] = 0.5
     out["what became of the proposals"] = {s: {"made": sum(e["stage"] == s for e in G), "kept": sum(e["stage"] == s and e["kept"] for e in G)} for s in ("propose", "promote", "revise")}
     q = lambda c, m=0.0, behind=False: {"interval": J[c], "verdict": part(J[c], m, behind)}
+    if plan["run"].endswith("confirm"):
+        out |= confirmed(L, P["problems 5 to 9"], half, c32, plan, training, S)
+        out["cpu hours"] = round(sum(r["seconds"] for r in R if "seconds" in r) / 3600, 2)
+        return out
     out["predictions"] = {"reuse without labels": whole({"stream over within": q("stream over within", .01), "stream over swap": q("stream over swap")}), "sorting by prediction is enough": whole({"stream not behind grouped": q("stream over grouped", .01, True)}),
                           "judging is worth its price": whole({"stream over pooled": q("stream over pooled"), "stream over recent": q("stream over recent")})}
     out["cpu hours"] = round(sum(r["seconds"] for r in R if "seconds" in r) / 3600, 2)
     return out
+
+
+def by_training(d, training):
+    """d [streams]: everything of a training averaged first, t over trainings (R000043/F90)"""
+    from scipy import stats
+    m = np.array([d[[i for i, t in enumerate(training) if t == k]].mean() for k in sorted(set(training))])
+    h = float(stats.t.ppf(.975, len(m) - 1) * m.std(ddof=1) / len(m) ** .5)
+    return [round(float(m.mean()), 4), round(float(m.mean()) - h, 4), round(float(m.mean()) + h, 4)]
+
+
+def rows_for(curve, level, cuts):
+    """With how many rows a falling curve reaches ``level``: linear between the cuts in the logarithm of the rows, None outside of them"""
+    x = np.log2(cuts)
+    if level > curve[0] or level < curve[-1]:
+        return None
+    i = next(i for i in range(len(cuts) - 1) if curve[i] >= level >= curve[i + 1])
+    return float(2 ** (x[i] + (curve[i] - level) / max(curve[i] - curve[i + 1], 1e-12) * (x[i + 1] - x[i])))
+
+
+def confirmed(L, late, half, c32, plan, training, S):
+    """The verdicts of PREREG_STREAM_CONFIRM.md: a part holds only if it holds in both intervals"""
+    W, N = plan["worlds"], plan["origins"]
+    world = [w for w in range(W) for _ in range(S)]
+    d = lambda a, b, o: (L[b] - L[a])[:, o, late, c32].mean((1, 2))
+    second, first = slice(half, N), slice(0, half)
+
+    def both(x, m=0.0):
+        a, b = nested(x, world, training), by_training(x, training)
+        v = [part(a, m), part(b, m)]
+        return {"nested": a, "trainings": b, "verdict": "SUPPORTED" if v == ["SUPPORTED"] * 2 else "UNSUPPORTED" if v == ["UNSUPPORTED"] * 2 else "INCONCLUSIVE"}
+    o = {"predictions": {"reuse without labels, fresh operations": whole({"stream over within": both(d("stream", "within", second), .01), "stream over swap": both(d("stream", "swap", second))}),
+                         "a longer search helps": whole({"long over stream": both(d("long", "stream", second))}), "growth": whole({"second minus first half": both(d("stream", "within", second) - d("stream", "within", first))}),
+                         "judging is worth its price": whole({"stream over recent": both(d("stream", "recent", second))})}}
+    curve = lambda a, i: L[a][i][:, second][:, :, late].mean((0, 1, 2))
+    r, cuts, B = np.random.default_rng(0), plan["cuts"], []
+    n = {a: rows_for(curve(a, slice(None)), curve("within", slice(None))[c32], cuts) for a in ("stream", "long", "told")}
+    for _ in range(2000):
+        i = np.concatenate([np.arange(w * S, (w + 1) * S) for t in sorted(set(training)) for w in r.choice([w for w in range(W) if training[w * S] == t], sum(training[w * S] == t for w in range(W)))])
+        v = rows_for(curve("stream", i), curve("within", i)[c32], cuts)
+        B.append(np.nan if v is None else v)
+    o["rows with which an arm reaches what inventing anew has with 32 (second half of the origins)"] = {**{a: None if v is None else round(v, 1) for a, v in n.items()}, "stream, worlds drawn again within trainings": [round(float(x), 1) for x in np.nanpercentile(B, [2.5, 97.5])], "draws without an answer": float(np.isnan(B).mean())}
+    return o
 
 
 def cells(d):

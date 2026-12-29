@@ -261,13 +261,15 @@ class Cultures:
 
 class Stream:
     """One unlabelled stream of origins made with several unknown operations: is experience sorted by prediction alone, and does the next origin cost less because of it? (DESIGN_STREAM.md, R000041/F88)"""
-    SETS = {"stream-dev": (3601, 16, 16)}
+    SETS = {"stream-dev": (3601, 16, 16), "stream-confirm": (3402, 24, 16)}
     T = 9
 
     @classmethod
     def plan(cls, name):
         from swm2.v3cpu import stream as ST
         salt, W, N = cls.SETS[name]
+        if name.endswith("confirm"):
+            return cls.confirm(name, salt, W, N)
         models = {f"relations.{s}": f"rel.learned.{s}" for s in (1, 2, 3, 4)} | {"space": "space.0"}
         return {"run": name, "salt": salt, "worlds": W, "origins": N, "problems": cls.T, "cuts": [8, 16, 32], "streams": [[list(o) for o in ST.PAIRS[w % 2]] for w in range(W)], "arms": list(ST.ARMS), "jobs": [f"world.{w}" for w in range(W)],
                 "learner": [1 + (w // 2) % 4 for w in range(W)], "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()},
@@ -280,10 +282,29 @@ class Stream:
                 "margin": 0.01}
 
     @classmethod
+    def confirm(cls, name, salt, W, N):
+        """PREREG_STREAM_CONFIRM.md: the same mechanism on operations nobody developed with"""
+        import hashlib
+        import os
+        from swm2.v3cpu import stream as ST
+        here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "v3cpu")
+        text = {f: hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest() for f in ("PREREG_STREAM_CONFIRM.md", "FRESH_OPERATIONS.json")}
+        models = {f"relations.{s}": f"rel.learned.{s}" for s in (1, 2, 3, 4)} | {"space": "space.0"}
+        return {"run": name, "salt": salt, "worlds": W, "origins": N, "problems": cls.T, "cuts": [8, 16, 32], "streams": [[list(o) for o in ST.FRESH_PAIRS[w % 6]] for w in range(W)], "arms": list(ST.CONFIRM), "jobs": [f"world.{w}" for w in range(W)],
+                "learner": [1 + w // 6 for w in range(W)], "models": {m: dict(name=n, sha256=digest_of(n)) for m, n in models.items()}, "fresh operations": list(ST.FRESH), "texts": text,
+                "question": "Does reuse without labels hold for operations that were never used in development?", "unit": "a stream; two partner streams a world, six worlds a training", "arms mean": ST.__doc__,
+                "predictions": {"reuse without labels, fresh operations": "stream over within at least 0.01 at 32 rows, problems 5 to 9 of origins 9 to 16, and stream over swap; both intervals (nested; trainings as units) above zero",
+                                "a longer search helps": "long over stream, both intervals above zero", "growth": "stream over within, second minus first half of the origins, both intervals above zero",
+                                "judging is worth its price": "stream over recent, both intervals above zero"}, "margin": 0.01}
+
+    @classmethod
     def job(cls, plan, job):
         from swm2.investigation import episodes as E
+        from swm2.v3cpu import lives as LI
         from swm2.v3cpu import space as SP
         from swm2.v3cpu import stream as ST
+        for o in plan.get("fresh operations", []):                                           # known by name in this process only
+            LI.UNKNOWN[o] = ST.FRESH[o]
         w = int(job.split(".")[1])
         s = plan["learner"][w]
         for q in (f"relations.{s}", "space"):

@@ -1028,3 +1028,22 @@ No operation 1.309, the nearest given one 1.066, true 0.934. With graphs the lea
 **Rule met:** order carries over even when every weight of the readout is new, if the *operation* in the node is known. Kept functions are worth as much again on top. With V62 and V66: what is worth keeping of a discovery is, in this order, the function, then which argument is which; a mask or wiring filled with random numbers is worth nothing.
 **Credit:** four orders are listed and weighed, so none for a learner. **Open in F96:** the edit was rebuilt by a program of its own, not by the live researcher's `episode.deploy`, whose language has no node for a table over two columns.
 **Harm:** on *other law* the kept function without a way out is catastrophic in both programs (1.36 and 2.66 against .97 for maps with a few-row fallback): every use of a kept function needs the alternative "none of it".
+
+## V70. `bodies-dev`: the function in the slot matters, who proposed it does not; a longer simple search is as good as a second one (F89, F90; development, 16 jobs, 02:19 UTC 2026-12-29; independent verifier still due)
+
+One common state after eight rows, only the body in the slot is exchanged, 24 new rows; positive = better at 32 rows.
+
+| | true pairs told | graphs the learner found |
+|---|---|---|
+| learned over blind proposals | +.003 [-.017, .023] | +.006 [-.005, .016] |
+| learned over random starts | +.017 [-.001, .034] | +.008 [-.002, .018] |
+| random, searched again over random, one long search of the same length | **-.007 [-.023, .009]** | -.003 [-.009, .004] |
+| learned over the body of another operation | **+.220 [.182, .258]** | +.110 [.076, .145] |
+| over an empty slot | +.276 [.243, .310] | +.121 [.088, .154] |
+| true operation over learned | +.179 [.150, .208] | +.021 [.006, .036] |
+| new rows over replay (learned body) | +.184 [.164, .205] | +.156 [.138, .173] |
+| state of eight rows over restart with 32 | +.001 [-.001, .003] | +.002 [.000, .003] |
+
+**Decisions as written.** Learned proposals do **not** advance: the proposer is dropped for good (packet S1 says the same with the GPU worker's placement, V62). Searching again is **UNSUPPORTED** against one long search of equal seconds: what V68 credits to searching again is *more search over all origins*, not the second round. **The simplest form stays: random starts, long search over all origins of a word.** The body matters: **SUPPORTED**. Trainings as units (F90): the same, except learned over random with true pairs +.017 [.009, .024], which does not help since *blind* is level with *learned*.
+**Third confirmation that a carried state of beliefs is worth nothing** within a problem (+.001 to +.002 over a restart), after V49 and V62.
+**Binding now:** on found graphs only 56% have a slot at all (*length* .96, *wave* .71, *angle* .33, *nearer* .25). Where there is no slot, no function can help; the two operations that gained nothing in V56 and V65 are the two that find no slot.
