@@ -22,3 +22,29 @@
 
 **Every step of four times the experience pays**, +.012 to +.019 at 8 labels, all intervals above zero; own over mixed at the same number of past problems +.044 [.023, .064] at 8 labels, +.036 [.025, .047] at 24, +.031 [.020, .041] at 48 (12 of 12 kinds each); a foreign kind gives nothing and harms at 48 (-.011 [-.021, -.001]). About half the labels: 24 labels after 1024 problems are worth some 44 without experience. Learning takes 10 to 50 seconds on one core. *Thin* (one learned size) gives nothing. A noise term gives nothing (two kinds). *Recall* of past operations as candidates is worse than no experience from 24 labels on (two kinds).
 **Explanation A holds in the screen.** Room above: +.027 to +.033 to the same prior told from true operations, and the truth (.11) is far below, so neither more past problems nor better curves for one kind exhaust it.
+
+## Practice since the screen (18:00 to 18:32 UTC)
+
+- *Steps:* the screen was training-limited. 200 instead of 60 rounds, a weaker pull to the generic covariance (4 instead of 24 problems) and a step beyond the EM step: at 1024 problems .618 to .591 after 8 labels (kind 0), at 64 problems .694 to .637 (kind 0). `dev/kinds_settings_dev.log`.
+- *Reading:* 320 instead of 160 slice steps, up to .010 better at 32 labels; then going on from 8 labels equals a restart (.3695, .3702).
+- *An unmarked stream of four kinds* (1,024 problems, one stream): a mixture of six such learners sorts the stream itself: .686 / .573 / .511 after 8 / 24 / 48 labels against .700 / .588 / .522 of the single learner with more rounds (other seeds .691, .690 at 8). `dev/kinds_discovered_dev.log`. Next experiment, not this one.
+- *Pointwise control* (R000080/F129), one practice kind with either sign: level at 0 labels by construction, .608 against .543 of the learner after 8.
+
+## Registration (`kinds1`; written 18:32 UTC 2026-12-29, before the packet is drawn; the secret salt is made after this commit)
+
+**Question.** Does experience with a kind of operation make operations of that kind that were never met cheaper to learn, and because the learner has learned *what one observation says about another*?
+**Units:** 24 kinds drawn by `kinds.py` with a secret salt (nobody has seen them; filters as in the code: not flat, not one input, not lines, not all alike). **Every kind is given either sign, at random for every operation**, so a typical operation is zero by construction. A kind has 1,024 past problems of 24 labels and 32 new operations, each asked twice, once with the sign turned, with the same rows, readout and 64 questions (*twins*; the learner is not told; every problem is answered by itself). The *mixed* past has 1,024 problems, each of another random kind.
+**Learner, frozen:** `manner.py`, 192 features, 200 rounds, weight 4, over 1.8, 320 slice steps, 256 kept particles. It reads the public file only.
+**Arms.** none; mixed 1024; own 64, 256, 1024; foreign (1024 of the next kind); *pointwise* (at every row the very forecast of own 1024 before any label, but what rows say about each other from the mixed past; and the same from the generic reader); own or mixed, foreign or mixed (half the belief each, then by what each had said of the labels before hearing them); recall (operations of the past themselves); told (true operations, privileged). Labels 0, 4, 8, 16, 24, 32, 48. *After 8 labels:* on with 24 new ones, with the twin's replies at the same rows, with the old 8 again, and a restart with all 32, equal steps; then restored.
+**Statements** (24 kinds, 95% t, loss of the questions; every bound named above zero):
+1. *New operations are cheaper after experience with their kind:* own 1024 over none and over mixed at 8, 24 and 48 labels.
+2. *It grows with experience:* 1024 over 256 and 256 over 64 past problems, at 8 and 24.
+3. *It learned how to use evidence, not only better guesses:* own 1024 over pointwise at 8 and 24.
+4. *Of this kind only, and safe:* over foreign at 8, 24, 48; and foreign beside mixed loses at no number of labels more than .01 against mixed alone.
+5. *Abstraction, not recall:* over recall at 8, 24, 48.
+6. *Further labels are used:* on over again and over crossed; not worse than a restart by .005.
+**Always reported:** labels own needs to reach what mixed reaches with 24 and with 48 (measured between the seven counts, no ratio quoted from elsewhere), how many new operations pay back the 24,576 past labels, seconds, every kind, the gap to told and to the truth.
+**Expected, in writing:** 1: +.05 over mixed at 8 and 24, +.04 at 48; 2: holds, +.015; 3: holds, +.04; 4: first part holds, the second is open (practice -.009 with a poorer estimate); 5 holds; 6 holds. Labels for what mixed reaches with 48: about 24.
+**If 1 holds and 3 fails:** pointwise knowledge only, the line gets no credit for learning to use evidence. **If 2 fails at 1024 over 256:** the covariance is exhausted, the next learner must be richer (several kinds, or a net on top).
+**Not shown even if all hold:** kinds that come mixed and unmarked; unknown readouts, places and depth; choosing what to ask; one single graph instead of 256 particles.
+**The packet is also the independent set for the GPU worker's round 47**; its answers are judged by the same program. **No looking** before 24 of 24 files; one reading by `kinds.py judge`; then an independent verifier.

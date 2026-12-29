@@ -19,8 +19,24 @@ class Manner:
     def see(self, x):
         return torch.cos(torch.as_tensor(x) @ self.W + self.b) * (2 / self.D) ** .5
 
+    def maps(self, x):
+        """u at rows x = A z + off, z normal: [problems, rows, D], [problems, rows]"""
+        F = self.see(x)
+        return F @ self.L, F @ self.m
+
     def copy(self):
         return copy.deepcopy(self)
+
+
+class Pointwise:
+    """The control of R000080/F129: at every single row the very forecast of ``M`` before any label (same mean, same variance), but what one row says about another is taken from ``other`` (the mixed past at equal practice)"""
+
+    def __init__(self, M, other):
+        self.M, self.other, self.D, self.s = M, other, M.D, 0.
+
+    def maps(self, x):
+        (A, off), (B, _) = self.M.maps(x), self.other.maps(x)
+        return B * A.norm(dim=-1, keepdim=True) / B.norm(dim=-1, keepdim=True), off
 
 
 def fits(u, cu):
@@ -46,6 +62,32 @@ def blurred(cu, s):
     k = torch.exp(-k ** 2 / 2 / s ** 2)
     f = torch.nn.functional.pad(cu.reshape(-1, 1, BINS), (8, 8), mode="replicate")
     return torch.nn.functional.conv1d(f, (k / k.sum())[None, None]).reshape(cu.shape)
+
+
+def spoken(z, A, off, curves):
+    """Forecast of every class at the questions, the mean over particles: curves [B, q, C, BINS] -> [B, q, C]"""
+    u = z @ A.transpose(1, 2) + off[:, None]
+    return torch.stack([fits(u, curves[:, :, c]).mean(1) for c in range(C)], 2)
+
+
+def answers(M, D, labels, ask, y=None, K=32, steps=320, keep=8, seed=0, start=None, upto=None):
+    """Probabilities of every class at rows ``ask`` after ``labels`` rows; ``y`` other replies than the stored ones; ``start`` particles to go on from (and ``steps`` then counts the further steps) -> [B, q, C], particles, and with
+    ``upto`` the log probability [B] that was given to the labels of rows ``labels`` to ``upto`` before they were heard"""
+    g = torch.Generator().manual_seed(seed)
+    A, off = M.maps(D["x"])
+    z = torch.randn(len(A), K, M.D, generator=g) if start is None else start
+    p, cq, H = torch.zeros(len(A), ask.stop - ask.start, C), torch.as_tensor(D["curves"][:, ask]), D if y is None else {**D, "y": y}
+    said, block = [], slice(labels, upto or labels)
+    ahead = heard(H, block) if upto else None
+    if labels:
+        cu = heard(H, slice(0, labels))
+        z, _ = slices(z, A[:, :labels], off[:, :labels], cu, steps // 2, g)
+    for _ in range(keep):
+        z = slices(z, A[:, :labels], off[:, :labels], cu, steps // (2 * keep), g)[0] if labels else torch.randn(z.shape, generator=g)
+        p += spoken(z, A[:, ask], off[:, ask], cq) / keep
+        if upto:
+            said.append(fits(z @ A[:, block].transpose(1, 2) + off[:, None, block], ahead).log().sum(-1))
+    return p.numpy(), z, torch.logsumexp(torch.cat(said, 1), 1).numpy() - np.log(keep * z.shape[1]) if upto else None
 
 
 def slices(z, A, off, cu, steps, g, trust=1.):
@@ -79,8 +121,7 @@ def slices(z, A, off, cu, steps, g, trust=1.):
 def read(M, D, labels, ask, K=32, steps=160, keep=4, seed=0, trust=1., whole=False):
     """After ``labels`` rows of every problem: probabilities of the labels at rows ``ask`` -> mean loss per problem"""
     g = torch.Generator().manual_seed(seed)
-    F = M.see(D["x"])
-    A, off = F @ M.L, F @ M.m
+    A, off = M.maps(D["x"])
     B = len(A)
     z = torch.randn(B, K, M.D, generator=g)
     p = torch.zeros(B, ask.stop - ask.start)
@@ -97,7 +138,7 @@ def read(M, D, labels, ask, K=32, steps=160, keep=4, seed=0, trust=1., whole=Fal
     return p if whole else -p.clamp(min=1e-6).log().mean(1).numpy()
 
 
-def practise(M, D, rounds=60, K=6, steps=8, weight=24., seed=0, held=10, check=10, full=True):
+def practise(M, D, rounds=60, K=6, steps=8, weight=24., seed=0, held=10, check=10, full=True, over=1.):
     """EM over past problems. ``weight``: how many problems the generic covariance counts for. A tenth of the past problems is only forecast (second half of their labels from the first) and says when to stop -> learned Manner, book"""
     g, B, n = torch.Generator().manual_seed(seed), len(D["y"]), D["rows"]
     own, off_ = [i for i in range(B) if i % held], [i for i in range(B) if i % held == 0]
@@ -115,6 +156,11 @@ def practise(M, D, rounds=60, K=6, steps=8, weight=24., seed=0, held=10, check=1
             V = (weight * torch.eye(M.D) + s.T @ s / K) / (weight + N)
         else:                                                                                # thin: one size for every length scale
             m, V = torch.zeros(M.D), torch.diag(torch.full((M.D,), float((weight + (w ** 2).mean() * N) / (weight + N))))
+        if over > 1 and t <= .7 * rounds:                                                    # a step beyond the EM step, along the line of covariances
+            Li = torch.linalg.solve_triangular(M.L, torch.eye(M.D), upper=False)
+            e, Q = torch.linalg.eigh(Li @ V @ Li.T)
+            H = M.L @ (Q * e.clamp(.1, 10.) ** (over / 2))
+            V, m = H @ H.T, M.m + over * (m - M.m)
         L = torch.linalg.cholesky(V + 1e-5 * torch.eye(M.D))
         z = torch.linalg.solve_triangular(L, (w - m).T, upper=False).T.reshape(z.shape)      # the functions stay, the coordinates change
         M.m, M.L = m, L
@@ -142,7 +188,7 @@ def told(M, op, g, count=3000, weight=24.):
     return M
 
 
-def recall(M, D, past, labels, ask, seed=0, K=8, generic=1024, steps=160):
+def recall(M, D, past, labels, ask, seed=0, K=8, generic=1024, steps=160, whole=False):
     """No abstraction: the operations of the past themselves (particles of every past problem under the generic reader) and as many generic functions as candidates, half the belief each, weighed by the labels"""
     g, n = torch.Generator().manual_seed(seed), past["rows"]
     F = M.see(past["x"][:, :n])
@@ -151,10 +197,13 @@ def recall(M, D, past, labels, ask, seed=0, K=8, generic=1024, steps=160):
     old = torch.arange(len(W)) < len(F) * K
     prior = torch.where(old, -np.log(2 * len(F) * K), -np.log(2 * generic))
     out, A = [], M.see(D["x"])
-    cu, cq = blurred(heard(D, slice(0, labels)), M.s) if labels else None, blurred(heard(D, ask), M.s)
+    cu, cq = blurred(heard(D, slice(0, labels)), M.s) if labels else None, None if whole else blurred(heard(D, ask), M.s)
     for b in range(len(A)):
         u = (W @ A[b].T)[None]
         w = prior + (fits(u[..., :labels], cu[b:b + 1]).log().sum(-1)[0] if labels else 0)
+        if whole:
+            out.append(torch.stack([torch.softmax(w, 0) @ fits(u[..., ask], torch.as_tensor(D["curves"][b:b + 1, ask, c]))[0] for c in range(C)], 1).numpy())
+            continue
         p = torch.softmax(w, 0) @ fits(u[..., ask], cq[b:b + 1])[0]
         out.append(float(-p.clamp(min=1e-6).log().mean()))
     return np.array(out)
@@ -162,12 +211,12 @@ def recall(M, D, past, labels, ask, seed=0, K=8, generic=1024, steps=160):
 
 def proof(M, D, rows, draws=2000, seed=0):
     """Log evidence of the labels of rows 0 to ``rows`` under a Manner, by draws of the values at those rows: [problems]"""
-    g, F = torch.Generator().manual_seed(seed), M.see(D["x"][:, :rows])
-    A, cu = F @ M.L, blurred(heard(D, slice(0, rows)), M.s)
+    g, (A, off) = torch.Generator().manual_seed(seed), M.maps(D["x"][:, :rows])
+    cu = blurred(heard(D, slice(0, rows)), M.s)
     H = torch.linalg.cholesky(A @ A.transpose(1, 2) + 1e-4 * torch.eye(rows))
     out = []
-    for b in range(0, len(F), 64):
-        u = torch.randn(len(F[b:b + 64]), draws, rows, generator=g) @ H[b:b + 64].transpose(1, 2) + (F[b:b + 64] @ M.m)[:, None]
+    for b in range(0, len(A), 64):
+        u = torch.randn(len(A[b:b + 64]), draws, rows, generator=g) @ H[b:b + 64].transpose(1, 2) + off[b:b + 64, None]
         out.append(torch.logsumexp(fits(u, cu[b:b + 64]).log().sum(-1), 1) - np.log(draws))
     return torch.cat(out)
 

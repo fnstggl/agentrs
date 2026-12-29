@@ -91,14 +91,22 @@ class Readout:
         return ((1 - DOUBT) * p + DOUBT * ok / self.k).transpose(0, 2, 1).astype(np.float32)
 
 
-def problem(op, g, rows, asked):
-    """One problem -> dict; the operation matters for at least 15% of the labels"""
+def either(op):
+    """The kind with either sign: its mean is zero by construction, so no typical operation can be learned (R000080/F129)"""
+    def signed(g):
+        s, f = g.choice([-1., 1.]), op(g)
+        return None if f is None else lambda x: s * f(x)
+    return signed
+
+
+def problem(op, g, rows, asked, pool=None):
+    """One problem -> dict; the operation matters for at least 15% of the labels. Everything handed out is in half precision, the labels belong to exactly that"""
     n = rows + asked
     for _ in range(200):
         f = op(g)
         if f is None:
             continue
-        x, v, R = g.normal(size=(n, 2)), g.normal(size=n), Readout(g)
+        x, v, R = g.normal(size=(n, 2)).astype(np.float16).astype(float), g.normal(size=n).astype(np.float16).astype(float), Readout(g) if pool is None else pool[g.integers(len(pool))]
         u = f(x)
         y = R.label(u, v)
         if (y != R.label(g.permutation(u), v)).mean() > .15:
@@ -106,10 +114,18 @@ def problem(op, g, rows, asked):
     raise SystemExit("this kind gives no problems")
 
 
-def world(ops, key, count, rows, asked=0):
-    """``count`` problems, the operation maker of problem i is ops[i % len(ops)]"""
+def twin(P):
+    """The same rows, readout and questions with the operation's sign turned: only labels tell the two apart"""
+    R = Readout(**{q: P[q] for q in ("W", "p", "o", "k", "cuts")})
+    u = -P["u"].astype(float)
+    return {**P, "u": u.astype(np.float32), "y": R.label(u, P["v"].astype(float)).astype(np.int8)}
+
+
+def world(ops, key, count, rows, asked=0, pool=None, twins=False):
+    """``count`` problems, the operation maker of problem i is ops[i % len(ops)]; ``twins``: problem i + count is the sign twin of problem i"""
     g = S.rng("v3 kinds problems", *key)
-    P = [problem(ops[i % len(ops)], g, rows, asked) for i in range(count)]
+    P = [problem(ops[i % len(ops)], g, rows, asked, pool) for i in range(count)]
+    P += [twin(p) for p in P] if twins else []
     D = {q: np.stack([p[q] for p in P]) for q in P[0]}
     D["curves"] = np.stack([Readout(**{q: p[q] for q in ("W", "p", "o", "k", "cuts")}).curves(p["v"]) for p in P])
     D["rows"] = rows
