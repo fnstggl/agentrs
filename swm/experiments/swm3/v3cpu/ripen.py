@@ -24,7 +24,7 @@ from swm2.v3cpu import swap                                                     
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "results", "swm3", "v3cpu", "WORDS_V5.npz")
 STREAMS = ((1, 1), (2, 0), (2, 1), (3, 0), (3, 1), (4, 0))                                   # (training, stream) that hold words of both of their operations
 LOOK, PROBLEMS, TESTS, AT = (4, 16), 16, 6, (32, 128, 1024)
-ARMS = ("frozen", "ripened 4", "ripened 16", "crossed 4", "crossed 16", "told 4", "told 16", "true")
+ARMS = ("frozen", "ripened 4", "ripened 16", "crossed 4", "crossed 16", "told 4", "told 16", "drawn 4", "drawn 16", "true")
 
 
 def words(space, w):
@@ -57,8 +57,10 @@ def world(salt, w, steps):
     order = [ops[i] for i in r.permutation(np.arange(PROBLEMS) % len(ops))]
     P = [RI.problem((*key, "live", i), o, E.TRAIN_FAM) for i, o in enumerate(order)]
     state, count, trace = {"frozen": W0}, [], {}
-    for arm in ("ripened", "crossed", "told"):
-        W, kin = W0, []
+    g = torch.Generator().manual_seed(1000 + w)
+    drawn = {n: SH.Free(space, torch.randn(space.d, generator=g)) for n in W0}               # as many words, but points nobody discovered
+    for arm in ("ripened", "crossed", "told", "drawn"):
+        W, kin = drawn if arm == "drawn" else W0, []
         for i, ((X, y, k), made) in enumerate(P):
             if arm == "crossed":                                                             # the labels of the next problem: no word of theirs is about these inputs
                 _, y, k = P[(i + 1) % PROBLEMS][0]
@@ -91,7 +93,7 @@ def world(salt, w, steps):
             right.setdefault(a, []).append(h)
     x = np.random.default_rng(0).normal(size=(2, 4000))
     rank = lambda v: np.argsort(np.argsort(v))
-    like = {a: {n: round(max(float(abs(np.corrcoef(rank(np.asarray(f(*u))), rank(LI.UNKNOWN[stands[n]](*x)))[0, 1])) for u in (x, x[::-1])), 3) for n, f in W.items()} for a, W in state.items() if a != "true"}
+    like = {a: {n: round(max(float(abs(np.corrcoef(rank(np.asarray(f(*u))), rank(LI.UNKNOWN[stands[n]](*x)))[0, 1])) for u in (x, x[::-1])), 3) for n, f in W.items()} for a, W in state.items() if a != "true" and "drawn" not in a}
     return dict(world=w, stream=STREAMS[w % 6], ops=ops, stands=stands, back=back, loss=loss, right=right, count=count, trace=trace, like=like)
 
 
@@ -113,16 +115,16 @@ def read(*files):
     o = {"worlds": len(R), "loss at rows": {q: dict(zip(map(str, AT), L(q).mean(0).round(4).tolist())) for q in R[0]["loss"]}, "share of right inputs found": {q: dict(zip(map(str, AT), H(q).mean(0).round(3).tolist())) for q in ARMS}}
     for t in (" and raw", ""):
         o["words" + (t or " alone")] = {"16 problems over frozen": over("ripened 16" + t, "frozen" + t), "16 over 4": over("ripened 16" + t, "ripened 4" + t), "over crossed": over("ripened 16" + t, "crossed 16" + t), "crossed over frozen": over("crossed 16" + t, "frozen" + t),
-                                          "told over ripened": over("told 16" + t, "ripened 16" + t), "true over ripened": over("true" + t, "ripened 16" + t), "over raw": over("ripened 16" + t, "raw"), "frozen over raw": over("frozen" + t, "raw"),
+                                          "over drawn": over("ripened 16" + t, "drawn 16" + t), "drawn over raw": over("drawn 16" + t, "raw"), "told over ripened": over("told 16" + t, "ripened 16" + t), "true over ripened": over("true" + t, "ripened 16" + t), "over raw": over("ripened 16" + t, "raw"), "frozen over raw": over("frozen" + t, "raw"),
                                           "fall of the lead over raw, 32 to 1024 rows": {q: fall(q + t) for q in ("frozen", "ripened 16", "told 16", "true")}}
     o["right inputs, ripened over frozen"] = {n: I((H("ripened 16") - H("frozen"))[:, i]) for n, i in at.items()}
     c = [q for r in R for q in r["count"]]
     o["stages (problems 1-4, 5-16)"] = {s: [round(float(np.mean([np.mean(q[s]) for q in c if (q["problem"] < 4) == e])), 3) for e in (True, False)] for s in ("word", "inputs")}
-    o["rank correlation with the operation"] = {p: {a: round(float(np.mean([v for r in R for n, v in r["like"][a].items() if r["stands"][n] == p])), 3) for a in ARMS[:-1]} for p in sorted({p for r in R for p in r["stands"].values()})}
+    o["rank correlation with the operation"] = {p: {a: round(float(np.mean([v for r in R for n, v in r["like"][a].items() if r["stands"][n] == p])), 3) for a in ARMS[:-1] if "drawn" not in a} for p in sorted({p for r in R for p in r["stands"].values()})}
     m = o["words and raw"]
     g, f = m["16 problems over frozen"], m["fall of the lead over raw, 32 to 1024 rows"]
     o["verdicts"] = {"1 learns from experience": bool(g[128][1] > 0 and g[1024][1] > 0 and g[32][0] > -.01), "2 it is the evidence": bool(m["over crossed"][1024][1] > 0), "3 growth": bool(m["16 over 4"][1024][1] > 0),
-                     "4 the lead does not fall, that of frozen words does": bool(-f["ripened 16"][2] > -.01 and f["frozen"][1] > 0), "5 the loop": bool(o["right inputs, ripened over frozen"][128][1] > 0)}
+                     "4 the lead does not fall, that of frozen words does": bool(-f["ripened 16"][2] > -.01 and f["frozen"][1] > 0), "6 the discovery in small origins mattered": bool(m["over drawn"][1024][1] > 0), "5 the loop": bool(o["right inputs, ripened over frozen"][128][1] > 0)}
     o["seconds a world"] = round(float(np.mean([r["seconds"] for r in R])))
     return o
 
