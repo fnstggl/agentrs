@@ -161,7 +161,7 @@ if __name__ == "__main__" and sys.argv[1] == "learn":                           
         print(f, "no experience", res[f], round(time.time() - t0), "s", flush=True)
         for H in (int(h) for h in kw.get("H", "256,1024").split(",")):
             past = world(H, f, seed + 200 + FAMILIES.index(f), M=24, Q=1, donors=pool)
-            for thin in (False, True):
+            for thin in ((False, True) if kw.get("thin", "1") == "1" else (False,)):
                 torch.manual_seed(0)
                 p = PR.Prior(F.values, thin).cuda()
                 p, note = PR.practise(p, past, says, F.slices, its=its if not thin else its // 4, lr=1e-3 if not thin else 1e-2, cut=cut)

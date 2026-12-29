@@ -212,7 +212,7 @@ class Material:
 
 
 @torch.no_grad()
-def play(S, kind, seed, lib, steps, part=32, length=12, pool=2, labels=16):
+def play(S, kind, seed, lib, steps, part=32, length=12, pool=2, labels=16, matched=None):
     """-> losses {(arm, artifact, fit, donor's rows): [S]}, notes. History, then the new problem"""
     L, note, t0 = {}, {}, time.time()
     ps, which, op = KP.world(S, length, pool, kind, seed, give=True)
@@ -244,6 +244,12 @@ def play(S, kind, seed, lib, steps, part=32, length=12, pool=2, labels=16):
             return s.open[b, s.rows], s._true[b, s.rows]
 
         def judged(name, how, art, s):
+            if matched is not None:                                                          # R000077/F126: the same evidence for every fit, never the donor's rows; labels of the recipient are counted with the eight first ones
+                X, z = own(s)
+                for fit, q in (("16 labels", s.fitted(X[:, :8], z[:, :8], donor_rows=512)), ("32 labels", s.fitted(torch.cat([X[:, :16], H.common[0][i][:, :8]], 1), torch.cat([z[:, :16], H.common[1][i][:, :8]], 1), donor_rows=512))):
+                    for donor in (False, True):                                              # both locks, each the same for every arm
+                        L.setdefault((name, how, fit + ", donor" * donor, False), []).append(-E.deploy(art, q, None, None, None, donor=donor).gather(2, y[..., None])[..., 0].clamp(min=math.log(1e-4)).mean(1))
+                return
             for fit, q in (("own 16", s.fitted(*own(s), donor_rows=512)), ("common 32", s.fitted(H.common[0][i], H.common[1][i], donor_rows=512))):
                 for donor in (False, True):
                     lp = E.deploy(art, q, None, None, None, donor=donor)
@@ -260,7 +266,23 @@ def play(S, kind, seed, lib, steps, part=32, length=12, pool=2, labels=16):
         def run(name, memory, given=None, heard=None, fits=True):
             s = shop(heard)
             s._view = view
-            art, trace, p = E.research_episode(None, s, FO.Budget((8, 8)), torch.Generator("cuda").manual_seed(seed + int(i[0])), policy=Material(lib, memory, steps, given))
+            early = []
+
+            def fork(bought, p):
+                if bought == 8 and matched is not None:                                      # a copy looks and writes its graph down with chance of its own; the path stays
+                    q = copy.copy(p)
+                    q.g, q.now = torch.Generator("cuda").manual_seed(seed * 31 + int(i[0])), None
+                    q.artifact(s)
+                    early.append(q)
+            art, trace, p = E.research_episode(None, s, FO.Budget((8, 8)), torch.Generator("cuda").manual_seed(seed + int(i[0])), fork, policy=Material(lib, memory, steps, given))
+            if matched is not None:
+                if fits and name in ("memory", "scratch", "foreign", "memory, crossed"):
+                    result(name + " (graph after 16 purchases)", p, s)
+                p = early[0]                                                                 # judged is the graph after eight purchases (sixteen labels)
+                if fits and name:
+                    for how in ("one", "bundle"):
+                        a = [p.both[how]] if how == "one" else p.both[how][:4]
+                        matched.setdefault(name, []).append((how, i.cpu(), torch.stack([g.place for g in a], 1).cpu(), torch.stack([g.inner for g in a], 1).half().cpu(), torch.stack([g.outer for g in a], 1).half().cpu())) if how == "one" else None
             if fits:
                 result(name, p, s)
             return s, p
@@ -335,7 +357,38 @@ def table(L, note, how):
     return out
 
 
-if __name__ == "__main__":
+def main_matched(name, kw):
+    """The replay with locked evidence on fresh streams, and the packet for the independent reader"""
+    t0, res, seed, steps = time.time(), {}, int(kw["seed"]), int(kw.get("steps", 200))
+    print("card", RD.cap(float(kw.get("gb", 7))), "GB", flush=True)
+    lib, S = O.Lib(N, torch.Generator("cuda").manual_seed(4300)), int(kw.get("streams", 160))
+    for kind in kw.get("kinds", "waves,named").split(","):
+        graphs, at_ = {}, time.time()
+        L, note = play(S, kind, seed + 100 * (1 + (kind == "named")), lib, steps, matched=graphs)
+        res[kind] = dict(seconds=round(time.time() - at_), purity=round(float(note["purity"].mean()), 3))
+        for t, twin in enumerate(("shared", "unseen")):
+            get, over = lambda a, x, fit: L[a, x, fit, False][t::2], {}
+            for x in ("one", "bundle"):
+                for fit in ("16 labels", "32 labels", "16 labels, donor", "32 labels, donor"):
+                    late = lambda q: q + " (graph after 16 purchases)"
+                    for a, b in [(late("memory"), late(c)) for c in ("scratch", "foreign", "memory, crossed")] * fit.startswith("32") + [("memory", c) for c in CONTROLS] + [("foreign", "scratch"), ("memory, halves fixed", "scratch"), ("true", "memory")]:
+                        over[f"{x}, {fit}: {a} over {b}"] = pair(get(b, "one" if b in ("keep", "true") else x, fit), get(a, "one" if a in ("keep", "true") else x, fit))
+            over |= {f"belief: {a} over {b}": pair(get(b, "belief", ""), get(a, "belief", "")) for a, b in [("memory", c) for c in CONTROLS[:6]]}
+            res[kind][twin] = dict(loss={", ".join(q for q in k[:3] if q): round(float(v[t::2].mean()), 4) for k, v in L.items()}, over=over, notes={k: round(float(v[t::2].mean()), 3) for k, v in note.items() if k != "purity"})
+            for k in ("loss", "over", "notes"):
+                for q, v in res[kind][twin][k].items():
+                    print("    ", kind, twin, k.ljust(5), q.ljust(64), v, flush=True)
+        res[kind]["by_problem"] = {" / ".join(map(str, k[:3])): [round(float(z), 5) for z in v] for k, v in L.items()}
+        torch.save(graphs, f"{RD.RUNS}/v3_carried_{name}_{kind}_graphs.pt")
+    RD.save(f"v3_carried_{name}", dict(what="matched evidence (F126)", seed=seed, streams=S, steps=steps, results=res, seconds=round(time.time() - t0), complete=True,
+                                       costs=dict(history_labels=192, first_labels=8, purchases_before_the_graph=8, further_labels_of_the_second_fit=16, donor_rows_in_the_belief=1024, donor_rows_in_the_fit=0)))
+    print("done", round(time.time() - t0), "s", flush=True)
+
+
+if __name__ == "__main__" and sys.argv[1] == "matched":
+    contract.check()
+    main_matched(sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]))
+elif __name__ == "__main__":
     contract.check()
     name, kw, t0 = sys.argv[1], dict(a.split("=", 1) for a in sys.argv[2:]), time.time()
     print("card", RD.cap(float(kw.get("gb", 7))), "GB", flush=True)
