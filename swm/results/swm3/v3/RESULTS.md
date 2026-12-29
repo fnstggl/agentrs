@@ -18,7 +18,7 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 
 ## 1c. Few rows: reading directly against ordinary learners (512 + 512 problems, seed 5, round 24, rule written before)
 
-Loss, lower is better. The blend of ordinary learners (solved library, kernel, trees, boosting, small networks) was put together on practice problems.
+Loss, lower is better. The blend was put together on practice problems from solved library, kernel, trees, boosting and small networks.
 
 | New mechanisms | 8 rows | 32 rows | 128 rows |
 |---|---|---|---|
@@ -27,9 +27,12 @@ Loss, lower is better. The blend of ordinary learners (solved library, kernel, t
 | Reader and solved library, one fitted weight | .963 | **.867** | .757 |
 | Reader over the blend | +.033 [.023, .043] | +.011 [.002, .020] | **-.043 [-.051, -.035]** |
 
-- **A gain in absolute quality on mechanisms never practised, at 8 and 32 rows; clearly behind at 128.** On known mechanisms ahead everywhere: +.065, +.099 [.084, .113], +.062 [.052, .072].
+- **On these four development mechanisms** the reader is ahead of the ordinary blend at 8 rows (three of four families, 63% of the problems) and behind at 128. **At 32 rows reading alone is only suggestive** (corrected 04:35 UTC after an independent recomputation; an earlier version called it a gain): +.011 comes from a minority of large wins (it wins 48% of the problems, median .000), holds in two of four families and does not survive a correction for the number of comparisons (Holm p .069).
+- **The reader beside the solved library, one weight fitted on practice, is ahead at 32 rows: +.022 [.014, .029]**, in all four families, Holm-safe. With a weight of the problem's own ("by evidence") the pair is level with the blend at 128 rows (-.001 [-.004, .003]); with one weight it is behind (-.012).
+- With the family as the unit (four of them) no lead over the blend has a lower bound above zero (8 rows [-.034, .105]; 32 rows, with library, [-.006, .051]). Nothing here is a statement about new mechanisms in general; the four sealed families are for that.
+- On known mechanisms ahead everywhere: +.065, +.098 [.084, .113], +.062 [.052, .072].
 - **More practice helps, more variety does not** (rule (b)): 4000 further steps on the same eleven kinds +.019 [.014, .024] at 32 and +.020 [.017, .024] at 128 rows on new mechanisms; half random programs instead: +.003 [-.003, .008] and +.004 [-.000, .009] over that, and worse on known ones.
-- *Scope:* four development mechanisms, one training run. The reader's practice (about 2.8 million problems) is paid once and is not in these numbers; a thought costs 3.3 GFLOP at 32 rows, the library with its answers 1.8. Nothing here is recursion.
+- *Scope:* four development mechanisms, one training run. The reader's practice (about 2.8 million problems) is paid once and is not in these numbers; a thought costs 3.3 GFLOP at 32 rows and about 9 with answers to 256 questions, the library with the same answers 1.8. The blend the practice chose holds only library and small networks (.85 and .15 at 32 rows). Nothing here is recursion.
 
 ## 1a. What carries over from a solved problem (few rows; rounds 26, 27, 29; 192 groups, fresh laws)
 

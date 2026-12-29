@@ -956,3 +956,13 @@ All four kinds together, blocks = groups, positive = the first is better. Locked
 - (`lin1` is the same run under an argument order the queue does not accept; same seed, same numbers.)
 
 *Round 34, 04:27 UTC:* the CPU worker took over the sign for V6 (96 replacements; its *matched* takes order and sign from the true operation), found a reading fault of its own while checking, and will send every group with **two banks**, stream words as they are and sharpened ones, so that (R) and (P) can be separated in one packet. `banked.py NAME packet PRACTICE dir=..` plays any number of banks with the rule locked in `bnk1`.
+
+### Round 24, corrected (04:35 UTC) after an independent recomputation with other code
+
+All losses, differences and intervals agree to the printed digits. Four sentences of mine do not hold and are withdrawn:
+1. **"At 8 and 32 rows direct reading beats the best ordinary blend"**: at 32 rows +.011 has p .017, Holm p .069 over the table; the reader wins 48% of the problems (median .000); positive in two of four families (*select* +.037, *twohop* +.018, *order* -.002, *waves* -.006). Suggestive, no more. At 8 rows it stands (three of four families, median +.016). Reader and library with one fitted weight stands at 32 rows: +.022 [.014, .029], all four families, Holm p 1e-4.
+2. **"No mixture of reader and library repairs 128 rows"**: with the problem's own evidence as weight the pair is level with the blend (-.001 [-.004, .003]). The one-weight mixtures are behind.
+3. **"Help on new as much as on known"**: only at 8 rows; the gain on known ones is larger by .010 [.004, .017] at 32 and .009 [.004, .014] at 128.
+4. **Costs:** 3.3 GFLOP is a thought without the questions; with 256 answers about 9 (computed, not measured), against 1.8 for the library with its answers.
+With families as units (4) no lead over the blend survives; amount over start does at 128 rows ([.004, .038]). *From now on every table of new mechanisms shows the four families, the median and the share of problems won.* A second check, of the code and of the fairness of the rivals, is still running.
+
