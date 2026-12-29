@@ -153,6 +153,7 @@ if __name__ == "__main__" and sys.argv[1] == "learn":                           
     seed, its = int(kw.get("seed", 7900)), int(kw.get("its", 2000))
     pool = I.readouts(int(kw.get("donors", 1024)), seed + 1)
     test = I.readouts(768, seed + 2)
+    learned, worlds = {}, {}
     print("donors", round(time.time() - t0), "s", flush=True)
     for f in kw.get("families", "bends,plates").split(","):
         D = world(256, f, seed + 100 + FAMILIES.index(f), donors=test)
@@ -161,7 +162,7 @@ if __name__ == "__main__" and sys.argv[1] == "learn":                           
         print(f, "no experience", res[f], round(time.time() - t0), "s", flush=True)
         for H in (int(h) for h in kw.get("H", "256,1024").split(",")):
             past = world(H, f, seed + 200 + FAMILIES.index(f), M=24, Q=1, donors=pool)
-            for thin in ((False, True) if kw.get("thin", "1") == "1" else (False,)):
+            for thin in {"1": (False, True), "0": (False,), "only": (True,)}[kw.get("thin", "1")]:
                 torch.manual_seed(0)
                 p = PR.Prior(F.values, thin).cuda()
                 p, note = PR.practise(p, past, says, F.slices, its=its if not thin else its // 4, lr=1e-3 if not thin else 1e-2, cut=cut)
@@ -170,6 +171,15 @@ if __name__ == "__main__" and sys.argv[1] == "learn":                           
                 res[f][n] = dict(loss={m: round(float(v.mean()), 4) for m, v in L[n].items()}, over_none={m: evidence.pair(L["no experience"][m], L[n][m], 16) for m in AT}, **note)
                 print(f, n, {k: v for k, v in res[f][n].items() if k != "book"}, note["book"][::max(1, len(note["book"]) // 8)], round(time.time() - t0), "s", flush=True)
                 torch.save(p.state_dict(), f"{RD.RUNS}/v3_family_{name}_{f}_{H}{'_thin' * thin}.pt")
+                learned[f, n] = p
+        worlds[f] = D, L["no experience"]
+    if kw.get("cross") == "1":                                                               # what was learned from one family, on the others
+        for (f, n), p in learned.items():
+            for q, (D, none) in worlds.items():
+                if q != f:
+                    l = examined(p, D)
+                    res[q][f"{n} of {f}"] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, over_none={m: evidence.pair(none[m], l[m], 16) for m in AT})
+                    print(q, f"with {n} of {f}", res[q][f"{n} of {f}"], flush=True)
     RD.save(f"v3_family_{name}", dict(what="a family learned from own labels, practice", seed=seed, results=res, complete=True))
 
 
