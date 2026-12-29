@@ -29,3 +29,19 @@ Seen until now: three practice groups of the first version (salt 1); its longer 
 3. **A harder cheap control** is added: *local gate* keeps the donor inside and chooses by residual between donor and few-row learner only outside; it knows the region as well as the diagnostic does (both find it from the inputs of the lots). This raises the bar.
 4. The exact mixture is **ordinary inference**. If a learner later only equals it, the credit goes to ordinary inference; it stays a comparator.
 5. Thresholds are unchanged: a tenth, .05, lead gone when crossed.
+
+# Second part: a mechanism that learns to revise (written 00:00 UTC 2026-12-29, before the locked screen is read and before any training; carried out only if the screen shows room)
+
+**Six questions.** *Limitation:* everything I own either keeps an old law or drops it; the exact mixture revises, but only by changes a person listed (renamings of classes, or an unrelated law). *Missing:* a way to revise that is itself learned from cases in which laws changed. *Mechanism:* a small network (`reviser.py`: tokens are pairs of a row and a class, names mean nothing; it sees inputs, the donor's forecasts, which side a row lies on, and the labels bought) trained on practice groups in which the law outside stays, reverses, is renamed, is replaced, or has its thresholds shifted. It is told no list of changes. Then, against the competent forecaster, it learns the worth of further lots from what lots really changed in its own loss, and buys while worth exceeds price. *Cheapest falsifier:* below. *What others do already:* cheap controls and the exact mixture run on the same rows with the same donor forecasts.
+
+**Two explanations of a gain.** (M) It learned to infer among the changes it practised: then it equals the exact mixture on renamings, and is no better than the cheap control on kinds of change it never met. (R) It learned something about revising: ahead of both the cheap control *and* the exact mixture on *merged* (one class goes over into its neighbour) and *column swapped* (two columns exchanged in the same law), both never practised, on mechanisms never practised.
+
+**Predictions.** On the four kinds of F93 the network is about .02 worse than the exact mixture, which has the right hypotheses. On *shifted* and *merged* it is ahead of it. On *column swapped* nobody gains much: outputs of the donor do not contain the answer, its program would have to be revised.
+
+**Arms.** *Full*; *deaf* (same training, purse and capacity, but labels after the first eight rows are blanked: the policy restricted to first-eight features of F94; it is compared as it is and with the few-row learner beside it); *crossed* (full, hearing the replies of a recipient with another law). Three seeds each. Training 4000 steps of 48 recipients on 4000 practice groups; budgets 1000, 2000, 4000 and a tiny set of 32 groups learned by heart show whether training is adequate.
+
+**Judging.** 200 groups with held-out mechanisms, all seven kinds, groups as units and seeds averaged; and t over seeds.
+1. F93's rule on *holds, reversed, other* (and *no value* on the groups of the first part): at least 10% lower loss plus price than the locked cheap control, lower bound above zero, lower loss on *reversed*, at most 2% worse on *holds*, gain gone when crossed.
+2. (R) needs lower bounds above zero over the locked cheap control and over the locked exact mixture on *merged* and *column swapped* taken together, and separately reported.
+3. Growth with practice: full minus deaf at 24 bought rows, at 1000 against 4000 steps, matched purchases (F94).
+**Decisions.** 1 and 2 hold: hand to the GPU worker as an operator for their live researcher, then confirm with fresh private mechanisms. Only 1: ordinary inference learned from data; the exact mixture stays, being cheaper. Neither: check training adequacy, then look at which kind fails; no second architecture without a named cause.
