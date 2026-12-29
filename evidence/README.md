@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Testing a learned challenge to the current program](rival.md) changed 322 questions but only 26 exports. The last question helped, while additional practice failed to improve the policy reliably.
+
 [Joint inference of graph and unreliable observation](suspect.md) helped under deliberately stale feedback. Extra experience failed its test. Three large regressions were reversible by changing one experiment.
 
 [Fresh corrected test](clean.md) shows that new evidence changes the program usefully. Learned ranking failed against simple controls. Fourteen wrong trees account for 78.6% of the 32-row error.
