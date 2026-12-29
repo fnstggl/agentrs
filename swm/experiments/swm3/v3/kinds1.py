@@ -83,7 +83,7 @@ if __name__ == "__main__":
                     key = (id(D.x), int(i[0]), m)
                     if key not in have:
                         g = torch.Generator("cuda").manual_seed(int(i[0]) * 100 + m)
-                        have[key] = MK.read(M, d, m, g) if m else torch.randn(len(i), 1024, M.z + 1, device="cuda", generator=g)
+                        have[key] = MK.read(M, d, m, g, **({} if m else dict(K=1024)))
                     o[m].append(MK.forecast(M, have[key], d.z, d.asked, d.k, d.asked_y))
             return {m: torch.cat(v) for m, v in o.items()}
         return f

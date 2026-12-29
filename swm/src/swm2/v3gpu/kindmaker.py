@@ -17,6 +17,7 @@ class Kindred(nn.Module):
     def __init__(self, kinds, z=8, w=16, **how):
         super().__init__()
         self.z, self.w, self.net, self.table = z, w, MK.Maker(z=z + w, **how), nn.Parameter(.1 * torch.randn(kinds, max(w, 1)))
+        self.rough = self.net.rough
         self.now = None                                                                      # [B or 1, w]: the kind the next problems are of
 
     def of(self, w):

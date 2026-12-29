@@ -11,7 +11,10 @@ import time
 import torch
 from torch import nn
 
+from . import inventor as I
 from .span import fits, heard
+
+ROUGH = (0., .3, .7, 1.4)                                                                    # how far an operation may be from what the code makes, at every row by itself (the CPU worker's addition, 23:08 UTC); its shares are learned
 
 
 class Maker(nn.Module):
@@ -24,6 +27,7 @@ class Maker(nn.Module):
         self.W = nn.ParameterList([nn.Parameter(n(2 if i == 0 else wide, wide) * (start if i == 0 else wide ** -.5)) for i in range(layers)])
         self.b = nn.ParameterList([nn.Parameter(n(wide)) for _ in range(layers)])
         self.S, self.A = nn.Parameter(n(z, layers * wide) * .3 / z ** .5), nn.Parameter(n(z, layers * wide) / z ** .5)
+        self.rough = nn.Parameter(torch.tensor([2., 0., 0., 0.]))
         self.o, self.c = nn.Parameter(n(wide) * wide ** -.5), nn.Parameter(torch.zeros(1))
         self.turn = nn.Sequential(nn.Linear(z, deep), nn.SiLU(), nn.Linear(deep, 2 * layers * wide)) if deep else None      # the code's effect need not be linear
         if deep:
@@ -46,11 +50,29 @@ class Maker(nn.Module):
         return s * (h @ self.o + self.c) + (field if self.rest else 0.)
 
 
-def proof(M, D, at=slice(None), points=1 << 21):
-    """codes [B, K, z + 1] -> log probability of the labels of rows ``at`` under each"""
-    x, cu = D.x[:, at], heard(D.curves[:, at], D.k, D.y[:, at])
+def blurred(cu):
+    """Chances [B, n, BINS] of what came at every value, for every roughness: [4, B, n, BINS]"""
+    u = I.GRID.to(cu.device)
+    out = [cu]
+    for r in ROUGH[1:]:
+        k = torch.exp(-.5 * ((u[:, None] - u[None]) / r) ** 2)
+        out.append(cu @ (k / k.sum(1, keepdim=True)).T)
+    return torch.stack(out)
+
+
+def proof(M, D, at=slice(None), points=1 << 20, split=False):
+    """codes [B, K, z + 1] -> log probability of the labels of rows ``at`` under each, the roughness summed out (``split``: [B, K, 4], one for each, with its share)"""
+    x, cu = D.x[:, at], blurred(heard(D.curves[:, at], D.k, D.y[:, at]))
     part = max(16, points // max(1, x.shape[0] * x.shape[1]))
-    return lambda v: torch.cat([fits(M(q, x), cu).clamp(min=1e-6).log().sum(2) for q in v.split(part, 1)], 1)
+
+    def like(v):
+        out = []
+        for q in v.split(part, 1):
+            u = M(q, x)
+            out.append(torch.stack([fits(u, c).clamp(min=1e-6).log().sum(2) for c in cu], 2))
+        l = torch.cat(out, 1) + torch.log_softmax(M.rough, 0)
+        return l if split else torch.logsumexp(l, 2)
+    return like
 
 
 @torch.no_grad()
@@ -77,11 +99,11 @@ def slices(z, like, steps, g, inner=8):
 
 @torch.no_grad()
 def read(M, D, m, g, K=256, pool=16384, steps=16, trust=1., ladder=(.1, .3, .6, 1.), start=0):
-    """Rows start .. start + m -> codes [B, K, z + 1] as the labels leave them"""
+    """Rows start .. start + m -> codes [B, K, z + 1] as the labels leave them, and the roughness drawn for each [B, K]"""
     B, at, last = len(D.k), slice(start, start + m), 0.
     z = torch.randn(B, pool if m else K, M.z + 1, device="cuda", generator=g)
     if not m:
-        return z
+        return z, torch.multinomial(torch.softmax(M.rough, 0), B * K, replacement=True, generator=g).view(B, K)
     like = proof(M, D, at)
     now = like(z)
     for t in ladder:
@@ -89,14 +111,18 @@ def read(M, D, m, g, K=256, pool=16384, steps=16, trust=1., ladder=(.1, .3, .6, 
         z, last = z.gather(1, i[..., None].expand(-1, -1, z.shape[2])), t
         z, now = slices(z, lambda v: t * trust * like(v), steps if t == 1. else steps // 4, g)
         now = now / (t * trust)
-    return z
+    p = torch.softmax(torch.cat([proof(M, D, at, split=True)(v) for v in z.split(256, 1)], 1), 2)
+    return z, torch.multinomial(p.flatten(0, 1), 1, generator=g).view(B, K)
 
 
 @torch.no_grad()
-def forecast(M, z, x, curves, k, y, part=128):
-    """Log probability of labels y [B, q] at x under the even mixture of the codes"""
-    cu = heard(curves, k, y)
-    return (sum(fits(M(v, x), cu).sum(1) for v in z.split(part, 1)) / z.shape[1]).clamp(min=1e-6).log()
+def forecast(M, e, x, curves, k, y, part=128):
+    """Log probability of labels y [B, q] at x under the even mixture of the codes ``e`` = (codes, roughness)"""
+    (z, r), cu, p = e, blurred(heard(curves, k, y)), 0.
+    for i in range(0, z.shape[1], part):
+        u, q = M(z[:, i:i + part], x), r[:, i:i + part, None]
+        p = p + sum((fits(u, c) * (q == j)).sum(1) for j, c in enumerate(cu))
+    return (p / z.shape[1]).clamp(min=1e-6).log()
 
 
 @torch.no_grad()
@@ -106,8 +132,8 @@ def examined(M, D, at, cut, seed=0, part=64, **more):
     for i in torch.arange(len(D.k), device="cuda").split(part):
         d, g = cut(D, i), torch.Generator("cuda").manual_seed(seed + int(i[0]))
         for m in at:
-            z = read(M, d, m, g, **more) if m else torch.randn(len(i), 1024, M.z + 1, device="cuda", generator=g)
-            out[m].append(-forecast(M, z, d.z, d.asked, d.k, d.asked_y).mean(1))
+            e = read(M, d, m, g, **{**more, **({} if m else dict(K=1024))})
+            out[m].append(-forecast(M, e, d.z, d.asked, d.k, d.asked_y).mean(1))
     return {m: torch.cat(v) for m, v in out.items()}
 
 
@@ -122,8 +148,8 @@ def practise(M, D, cut, seed=0, its=3000, codes=2048, K=32, batch=64, lr=3e-3, c
     def look(it):
         nonlocal best
         a = slice(n // 2, None)
-        z = read(M, d_off, n // 2, torch.Generator("cuda").manual_seed(1), K=128, pool=4096, steps=6)
-        l = -float(forecast(M, z, d_off.x[:, a], d_off.curves[:, a], d_off.k, d_off.y[:, a]).mean())
+        e = read(M, d_off, n // 2, torch.Generator("cuda").manual_seed(1), K=128, pool=4096, steps=6)
+        l = -float(forecast(M, e, d_off.x[:, a], d_off.curves[:, a], d_off.k, d_off.y[:, a]).mean())
         book.append((it, round(l, 4), round(float(torch.stack(run).mean()), 4) if run else None, round(time.time() - t0)))
         run.clear()
         if best is None or l < best[0]:

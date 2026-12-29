@@ -45,6 +45,8 @@ if __name__ == "__main__" and sys.argv[1] == "live":
 def loaded(name):
     q = torch.load(f"{RD.RUNS}/v3_makers_{name}.pt", weights_only=False)
     M = KM.Kindred(q["kinds"], **q["how"]).cuda()
+    if "net.rough" not in q["m"]:                                                            # learned before a code could be unsure of itself
+        q["m"]["net.rough"] = q["m"]["rough"] = torch.tensor([20., 0., 0., 0.])
     M.load_state_dict(q["m"])
     return M.eval(), q
 
