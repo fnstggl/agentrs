@@ -114,3 +114,71 @@ def fork(pair,index,buyer,cap,meter):
     for name,x in zip(raw,matched(list(raw.values()))):
         info[name]['quality']=x
     return info
+
+
+class Interrupt(Challenge):
+    def __init__(self,w,domain,cap,old,new):
+        super().__init__(w,domain,cap)
+        self.old,self.new=old,new
+
+    def step(self,a):
+        if self.left==self.cap:
+            require(a==self.old)
+            prices=dict(zip(self.view.legal,self.view.prices))
+            require(prices[a]==prices[self.new])
+            a=self.new
+        return super().step(a)
+
+
+def cut(pair,index,buyer,cap,meter):
+    """Host-only link disruption. Match the requested action and first price.
+    Inspect the nominal press before any response and freeze the permutation.
+    """
+    require(cap>=2)
+    w=pair[index]
+    probe=Console(w,cap).reset()
+    p=deepcopy(buyer)
+    p.begin(probe)
+    first=p.choose(probe)[0].command
+    meter.add('verification',calls=1)
+    if first[0]!=0:
+        return dict(matched=False,proposed=probe.legal.index(first),excess=0.)
+    j=first[1][0]
+    drivers=[k for k in range(6) if w.base^(1<<k) in support(pair)]
+    others=[k for k in range(6) if k not in drivers]
+    require(len(drivers)==2)
+    substitute=(j+1)%6
+    out=dict(matched=True,proposed=j,substitute=substitute)
+    for key,active in [('target',drivers[0]),('sham',others[0])]:
+        perm=[None]*6
+        perm[j],perm[substitute]=active,others[1]
+        # The two bindings differ only by exchange of the first button
+        # and one spare button. All changes after the cut are observable.
+        perm[(j+2)%6]=others[0] if key=='target' else drivers[0]
+        rest=iter(k for k in range(6) if k not in perm)
+        wiring=motion([next(rest) if h is None else h for h in perm])
+        env=replace(w,movement=wiring)
+        records=[]
+        for a in (first,press(substitute),first):
+            b=Interrupt(env,support(pair),cap,first,a)
+            batch=episode(b,deepcopy(buyer),meter,scorer=fast)
+            rows=[load(s,Step) for s in batch['steps']]
+            require(rows[0].decision.command==first)
+            info=lambda x:pair[0].correct(x)!=pair[1].correct(x)
+            x=env.position(1<<a[1][0])
+            require(info(x)==(key=='target' and a==first))
+            setting=sum(dict(rows[0].post.items)[k][-1]<<k for k in range(6))
+            require(setting==x)
+            records.append((batch,rows))
+        scores=matched([r for r,_ in records])
+        def summary(t):
+            r,ss=records[t]
+            return [scores[t],r['cost'],''.join(str(z.pre.legal.index(z.decision.command)) for z in ss),
+                    digest([r['log'],r['state'],r['table']])[:16]]
+        pre,post,restore=map(summary,range(3))
+        require(pre==restore)
+        out[key]=dict(before=pre,after=post,restored=restore,fee=records[1][1][0].paid,
+                      comparison=key=='target' and pre[2][1]=='6',
+                      loss=pre[0]-post[0]-(pre[1]-post[1])/1000)
+    out['excess']=out['target']['loss']-out['sham']['loss']
+    return out
