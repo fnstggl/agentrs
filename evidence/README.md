@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Revising an inherited switch](hinge.md) reduced mean error at the common refit by 43.4% across 96 fresh histories. One case accounts for 53% of the gain. [Substitution tests](retain_source.md) isolate the original failure.
+
 [Retaining competing edits](retain.md) reduced first-purchase error by 41.7% relative to committing to one edit on related changes. It improved the eight-row starting estimate in 74/96 histories. The 32-row superiority and additional practice tests failed.
 
 [Learning reusable internal corrections](motif.md) reduced error by 28.4% on related changes. Misleading changes hurt and the first reply still raised error. Evidence did not establish an early advantage over 12 practice histories.
