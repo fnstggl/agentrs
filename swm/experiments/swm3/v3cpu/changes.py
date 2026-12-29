@@ -1,6 +1,7 @@
 """What kind of change can cheap inference find? (R000048/F95, results/swm3/v3cpu/DESIGN_REVISE.md, addendum to the second part)
   changes.py run practice|test GROUPS SALT OUT.jsonl     every policy on every kind of change (practice groups: only the five practised kinds)
   changes.py lock PRACTICE.jsonl LOCK.json ; changes.py read TEST.jsonl LOCK.json
+  changes.py own PUBLIC.npz REPLIES.npz LOCK.json ANSWERS.npz     the locked policies play packet V2 through the host
 
 *maps*: average over all k^k maps of the donor's classes. *exchanges*: the donor's own model with two columns exchanged, average over all pairs. *renamings*: the mixture of the first screen. All three keep the donor inside, know the side of a row, hold .4 on "nothing changed" and .3 on "an unrelated law" (the few-row learner)."""
 import hashlib
@@ -86,6 +87,28 @@ def group(part, salt, i, fams, kinds):
     return dict(group=i, k=k, d=int(g["d"]), policies=out)
 
 
+def own(public, replies, locked, answers):
+    K, pub, rep = json.load(open(locked)), dict(np.load(public)), dict(np.load(replies))
+    todo = [("cheap", K["cheap"], "replies"), ("renamings", K["plan"]["renamings"], "replies"), ("exchanges", K["plan"]["exchanges"], "replies"), ("mixture", K["plan"]["maps and exchanges"], "replies"), ("mixture, crossed", K["plan"]["maps and exchanges"], "crossed"), ("anew", K["plan"]["discard"], "replies")]
+    G = len(pub["seed"])
+    lp, lots = np.full((len(todo), G, 4, RV.ASKED, 4), -np.inf, np.float32), np.zeros((len(todo), G, 4, 2), np.uint8)
+    for g in range(G):
+        ROOM._CACHE.clear()
+        D = ROOM.Known({q: pub[q][g] for q in pub})
+        for r in range(4):
+            tell = D.pub["lots"][D.far]
+            at = np.concatenate([D.pub["first"], tell, D.pub["asked"][r]])
+            X, P, s = D.X[at], D.P[at], np.where(ROOM.outside(D, at), 1., -1.)
+            I, ask = ideas(X, D.law, P, D.k), np.arange(F + len(tell), len(at))
+            for a, (_, rule, t) in enumerate(todo):
+                way, n = rule.rsplit(" ", 1)
+                H = RV.Host(rep[t][g])
+                y = np.concatenate([D.pub["first_y"], *[H.buy(r, D.far) for _ in range(int(n))]]).astype(int)
+                p = np.clip(answer(way, I, P, X, y, np.arange(len(y)), ask, s, D.k), 1e-6, None)
+                lp[a, g, r, :, :D.k], lots[a, g, r] = np.log(p / p.sum(1, keepdims=True)), H.bought[r]
+    np.savez_compressed(answers, logp=lp, lots=lots, arms=np.array([t[0] for t in todo]))
+
+
 def table(f):
     R = [json.loads(l) for l in open(f)]
     kinds = list(R[0]["policies"])
@@ -124,5 +147,7 @@ if __name__ == "__main__":
     elif sys.argv[1] == "lock":
         with open(a[1], "x") as h:
             json.dump({"locked_with": receipt, **lock(a[0])}, h, indent=1)
+    elif sys.argv[1] == "own":
+        own(*a[:4])
     else:
         print(json.dumps({"read_with": receipt, **read(*a[:2])}, indent=1))

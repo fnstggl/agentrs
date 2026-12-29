@@ -1,0 +1,20 @@
+{
+ "what": "does paid feedback change what is computed from the inputs? (R000048/F95), development",
+ "kinds (order secret in every group)": [
+  "holds",
+  "column swapped",
+  "merged",
+  "no value (columns exchanged where nobody asks)"
+ ],
+ "public": "REVISE_V2_public.npz",
+ "replies": "REVISE_V2_replies.npz (only through revise.Host)",
+ "groups": 96,
+ "public_digest": "7ac792726d26066eb400f87823ad1dc88a1390a51a470cb8241377a60617a30d",
+ "replies_digest": "115a163c52cb1ae49f7122969bd28189dae3d4529d8ff248e657495e2f3b538a",
+ "private_digest": "769446183ebcfb678eb46d23e76700c0254c31e4c0b569df1eee6198723dc6d1",
+ "key_sha256": "8430fd652b20fefc3676bd13ae7c6cf4bc4b2b2ddf5511812e40fb0cc324d541",
+ "answers": "as in REVISE_V1.json",
+ "judge": "experiments/swm3/v3cpu/revise.py judge PUBLIC PRIVATE ANSWERS 'changed inputs'",
+ "locked": "LOCK_changes.json: cheap = maps 4 (all k^k class maps), mixture = maps and exchanges 4, both chosen on practice groups with the practised kinds",
+ "rule": "loss plus .01 a lot. Credit for revising inputs: 'column swapped' ALONE, lower bounds above zero over 'cheap', over the policy trained blind and over 32 rows started anew, and the gain gone when the edit is severed or the replies are crossed; at most 2% worse on 'holds'. 'merged' is reported separately. Equal to 'mixture': ordinary inference. Fixed before any answer"
+}

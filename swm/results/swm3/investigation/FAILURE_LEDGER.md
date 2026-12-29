@@ -956,3 +956,22 @@ Judged at 32 rows, problems 5 to 9, origins 9 to 16. Positive = better.
 **Growth with experience:** the lead over within grows from the first to the second half of a stream by +.020 [.010, .031].
 **What limits it:** *length* +.050 and *wave* +.056, but *nearer* +.005 and *angle* +.005, though .22 and .09 are to be had there. The same two operations as in V56 and V62: precision of the invented function, not its assignment. A word that is right in kind and off in detail is assigned rightly (98.9%) and worth little.
 **Scope:** operations from a family I chose, inputs in standard form, a taste common to the stream; no conventional memory of equal cost in this comparison (V57 found no advantage over one for records of inputs).
+
+## V66. A discovery is best revised by keeping its function and editing what it reads and what its answers mean (development, 01:24 UTC 2026-12-29)
+
+Seven kinds of change outside the known region, 64 groups on held-out mechanisms; plans locked on 32 practice groups that contained only the first five kinds (`LOCK_changes.json`, `SCREEN_changes.json`, code `changes.py`). Loss plus price:
+
+| | holds | reversed | renamed | other law | thresholds shifted | *merged* | *column exchanged* |
+|---|---|---|---|---|---|---|---|
+| learn anew, 6 lots | .983 | 1.075 | 1.056 | 1.047 | .912 | .797 | .997 |
+| donor inside, residual gate outside, 6 lots | .438 | .879 | .874 | .888 | .774 | .611 | .786 |
+| all renamings, 4 lots | .423 | .431 | .432 | .899 | .750 | .597 | .781 |
+| all class maps, 4 lots | .422 | .434 | .436 | .893 | .704 | .330 | .783 |
+| donor's function with two columns exchanged, 6 lots | .436 | .872 | .874 | .872 | .740 | .600 | .457 |
+| maps and exchanges together, 4 lots | .420 | .436 | .440 | .890 | .699 | .334 | .452 |
+
+**F95 answered for the diagnostic.** Output maps are worth nothing on exchanged columns (+.004 [-.009, .016] over the gate); exchanges are worth **+.326 [.268, .383]** over all maps there. On the sealed packet V2 (96 groups) the same locked pair: +.328 [.284, .373] on exchanged columns, -.005 on *merged*, -.003 [-.011, .005] on *holds*. Sixteen labels choose among up to 301 listed changes almost for nothing.
+**Independently found by the GPU worker** (their round 29, own code, 192 groups): the donor's function kept and exchanges weighed +.450 [.416, .484] over all maps, while *fresh weights* on the right columns bring +.049. So: **the function carries over, the wiring does not** (as in V62 and their round 26).
+**Credit:** none for a learner. This is ordinary inference over a list a person wrote.
+**What it means for F95's task.** Refitting every export from fresh weights destroys exactly what is worth keeping; it is a control, not the deployment.
+**What is left for a mechanism that learns:** (1) changes that cannot be listed (several edits at once); (2) learning over time *which* changes happen in a world; (3) *thresholds shifted* and *other law*, where no list helps yet (.70 and .89 against .42).
