@@ -1,7 +1,7 @@
 """Everything ordinary that can infer a missing operation from paid replies, with the decoder and the buyer's rule of the investigator (round 43, R000067/F115): inventor.decode, inventor.worth
   Lib        N operations of the experience (random waves); evidence = their probability of the labels bought
   buy        rows chosen by the list: ``lots`` as the investigator's, or (1,) * 48 = one label at a time
-  listed     mixture of the 512 likeliest listed operations        process   Gaussian process on the unknown function, elliptical slices
+  listed     mixture over the whole list or its likeliest 512        process   Gaussian process on the unknown function, elliptical slices
   tie        equal point functions get equal scores on both paths"""
 import math
 from types import SimpleNamespace
@@ -39,12 +39,26 @@ def proof(lib, N, b, chunk=4096):
     return torch.cat([true(I.decode(lib.every(b.x, i), b.curves, b.k), b.y) for i in torch.arange(N, device=b.y.device).split(chunk)], 1)
 
 
+def gumbel(shape, g):
+    return -torch.log(-torch.log(torch.rand(shape, device="cuda", generator=g).clamp(1e-20, 1 - 1e-7)))
+
+
+def drawn(w, K, g):
+    """K of the N hypotheses with log weights w [.., N], drawn without replacement by their weights, and log weights that make every mixture of them right on average (Gumbel keys, inclusion probabilities). The K LIKELIEST are no sample: with few
+    labels thousands are about as likely, and the likeliest are a lucky tail"""
+    if K >= w.shape[-1]:
+        return torch.arange(w.shape[-1], device=w.device).expand(w.shape), w
+    v, i = (w + gumbel(w.shape, g)).topk(K + 1, -1)
+    a, cut = w.gather(-1, i[..., :K]), v[..., K:]
+    return i[..., :K], a - torch.log(-torch.expm1(-torch.exp(a - cut)))
+
+
 @torch.no_grad()
-def buy(D, lib, N, trust, lots, top=512, seed=0):
+def buy(D, lib, N, trust, lots, top=512, seed=0, way="drawn"):
     B, M = D.y.shape
     g, w, free, out = torch.Generator("cuda").manual_seed(seed), torch.zeros(B, N, device="cuda"), torch.ones(B, M, dtype=torch.bool, device="cuda"), []
     for lot in lots:
-        v, h = w.topk(top, 1)
+        v, h = w.topk(top, 1) if way == "likeliest" else drawn(w, top, g)[::-1]
         j = I.worth(I.decode(lib.own(D.x, h), D.curves, D.k), v, I.decode(lib.own(D.z, h), D.asked, D.k), free, lot, g)
         free.scatter_(1, j, False), out.append(j)
         w = w + trust * proof(lib, N, rows(D, j)).sum(2)
@@ -52,12 +66,22 @@ def buy(D, lib, N, trust, lots, top=512, seed=0):
 
 
 @torch.no_grad()
-def listed(D, b, lib, N, trust, AT, top=512):
-    """-> {m: log probabilities of the questions [B, Q, C]}"""
-    E, out = proof(lib, N, b).cumsum(2)[:, :, [m - 1 for m in AT]] * trust, {}
-    for j, m in enumerate(AT):
-        w, h = E[..., j].topk(min(top, N), 1)
-        out[m] = torch.logsumexp(I.decode(lib.own(D.z, h), D.asked, D.k) + torch.log_softmax(w, 1)[..., None, None], 1)
+def listed(D, b, lib, N, want, chunk=2048, top=512):
+    """``want``: (labels m, trust, way); way "whole": the exact mixture over the WHOLE list, "likeliest": over its 512 likeliest only -> {want: log probabilities of the questions [B, Q, C]}"""
+    E, out = proof(lib, N, b).cumsum(2), {}
+    whole = [q for q in want if q[2] == "whole"]
+    if whole:
+        w = torch.stack([torch.softmax(E[..., m - 1] * t, 1) for m, t, _ in whole], 2)       # [B, N, J]
+        tot = 0
+        for i in torch.arange(N, device="cuda").split(chunk):
+            tot = tot + torch.einsum("bnj,bnqc->bjqc", w[:, i], I.decode(lib.every(D.z, i), D.asked, D.k).exp())
+        out.update({q: tot[:, j].clamp(min=1e-12).log() for j, q in enumerate(whole)})
+    for m in {q[0] for q in want if q[2] == "likeliest"}:
+        v, h = E[..., m - 1].topk(min(top, N), 1)
+        l = I.decode(lib.own(D.z, h), D.asked, D.k)
+        for q in want:
+            if q[0] == m and q[2] == "likeliest":
+                out[q] = torch.logsumexp(l + torch.log_softmax(v * q[1], 1)[..., None, None], 1)
     return out
 
 

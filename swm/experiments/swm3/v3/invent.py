@@ -128,24 +128,30 @@ def equal(name, kw):
         """Mean loss over all numbers of labels, on the practice problems"""
         l = [f(d) for d in parts(P)]
         return round(float(torch.stack([torch.cat([loss(said(d, p[m])) for d, p in zip(parts(P), l)]).mean() for m in AT]).mean()), 4)
-    hope = {q: over(lambda d: O.listed(d, O.rows(d, chance(d)), lib, N, q, AT)) for q in (.15, .25, .35, .5, .7, 1.)}
-    tl = min(hope, key=hope.get)
-    lap("list", hope)
+    grid = [(m, q, way) for m in AT for q in (.25, .35, .5, .7, 1.) for way in ("whole", "likeliest")]
+    each = [O.listed(d, O.rows(d, chance(d)), lib, N, grid) for d in parts(P)]
+    hope = {q: round(float(torch.cat([loss(said(d, p[q])) for d, p in zip(parts(P), each)]).mean()), 4) for q in grid}
+    tl = {m: min((q for q in grid if q[0] == m), key=hope.get) for m in AT}                  # for every number of labels its own trust and way
+    list_ = lambda d, b: {q[0]: v for q, v in O.listed(d, b, lib, N, list(tl.values())).items()}
+    lap("list", tl, {str(q): v for q, v in hope.items()})
     tried = {(w, t): over(lambda d: O.process(d, O.rows(d, chance(d)), w, t, AT)) for w in (.6, .8, 1., 1.2) for t in (.5, .7, 1.)}
     w, t = min(tried, key=tried.get)
     lap("process", {str(k): v for k, v in tried.items()})
     ways = dict(single=(1,) * max(AT), lots=I.LOTS)
+    aim = {(way, q): over(lambda d: list_(d, O.rows(d, O.buy(d, lib, N, q, ways["single"], way=way)))) for way in ("drawn", "likeliest") for q in (.35, .7, 1.)}
+    rule = min(aim, key=aim.get)                                                             # how the list buys: chosen on practice like everything else
+    lap("buys", rule, {str(k): v for k, v in aim.items()})
 
     def whole(D, at):
         b = O.rows(D, at)
-        return O.process(D, b, w, t, AT), O.listed(D, b, lib, N, tl, AT)
+        return O.process(D, b, w, t, AT), list_(D, b)
     kept, res, best = {}, {}, None
     for kind, word in (("practice", "waves"), ("waves", "waves"), ("named", "named")):
         D, got = P if kind == "practice" else seen_by(problems(seed, word, B, open_)), {}
         lap(kind, "drawn")
         for d in parts(D):
             for way in ("single", "lots", "chance"):
-                at = chance(d) if way == "chance" else O.buy(d, lib, N, tl, ways[way])
+                at = chance(d) if way == "chance" else O.buy(d, lib, N, rule[1], ways[way], way=rule[0])
                 p, l = whole(d, at)
                 got.setdefault((way, "rows"), []).append(at.cpu())
                 for m in AT:
@@ -157,7 +163,7 @@ def equal(name, kw):
         got = kept[kind] = {k: torch.cat(v) for k, v in got.items()}
         if best is None:                                                                     # share of the process, for every number of labels, on rows bought one at a time
             best = {m: min((0., .25, .5, .75, 1.), key=lambda s: float(loss(O.mixed(got["single", "process", m], got["single", "listed", m], s)).mean())) for m in AT}
-            lap("locked", dict(width=w, trust=t, listed=tl, share=best))
+            lap("locked", dict(width=w, trust=t, listed=tl, buys=rule, share=best))
         for way in ("single", "lots", "chance"):
             for m in AT:
                 got[way, "strongest", m] = O.mixed(got[way, "process", m], got[way, "listed", m], best[m])
@@ -168,7 +174,7 @@ def equal(name, kw):
             print("    true", res[kind][" true 0"], "keep", res[kind][" keep 0"], {f"{a} over {b}, {m}": pair(loss(got[b, "strongest", m]), loss(got[a, "strongest", m])) for a, b in (("single", "chance"), ("lots", "chance"), ("single", "lots")) for m in (8, 24)}, flush=True)
         lap(kind)
     torch.save(kept, f"{RD.RUNS}/v3_invent_{name}_rivals.pt")
-    RD.save(f"v3_invent_{name}", dict(what="equal rivals", seed=seed, problems=B, tune=len(P.k), open=open_, listed=N, equal_functions_differ_by=gap, locked=dict(width=w, trust=t, listed=tl, share=best), tried={str(k): v for k, v in tried.items()}, hope=hope, loss=res, seconds=round(time.time() - t0), complete=True))
+    RD.save(f"v3_invent_{name}", dict(what="equal rivals", seed=seed, problems=B, tune=len(P.k), open=open_, listed=N, equal_functions_differ_by=gap, locked=dict(width=w, trust=t, listed=tl, buys=rule, share=best), tried={str(k): v for k, v in tried.items()}, hope={str(k): v for k, v in hope.items()}, aim={str(k): v for k, v in aim.items()}, loss=res, seconds=round(time.time() - t0), complete=True))
 
 
 def mixed(a, b, s):
