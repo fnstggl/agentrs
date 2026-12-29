@@ -1118,3 +1118,16 @@ A verifier with code of its own (`results/swm3/v3cpu/verify/`) recomputed the th
 
 **Noise to remember:** *unchanged* and *random* come from the same recipe and differ by +.023 [.001, .045] on true pairs: one history per cell of a reference is a spread as large as the effects I was judging.
 **Consequence for what comes next.** (1) Growth with origins must be measured at equal computation. (2) No claim beyond the operation it was seen in; tables by operation belong in every entry. (3) Seconds are logged per arm.
+
+## V75. An abstraction frozen at a fixed precision costs more the more evidence there is (diagnosis on 20 practice groups of the V6 kind, everything told but the tables; 03:56 UTC 2026-12-29)
+
+Law on two operations, slots and operations told; only the *table* of each operation differs. Mean loss inside the donor's region, *holds*:
+
+| Table | readout fitted on 32 rows | on 32 rows and the donor's 1024 |
+|---|---|---|
+| the true operation | .655 | **.149** |
+| best point the learned space can write (privileged; .99 of the spread of *length*, .92 *wave*, .77 *angle*, .70 *nearer*) | .764 | .461 |
+| word found in unlabelled streams, matched by name | .875 | .660 |
+
+**Reading.** At 32 rows an imprecise word loses .22 against the truth, half of it because the space cannot write the operation. With 1000 rows it loses .51, and three fifths of that is the space. A readout learns what it is given ever more exactly; the error of the word stays. So every abstraction I hand over is worth less, relative to a learner that keeps fitting raw inputs, the more rows there are. **This is a candidate for the cause of positive learning with declining relative performance (V54, V61), and it lies neither in the state nor in the rule of updating but in the fixed precision of what is reused.** It also says why V68 saw nothing from loosening: sixteen origins of small problems hold too little to pay for a free function; one donor of 1000 rows holds more than all of them.
+**Consequences.** (1) V6 with stream words alone would mostly measure their imprecision; it is handed over with this ceiling named. (2) Next question: can words *sharpen* with evidence, across problems and within a rich one, and does the lead then stop falling? DESIGN_SHARPEN.md.
