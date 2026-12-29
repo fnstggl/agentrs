@@ -1240,3 +1240,24 @@ GPU worker's core (`full late`, trained on revisions, sha256 f4dc511d..., locked
 *Addition to V80, 07:21 UTC (the 20 words of the second bank of V6, ripened on other problems; exploratory).* Which words get better? Share of an operation's rank variance that the word determines: nearer .32 to .72, .65 to .78; angle .62 to .90, .49 to .89; 15 of 20 better, 4 worse, mean +.053, streams as units +.063 [-.014, .140]. **The worst losses are duplicates:** where a stream holds two words for *wave*, the one that is used goes .95 to .98 and .90 to .98, the other .83 to .51 and .82 to .42. A word moves by every problem it is assigned to; a word that is second for its own operation is assigned to the wrong ones and forgets. Ripening therefore needs a rule for keeping (a word accepts a change only if its own problems are foretold better) or for merging. Not tried yet.
 
 *Correction to the addition to V80, 07:32 UTC: "forgets" was the wrong reading.* What do the two fallen words stand for now, and who uses them? Stream (1, training 1): the second *wave* word fell on wave (.83 to .51) and rose on **angle (.46 to .76)**; with the rough bank it served one wave problem of 16, with the ripe one 4 angle problems and 1 wave problem. It took over another job. Stream (1, training 2): the second *wave* word is used in 3 problems before and in 1 after, and stands for nothing much (.82 to .42 on wave, at most .26 elsewhere): an idle word that drifted. In neither stream did the learner lose an operation; the first word had it (.98). So no rule for keeping is needed for what was seen here; the host's label of a word can go stale. Two words, exploratory.
+
+## V82. Why the lead shrinks from 128 to 1024 rows: a weak reader is part of it, missing precision is not shown to be, a common floor is likely but not certain (development, 24 problems, 07:45 UTC 2026-12-29)
+
+`DESIGN_READER.md` (three explanations and verdicts fixed before the code), `RESULT_reader.json`. Strong reader: average of the kernel solve, twelve small networks, the conventional mixture and boosting, the same for raw inputs and for words. Streams (6) as units.
+
+| Lead over raw inputs, strong reader on both sides | 32 rows | 128 | 512 | 1024 | change 128 to 1024 |
+|---|---|---|---|---|---|
+| rough words | +.080 | +.169 | +.142 | +.121 [.062, .180] | -.048 [-.109, .014] |
+| **ripe words** | +.092 | +.210 | +.178 | **+.152 [.072, .233]** | **-.058 [-.131, .015]** (problems as units [-.112, -.004]) |
+| true operations | +.182 | +.296 | +.248 | +.210 [.105, .314] | -.086 [-.193, .021] (problems [-.146, -.026]) |
+
+| Factor of rows, median of the streams | 32 | 128 | 512 | 1024 |
+|---|---|---|---|---|
+| rough | 1.4 | 3.0 | 2.7 | 2.7 |
+| **ripe** | 1.5 | 3.8 | 3.6 | more than 4 in 3 of 6 streams, 3.5, 3.3, 2.0 in the others |
+| true | 2.5 | 7.8 | more than 8 in 3 of 6 | more than 4 in all |
+
+**Verdicts as fixed.** **R (reader): SUPPORTED**, the strong reader makes the ripe words' lead fall less, +.033 [.010, .056]. **P (precision): UNSUPPORTED**: the true operations' lead falls at least as much. **C (floor): INCONCLUSIVE by the rule** (streams as units the interval of the true operations' fall includes zero), though the point value, the interval over problems and the factor of rows all point there.
+**To be said plainly:** in nats the learner's lead over the strongest conventional learner still declines from 128 to 1024 rows. In rows it does not: with raw inputs even 4096 rows (.506) do not reach what ripe words give at 1024 (.486). Both ways of counting will be reported from now on; the second was announced before the result, but it is the kinder one.
+**What follows.** (1) Words go into the strong reader, and so does every rival. The conventional mixture alone is the best reader of words (.480). (2) What is missing at 32 rows is not precision but *recognition*: right inputs .38 with ripe words, .56 even with the true operations. (3) At 1024 rows .058 separates ripe from true.
+*Addition to V81, 07:50 UTC (R000057/F105, recomputed by the reviewer from the public rows).* **The lead is not general.** At 1024 rows ripened words beside raw against the strongest conventional learner: *wave* and *length* .567 against .842 (36 of 36 problems), *angle* and *nearer* **.467 against .458 (14 of 36)**: no lead there. Both inputs were fully recovered in 35 of 36 and in 12 of 36 problems. The true operations with the same search reach .411 on the latter. Every pooled number of V80 to V82 is a mean of a large gain on two operations and little or none on two others. From now on every operation is reported.
