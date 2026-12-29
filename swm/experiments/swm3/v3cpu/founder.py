@@ -92,7 +92,7 @@ def words(out, s, a):
 
 def strong(V, y, k, A):
     n = len(y)
-    return np.mean([RD.networks(V, y, k, A), rivals.forecast(V, y, k, A, PA.chosen("mech", min(n, 128))[0]), RD.boosted(V, y, k, A), SH.readout(V, y, k, A)], 0)
+    return np.mean([RD.networks(V, y, k, A), rivals.forecast(V, y, k, A, PA.chosen("mech", 128 if n >= 128 else 32)[0]), RD.boosted(V, y, k, A), SH.readout(V, y, k, A)], 0)
 
 
 def test(salt, out, s):

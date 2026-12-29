@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-29T19:33:40Z",
- "phase": "compound1 read and recorded (V94), verifier at work; kinds1 answering; twins NESTED1 handed over",
- "last_review_id": "R000081",
- "last_review_blob": "1385c04533c777a7b820254083c964f4aa796292",
- "evaluated_code_sha": "cf7b83bc60887d9dfd9cb606d7cc4e8506ac5fcd",
+ "updated_utc": "2026-12-29T20:29:47Z",
+ "phase": "kinds1 read and recorded (V95); compound1 verifier at work; practice of words from a kind in full problems",
+ "last_review_id": "R000082",
+ "last_review_blob": "0ea3f4a981123a1b4be0e88852e1de262b9159c0",
+ "evaluated_code_sha": "83c46e7a5be4cc8ec80ce490225e5f74f23304ab",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -56,7 +56,7 @@
    "state": "IN_PROGRESS",
    "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "9e17ce56f4ad",
+   "evidence_sha": "3630388f2961",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -122,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "9e17ce56f4ad",
+   "evidence_sha": "3630388f2961",
    "earlier": [
     {
      "state": "OPEN",
@@ -527,7 +527,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Ledger V22 concluded from three failed repairs that few labels on real tables do not hold the information. Title and conclusion now cover the three repairs only; the measured ceiling is named beside them.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "9e17ce56f4ad",
+   "evidence_sha": "3630388f2961",
    "earlier": []
   },
   {
@@ -563,7 +563,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. My intervals for the same experiment treated 768 problems as independent although they come from 43 tables and families. Decisions now need seeds and sources; ledger V24 reports the corrected intervals. No registered run was affected.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "9e17ce56f4ad",
+   "evidence_sha": "3630388f2961",
    "earlier": []
   },
   {
@@ -644,7 +644,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "9e17ce56f4ad",
+   "evidence_sha": "3630388f2961",
    "earlier": []
   },
   {
@@ -698,7 +698,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "9e17ce56f4ad",
+   "evidence_sha": "3630388f2961",
    "earlier": []
   },
   {
@@ -833,7 +833,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here check that no two seeds share an examination and report shared sources, but none counted problems in common between development and confirmation. The registration of written specialists that is in preparation publishes such a count over the learning rows of every problem and is refused without it.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "9e17ce56f4ad",
+   "evidence_sha": "3630388f2961",
    "earlier": []
   },
   {
@@ -1565,11 +1565,16 @@
   {
    "review_id": "R000080",
    "item": "F129",
-   "state": "IN_PROGRESS",
-   "reason": "Control built as described (own forecast at every single row, correlations from the mixed past at equal practice, same features everywhere, checked analytically in test_kinds_packet.py), every kind with either sign, sign twins with identical rows and readout, fork after 8 labels to new, replay, crossed, restart at equal steps, restoration, labels to a fixed quality measured directly. Registered before the draw of 24 secret kinds; the run is under way and unread. Single graph: twin packet NESTED1.",
-   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_KINDS.md",
-   "evidence_sha": "ec90663ee2a6",
-   "earlier": []
+   "state": "ADDRESSED",
+   "reason": "kinds1 read once at 24 of 24 secret kinds. Own 1,024 over the pointwise control: -.000 before any label, +.063 [.041, .085] after 8, +.056 [.036, .077] after 24, +.048 at 48. After 8 labels: new ones over old ones again +.116 [.102, .130], over crossed replies +.806, restart level (-.003 [-.005, -.001]), restored exactly. Harmlessness of a wrong kind failed (.013 [.003, .023] after 4 labels). Total price is not lower: paid back after 1,163 new operations. The single graph is not shown: 256 particles.",
+   "evidence_path": "swm/results/swm3/v3cpu/RESULT_kinds1.json",
+   "evidence_sha": "9bcc4a4cd576",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Control built as described (own forecast at every single row, correlations from the mixed past at equal practice, same features everywhere, checked analytically in test_kinds_packet.py), every kind with either sign, sign twins with identical rows and readout, fork after 8 labels to new, replay, crossed, restart at equal steps, restoration, labels to a fixed quality measured directly. Registered before the draw of 24 secret kinds; the run is under way and unread. Single graph: twin packet NESTED1."
+    }
+   ]
   },
   {
    "review_id": "R000081",
@@ -1579,6 +1584,15 @@
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_NESTED.md",
    "evidence_sha": "7d53677ea34c",
    "earlier": []
+  },
+  {
+   "review_id": "R000082",
+   "item": "F131",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. My part is the independent pairing by history on fresh shared and unseen compositions (nested.py judge) and on the original parts, as soon as the public losses are there. In my own line words and their counts are apart: kindred.py uses each word once, and growing words again is compared with leaving them as they are.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_KINDRED.md",
+   "evidence_sha": "2a8b4ef5a20b",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1587,5 +1601,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "judge kinds1 at 24 of 24; births from a kind in full problems; discover kinds in an unmarked stream"
+ "next_test": "register kindred lives (words -> kind -> new words) on fresh kinds; discover kinds in an unmarked stream"
 }

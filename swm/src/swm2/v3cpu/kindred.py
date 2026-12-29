@@ -18,7 +18,7 @@ class Bed:
 
     def __init__(self, words=(), weight=4., rounds=6, D=192, orders=True):
         self.G = MA.Manner(D)
-        self.L, self.n, self.swapped = torch.eye(D), len(words), []
+        self.L, self.n, self.swapped, self.old = torch.eye(D), len(words), [], torch.zeros(0, D)
         if not words:
             return
         F = self.G.see(GRID)
@@ -42,6 +42,14 @@ class Bed:
         else:
             A = W.reshape(-1, D)
         self.L = torch.linalg.cholesky((weight * torch.eye(D) + A.T @ A) / (weight + len(A)) + 1e-5 * torch.eye(D))
+        self.old = torch.linalg.solve_triangular(self.L, A.T, upper=False).T                 # the words themselves as places in the bed
+
+    def lay(self, f):
+        """A word as a place in this bed"""
+        F = self.G.see(GRID)
+        v = np.asarray(f(GRID[:, 0], GRID[:, 1]))
+        w = torch.linalg.solve(F.T @ F + .02 * torch.eye(F.shape[1]), F.T @ torch.tensor(np.clip((v - v.mean()) / (v.std() + 1e-6), -4, 4), dtype=torch.float32))
+        return torch.linalg.solve_triangular(self.L, w[:, None], upper=False)[:, 0]
 
     def born(self, z):
         """A word as a function of two arrays"""
@@ -57,6 +65,19 @@ def _cost(A, B, z, y, k, pull):
     """Left-out loss of the rows with quantities A z and B z, and what the word costs in its bed: its square length at spread one, shared out over the rows"""
     Z = torch.stack([A @ z, B @ z], -1)
     return SH.left_out(Z, y, k), pull * (z @ z) / Z.var(0).mean().clamp(min=1e-6) / 2
+
+
+def looked(A, B, S, y, k, pull):
+    """The same for many seeds at once, S [seeds, D] -> [seeds]"""
+    Z = torch.stack([S @ A.T, S @ B.T], -1)                                                  # [seeds, rows, 2]
+    c = pull * (S ** 2).sum(1) / Z.var(1).mean(1).clamp(min=1e-6) / 2
+    Z, n = (Z - Z.mean(1, keepdim=True)) / (Z.std(1, keepdim=True) + 1e-4), len(y)
+    d, Y, L = torch.cdist(Z, Z) ** 2, torch.nn.functional.one_hot(y, k).float() - 1 / k, []
+    for w in SH.WIDTHS:
+        V = torch.linalg.inv(torch.exp(-d / (2 * w * w)) + SH.NOISE * torch.eye(n))
+        f = Y - (V @ Y) / torch.diagonal(V, dim1=1, dim2=2)[..., None]
+        L += [torch.log_softmax(f * t, -1)[:, torch.arange(n), y].sum(1) for t in SH.SHARP]
+    return (np.log(len(L)) - torch.logsumexp(torch.stack(L), 0)) / n + c / n
 
 
 @torch.enable_grad()
@@ -85,13 +106,13 @@ def places(X, y, k, old=(), most=4):
     return out
 
 
-def birth(X, y, k, bed, old=(), told=None, draws=12, first=60, then=200, go=3, pull=1., seed=0, judge=384):
-    """One word used at two places, born in ``bed`` from the labels of these rows -> (word, places), score, places tried. Every place in all orders of the inputs, ``draws`` seeds of the bed each; the best seeds grow, the best of them
-    grow on. The score is the left-out loss of all rows (up to ``judge``) plus the word's cost"""
+def birth(X, y, k, bed, old=(), told=None, starts=(), draws=48, first=40, then=160, wide=10, go=3, pull=1., seed=0, judge=384):
+    """One word used at two places, born in ``bed`` from the labels of these rows -> (word, places), score, places tried. Every place in all orders of the inputs is looked at with ``draws`` seeds of the bed and the words of the bed
+    themselves; the best ``wide`` (at most four of one place and order) grow, the best ``go`` of them grow on. The score is the left-out loss of all rows (up to ``judge``) plus the word's cost"""
     x, t = torch.as_tensor(np.asarray(X), dtype=torch.float32), torch.as_tensor(np.asarray(y)).long()
     n, g = len(t), torch.Generator().manual_seed(seed)
     where = [tuple(map(tuple, told))] if told else places(X, y, k, old)
-    S = torch.randn(draws, len(bed.L), generator=g)
+    S = torch.cat([bed.old, torch.randn(draws, len(bed.L), generator=g), *(bed.lay(f)[None] for f in starts)])
     see = {}
 
     def at(p):
@@ -99,18 +120,44 @@ def birth(X, y, k, bed, old=(), told=None, draws=12, first=60, then=200, go=3, p
             see[p] = bed.G.see(x[:, list(p)]) @ bed.L
         return see[p]
 
-    def score(p, q, z, rows):
+    def score(p, q, z, rows=judge):
         with torch.no_grad():
             l, c = _cost(at(p)[:rows], at(q)[:rows], z, t[:rows], k, pull)
         return float(l + c / n)
-    T = []
+    m, C = min(n, 160), []
     for p, q in where:
         for a, b in itertools.product((p, p[::-1]), (q, q[::-1])):
-            s = [score(a, b, z, min(n, 160)) for z in S]
-            i = int(np.argmin(s))
-            z = grown(at(a), at(b), t, k, S[i], first, pull=pull, seed=seed)
-            T.append((score(a, b, z, judge), z, (a, b)))
+            s = looked(at(a)[:m], at(b)[:m], S, t[:m], k, pull)
+            C += [(float(s[i]), int(i), (a, b)) for i in s.argsort()[:4]]
+    C.sort(key=lambda q: q[0])
+    T = []
+    for _, i, (a, b) in C[:wide]:
+        z = grown(at(a), at(b), t, k, S[i], first, pull=pull, seed=seed, rows=128)
+        T.append((score(a, b, z), z, (a, b)))
     T.sort(key=lambda q: q[0])
-    T = [(score(a, b, z, judge), z, (a, b)) for _, z, (a, b) in T[:go] for z in (grown(at(a), at(b), t, k, z, then, pull=pull, seed=seed + 1),)] + T[:go]
+    T += [(score(a, b, z), z, (a, b)) for _, z, (a, b) in T[:go] for z in (grown(at(a), at(b), t, k, z, then, pull=pull, seed=seed + 1),)]
     s, z, p = min(T, key=lambda q: q[0])
     return bed.born(z), p, s, where
+
+
+class Kin:
+    """A learner in a world where no operation returns. For every problem a word is born, from the third one on in the bed of the words found so far. After 4, 8, 16, ... problems every stored problem grows its word again at the place found,
+    in the bed of all the others, twice: better words make a better bed and the other way round. Raw problems are kept for that; the seconds are counted by the host"""
+
+    def __init__(self, seed=0, again=True):
+        self.kept, self.words, self.where, self.seed, self.again, self.log = [], [], [], seed, again, []
+
+    def bed(self, leave=None):
+        w = [f for i, f in enumerate(self.words) if i != leave]
+        return Bed(w if len(w) >= 2 else ())
+
+    def live(self, X, y, k):
+        f, p, s, _ = birth(X, y, k, self.bed(), self.words, seed=self.seed * 100 + len(self.kept))
+        self.kept.append((X, y, k)), self.words.append(f), self.where.append(p)
+        self.log.append(dict(score=round(s, 4), places=[list(map(int, q)) for q in p]))
+        n = len(self.kept)
+        if self.again and n >= 4 and n & (n - 1) == 0:
+            for r in range(2):
+                for i, (X, y, k) in enumerate(self.kept):
+                    f, p, s, _ = birth(X, y, k, self.bed(i), told=self.where[i], starts=[self.words[i]], draws=8, wide=4, go=2, first=20, then=100, seed=self.seed * 100 + n + r)
+                    self.words[i], self.where[i], self.log[i]["again"] = f, p, self.log[i].get("again", []) + [round(s, 4)]

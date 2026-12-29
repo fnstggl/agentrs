@@ -1439,3 +1439,18 @@ The GPU worker's ordinary reader (nothing learned but my founder's words) return
 **Costs:** 33 s for the birth with memory, 50 s for scratch triples, 294 s for five deep problems; the history 735 s and 16,384 labels, after 4 181 s and 4,096 labels.
 **What limits it now:** the word itself (+.074 to the true f), and far more the outer operation (+.194 from true f to true quantities): one problem of 1,024 rows does not show g well. Both places are right in 63% of the compositions (scratch triples 33%).
 **Not shown:** depth beyond two, knowing by itself when to look deeper, a cheaper total.
+
+## V95. Can experience with a *kind* of operation make operations never met cheaper, by learning what one observation says about another? (`kinds1`, registered 18:32 UTC before the draw, 24 secret kinds, read once 20:27 UTC at 24 of 24; `RESULT_kinds1.json`)
+
+**Question.** Until V94 experience paid only when the same operation came back. Here none ever does; every operation has a random sign, so there is no typical operation to remember. Places and readout features are known (this is the test of one mechanism, not of the whole learner).
+**Loss at 0, 8, 24, 48 labels:** no experience .851, .740, .625, .553; 1,024 past problems of mixed kinds .843, .716, .606, .537; **own kind 64 past problems .822, .676, .582, .519; 256: .812, .647, .554, .495; 1,024: .809, .633, .540, .482**; pointwise control .809, .696, .596, .530; foreign kind .883, .798, .679, .599; recall .830, .718, .858, .953; true relatives told .818, .614, .506, .454; the true operation .112.
+**Verdicts (24 kinds, 95%):**
+1. *Cheaper after experience with their kind:* **SUPPORTED.** Over mixed experience +.083 [.055, .112], +.066 [.042, .090], +.055 [.036, .074] at 8, 24, 48 labels; over none +.107, +.085, +.071 (24 of 24 kinds).
+2. *It grows with experience:* **SUPPORTED.** 256 over 64 +.029 [.022, .036], 1,024 over 256 +.014 [.009, .018] at 8 labels, the same at 24. The step halves with every fourfold.
+3. *It learned how to use evidence, not only better guesses (R000080/F129):* **SUPPORTED.** At 0 labels level with the pointwise control (-.000, by construction), after 8 labels +.063 [.041, .085], after 24 +.056 [.036, .077].
+4. *Of this kind only, and safe:* first half holds (+.166, +.139, +.117 over a foreign kind). **Second half UNSUPPORTED:** a wrong kind beside the generic reader costs .010 [.001, .019] before any label, .013 [.003, .023] after 4 and .011 [.004, .018] after 8, so harm up to .023 is not excluded; it shrinks to .004 at 24 and .001 at 48. The statement as registered fails.
+5. *Abstraction, not recall:* **SUPPORTED**, +.086, +.318, +.471.
+6. *Further labels are used:* **SUPPORTED.** After 8 labels, 24 new ones over the old 8 again +.116 [.102, .130], over the twin's replies +.806; the way on is level with a restart (-.003 [-.005, -.001]), restoration exact.
+**Positive learning with declining relative performance:** the lead over mixed experience is +.034, +.077, +.083, +.066, +.055 at 0, 4, 8, 24, 48 labels: it falls after 8. Experience of a kind is worth most when evidence is short.
+**Price:** 13.7 [10.6, 16.9] labels do the work of 24, 26.9 [20.6, 33.1] that of 48 (one kind never gets there). The 24,576 labels of the past are paid back after 1,163 new operations at that quality: **not a cheaper total**. 100 s to learn a kind, 27 s for all answers.
+**Not shown:** unmarked mixtures of kinds, unknown places and readouts, buying, one graph instead of 256 particles. The gap to the truth (.48 against .11) is mostly missing evidence, true relatives give only .03 of it.
