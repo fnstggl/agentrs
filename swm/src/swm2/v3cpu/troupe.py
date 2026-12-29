@@ -1,0 +1,125 @@
+"""A maker of operations learned where nothing is given: every stored problem has an operation of its own, at places not surely known, behind an unknown readout with noise. ``chorus.py`` with the learned maker of ``maker.py`` in place of a
+linear space: u_j = net(x; z_j). The labels speak through the left-out loss of a smooth readout of the two quantities; every problem keeps a few *voices* (places, order of inputs, code) and looks for better ones among many codes of the maker as it is now
+(results/swm3/v3cpu/DESIGN_TROUPE.md)"""
+import itertools
+
+import numpy as np
+import torch
+
+from . import sharpen as SH
+from .maker import Maker
+
+
+def bumps(u, n=6):
+    """n smooth waves of a standardised quantity, slower ones first: [...] -> [..., n]"""
+    u = u.clamp(-3, 3) * (np.pi / 6.5)
+    return torch.stack([torch.ones_like(u)] + [f(m * u) for m in range(1, n // 2 + 1) for f in (torch.sin, torch.cos)][:n - 1], -1)
+
+
+SIZE = torch.tensor([[(.55 ** (((i + 1) // 2) + ((j + 1) // 2))) for j in range(6)] for i in range(6)]).reshape(-1)
+
+
+def quick(Z, y, k, noise=(.3, 3.)):
+    """Left-out loss of a smooth readout of two quantities in 36 products of waves (slower ones weigh more): ``chorus.left`` at a small part of its price. Z [b, n, 2], y [b, n], k [b] -> [b]"""
+    b, n = y.shape
+    K = int(k.max())
+    dead = torch.arange(K)[None] >= k[:, None]
+    O = torch.nn.functional.one_hot(y, K).float() - (~dead / k[:, None])[:, None]
+    Z = (Z - Z.mean(1, keepdim=True)) / (Z.std(1, keepdim=True) + 1e-4)
+    B = (bumps(Z[..., 0])[..., :, None] * bumps(Z[..., 1])[..., None, :]).flatten(-2) * SIZE
+    G, R, L = B.transpose(1, 2) @ B, B.transpose(1, 2) @ O, []
+    for s in noise:
+        A = torch.linalg.inv(G + s * torch.eye(36))
+        BA = B @ A
+        h = (BA * B).sum(-1).clamp(max=.98)
+        f = O - (O - BA @ R) / (1 - h)[..., None]
+        L += [torch.log_softmax((f * t).masked_fill(dead[:, None], -1e4), -1).gather(2, y[..., None])[..., 0].sum(1) for t in SH.SHARP]
+    return (np.log(len(L)) - torch.logsumexp(torch.stack(L), 0)) / n
+
+
+def orders(where):
+    return [(a, b) for p, q in where for a, b in itertools.product((tuple(p), tuple(p)[::-1]), (tuple(q), tuple(q)[::-1]))]
+
+
+class Troupe:
+    """``P``: [(inputs, labels, classes, [(pair, pair), ...] likely places)]"""
+
+    def __init__(self, P, M=None, seed=0, rows=256, voices=6, **how):
+        self.M, self.g, self.rows, self.V = M or Maker(seed=seed, **how), torch.Generator().manual_seed(seed), rows, voices
+        self.N = min(len(y) for _, y, _, _ in P)
+        self.X = [torch.as_tensor(np.asarray(x[:self.N]), dtype=torch.float32) for x, _, _, _ in P]
+        self.y = torch.stack([torch.as_tensor(np.asarray(y[:self.N])).long() for _, y, _, _ in P])
+        self.k = torch.tensor([k for _, _, k, _ in P])
+        self.where = [orders(w) for *_, w in P]
+        self.at, self.z = [None] * len(P), [None] * len(P)
+
+    @torch.no_grad()
+    def look(self, j, codes=192, rows=None, sure=1.):
+        """Problem j hears many codes of the maker at every place and order on some of its rows and draws its voices by what the labels say; the voices it had stay in the draw"""
+        ix = torch.randperm(self.N, generator=self.g)[:rows or self.rows]
+        W, S, L = self.where[j], [], []
+        z = torch.randn(codes, self.M.z, generator=self.g)
+        for a, (p, q) in enumerate(W):
+            s = z if self.at[j] is None else torch.cat([z, self.z[j][self.at[j] == a]])
+            Z = torch.stack([self.M(self.X[j][ix][:, list(v)][None], s[None])[0] for v in (p, q)], -1)
+            for b in range(0, len(s), 96):
+                n = len(Z[b:b + 96])
+                L.append(-len(ix) * quick(Z[b:b + 96], self.y[j, ix].expand(n, -1), self.k[j].expand(n)))
+            S.append(s)
+        l, at, s = torch.cat(L), torch.cat([torch.full((len(s),), a) for a, s in enumerate(S)]), torch.cat(S)
+        i = torch.multinomial(torch.softmax(sure * (l - l.max()), 0).clamp(min=1e-12), self.V, replacement=True, generator=self.g)
+        self.at[j], self.z[j] = at[i], s[i]
+        return float(torch.logsumexp(l, 0) - np.log(len(l))) / len(ix)
+
+    def said(self, J, ix, z):
+        """Log probability of the rows of problems J under their voices: z [J, V, code] -> [J, V]"""
+        x = [torch.stack([torch.stack([self.X[j][ix][:, list(self.where[j][int(a)][s])] for a in self.at[j]]) for j in J]) for s in (0, 1)]
+        V = z.shape[1]
+        flat = z.reshape(-1, 1, z.shape[-1])
+        Z = torch.stack([self.M(v.reshape(-1, len(ix), 2), flat)[:, 0] for v in x], -1)
+        return -len(ix) * quick(Z, self.y[J][:, ix].repeat_interleave(V, 0), self.k[J].repeat_interleave(V)).reshape(len(J), V)
+
+    def learn(self, steps, lr=5e-3, batch=12, hold=.5, codes=192, tell=None):
+        """Every step some problems look for voices, then maker and codes follow the gradient. ``hold``: how much a code that is moved is drawn to the prior"""
+        o, run = torch.optim.AdamW(self.M.parameters(), lr=lr, weight_decay=1e-4), []
+        for t in range(steps):
+            for q in o.param_groups:
+                q["lr"] = lr * min(1, (t + 1) / 20) * (.52 + .48 * np.cos(np.pi * t / steps))
+            J = torch.randperm(len(self.X), generator=self.g)[:batch]
+            run.append(np.mean([self.look(int(j), codes, sure=min(1., .1 + 1.5 * t / steps)) for j in J]))
+            z = torch.stack([self.z[int(j)] for j in J])
+            for _ in range(3):
+                z.requires_grad_(True)
+                l = self.said(J, torch.randperm(self.N, generator=self.g)[:self.rows], z)
+                e = l - hold * (z ** 2).sum(-1)
+                o.zero_grad()
+                (-e.mean() / self.rows).backward()
+                torch.nn.utils.clip_grad_norm_(self.M.parameters(), 1.)
+                o.step()
+                with torch.no_grad():
+                    z = (z - .05 * z.grad / (z.grad.norm(dim=-1, keepdim=True) + 1e-9)).detach()
+            for j, q in zip(J, z):
+                self.z[int(j)] = q
+            if tell and (t + 1) % tell == 0:
+                print("   ", t + 1, round(float(np.mean(run[-tell:])), 4), flush=True)
+        return run
+
+    @torch.no_grad()
+    def best(self, j, codes=768):
+        """-> places and word of problem j now"""
+        self.look(j, codes)
+        ix = torch.arange(self.N)[::max(1, self.N // 256)]
+        l = self.said(torch.tensor([j]), ix, self.z[j][None])[0]
+        i = int(l.argmax())
+        return self.where[j][int(self.at[j][i])], self.word(self.z[j][i])
+
+    def word(self, z):
+        return word(self.M, z)
+
+
+def word(M, z):
+    def f(a, b):
+        a, b = np.broadcast_arrays(np.asarray(a, np.float32), np.asarray(b, np.float32))
+        with torch.no_grad():
+            return M(torch.tensor(np.stack([a.ravel(), b.ravel()], -1))[None], z[None, None])[0, 0].double().numpy().reshape(a.shape)
+    return f

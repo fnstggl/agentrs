@@ -6,7 +6,9 @@ import numpy as np
 import torch
 
 from .kinds import BINS, C
-from .manner import fits, heard, part
+from .manner import blurred, fits, heard, part
+
+ROUGH = (0., .3, .7, 1.4)                                                                    # how far an operation may lie from what the maker can make, in units of the operation
 
 
 class Maker(torch.nn.Module):
@@ -19,6 +21,7 @@ class Maker(torch.nn.Module):
         self.b = torch.nn.ParameterList([P(width) for _ in range(layers)])
         self.S = torch.nn.ParameterList([torch.nn.Parameter(torch.randn(z, width, generator=g) * .3 / z ** .5) for _ in range(layers)])
         self.A = torch.nn.ParameterList([torch.nn.Parameter(torch.randn(z, width, generator=g) / z ** .5) for _ in range(layers)])
+        self.rough = torch.nn.Parameter(torch.tensor([1., 1., 0., 0.]))
         self.o, self.c = torch.nn.Parameter(torch.randn(width, generator=g) * width ** -.5), torch.nn.Parameter(torch.zeros(1))
 
     def forward(self, x, z):
@@ -29,34 +32,57 @@ class Maker(torch.nn.Module):
         return h @ self.o + self.c
 
 
+def tongues(cu):
+    """Curves [..., BINS] for an operation that is only roughly what the maker makes -> [4, ..., BINS]"""
+    return torch.stack([blurred(cu.reshape(-1, 1, BINS), s).reshape(cu.shape) if s else cu for s in ROUGH])
+
+
 def said(M, x, cu, z):
-    """Log probability of the labels' curves cu [B, n, BINS] under every code in either sign -> [B, 2 S, n], values [B, 2 S, n]"""
+    """Log probability of all labels of a problem under every code, either sign, every roughness: x [B, n, 2], cu [4, B, n, BINS], z [B, S, z] -> [B, S, 2, 4] with their priors"""
     u = M(x, z)
-    u = torch.cat([u, -u], 1)
-    return fits(u, cu).clamp(min=1e-5).log(), u
+    l = torch.stack([torch.stack([fits(v, c).clamp(min=1e-5).log().sum(-1) for c in cu], -1) for v in (u, -u)], 2)
+    return l + torch.log_softmax(M.rough, 0) - np.log(2)
 
 
-def forecast(M, D, labels, ask, seed=0, codes=4096, batch=8, best=512):
-    """-> probabilities [B, q, C]: codes of the prior weighed by the labels heard"""
-    g, x, cq, out = torch.Generator().manual_seed(seed), torch.as_tensor(D["x"]), torch.as_tensor(D["curves"]), []
-    cu = heard(D, slice(0, labels)) if labels else None
-    with torch.no_grad():
-        for b in range(0, len(x), batch):
-            i = slice(b, b + batch)
+def moved(M, x, cu, z, l, steps, g):
+    """Elliptical slices of the codes, sign and roughness summed out: z [B, K, z], l [B, K]. A code not placed after eight tries stays"""
+    for _ in range(steps):
+        e, h = torch.randn(z.shape, generator=g), l + torch.rand(l.shape, generator=g).log()
+        a = torch.rand(l.shape, generator=g) * 2 * np.pi
+        lo, hi, todo = a - 2 * np.pi, a.clone(), torch.ones(l.shape, dtype=torch.bool)
+        for _ in range(8):
+            q = z * torch.cos(a)[..., None] + e * torch.sin(a)[..., None]
+            m = said(M, x, cu, q).flatten(2).logsumexp(-1)
+            ok = todo & (m > h)
+            z, l = torch.where(ok[..., None], q, z), torch.where(ok, m, l)
+            todo = todo & ~ok
+            if not todo.any():
+                break
+            lo, hi = torch.where(todo & (a < 0), a, lo), torch.where(todo & (a >= 0), a, hi)
+            a = torch.where(todo, lo + torch.rand(l.shape, generator=g) * (hi - lo), a)
+    return z, l
+
+
+@torch.no_grad()
+def forecast(M, D, labels, ask, seed=0, codes=4096, batch=8, keep=64, steps=12):
+    """-> probabilities [B, q, C]: codes of the prior weighed by the labels heard, the likely ones moved on"""
+    g, x, out = torch.Generator().manual_seed(seed), torch.as_tensor(D["x"]), []
+    for b in range(0, len(x), batch):
+        i = slice(b, b + batch)
+        n = len(x[i])
+        cq = tongues(torch.as_tensor(D["curves"][i][:, ask]))                                # [4, b, q, C, BINS]
+        if labels:
+            cu = tongues(heard({q: D[q][i] for q in ("y", "curves")}, slice(0, labels)))
             z = torch.randn(1, codes, M.z, generator=g)
-            if labels:
-                l, _ = said(M, x[i, :labels], cu[i], z)
-                l = l.sum(-1)
-                w, at = l.topk(min(best, l.shape[1]), 1)
-                w = torch.softmax(w, 1)
-                n = z.shape[1]
-                Z = z[0][at % n]                                                             # [b, best, z]
-                u = M(x[i, ask], Z) * torch.where(at < n, 1., -1.)[..., None]
-            else:
-                u = M(x[i, ask], z[:, :best])
-                u = torch.cat([u, -u], 1)
-                w = torch.full(u.shape[:2], 1 / u.shape[1])
-            out.append(torch.stack([(fits(u, cq[i, ask][:, :, c]) * w[..., None]).sum(1) for c in range(C)], 2))
+            l = said(M, x[i, :labels], cu, z).flatten(2).logsumexp(-1)
+            at = torch.multinomial(torch.softmax(l, 1), keep, replacement=True, generator=g)
+            z, l = moved(M, x[i, :labels], cu, z[0][at], l.gather(1, at), steps, g)
+            w = torch.softmax(said(M, x[i, :labels], cu, z).flatten(2), -1).reshape(n, keep, 2, len(ROUGH)) / keep
+        else:
+            z = torch.randn(1, 4 * keep, M.z, generator=g).expand(n, -1, -1)
+            w = (torch.softmax(M.rough, 0) / 2 / z.shape[1]).expand(n, z.shape[1], 2, -1)
+        u = M(x[i, ask], z)
+        out.append(torch.stack([sum((fits(v, cq[j, :, :, c]) * w[:, :, s, j, None]).sum(1) for s, v in enumerate((u, -u)) for j in range(len(ROUGH))) for c in range(C)], 2))
     p = torch.cat(out)
     return (p / p.sum(-1, keepdim=True).clamp(min=1e-9)).numpy()
 
@@ -71,8 +97,8 @@ def schooled(D, steps=1500, codes=96, batch=48, lr=4e-3, seed=0, held=10, check=
     n, B = D["rows"], len(D["y"])
     own, off = np.array([i for i in range(B) if i % held]), np.array([i for i in range(B) if i % held == 0])
     O, M = part(D, off), copy.deepcopy(M) if M else Maker(seed=seed, **how)
-    ex = lambda: float(losses(forecast(M, O, n // 2, slice(n // 2, n), seed=1, codes=2048), O, slice(n // 2, n)).mean())
-    x, cu = torch.as_tensor(D["x"][:, :n]), heard(D, slice(0, n))
+    ex = lambda: float(losses(forecast(M, O, n // 2, slice(n // 2, n), seed=1, codes=2048, steps=6), O, slice(n // 2, n)).mean())
+    x, cu = torch.as_tensor(D["x"][:, :n]), tongues(heard(D, slice(0, n)))
     o, g = torch.optim.AdamW(M.parameters(), lr=lr, weight_decay=decay), torch.Generator().manual_seed(seed)
     book, best, run = [(0, ex())], None, []
     for t in range(1, steps + 1):
@@ -80,8 +106,8 @@ def schooled(D, steps=1500, codes=96, batch=48, lr=4e-3, seed=0, held=10, check=
             q["lr"] = lr * min(1, t / 50) * (.51 + .49 * np.cos(np.pi * t / steps))
         i = own[torch.randint(len(own), (batch,), generator=g).numpy()]
         with torch.enable_grad():
-            l, _ = said(M, x[i], cu[i], torch.randn(batch, codes, M.z, generator=g))
-            s = -(torch.logsumexp(l.sum(-1), 1) - np.log(l.shape[1])).mean() / n
+            l = said(M, x[i], cu[:, i], torch.randn(batch, codes, M.z, generator=g)).flatten(1)
+            s = -(torch.logsumexp(l, 1) - np.log(codes)).mean() / n
             o.zero_grad()
             s.backward()
             torch.nn.utils.clip_grad_norm_(M.parameters(), 1.)

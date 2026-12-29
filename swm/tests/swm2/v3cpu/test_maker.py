@@ -29,6 +29,7 @@ def test_either_sign():
     M = MK.Maker(z=3, width=16, layers=2)
     x, z = torch.randn(2, 5, 2), torch.randn(1, 7, 3)
     cu = torch.rand(2, 5, KI.BINS)
-    l, u = MK.said(M, x, cu, z)
-    m, v = MK.said(M, x, cu.flip(-1), z)                                                     # a turned readout is a turned operation
-    assert l.shape == (2, 14, 5) and torch.allclose(l[:, :7], m[:, 7:], atol=1e-4) and torch.allclose(u, v)
+    l, m = MK.said(M, x, MK.tongues(cu), z), MK.said(M, x, MK.tongues(cu.flip(-1)), z)       # a turned readout is a turned operation
+    assert l.shape == (2, 7, 2, 4) and torch.allclose(l, m.flip(2), atol=1e-3)
+    t = MK.tongues(torch.ones(2, 5, KI.BINS) * .3)
+    assert torch.allclose(t, torch.full_like(t, .3), atol=1e-4)                              # a flat curve stays flat however rough the operation

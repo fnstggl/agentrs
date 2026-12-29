@@ -99,8 +99,8 @@ def either(op):
     return signed
 
 
-def problem(op, g, rows, asked, pool=None):
-    """One problem -> dict; the operation matters for at least 15% of the labels. Everything handed out is in half precision, the labels belong to exactly that"""
+def problem(op, g, rows, asked, pool=None, probe=None):
+    """One problem -> dict; the operation matters for at least 15% of the labels. Everything handed out is in half precision, the labels belong to exactly that. ``probe``: the judge's points at which the values of the operation are wanted"""
     n = rows + asked
     for _ in range(200):
         f = op(g)
@@ -110,7 +110,7 @@ def problem(op, g, rows, asked, pool=None):
         u = f(x)
         y = R.label(u, v)
         if (y != R.label(g.permutation(u), v)).mean() > .15:
-            return dict(x=x.astype(np.float32), v=v.astype(np.float32), y=y.astype(np.int8), u=u.astype(np.float32), k=R.k, W=R.W, p=R.p, o=R.o, cuts=R.cuts)
+            return dict(x=x.astype(np.float32), v=v.astype(np.float32), y=y.astype(np.int8), u=u.astype(np.float32), k=R.k, W=R.W, p=R.p, o=R.o, cuts=R.cuts, **({} if probe is None else {"probe": np.asarray(f(probe), float)}))
     raise SystemExit("this kind gives no problems")
 
 
