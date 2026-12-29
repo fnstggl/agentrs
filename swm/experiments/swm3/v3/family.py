@@ -290,7 +290,7 @@ if __name__ == "__main__" and sys.argv[1] == "span":                            
     for f in kw.get("families", "plates,bends,gates").split(","):
         D = world(256, f, seed + 100 + FAMILIES.index(f), donors=test)
         exact, at_ = examined(PR.Prior(F.values, thin=True).cuda(), D), (0,) + AT
-        M = SP.Span(D=int(kw.get("D", 192)))
+        M = SP.Span(D=int(kw.get("D", 192)), lengths=tuple(float(q) for q in kw.get("len", "0.5:1:2").split(":")))
         L = {"smooth field, no experience": {m: -SP.read(M, D, m).mean(1) for m in at_}}
         for H in (int(h) for h in kw.get("H", "64,256,1024,4096").split(",")):
             past = world(H, f, seed + 200 + FAMILIES.index(f), M=24, Q=1, donors=pool)

@@ -1589,3 +1589,27 @@ Mean loss after 24 bought labels and a fresh refit on the arm's own rows (lower 
 - **Decision by the rule:** ordinary inference invents; the investigator `in43` earns no place as inventor. What the operation is worth in later problems was rounds 45 and 46.
 - **Narrower (R000079/F128):** the difference to the ordinary whole mixes one label at a time against lots, 512 candidates against 8 x 16 draws, reading and export (one table, *named*, same rows: still -.053). Both buyers use `worth`, an information score: nobody learned what an observation is worth for the graph that is deployed. The live hand-over was a bundle of 16, the single table was scored apart; node and inputs were told.
 - **Credit:** *SUPPORTED* that an operation inferred from paid replies survives a fresh refit, most of it only as a bundle of 16 (a forecast); one table keeps about half of the gain. *UNSUPPORTED* that a trained investigator does it better. One training of the net.
+
+### Round 46, linked: outcome (`ca46`, 160 streams a kind, read once; 18:36 UTC)
+
+Gain of memory in loss, bundle of 16, [95% over 16 blocks]; own fit / common fit (24 / 40 labels of the recipient, F126):
+
+| memory over | waves, f from the history | named, f from the history |
+| --- | --- | --- |
+| scratch | +.025 [.013, .037] / +.024 [.012, .035] | +.039 [.021, .057] / +.038 [.021, .055] |
+| another stream's ideas | +.027 [.017, .037] / +.024 [.016, .033] | +.026 [.007, .045] / +.024 [.008, .040] |
+| the twin's replies | +.087 / +.090 | +.123 / +.123 |
+| no reply; old graph kept | +.158 / +.169; +.165 / +.155 | +.202 / +.207; +.208 / +.182 |
+
+1. **Material: holds for the bundle on both kinds.** For ONE graph it holds after the refit on common rows only (+.015 [.006, .025], +.027 [.014, .041] over scratch); on the own 16 rows one graph is no better than keeping the old one. By the rule (both fits) it **fails for one graph**: credit for a forecast, not for a handed-over operation.
+2. **Harmless: by the letter on *waves* (bounds .00998 and .0080), not on *named* (.0118 and .0101);** so it does not hold. Never met: *waves* -.001 [-.010, .008] / -.001 [-.008, .007], *named* +.005 [-.012, .022] / +.006 [-.010, .021]; the bound asked for was .01. The means are at zero.
+3. **Odds: holds.** Equal odds over frequency odds where the idea was never met: +.021, +.017, +.027, +.023, all above zero.
+4. **Rejection by labels: fails** as expected: equal to halves fixed; the belief that an old idea is inside is .52 / .54 when it is, .49 / .46 when it is not.
+**Raw rows** of the history re-read give the same (-.004 to +.001): memory saves work, not information. **Flat functions of three columns** are .086 / .091 worse than memory, .065 worse than scratch.
+**Decision.** Recall inside a new composition is *SUPPORTED* as forecast, small; not as one graph. The limit is the outer operation, unknown with 16 labels (true graph .42). So the next question is a problem whose parts are ALL known: round 48.
+
+### Round 48: labels to a fixed quality when a new problem is put together from known parts (rule after the practice trial, before seeds 9400 and 9500 are drawn; `parts.py`)
+
+**Limitation.** One known part of two saves little. **Explanations:** (A) what costs labels is learning functions, so with both parts known a new composition is found from few labels; (B) what costs labels is finding out WHERE and WHICH (24 places x ideas), then known parts save little until many labels are in.
+**First trial** (32 streams, practice seed 9900, old reader): belief after 8, 16, 32, 64 bought labels .738, .613, .551, .538 with memory, .804, .790, .798, .777 without. **Not used:** the reading without memory was too weak (at 64 labels the same reader with 16 times the work goes from .907 to .775 on chance rows).
+**Reader for all arms, repaired before any judged problem:** labels let in by small steps (each problem at its own pace), moves along the slope of the proof, 256 chains: .769 to .790 at 64 chance labels for a sixth of the work, .928 at 16 (longest old one .932). A second trial with it fixes the donor's rows in the fit for every arm; then the rule follows here.
