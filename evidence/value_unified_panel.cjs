@@ -1,0 +1,30 @@
+'use strict';
+const A=require('./internal_panel.cjs'),P=require('./prior.cjs'),F=require('./value_practice.cjs'),G=require('./polarity_graph.cjs'),
+ Q=require('./value_unified.cjs'),U=require('./value_reference.cjs'),{ar}=require('./temporal.cjs'),assert=require('node:assert/strict');
+function panel(h,r){
+ const start=Date.now(),{p,cases,models}=F.env(h),X=p.X.concat(p.offers),out={id:h.id};
+ for(const [t,w] of [['related',cases[0]],['foreign',cases[1]]]){
+    const ans=out[t]={},Y=p.y.concat(w.replies);
+    for(const k of ['live','impact']){
+       const arm=r[t].out[k],trace=arm.ids.map(j=>[j,null,null,null,null,w.replies[j]]);
+       const ids=ar(8).concat(arm.ids.map(i=>8+i)),q=U.decide(models,trace,p);
+       function score(g){
+         return [ids,ar(32)].map(ix=>P.avg(U.fit(g,ix.map(i=>X[i]),ix.map(i=>Y[i]),w.query).map((v,j)=>(v-w.truth[j])**2)));
+       }
+       const initial=score(q.chosen);
+       assert.ok(initial.every((v,l)=>Math.abs(v-arm.loss[2][l])<1e-9));
+       const paths=Q.rewire(h.base,h.rule,ids.map(i=>X[i]),ids.map(i=>Y[i]));
+       const B=require('./value_balanced.cjs'),ordered=trace.map((q,j)=>[j,...q.slice(1)]);
+       const narrow=B.decide(paths.slice(0,models.length),ordered,p);
+       assert.ok(Math.abs(narrow.odds-q.odds)<1e-7);
+       const wide=B.decide(paths,ordered,p);
+       ans[k]={initial,loss:score(wide.chosen),tree:wide.chosen.tree,site:wide.chosen.site,
+          odds:wide.odds,before:q.odds,paths:paths.length};
+    }
+ }
+ return {...out,ms:Date.now()-start};
+}
+for(const j of process.argv.slice(2)){
+ const r=A.read('value_test_'+j+'.jsonl');
+ for(const [i,h] of A.read('vs_exam_'+j+'.jsonl').entries())console.log(JSON.stringify(panel(h,r[i])));
+}
