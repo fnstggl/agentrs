@@ -211,9 +211,9 @@ def digest(d):
     return h.hexdigest()
 
 
-def pack(key, n, public, replies, private):
+def pack(key, n, public, replies, private, kinds="changed laws"):
     secret = open(key, "rb").read()
-    P = RV.pack(secret, n, E.HELD_FAM)
+    P = RV.pack(secret, n, E.HELD_FAM, RV.INPUTS if kinds == "changed inputs" else RV.KINDS)
     for f, d in zip((public, replies, private), P):
         np.savez_compressed(f, **d)
     return {"groups": int(n), "public_digest": digest(P[0]), "replies_digest": digest(P[1]), "private_digest": digest(P[2]), "key_sha256": hashlib.sha256(secret).hexdigest()}
@@ -254,10 +254,11 @@ def own(public, replies, locked, answers):
 
 
 def judge(public, private, answers, *more):
+    kinds, more = (RV.INPUTS, more[1:]) if more[:1] == ("changed inputs",) else (RV.KINDS, more)
     pub, prv, A = dict(np.load(public)), dict(np.load(private)), [dict(np.load(f)) for f in (answers, *more)]
     arms = [str(a) for z in A for a in z["arms"]]
     return {"public_digest": digest(pub), "answers_sha256": [hashlib.sha256(open(f, "rb").read()).hexdigest() for f in (answers, *more)],
-            "result": RV.judged(pub, prv, np.concatenate([z["logp"] for z in A]), np.concatenate([z["lots"] for z in A]), arms, [a for a in arms if a in ("cheap", "mixture") or "crossed" in a or "deaf" in a])}
+            "result": RV.judged(pub, prv, np.concatenate([z["logp"] for z in A]), np.concatenate([z["lots"] for z in A]), arms, [a for a in arms if a in ("cheap", "mixture") or "crossed" in a or "deaf" in a], kinds)}
 
 
 if __name__ == "__main__":

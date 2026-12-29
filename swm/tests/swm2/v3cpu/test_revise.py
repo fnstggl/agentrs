@@ -88,3 +88,20 @@ def test_the_packet_is_judged_by_kind():
     assert c["reversed"][0] > .4 and c["holds"] == [-.02] * 3 and o["lots by kind"]["knows"] == [2] * 4
     with pytest.raises(RV.Refused):
         RV.judged(pub, prv, lp + .1, lots, ["none", "knows"], ["none"])
+
+
+def test_the_second_packet_changes_inputs_and_leaves_the_first_as_it_was():
+    import hashlib
+    a = RV.group(("test", 5), E.HELD_FAM)
+    h = hashlib.sha256(b"".join(np.ascontiguousarray(d[q]).tobytes() for d in (a[0], a[2]) for q in sorted(d)) + a[1].tobytes()).hexdigest()
+    assert h[:16] == "573208fbfc0d36b9"
+    for i in range(8):
+        pub, host, prv = RV.group(("test", i), E.HELD_FAM, RV.INPUTS)
+        at, t = {RV.INPUTS[j]: q for q, j in enumerate(prv["kind"])}, int(prv["telling"])
+        assert (host[:, 1 - t] == host[0, 1 - t]).all() and (host[at["no value"]] == host[at["column swapped"]]).all()
+        src = RV.crossed(prv["kind"], RV.INPUTS)
+        assert src[at["column swapped"]] == at["merged"] and src[at["merged"]] == at["holds"] == src[at["no value"]] and src[at["holds"]] == at["column swapped"]
+        X = RV.inputs(pub["seed"], pub["d"], RV.DONOR + 2048)
+        out = prv["side"] * X[pub["asked"][at["holds"]], prv["column"]] > 0
+        d = lambda q: (prv["yq"][at[q]] != prv["yq"][at["holds"]])
+        assert not d("column swapped")[~out].any() and not d("merged")[~out].any() and d("column swapped")[out].mean() > .08 and d("merged")[out].mean() > .05
