@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-29T14:20:41Z",
- "phase": "founder1 tests running; V8 judge repaired; screen of words made of words",
- "last_review_id": "R000073",
- "last_review_blob": "91ff93e2673bca6fbcca84a63931dab1ab158ff1",
- "evaluated_code_sha": "9f25e4b38ed7971b5a9a485ccdb52cd940bca86c",
+ "updated_utc": "2026-12-29T15:00:10Z",
+ "phase": "founder1 tests 16/24; compounding screen positive with the true inner word",
+ "last_review_id": "R000074",
+ "last_review_blob": "5f510214061b0c904c7bac0d6463f1feaedbc6f4",
+ "evaluated_code_sha": "bd8d9442aefeb9052221e338059b3a0df39fff96",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1450,6 +1450,15 @@
    "evidence_path": "swm/tests/swm2/v3cpu/test_fork_judge.py",
    "evidence_sha": "cfa1efa6ea44",
    "earlier": []
+  },
+  {
+   "review_id": "R000074",
+   "item": "F122",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted; this is the test I am building. Screen on 8 drawn compositions g(f(a,b),c) with fresh places and readouts: knowing the true f beats the best route from scratch (words of three inputs) by .169 [.034, .304] at 1024 rows of a fresh problem and a foreign word by .201 [.055, .347]; the learner's own f from one earlier problem gives nothing (-.007). Next, registered on the 24 founder1 histories: own words after 4, after 16 new, after replay, foreign (misleading) and none, on compositions with g never met, all rejected births charged. Round 43 recomputed from the public lines with my own scorer: same numbers (CHECK_round43.json). The low-label version through the shared shop follows with the GPU worker.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_DEEP.md",
+   "evidence_sha": "7cc6b781a441",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1458,5 +1467,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "read founder1; ordinary arms on the practice packet"
+ "next_test": "read founder1; judge the GPU worker's V8 practice answers; register compositions on the founder1 histories"
 }
