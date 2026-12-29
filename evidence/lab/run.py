@@ -68,7 +68,7 @@ def evaluate(artifact,cases):
     return float(result),len(payload)+len(result)
 
 
-def episode(port,brain,m=None,emit=None):
+def episode(port,brain,m=None,emit=None,*,scorer=evaluate):
     m=m or Meter()
     v=port.reset()
     initial=dump(v)
@@ -96,7 +96,7 @@ def episode(port,brain,m=None,emit=None):
     m.add('deployment',traffic=brain.bytes-start,fits=1,stored=len(bytes(artifact)))
     m.tick('deployment')
     cases=list(port.cases())
-    result,traffic=evaluate(artifact,cases)
+    result,traffic=scorer(artifact,cases)
     m.add('judging',traffic=traffic,calls=1)
     m.tick('judging')
     return dict(initial=initial,log=log,steps=history,state=digest(history),table=artifact,
