@@ -20,20 +20,23 @@ def quantities(X, ops, slots, orders=(0, 0)):
     return np.stack(out, 1)
 
 
-def group(key, fams):
-    """Like ``revise.group`` with kinds ROLES; open besides: tables of both operations and the donor's slots"""
+def group(key, fams, even=False, half=False):
+    """Like ``revise.group`` with kinds ROLES; open besides: tables of both operations and the donor's slots. For packet V5: ``even``, the first operation has no order either; ``half``, as many questions inside as outside"""
     for t in range(800):
         r = np.random.default_rng(int.from_bytes(hashlib.sha256(repr(("roles", key, t)).encode()).digest()[:8], "big"))
         d, k, seed, n = int(r.integers(6, 11)), int(r.integers(2, 5)), int(r.integers(2 ** 62)), RV.DONOR + 2048 + RV.REF
         X = RV.inputs(seed, d, n).astype(float)
         ops, slots = (ORDERED[int(r.integers(2))], EVEN[int(r.integers(2))]), r.permutation(d)[:4]
+        if even:
+            ops = (EVEN[1 - EVEN.index(ops[1])], ops[1])
         rest = [q for q in range(d) if q not in slots]
         c, side = int(rest[int(r.integers(len(rest)))]), int(r.choice([-1, 1]))             # the side is told by a column that has no other part in the law
         inside = side * X[:, c] < 0
         fam = str(fams[int(r.integers(len(fams)))])
         a, b = np.meshgrid(GRID, GRID, indexing="ij")
         tables = np.stack([LI.UNKNOWN[o](a, b) for o in ops]).astype(np.float32)             # the law is made from the tables themselves
-        tables[1] = (tables[1] + tables[1].T) / 2                                            # *nearer* is not even where |a| = |b|
+        for i in (0, 1) if even else (1,):
+            tables[i] = (tables[i] + tables[i].T) / 2                                        # *nearer* is not even where |a| = |b|
         Q = [quantities(X, tables, slots, o) for o in ((0, 0), (1, 0), (0, 1))]
         assert np.allclose(Q[0], Q[2], atol=1e-5)                                            # the even operation does not know an order
         mean, sd = Q[0][-RV.REF:].mean(0), Q[0][-RV.REF:].std(0) + 1e-9
@@ -46,14 +49,14 @@ def group(key, fams):
         pool = np.arange(RV.DONOR, RV.DONOR + 2048)
         ins, outs = pool[inside[pool]], pool[~inside[pool]]
         first = ins[:RV.FIRST]
-        if len(np.unique(f[first])) < 2 or np.bincount(f[:RV.DONOR], minlength=k).min() < RV.DONOR / k / 3 or (f[outs] != g[outs]).mean() < .15 or len(np.unique(g[outs])) < 2 or (f[outs] == h[outs]).mean() > (1 / k + 1) / 2:
+        if len(np.unique(f[first])) < 2 or np.bincount(f[:RV.DONOR], minlength=k).min() < RV.DONOR / k / 3 or (f[outs] != g[outs]).mean() < .15 and not even or len(np.unique(g[outs])) < 2 or (f[outs] == h[outs]).mean() > (1 / k + 1) / 2:
             continue
         laws = {"holds": f, "roles exchanged": np.where(inside, f, g), "other law": np.where(inside, f, h)}
         laws["no value"] = laws["roles exchanged"]
         names, swap_, w, order = r.permutation(k), bool(r.integers(2)), RV.LOT * RV.LOTS, r.permutation(4)
         both = np.stack([ins[RV.FIRST:RV.FIRST + w], outs[:w]][::-1 if swap_ else 1])
         qi, qo = ins[200:200 + RV.ASKED], outs[200:200 + RV.ASKED]
-        mixed = np.sort(np.concatenate([qi[:RV.ASKED // 4], qo[:3 * RV.ASKED // 4]]))
+        mixed = np.sort(np.concatenate([qi[:RV.ASKED // 2], qo[:RV.ASKED // 2]] if half else [qi[:RV.ASKED // 4], qo[:3 * RV.ASKED // 4]]))
         pub = dict(seed=seed, d=d, k=k, donor_y=names[f[:RV.DONOR]].astype(np.uint8), first=first, first_y=names[f[first]].astype(np.uint8), lots=both, asked=np.stack([np.sort(qi) if ROLES[j] == "no value" else mixed for j in order]),
                    slots=slots, tables=tables)
         host = np.stack([names[laws[ROLES[j]][both]] for j in order]).astype(np.uint8)

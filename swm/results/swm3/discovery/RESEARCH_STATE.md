@@ -9,9 +9,9 @@
 | Confirmed, independently verified (`relate-confirm`, V61) | Positive learning with declining relative performance from 8 to 32 rows against the mixture of all conventional learners; a steady lead of about .025 over the best conventional learner at each size. Lead over the strongest rival at 32 rows overall: INCONCLUSIVE |
 | Supported in development | Reuse of invented operations without labels +.031 [.023, .038] (V65); operations improve with origins +.119 [.104, .134] (V68); memory over problems of an origin +.05 to +.20 (V57); ordered inputs and functions carry over, wirings do not (V66, V69) |
 | Not supported | A carried state over a start from all rows with enough revisions (it saves computation only, V72); a learned proposer (V70); a second search instead of a longer one (V70); learning to revise beyond practised changes (V71); two floors of invention (V63); an advantage over an ordinary network on the same sorted origins (V68) |
-| Binding limitation now | Finding which inputs an unknown operation works on: 44% of found graphs have no slot (V70); diagnosis `pairs.py` |
+| Binding limitation now | Precision of the invented operations: 44% of found graphs have no slot for one (V70), but whoever knows the operation finds its inputs from two problems (V73) |
 | Running | `stream-confirm`: the stream on six operations never used in development (PREREG_STREAM_CONFIRM.md) |
-| Next | A better way of finding inputs, then the stream with it; verifier for V65, V68, V70; prior over operations and changes learned over a stream; judge the GPU worker's V1, V2, T1, C1, C3, D1 submissions |
+| Next | Packet V5 (R000050/F97): tables found in streams, routing of fit rows and of questions crossed; verifier for V65, V68, V70; prior over operations and changes learned over a stream; judge the GPU worker's V1, V2, T1, C1, C3, D1 submissions |
 | Launch / read | `experiments/swm3/v3cpu/launch.py show`, `frozen.sh DIR run NAME`, `read.py NAME`, always from `swm/` with `PYTHONPATH=src OMP_NUM_THREADS=1` |
 
 ---
