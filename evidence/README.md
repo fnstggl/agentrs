@@ -9,7 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
-[Preserving a candidate through revision](protect.md) reports the latest
+[Learning to select programs](survival.md) tests which wiring to preserve.
+[Preserving a candidate through revision](protect.md) reports the earlier
 fresh comparison and traces what went wrong in the hardest cases.
 [The self-teaching experiment](teaching.md) found no reliable improvement
 in the ability to train another optimizer. The [earlier diagnosis](FINDINGS.md)
