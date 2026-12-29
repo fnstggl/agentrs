@@ -307,5 +307,5 @@ if __name__ == "__main__":
     print(verdict, round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
     key = lambda D: {" | ".join(map(str, q)): round(float(v.mean()), 4) for q, v in D.items()}
     RD.save(f"v3_growing_{name}", dict(what=what, streams=n, seed=seed, locked=locked or found, tests=tests, loss=key(L), foreign=key(F), notes=key(H), likeness={b: round(float(v.mean()), 4) for b, v in like.items()}, by_operation=by_op, results=res, verdict=verdict,
-                                       seconds={q: round(v) for q, v in clock.items()}, labels=dict(first=P * ST.ROWS, new=12 * ST.ROWS, replay=0, rows=12 * ST.ROWS)))
+                                       seconds={q: round(v) for q, v in clock.items()}, labels=dict(first=P * ST.ROWS, new=12 * ST.ROWS, replay=0, rows=12 * ST.ROWS), complete=all(len(v) == n and bool(torch.isfinite(v).all()) for D in (L, F, H) for v in D.values())))
     torch.save(dict(L=L, H=H, F=F, seen=seen, like=like, two=two, which=which, words=kept), f"{RD.RUNS}/v3_growing_{name}_losses.pt")

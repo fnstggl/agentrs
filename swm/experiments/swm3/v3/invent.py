@@ -275,6 +275,13 @@ def exam(name, train_, rivals_, kw):
             print("   ", kind, a.ljust(34), {m: round(float(L[a, m].mean()), 3) for m in (0, *AT) if (a, m) in L}, flush=True)
         for k, v in over.items():
             print("       ", kind, k.ljust(52), v, flush=True)
+    with open(f"{RD.RUNS}/v3_invent_{name}_problems.jsonl", "w") as f:                       # one line a problem, for the second reading by other hands
+        for q in res:
+            for k, v in res[q]["by_problem"].items():
+                a, m = k.rsplit(" ", 1)
+                if m in ("8", "24"):
+                    where = "own" if a == "own" else a.split(" on ")[-1].split("on ")[-1] if not a.startswith("ordinary") else a.split()[1]
+                    f.writelines(json.dumps(dict(kind=q, problem=i, labels=int(m), rows=where, arm=a, loss=x)) + "\n" for i, x in enumerate(v))
     good = lambda k: {q: res[q]["over"][k + ", 24"][1] > 0 for q in res}
     verdict = dict(inference=good(f"on single over {o('single')}"), asking=good("own over on chance"), whole_equal_access=good(f"own over {o('lots')}"), whole_over_single_buyer=good(f"own over {o('single')}"), adds_beside_everything=good(f"pooled on single over {o('single')}"), replies_are_used=good("on single over crossed"))
     print("VERDICT", verdict, round(time.time() - t0), "s", flush=True)
