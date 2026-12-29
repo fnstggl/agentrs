@@ -31,6 +31,8 @@ def make(part, a, b, f):
         P = ROOM.fit(X[:RV.DONOR], g["donor_y"], g["k"], trees=100)(X[g["rows"]])
         x, p, s = RW.seen(X[g["rows"]], P, g["column"], g["side"], g["k"])
         R.append(dict(x=x, p=p, s=s, y=g["y"], k=g["k"], number=i))
+        if i % 50 == 0:
+            print(i, round(time.process_time(), 1), flush=True)
     np.savez(f, **{q: np.stack([r[q] for r in R]) for q in R[0]})
 
 
