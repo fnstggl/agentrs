@@ -1,41 +1,7 @@
-# Sign ambiguity in learned instructions
+# Can one deployed graph preserve uncertainty about reuse?
 
-Protocol for fresh synthetic development data. Mixed_0 to mixed_11 informed
-the hypothesis. The first nine diagnostic histories of signs.jsonl were
-visible before writing this plan. They suggest a single arbitrary sign
-choice can break composition. Do not use these as confirmation.
+Lock after four development cases (8100–8103). Use 12100–12195 and 13100–13195 as two panels of 96 new source histories each. Source estimates built independently of the new procedure from challenge_history.cjs then value_source.cjs. Use horizon_host.cjs, new related and unrelated interventions, the same eight observations then impact purchases one at a time up to eight. No policy tuning. The new method changes deployment and reading, not how observations are bought.
 
-Run from the repository root with one thread per BLAS and PyTorch pool.
+Each arm sees the identical purchases. The cold fit takes only an exported tree, its two learned operators, a candidate site and switch rule, plus its own rows. Compare three treatments of the same fitted orientation posterior on the exact same selected graph. Soft weights both possibilities by posterior probability, hard thresholds at .5, half always averages them. These run with the same quadrature and state size. The earlier gate is the practical incumbent and changes multiple things. Include the more expensive average over all graphs as a benchmark. Keep graph fixed when refitting on all 32 rows. Compare with a new 32-row search. Cross replies with the other timing on the same IDs for graph selection at +8, fit on actual rows, then restore. For causal attribution use the related cases only, since foreign would also change the switch program.
 
-    python evidence/convention_study.py confirm_sign --fresh --blocks 12 --seed 867000 --n 4 --blind 0
-
-Each independently trained history uses the same distribution as mixed.md,
-with four recipients in each of old, switch and compose. No new family here.
-The original policy buys 24 additional labels from 48 offers. The primary
-comparison holds these rows fixed for every graph fit. Selection uses all
-support labels and no query outcomes. Independent active and passive policies
-also get their own rows. No data-dependent endpoint or early success stop.
-
-Primary endpoint: mean reduction in 32-observation composition query MSE
-using joint orientation and graph inference vs original, paired by training
-history. Require the lower endpoint of paired 95% percentile bootstrap
-(seed 233, 5000 resamples, 12 histories) above zero. Report the fraction of
-true trees recovered and mean harm on old and switch. Flag any mean harm
-above .01. Report the best pooled fixed orientation even if picked with
-hindsight and the penalty for stripping both signs after graph selection.
-These control whether a constant convention would suffice. The original
-sign is control zero, a fixed rule. It still sees labels to select a graph.
-
-Separate questions, same interval rule, exploratory. Does locking signs at
-eight but continuing to update wiring cost performance? Does fixing the
-whole graph at eight cost performance? What happens with replies from a
-different task during graph selection, restored for final refitting?
-Does learning the second operation on sixteen fresh tasks beat repeating
-four tasks at equal training steps, and does that advantage grow from eight
-to 32? The additional four selection tasks are common. Report nulls.
-
-The orientation search evaluates four times as many candidate fits as the
-original. Four separate fixed orientations together evaluate the same number
-of candidate fits. Distinguish equal data, equal search count and elapsed
-compute. Keep exact operations, role identities and correlation probes in
-the judge. These results cannot establish general acquisition or recursion.
+Primary metric is mean of related and unrelated MSE after two purchases. The mechanism passes if soft beats hard with a paired 95% interval strictly above zero in each panel. For promotion also require the two-purchase advantage over the original gate and the same-graph half control in both panels, a positive reduction vs original after refitting that graph on all rows, and upper 95% harm below .01 on each stratum vs original at both fits in each panel. Otherwise preserve the negative. No claims from a pooled win. Report the other checkpoints, cold restart, crossed and ensemble contrasts descriptively. Use the same 10,000 stratified paired resamples as horizon_read.cjs with seed 84005. No exclusion, free search, human comparison, independent real tasks or claim of recursion.
