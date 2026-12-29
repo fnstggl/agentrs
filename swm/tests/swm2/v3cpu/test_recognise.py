@@ -39,3 +39,21 @@ def test_judge():
     Z = (Z - Z.mean(1, keepdims=True)) / Z.std(1, keepdims=True)
     l = RC.judged(m, Z, y, 2)
     assert l.argmin() == 0 and l[0] < .5 < l[1]
+
+
+def test_unseen_inputs_have_no_say():
+    """R000058/F106: with the same visible rows, other future inputs change no quantity, no evidence, no ranking"""
+    X, y = problem(256)
+    X2 = X.copy()
+    X2[64:] = X2[64:] * 7 + 3
+    for w in W.values():
+        a, b = (RC.columns(w, Z, [(1, 4), (3, 0)])[:, :64].numpy() for Z in (X, X2))
+        assert np.array_equal(a, b)
+    q = (("length", (1, 4)), ("sum", (0, 3)))
+    assert RC.score(W, q, X[:64], y[:64], 2) == RC.score(W, q, X2[:64], y[:64], 2)
+    A, B = (RC.candidates(W, Z[:64], y[:64], 2) for Z in (X, X2))
+    assert A[0] == B[0] and np.array_equal(A[1], B[1])
+    best = RC.score(W, A[0][0], X[:64], y[:64], 2)
+    assert abs(best - A[1][0]) < 1e-5                                                         # one score for all: the search and the diagnosis agree
+    m, s = RC.units(W["sum"])
+    assert abs(m) < 1e-6 and abs(s - 2 ** .5) < .02

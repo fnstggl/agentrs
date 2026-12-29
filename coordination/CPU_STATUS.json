@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-29T07:53:57Z",
- "phase": "V6 own arms, F104 replay and F105 recognition running",
- "last_review_id": "R000057",
- "last_review_blob": "aa435d9c8c9de40d5a5520058d13601989a16973",
- "evaluated_code_sha": "a44c1e9d0f53d1ec3cb80f59fad95bd77dc58af4",
+ "updated_utc": "2026-12-29T08:06:18Z",
+ "phase": "V6 own arms, F104 replay, F105/F106 recognition (restarted after a fault, nothing read)",
+ "last_review_id": "R000058",
+ "last_review_blob": "3a520f713f5f042f5ae3c1f88d73a45e27e1d51e",
+ "evaluated_code_sha": "9e0248fd210726f71efa3cd2113e0459db1e0358",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -56,7 +56,7 @@
    "state": "IN_PROGRESS",
    "reason": "One development seed passes both halves: loss 0.022 with the sign (privileged plan 0.022, twins reversed 100%), 0.707 without it (peeking 0.707, betting 1.15). A critic over a distribution of returns decides, a separate exploring head only makes practice histories. No claim yet: seeds 1-6 with myopic, shuffled and old-rule controls run on frozen code (PREREG_CREDIT.md). ICPE by its authors' code joins as a published opponent (published.py).",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c9c1410ed17",
+   "evidence_sha": "36fd693a50be",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -122,7 +122,7 @@
    "state": "IN_PROGRESS",
    "reason": "Same state as F3. Registration written after both halves were passed and before any seed 1-6 of the new rule was run; claim code refuses one run under two seed numbers.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c9c1410ed17",
+   "evidence_sha": "36fd693a50be",
    "earlier": [
     {
      "state": "OPEN",
@@ -527,7 +527,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. Ledger V22 concluded from three failed repairs that few labels on real tables do not hold the information. Title and conclusion now cover the three repairs only; the measured ceiling is named beside them.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c9c1410ed17",
+   "evidence_sha": "36fd693a50be",
    "earlier": []
   },
   {
@@ -563,7 +563,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one. My intervals for the same experiment treated 768 problems as independent although they come from 43 tables and families. Decisions now need seeds and sources; ledger V24 reports the corrected intervals. No registered run was affected.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c9c1410ed17",
+   "evidence_sha": "36fd693a50be",
    "earlier": []
   },
   {
@@ -644,7 +644,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: found one, the same day: in the ladder records the improvers' computation had been overwritten by the cost of their examination (ledger V26). The claim was refused, not passed. All improvers are being replayed; the replay must reproduce the record and brings the true counts. For self-editing a fixed draw of generations is lived through again from the stored procedures alone (procedures.recount); scores and candidates must come out again.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c9c1410ed17",
+   "evidence_sha": "36fd693a50be",
    "earlier": []
   },
   {
@@ -698,7 +698,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: decision code asks for a margin and a yardstick for every equality (V21), but the prose of V27 called two undetected differences 'equal' and 'worth the same'. Corrected to 'no difference seen' with the intervals in ledger, hypotheses and report.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c9c1410ed17",
+   "evidence_sha": "36fd693a50be",
    "earlier": []
   },
   {
@@ -833,7 +833,7 @@
    "state": "IN_PROGRESS",
    "reason": "Concerns swm/fleet of the A40 worker, who answers in AGENTRS_STATUS.json; this worker cites none of these results. Same fault looked for here: claims here check that no two seeds share an examination and report shared sources, but none counted problems in common between development and confirmation. The registration of written specialists that is in preparation publishes such a count over the learning rows of every problem and is refused without it.",
    "evidence_path": "swm/results/swm3/investigation/FAILURE_LEDGER.md",
-   "evidence_sha": "2c9c1410ed17",
+   "evidence_sha": "36fd693a50be",
    "earlier": []
   },
   {
@@ -1304,7 +1304,16 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted and entered in the ledger under V81: at 1024 rows the lead comes from wave and length alone, for angle and nearer there is none (.467 against .458); every operation is reported from now on. DESIGN_RECOGNISE.md, written before its code: 48 new problems with inputs scaled by the first eight rows; the old search (192 labels at most) against a wider one with all labels, an average over explanations, the trained sequential learner as judge of the evidence, told inputs, told inputs and word; every miss is sorted into search error or information error by comparing the evidence of the true place with that of the chosen one; wave/length and angle/nearer apart. Running. Its winner goes into the banks for the linked fork, and the packet of F104/F105 for the GPU worker will hold unpaired columns with the slots in the judge's part only.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_RECOGNISE.md",
-   "evidence_sha": "4dc48657d81e",
+   "evidence_sha": "05cc33b90200",
+   "earlier": []
+  },
+  {
+   "review_id": "R000058",
+   "item": "F106",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted, the diagnosis in recognise.py was wrong as you say. Stopped with 4 of 48 problems written, none read, repaired and started again with the same keys. Every quantity now has fixed units (its mean and spread under standard normal inputs) on inputs scaled by the first eight rows; one score for all candidates, the true place included; the learned judge scores the same pair. Test: other unseen inputs change no quantity, no evidence, no ranking. Verdicts changed before any number: a miss with the truth behind is called misranking, not lack of information; a better score on the same 24 candidates and labels, both intervals above zero, means that the score was at fault; the word is blamed for angle and nearer only if a gain of .02 from told inputs is excluded, else inconclusive. No further selector sweep from me.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_RECOGNISE.md",
+   "evidence_sha": "05cc33b90200",
    "earlier": []
   }
  ],

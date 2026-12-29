@@ -4,7 +4,30 @@ import itertools
 import numpy as np
 import torch
 
-from . import ripen as RI
+from . import bank as BK, ripen as RI, roles as RO
+
+
+def units(word):
+    """Mean and spread of a word under standard normal inputs: fixed, whatever rows were seen"""
+    a, b = np.meshgrid(RO.GRID, RO.GRID, indexing="ij")
+    with torch.no_grad():
+        v = word(torch.as_tensor(np.stack([a, b], -1), dtype=torch.float32)).numpy() if isinstance(word, torch.nn.Module) else np.nan_to_num(np.asarray(word(a.ravel(), b.ravel()), float)).reshape(a.shape)
+    return BK.units(v)
+
+
+def columns(word, X, pairs, unit=None):
+    """[pairs, rows]: a word on ordered pairs of inputs in its own units; no row has a say in the value of another (R000058/F106)"""
+    m, s = unit or units(word)
+    x = np.stack([X[:, list(p)] for p in pairs])
+    with torch.no_grad():
+        v = word(torch.as_tensor(x, dtype=torch.float32)) if isinstance(word, torch.nn.Module) else torch.as_tensor(np.nan_to_num(word(x[..., 0].ravel(), x[..., 1].ravel())).reshape(x.shape[:2]), dtype=torch.float32)
+    return ((v - m) / s).float()
+
+
+def score(words, q, X, y, k):
+    """Mean loss of one explanation on all these labels, each left out: the same for every candidate, the true place included"""
+    Z = torch.stack([columns(words[m], X, [p])[0] for m, p in q], -1)[None]
+    return float(RI.losses(Z, torch.as_tensor(np.asarray(y)).long(), k)[0])
 
 
 def candidates(words, X, y, k, rows=192, best=12, keep=24, places=None):
@@ -12,7 +35,7 @@ def candidates(words, X, y, k, rows=192, best=12, keep=24, places=None):
     two pairs of inputs, one for each quantity -> [((word, pair), (word, pair))], losses [candidates] on all labels, their columns [candidates, rows, 2]"""
     pairs = list(itertools.permutations(range(X.shape[1]), 2)) if places is None else [o for p in places for o in (tuple(p), tuple(p)[::-1])]
     names = [(n, p) for n in words for p in pairs]
-    V = torch.cat([RI.columns(w, X, pairs) for w in words.values()])
+    V = torch.cat([columns(w, X, pairs) for w in words.values()])
     m, t = min(rows, len(y)), torch.as_tensor(np.asarray(y)).long()
     one = RI.losses(V[:, :m, None], t[:m], k)
     found = {}
