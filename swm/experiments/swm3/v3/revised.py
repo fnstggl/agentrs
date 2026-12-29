@@ -2,7 +2,9 @@
 FULL and BLIND: names of two runs of revise.py (copies at the ``marks`` are read). Locked on 192 practice groups of their own ("lock"): the best cheap control with its purchase plan, the plan of the exact mixture, and for every policy, mark
 and plan one weight with which its answers are mixed with the exact mixture on the same labels. Applied unchanged to groups with practice laws and with fresh laws that nobody has looked at ("judge"). Groups are the units: t over 12 blocks.
   own        every policy with its own purchases and its own stop; crossed: the same policy, its stopping rule included, hearing the replies of a recipient with another law outside
-  same       both policies on identical purchases (six telling lots; three of each), alone and mixed with the exact mixture: what hearing the later replies is worth beyond an ordinary refit on the same labels"""
+  same       both policies on identical purchases (six telling lots; three of each), alone and mixed with the exact mixture: what hearing the later replies is worth beyond an ordinary refit on the same labels
+  forks      (R000045/F92) from the live state after eight rows, four telling lots, one stage of thought after each: new = the state goes on; reset = the state is emptied at the fork, the raw rows, the lots, the stages and the prices are
+             the same; replay = the state goes on for as many stages without any new label; restart = all rows from the beginning with all stages. And how often the next purchase after the first lot differs between new and reset"""
 import math
 import sys
 import time
@@ -11,7 +13,7 @@ import torch
 
 from swm2.v3gpu import contract, records as RD, relations as RL
 from evidence import pair
-from revise import Reviser, bank_of, live
+from revise import Episodes, Reviser, bank_of, live, purchase, score, stage
 from rooms import HEARS, priced
 
 SAME = {"six telling": (6, 0), "three of each": (3, 3), "none": (0, 0)}
@@ -60,6 +62,40 @@ def same(a, blind, b, telling, placebo, chunk=128):
     return {w: torch.cat(v).view(len(b), 4).cpu() for w, v in out.items()}
 
 
+@torch.no_grad()
+def forks(a, blind, b, lots=4, chunk=128):
+    """{new, reset, replay, restart: loss [G, 4] without price}, share of recipients whose own next step after the first lot differs between new and reset"""
+    out, moved = {}, []
+    for g, k in groups4(b, chunk):
+        def go(kind_):
+            ep = Episodes(g, k)
+            st, o = stage(a, ep, None, blind)
+            if kind_ == "restart":
+                for _ in range(lots):
+                    st = purchase(ep, st, o, g.telling)
+                    o = {**o, **dict(zip(("next", "can"), ep.next())), "ahead": o["ahead"] * torch.nan}
+                st = None
+                for _ in range(lots + 1):
+                    st, o = stage(a, ep, st, blind)
+                return score(o, ep), None
+            step = None
+            for j in range(lots):
+                if kind_ != "replay":
+                    st = purchase(ep, st, o, g.telling)
+                if kind_ == "reset" and j == 0:
+                    st = None
+                st, o = stage(a, ep, st, blind)
+                if j == 0:
+                    v, name = o["buy"].max(1)
+                    step = torch.where(v > o["stop"], name, -1)
+            return score(o, ep), step
+        r = {x: go(x) for x in ("new", "reset", "replay", "restart")}
+        for x, (l, _) in r.items():
+            out.setdefault(x, []).append(l.clamp(max=9.21))
+        moved.append((r["new"][1] != r["reset"][1]).float())
+    return {x: torch.cat(v).view(len(b), 4).cpu() for x, v in out.items()}, round(float(torch.cat(moved).mean()), 4)
+
+
 if __name__ == "__main__":
     contract.check()
     name, full, blind, kw = sys.argv[1], sys.argv[2], sys.argv[3], dict(x.split("=", 1) for x in sys.argv[4:])
@@ -99,6 +135,8 @@ if __name__ == "__main__":
             if len(marks) > 1:
                 g = {m: S["blind", m, s][W["blind", m, s]] - S["full", m, s][W["full", m, s]] for m in (marks[0], marks[-1])}
                 r[f"{s}, growth with practice"] = pr(g[marks[-1]], g[marks[0]])["all"]           # first minus second argument: late minus early
+        L, moved = forks(*agents["full", marks[-1]], b)
+        r["state after eight rows"] = dict(loss={x: show(v) for x, v in L.items()}, **{f"new over {x}": pr(L[x], L["new"]) for x in ("reset", "replay", "restart")}, next_step_differs=moved)
         res[word] = r
         for k, v in r.items():
             print("  ", word, "|", k, "|", v, flush=True)
