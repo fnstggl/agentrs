@@ -1,0 +1,9 @@
+# Supplemental extension to 32 examples
+
+The five main arms at 8 to 12 examples remain governed by repair_plan.md. This supplemental comparison was written while those runs were executing, before reading any fresh scores. It cannot rescue a failed primary claim. Cost limit for this diagnostic is one fixed recipient per history, index i modulo four, 16 total. The strata have four cases each. Report the resulting uncertainty and do not extrapolate.
+
+For repaired joint and repaired flat, repeat the identical first eight state and assert equality of all four prior decisions, forecasts, errors and prefix losses with the fresh study. Continue buying through 32, refreshing every four observations. Measure held-out MSE at all prefixes and terminal losses from three independent checks. First freeze the 12-row program set and refit readouts only at 32. Second restart the final screen fresh from 32 paid observations without incumbent retention. Third restart on the first twelve observations cycled to length 32, and on the unique twelve alone. The matched restart pair (cycled versus new) equalizes rows and fit count for final search, excluding the cost of the earlier acquisition policy in both. The cycled arm weights the first eight more. Also report the unique twelve to reveal weighting effects. This is not an equal-budget claim against all possible restarts.
+
+Report paired gains over the 16 histories, 5,000 resamples with seed 975. Report failures to reach .1 and .03, and terminal failures separately. Report the joint advantage at 12, at 32 and its change. Keep loss reduction from new information separate from improved learning due to more previous experience. Same narrow family and synthetic history prior. No direct human result.
+
+    python evidence/extend_repair.py {0..15} > extend.jsonl
