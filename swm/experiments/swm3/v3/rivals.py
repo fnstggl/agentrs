@@ -1,10 +1,12 @@
 """The strongest ordinary answer at few rows, on the problems of shelf.py. python rivals.py NAME CHOICE [seed=5 batches=8 B=64 rows=8,32,128 tune=96 configs=20 copies=8 parts=known,new workers=3]
 Learners: the whole library of solved graphs, the same exact solver on the raw inputs, forests, extremely random trees, boosting, and dense networks and small transformers with a trained share of random answers (average of ``copies``).
-Everything that is chosen is chosen for every number of rows on ``tune`` practice problems (half of the eleven kinds, half random programs) that nobody else uses: the network shapes and steps out of ``configs`` drawn by chance, and
+Everything that is chosen is chosen for every number of rows on ``tune`` // B batches of practice problems (as called: 64 problems; half of the eleven kinds, half random programs) that nobody else uses: the network shapes and steps out of ``configs`` drawn by chance, and
   best single    the learner with the lowest loss there
   blend          a mixture of all of them, put together greedily there (with repetition, 20 picks)
 Kept for every problem and question: the log probability of the truth, so that a reader can be mixed with it later (RUNS/v3_rivals_NAME.pt)."""
+import json
 import math
+import os
 import random
 import sys
 import time
@@ -22,9 +24,9 @@ def drawn(r):
     return dict(kind=kind, width=r.choice((64, 128, 256) if kind == "dense" else (16, 24, 32)), depth=r.choice((1, 2, 3)), drop=r.choice((0.0, 0.3)), lr=r.choice((1e-3, 3e-3, 1e-2, 2e-2)), wd=r.choice((0.01, 0.1, 1.0)), steps=r.choice((60, 150, 400)))
 
 
-def nets(c, copies, X, y, on, classes, key, Z, t, chunk=1024):
+def nets(c, copies, X, y, on, classes, key, Z, t, chunk=512):
     """Log probability of the truth [B, q] of the average of ``copies`` networks"""
-    B = len(X)
+    B, chunk = len(X), chunk * 32 // max(32, X.shape[1])                                    # the memory of a step grows with the rows
     prob = torch.arange(B, device=X.device).repeat_interleave(copies)
     out = []
     for i in range(0, len(prob), chunk):
@@ -82,9 +84,16 @@ if __name__ == "__main__":
     rows, r = [int(x) for x in kw.get("rows", "8,32,128").split(",")], random.Random(f"rivals {seed}")
     print("card", RD.cap(num("gb", 4)), "GB", flush=True)
     configs = {i: drawn(r) for i in range(num("configs", 20))}
-    chosen, keep, res = {}, {}, {}
+    chosen, keep, res, notes = {}, {}, {}, f"{RD.RUNS}/v3_rivals_{name}_chosen.json"
+    if os.path.exists(notes):                                                                # tuned before an interruption, with the same seed and the same candidates
+        d = json.load(open(notes))
+        assert d["seed"] == seed and d["configs"] == {str(i): c for i, c in configs.items()}
+        chosen = {int(n): c for n, c in d["chosen"].items()}
+        print("tuned before:", list(chosen), flush=True)
     with ProcessPoolExecutor(num("workers", 3)) as pool, torch.no_grad():
         for n in rows:
+            if n in chosen:
+                continue
             P = {}
             for q in range(max(1, tune // B)) if tune >= B else range(1):
                 key, w, env, _ = PR.problems(f"rivals practice {seed} {n} {q}", min(B, tune), 0.5)
@@ -96,6 +105,7 @@ if __name__ == "__main__":
             w_ = blend({k: v for k, v in P.items() if not k.startswith("net") or k in top})
             chosen[n] = dict(single=order[0] if not order[0].startswith("net") else top[0], nets=top, blend=w_, practice={k: round(-float(P[k].mean()), 4) for k in order})
             print("rows", n, "chosen", chosen[n]["single"], {k: round(v, 2) for k, v in w_.items()}, {k: chosen[n]["practice"][k] for k in order[:6]}, [configs[int(k[4:])] for k in top[:1]], round(time.time() - t0), "s", flush=True)
+            json.dump(dict(seed=seed, configs=configs, chosen=chosen), open(notes, "w"))
         for part, fams in (("known", W.TRAIN), ("new", W.DEVELOP)):
             if part not in kw.get("parts", "known,new").split(","):
                 continue
