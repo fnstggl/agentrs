@@ -1016,3 +1016,29 @@ Rule of belief and buying locked on 48 other groups (keep .4, another law .2, a 
 - **No room for a learned chooser here:** being told gains +.013 [-.037, .064] over the listed choice, the mixture already gives +.069. **None will be trained for this.** Room is in the precision of words (CPU worker, `DESIGN_RIPEN.md`) and in reading 32 rows better (fresh refit .89, true operations .71).
 - **Buying**, all kinds by group, priced: live over the cheap rule +.007 [.002, .011]; raw loss -.010 [-.016, -.005]. By the rule it counts, and it is a saving of fees at a slightly worse answer; ordinary inference, no learner.
 - *Crossed* here still hears another law (R000052); whether the answers tell WHICH operation is decided by the twins (`tw0`, running).
+
+### Round 34, the twins (`tw0`, 128 fresh groups of seed 71, read 05:18 UTC): the paid answers say WHICH operation is needed
+
+Two recipients alike in everything visible, two different replacements in the same node; six lots; groups as units over all pairs; outside; positive = the first is better.
+
+| | fresh refit on 32 rows | with the donor's rows |
+|---|---|---|
+| **Own over swapped** (only the table is the twin's; order and sign by the recipient's own labels) | **+.074 [.060, .088]** | +.245 [.203, .286] |
+| the same where a node was edited (56% of the recipients) | +.123 [.106, .140] | +.413 [.347, .478] |
+| **Own over the trained blind selector** | **+.045 [.036, .054]** | +.145 [.119, .171] |
+| Told over own | +.004 [-.000, .009] | +.016 [.001, .032] |
+| Own over keep / over no operations | +.071 / +.130 | +.336 / |
+| Restored | identical | identical |
+| Sharper tables at the frozen choice, over own | +.060 [.046, .073] | +.025 [-.026, .077] |
+| Sharper tables, chosen anew, over the frozen choice | +.089 [.062, .116] | +.292 [.234, .349] |
+
+- **Decision: identity holds**, both conditions met with lower bounds above zero, restoration exact. R000052's alternative (only detection) is refuted for the listed choice on my own operations. The CPU worker's V6 is the outside test.
+- Even the blind selector beats no operations (+.085 [.060, .110]): a generally useful word is worth something, as the review suspected. That is why it had to be a rival.
+- **Precision works twice:** a sharper word is worth more, and it is found more often (keep and "another law" together were chosen for 44% of the recipients although something was always replaced). Most of the gain with many rows comes from finding it.
+- **Credit:** ordinary inference by listing. Told is hardly better than own: nothing to learn in the choice.
+
+### Round 28, outcome (`rcp0`, read 05:18 UTC): NO GO, there is nothing for an improver at this size
+
+20 recipes, two practices each, 80 steps of 64 problems from `rank0`. The two practices agree (correlation .97 on new mechanisms, .995 on the panel of choice), but **on damage, not on gain**: the change follows the learning rate (correlation of gain and its logarithm -.87 new, -.84 choose). The recipe that both practices pick (no. 17) has the second smallest rate of all (4e-5) and does nothing: against no practice at all -.002 [-.004, .001] and -.003 [-.006, -.000] on new mechanisms. Against the recipe in use +.003 [-.002, .009] and +.006 [-.002, .014]: the written bar (.005 with a lower bound above zero, both ways) is not met. After the rate is taken out, a repeatable spread of .004 is left between recipes, with noise .002 of one practice.
+- **Decision: no go.** No improver is built on short trials of recipes for a trained reader. A finished network is only disturbed by a short practice; what a recipe is worth shows after thousands of steps (4000 steps: +.02), and a trial of that size costs three hours.
+- *Consequence for recursion (AR31-02):* the prerequisite "changes differ in worth by more than luck, and a trial can show it" fails for this researcher at this trial size. It may hold where trials are honest, from the start of learning on small readers; that is the only variant still open (next round, if it is run at all), and it must beat ordinary surrogates first.
