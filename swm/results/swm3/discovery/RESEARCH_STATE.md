@@ -1,17 +1,17 @@
 # Research state
 
-**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V58 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
+**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V71 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
 
-| v3, last update 2026-12-28 19:37 UTC | |
+| v3, last update 2026-12-29 02:32 UTC | |
 |---|---|
 | Question | Why does the learner gain less than conventional learners from further evidence, and which mechanism removes that? |
-| Strongest learner | Competing similarities, solved exactly, revised by their own leave-one-out failures (`swm2/v3cpu/relations.py`), with a library of quantities written from the problems of an origin (`programs.py`) and operations invented in a learned space (`space.py`, `invent.py`) |
-| What holds (registered development, `relate-dev`) | Lead at 32 rows over the conventional mixture .034 / .056 / .035 (tables / mechanisms / new ones); against a mixture with fitted input scales, which was missing, .027 / .045 / .018 (the last not above zero), and at 128 rows no lead is shown. On mechanisms revision by failures carries it. The trained rule of revision adds little when the state is carried |
-| What does not | The lead does not grow with further rows of one problem against the strongest rival (-.112 / +.016 / -.004 from 8 to 32 rows); no reliable choice among own hypotheses from 32 rows of one problem |
-| What experience adds (registered development, reproduced by an independent verifier) | `lives-dev` (V57): memory over problems of an origin +.05 to +.20 at 32 rows where there is structure to find; no advantage over a conventional learner with a memory of its own is shown; harm of .035 at a change of origin. `cultures-dev` (V56): an operation invented in earlier origins saves +.035 [.019, .050] in the next one; it is length and wave, not angle and nearer |
-| Binding limitation now | Precision of what is invented (V58): with the right pairs known, the true operation would save another .137 at 32 rows. The space can express better operations than are found |
-| Running | `stream-dev` (one unlabelled stream, R000041/F88), `relate-confirm` (registered confirmation of V54, amended before computing) |
-| Next | Search again with the evidence of all origins of a word; notice a change of origin; confirmation on fresh salts and the six operations of `FRESH_OPERATIONS.json`; judge the GPU worker's T1, C1, C3, D1 submissions |
+| Strongest learner | Competing similarities, solved exactly, revised by their own leave-one-out failures (`swm2/v3cpu/relations.py`); a library of quantities written from the problems of an origin (`programs.py`); operations invented in a learned space by a long search over all origins of a word (`space.py`); a memory that sorts an unlabelled stream of origins by prediction (`stream.py`) |
+| Confirmed, independently verified (`relate-confirm`, V61) | Positive learning with declining relative performance from 8 to 32 rows against the mixture of all conventional learners; a steady lead of about .025 over the best conventional learner at each size. Lead over the strongest rival at 32 rows overall: INCONCLUSIVE |
+| Supported in development | Reuse of invented operations without labels +.031 [.023, .038] (V65); operations improve with origins +.119 [.104, .134] (V68); memory over problems of an origin +.05 to +.20 (V57); ordered inputs and functions carry over, wirings do not (V66, V69) |
+| Not supported | A carried state over a restart (V49, V62, V70); a learned proposer (V70); a second search instead of a longer one (V70); learning to revise beyond practised changes (V71); two floors of invention (V63); an advantage over an ordinary network on the same sorted origins (V68) |
+| Binding limitation now | Finding which inputs an unknown operation works on: 44% of found graphs have no slot (V70); diagnosis `pairs.py` |
+| Running | `stream-confirm`: the stream on six operations never used in development (PREREG_STREAM_CONFIRM.md) |
+| Next | A better way of finding inputs, then the stream with it; verifier for V65, V68, V70; prior over operations and changes learned over a stream; judge the GPU worker's V1, V2, T1, C1, C3, D1 submissions |
 | Launch / read | `experiments/swm3/v3cpu/launch.py show`, `frozen.sh DIR run NAME`, `read.py NAME`, always from `swm/` with `PYTHONPATH=src OMP_NUM_THREADS=1` |
 
 ---

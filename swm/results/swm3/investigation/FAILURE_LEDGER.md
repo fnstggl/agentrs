@@ -1047,3 +1047,22 @@ One common state after eight rows, only the body in the slot is exchanged, 24 ne
 **Decisions as written.** Learned proposals do **not** advance: the proposer is dropped for good (packet S1 says the same with the GPU worker's placement, V62). Searching again is **UNSUPPORTED** against one long search of equal seconds: what V68 credits to searching again is *more search over all origins*, not the second round. **The simplest form stays: random starts, long search over all origins of a word.** The body matters: **SUPPORTED**. Trainings as units (F90): the same, except learned over random with true pairs +.017 [.009, .024], which does not help since *blind* is level with *learned*.
 **Third confirmation that a carried state of beliefs is worth nothing** within a problem (+.001 to +.002 over a restart), after V49 and V62.
 **Binding now:** on found graphs only 56% have a slot at all (*length* .96, *wave* .71, *angle* .33, *nearer* .25). Where there is no slot, no function can help; the two operations that gained nothing in V56 and V65 are the two that find no slot.
+
+## V71. A network that learns to revise learns the changes it practised, nothing more (second part of DESIGN_REVISE; 200 groups with held-out mechanisms, one seed; 02:28 UTC 2026-12-29)
+
+A small attention network (seven kinds of change, five of them practised in 4000 groups; it sees inputs, the donor's forecasts and bought labels, and is told no list of changes). Loss plus price saved, positive = better:
+
+| Kind | practised | over the locked cheap control (all class maps) | over the exact mixture (maps and exchanges) |
+|---|---|---|---|
+| holds | yes | +.044 [.033, .055] | +.043 [.032, .054] |
+| reversed | yes | +.066 [.055, .077] | +.072 [.062, .083] |
+| other law | yes | +.022 [.006, .038] | +.007 [-.012, .025] |
+| thresholds shifted | yes, on nobody's list | **+.230 [.204, .255]** | +.220 [.195, .246] |
+| merged | **no** | **-.150 [-.168, -.131]** | -.141 [-.160, -.123] |
+| column swapped | **no** | +.009 [-.008, .026] | **-.262 [-.291, -.232]** |
+
+**Rules as registered: all three fail.** (1) 7.6% below the cheap control on holds, reversed and other, not a tenth. (2) Merged and swapped together: -.070 and -.202. (F95) Column swapped alone: not above the cheap control. It does use the labels: +.30 over its deaf twin, and crossed replies ruin it (3.6 on *holds*: it trusts them completely).
+**Which explanation:** (M), the prediction written before training. It is amortised inference: as good as or better than exact weighing for changes it has practised, also where nobody wrote the change down (*shifted*), and wrong with confidence for changes it has not. Predicted too: *column swapped* cannot be read off the donor's outputs; the donor's function has to be asked again.
+**Limits:** one seed. Seeds 2 and 3 were announced and are stopped at 2500 of 4000 steps, because rules 2 and F95 fail by 7 to 17 half-widths and no seed turns that; for rule 1 (7.6% against 10%) this leaves the verdict INCONCLUSIVE over seeds. Training loss still falls by 1.5% per 1000 steps, so *practised* kinds are mildly training-limited. The purse is not learned well: 1.7 lots were bought on the side of no value.
+**Decision:** no second architecture for revising. Listed changes stay with exact weighing. What a learner could add is the *list*: kinds of change that experience shows to occur, which is what the network did for *shifted*. Not pursued before the next point.
+**What limits the strongest learner now** is not revising but finding (V65, V68, V70): on found graphs 44% of the problems have no slot for an invented operation. That is the next question.
