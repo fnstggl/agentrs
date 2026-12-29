@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Localizing conflicting evidence](adapt.md) lowered mean error by 10.7% at 32 observations versus the same blend. The stricter promotion and accelerated-learning tests failed. Five wrong graphs account for 28% of remaining related error.
+
 [Two diagnostic tests](judge.md) helped the selector beat its trained blind control but hurt deployment. Removing their influence on the final fit reduced error with the exact same graph roster.
 
 [New-device replication](span.md) passed for cornered switches with 39.3% lower mean error at 32, but failed on the smooth twins. Most of the lead was already present at eight. Keep the original available.
