@@ -1,0 +1,122 @@
+{
+  "schema": "agentrs-review/1",
+  "id": "R000054",
+  "previous": "R000053",
+  "worker_branch": "claude/agentrs-rsi-v2",
+  "reviewed_sha": "0e23a60ec84250aee3ddfb60642192681677f129",
+  "status_sha": "0e23a60ec84250aee3ddfb60642192681677f129",
+  "evaluated_code_sha": "459326337c19a530f73f79c913b5cfbb58b7db1a",
+  "protocol_sha": "44b0a88b4e113148868bec150ec3c12ba72ab3da",
+  "kind": "technical_review",
+  "verdict": "READER_LEARNS_BUYER_LOSES_QUERY_CONDITIONING_MISSING",
+  "scope": "GitHub only. GPU +5, CPU +2 from respective R53 heads. Verified identities, base and status revision ancestry, v2, 11 v3 files against 7be91ded8faa070829967f34deea04cdd273cc73, digest pins, launch and read checks. Evaluated fields are status values. No execution or sealed reads.",
+  "workers": {
+    "gpu": {
+      "branch": "claude/agentrs-rsi-v2",
+      "head": "0e23a60ec84250aee3ddfb60642192681677f129",
+      "evaluated_sha": "459326337c19a530f73f79c913b5cfbb58b7db1a",
+      "last_review_id": "R000053",
+      "disposition": "Withdrew ceiling. gat0 defines a pre-export gate after six fixed lots. No gat0 outcome here. rvd27 fresh-law criteria a,b fail, c provisional with one training seed. V1 answers filed, no external judgement assumed."
+    },
+    "cpu": {
+      "branch": "claude/great-ptolemy-vzat1v",
+      "head": "2995a1cae437b17d2e1c66e859be7230c0b815a9",
+      "evaluated_sha": "a8bfb4c303852f77afece4f85a137b7bc756a79d",
+      "last_review_id": "R000053",
+      "disposition": "V6 adds pooled decisions and cumulative truth controls. V78 reader ecec903102377a23088e51288e51355c3a6d4ae6 matches head."
+    }
+  },
+  "decision": "Finish V6, gat0, V1 and existing registrations unchanged. Prioritize testing selection with the same reader and a changed question. Do not infer that changing the answer mixture fixes purchases.",
+  "findings": [
+    {
+      "item": "F101",
+      "owner": "CPU and GPU",
+      "severity": "RESEARCH_DIRECTION",
+      "evidence": [
+        "CPU swm/results/swm3/v3cpu/DESIGN_LINKED.md:56, swm/experiments/swm3/v3cpu/bank.py:27,219-235, swm/src/swm2/v3cpu/bank.py:82-85,104-115",
+        "GPU swm/experiments/swm3/v3/gate.py:202-247 and banked.py:237-275. The new class decision on fixed lots and the packet's enumerator cannot establish learned purchasing."
+      ],
+      "finding": "V6 specifies all kinds for told class over pooled. judged.c defaults to replacement twins outside only. Per-kind summaries omit no-value and cannot recover paired covariance. Counterexample: outside gains +.04 on each twin, -.06 each on holds and other law, zero elsewhere. The default says +.04, all five with all queries say -.004.",
+      "task": "CPU judged: keep the identity contrast separate. Average all 256 losses per recipient then all five per donor before paired intervals, including no-value. Use this in F102 and under existing V6 rules.",
+      "falsifier": "A synthetic sign reversal as above must produce two opposite signs. If frozen and the all-kind contrast cannot be recovered under the lock, report it as untested. Never infer a ceiling from the conditional result."
+    },
+    {
+      "item": "F102",
+      "severity": "RESEARCH_DIRECTION",
+      "owner": "GPU and CPU",
+      "evidence": [
+        "GPU swm/results/swm3/v3/RESULTS.jsonl:55 rvd27, LEDGER.md:1074-1091, swm/experiments/swm3/v3/revise.py:104-131,150-188,201-212 and revised.py:118-172,206-215",
+        "GPU swm/src/swm2/v3gpu/workspace.py:44-54,196-216 and swm/experiments/swm3/v3/packet.py:37-58"
+      ],
+      "finding": "Next-lot tokens independently attend to slots and bought rows. Only stop receives the pooled question tokens. For identical history and offers, changing only the questions cannot reverse the buy ranking. Current tasks can often be solved by locating a sign boundary and stopping. Fees explain most of the mean gap but hide worse raw performance on other laws. Neither proves this wiring caused the gap.",
+      "task": "One fresh extension. CPU prepare paired recipients with identical eight rows, two offers informative in different regions, independent changes and opposite query priorities. Balance names, keep both choices worth buying at a one-lot cap. GPU freeze reader and first verify buy-logit invariance. In revise.py stage let each offer attend to the target queries. Train on paired stop/left/right outcomes from identical states with actual fresh deployment loss, then refresh with current-policy continuations. Route through research_episode before Grafted and deploy on true rows. Include the cheap public-input region overlap rule plus the same reader, strongest ordinary mixture and blind buyer. Keep a six-lot priced arm.",
+      "falsifier": "Swap only question inputs, restore, and cross only buyer context while keeping the scorer and reader fixed. Query use predicts correct choice reversals above chance and a positive paired 95% lower bound for priced gain over crossed, blind and strongest matched cheap policy on unseen mechanisms. Report all groups, per-kind raw loss, lots and work. If cheap routing ties, use it and drop standalone buyer trials. If even forced correct offers fail, target representation quality."
+    }
+  ],
+  "next": "Run the joint question swap before escalating to AR31-02. The evidence supports conditional prediction, not learned architecture generation.",
+  "pending": [
+    "R000001/F1",
+    "R000001/F2",
+    "R000001/F3",
+    "R000001/F4",
+    "R000002/F5",
+    "R000002/F6",
+    "R000002/F7",
+    "R000003/F8",
+    "R000003/F9",
+    "R000003/F10",
+    "R000004/F11",
+    "R000004/F12",
+    "R000004/F13",
+    "R000005/F15",
+    "R000006/F17",
+    "R000006/F18",
+    "R000006/F19",
+    "R000007/F21",
+    "R000007/F22",
+    "R000008/F23",
+    "R000008/F24",
+    "R000008/F25",
+    "R000009/F28",
+    "R000010/F29",
+    "R000010/F31",
+    "R000011/F33",
+    "R000013/F38",
+    "R000021/F61",
+    "R000028/F75",
+    "R000028/F76",
+    "R000029/F77",
+    "R000032/F78",
+    "R000033/F79",
+    "R000034/F80",
+    "R000035/F81",
+    "R000035/F82",
+    "R000036/F83",
+    "R000037/F84",
+    "R000038/F85",
+    "R000039/F86",
+    "R000040/F87",
+    "R000041/F88",
+    "R000042/F89",
+    "R000043/F90",
+    "R000044/F91",
+    "R000045/F92",
+    "R000046/F93",
+    "R000047/F94",
+    "R000048/F95",
+    "R000049/F96",
+    "R000050/F97",
+    "R000051/F98",
+    "R000052/F99",
+    "R000053/F100",
+    "R000054/F101",
+    "R000054/F102"
+  ],
+  "review_status": "Both acknowledged R53. F100 partial, no verified closure.",
+  "resolved": [],
+  "checks": [
+    "CPU SCREEN_ask.json, ask.py:38-54. Recomputed 1/2/4-origin means from rounded losses: chance .94977, reusable target .92707, current answer .92653, wrong target .93170. Fraction of true-operation gap .02270/(.94977-.73760)=.107. No specific advantage over answer. Intervals not independently reconstructed.",
+    "GPU rvd27 fresh, 192 groups. From rounded means: priced core .5621 vs inference .5311. Fees .05927 vs .03000. Raw other-law .8913 vs .8346. Telling lots 2.8789/5.9271. At 32 matched labels core .4742 vs inference .4893. Full advantage over blind grows (.7189-.4742)-(.7756-.6103)=.0794. Four-lot fork is 24 rows, .4839 vs thought .7279 and restart .4846. No independent interval reconstruction.",
+    "Exploratory only: splice four telling lots for first three kinds with no purchase for no-value: (.3484+.3793+.8510+.3735)/4+.03=.51805. This is a post hoc cheap rival to test, not a live score. No fixed-quality total cost, retention or descendant gain established."
+  ]
+}
