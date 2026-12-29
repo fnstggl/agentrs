@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Sequential investigation under a changed mechanism](aim.md) failed to beat simpler buyers. An exploratory quadratic expansion helped curved tasks but hurt straight ones.
+
 [Refining operations before replacing a graph](focus.md) halved mean error versus global search at the same fit count. Holding graph counts fixed preserved most of the gain.
 
 [Learning what to transfer](prior.md) tests joint inference, continuous experiments and refitting on deeper programs. The initial advantage shrinks and reverses after a change.
