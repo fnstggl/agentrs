@@ -57,9 +57,11 @@ def extra(seed,n,m):
     return rows
 
 
-def train(w,seed,m,n=512):
+def train(w,seed,m,n=512,archive_out=None):
     base=620000000+seed*10000
     rows=archive(base,n,m)
+    if archive_out is not None:
+        archive_out.extend(rows)
     x=[]
     for start,j,post,last,q0,q1 in rows:
         x.append((features(start,start,press(j)),q1-q0))
