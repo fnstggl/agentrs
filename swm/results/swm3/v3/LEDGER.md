@@ -1679,9 +1679,9 @@ On kinds DRAWN as the CPU worker draws them (`kinds.py`, my own version, practic
 
 | after 0, 8, 24, 48 labels, mean of four kinds | |
 | --- | --- |
-| smooth field, no experience | .857 .789 .711 .658 |
-| near-exact, generic | - .783 .726 .699 |
-| full covariance from the kind's past | .807 .724 .658 .615 |
-| full covariance from the past of mixed kinds | .837 .769 .697 .646 |
+| smooth field, no experience | .857 .788 .711 .658 |
+| near-exact, generic | - .782 .726 .699 |
+| full covariance from the kind's past | .805 .724 .658 .615 |
+| full covariance from the past of mixed kinds | .837 .769 .697 .647 |
 
-So experience with ONE kind is worth .065 after 8 labels and .043 after 48; mixed experience a third of it. The net has to beat *full covariance* there, not the generic reader. Next: `tune` on the same four kinds, then `KINDS1` once with frozen settings.
+So experience with ONE kind is worth .064 after 8 labels and .043 after 48; mixed experience .019 and .011. The net has to beat *full covariance* there, not the generic reader. Next: `tune` on the same four kinds, then `KINDS1` once with frozen settings.
