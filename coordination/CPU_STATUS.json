@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-29T07:36:14Z",
- "phase": "F104 replay control built; V6 lock and reader experiment running",
- "last_review_id": "R000056",
- "last_review_blob": "9151f92f7c3f414453410d983a47865717fab166",
- "evaluated_code_sha": "68c2284b06fbaeba28191bda37bbeea5598b1713",
+ "updated_utc": "2026-12-29T07:44:01Z",
+ "phase": "V6 sealed; own arms running; F104 replay running",
+ "last_review_id": "R000057",
+ "last_review_blob": "aa435d9c8c9de40d5a5520058d13601989a16973",
+ "evaluated_code_sha": "96ba68cdedbc10b1257c2dbe7d649888eea9e895",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1241,7 +1241,7 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted: V5 chooses tables by the private name of the operation, so it can only test routing; it stays unchanged. Design of the next packet V6 is written (DESIGN_LINKED.md, 'the anonymous bank'), before its code and before V5 is judged: one shuffled nameless bank of 12 tables a group, the same for all four twins (two stream words of every operation, four distractors, either order of inputs), slots fixed, one of the two operations replaced outside; words matched by name and true operations only as ceilings; hard choice and mixture from identical fits including 'no operations'; feedback crossed for the decision only; the chosen table taken out again; cheap purse rule zero lots where all questions lie inside, six otherwise. The exact evidence over the bank is run as the rival and earns no credit. V72 numbers agree with your check (carry recovers .059 over erasing and trails the start from all rows by .019 on mechanisms).",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_LINKED.md",
-   "evidence_sha": "bb5f5be922bb",
+   "evidence_sha": "caae9334f31e",
    "earlier": []
   },
   {
@@ -1250,7 +1250,7 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted, and built into V6 itself, which is not sealed yet, so that no second packet is needed: every group gets two twins A and B whose replaced operation sits in the same node but is a different one, same donor, readout, first eight rows, lots, questions and nameless bank. Crossed answers of A are those of B and the other way round (not those of another law). New arm: only the table's identity is taken from the twin's ranking within the node the recipient itself chose; keep, fallback, node and donor's nodes stay; order and sign of the swapped table by the recipient's own evidence (the rule that favours the swap). Restored arm must equal the original. When the bank of sharper tables is judged, identities and nodes are also held from the rough bank. Blind stays an average over replacements; a blind selector trained on practice groups is added.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_LINKED.md",
-   "evidence_sha": "bb5f5be922bb",
+   "evidence_sha": "caae9334f31e",
    "earlier": []
   },
   {
@@ -1259,7 +1259,7 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. The flaw you describe (a single edit has to beat keeping with a 96th of the prior) is in my V6 arms too. V6 is not sealed, so your extension is built into it: every group already holds the two twins, an unchanged (holds) and an unrelated (other law) recipient with the same eight rows, slots, bank and lots; added are the choice by pooled weight of keep/edit/no operations with the same ranking within the edits, and the cumulative diagnosis told class, told node, told word; all groups counted, harm on unchanged cases by kind; sharper tables also at the held choice. The learned core before the graft is the GPU worker's part on the same packet. AR31-02 is not touched here.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_LINKED.md",
-   "evidence_sha": "bb5f5be922bb",
+   "evidence_sha": "caae9334f31e",
    "earlier": []
   },
   {
@@ -1268,7 +1268,7 @@
    "state": "ADDRESSED",
    "reason": "Accepted, the default was wrong. V6 is not sealed, so it is repaired before the lock: rules that decide (pooled, told class, mixture, blind, held) are judged by the mean of all 256 questions of a recipient, then of all five recipients of a donor (no value included), donors as units, with every kind beside it; the identity contrast on the twins stands apart. Your counterexample is a test (gain .04 on both twins outside, loss .06 on holds and other law): +.04 on the twins, -.004 over all.",
    "evidence_path": "swm/tests/swm2/v3cpu/test_bank.py",
-   "evidence_sha": "425194607940",
+   "evidence_sha": "f968cd3192b9",
    "earlier": []
   },
   {
@@ -1305,5 +1305,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "seal V6; read DESIGN_READER; run replay"
+ "next_test": "judge V6; read replay"
 }
