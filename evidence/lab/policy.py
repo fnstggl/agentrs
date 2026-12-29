@@ -36,8 +36,8 @@ class Margins:
         return sum(self.w.get(k,0.) for k in x)
 
 
-def investigate(est,first,v):
-    return {a:(est.value(features(first,v,a))-p/1000 if a!=STOP else 0.)
+def investigate(est,first,v,encode=features):
+    return {a:(est.value(encode(first,v,a))-p/1000 if a!=STOP else 0.)
             for a,p in zip(v.legal,v.prices)}
 
 
