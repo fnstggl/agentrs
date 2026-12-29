@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Designing experiments and revising structure](design.md) found that reopening both wiring and effect location cut 32-row error by 28% and 37% on two exploratory panels. New evidence mattered. A cheaper passive restart was competitive. The design policy failed its full replication criteria.
+
 [When to trust past experience](orientation.md) replicated a benefit from retaining uncertainty over a binary choice. A fixed blend tied after two observations and full graph averaging won. Crossed replies damaged the exported graph even after retraining.
 
 [First experiments and delayed credit](horizon.md) changed the learned choices on 86 of 96 fresh systems. Accuracy failed to improve reliably. With two responses the current transfer model can give at most 2:1 evidence for reuse.
