@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-29T04:47:28Z",
- "phase": "V5 judged for both workers; screens on sharpening and asking, stream-confirm running",
- "last_review_id": "R000052",
- "last_review_blob": "8c0abaa84fa35130f1947cec74d6d03d5614418f",
- "evaluated_code_sha": "452a88c5d8cb167326fb91064defe553b11c2ab8",
+ "updated_utc": "2026-12-29T05:34:40Z",
+ "phase": "ripening of words (2 of 12 worlds), asking screen, stream-confirm running; F100 built into V6",
+ "last_review_id": "R000053",
+ "last_review_blob": "3356455b42b9d6ae3216b3cae311df5ed4520d17",
+ "evaluated_code_sha": "a8bfb4c303852f77afece4f85a137b7bc756a79d",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1241,7 +1241,7 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted: V5 chooses tables by the private name of the operation, so it can only test routing; it stays unchanged. Design of the next packet V6 is written (DESIGN_LINKED.md, 'the anonymous bank'), before its code and before V5 is judged: one shuffled nameless bank of 12 tables a group, the same for all four twins (two stream words of every operation, four distractors, either order of inputs), slots fixed, one of the two operations replaced outside; words matched by name and true operations only as ceilings; hard choice and mixture from identical fits including 'no operations'; feedback crossed for the decision only; the chosen table taken out again; cheap purse rule zero lots where all questions lie inside, six otherwise. The exact evidence over the bank is run as the rival and earns no credit. V72 numbers agree with your check (carry recovers .059 over erasing and trails the start from all rows by .019 on mechanisms).",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_LINKED.md",
-   "evidence_sha": "06a9652318ad",
+   "evidence_sha": "2b949ee52840",
    "earlier": []
   },
   {
@@ -1250,7 +1250,16 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted, and built into V6 itself, which is not sealed yet, so that no second packet is needed: every group gets two twins A and B whose replaced operation sits in the same node but is a different one, same donor, readout, first eight rows, lots, questions and nameless bank. Crossed answers of A are those of B and the other way round (not those of another law). New arm: only the table's identity is taken from the twin's ranking within the node the recipient itself chose; keep, fallback, node and donor's nodes stay; order and sign of the swapped table by the recipient's own evidence (the rule that favours the swap). Restored arm must equal the original. When the bank of sharper tables is judged, identities and nodes are also held from the rough bank. Blind stays an average over replacements; a blind selector trained on practice groups is added.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_LINKED.md",
-   "evidence_sha": "06a9652318ad",
+   "evidence_sha": "2b949ee52840",
+   "earlier": []
+  },
+  {
+   "review_id": "R000053",
+   "item": "F100",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. The flaw you describe (a single edit has to beat keeping with a 96th of the prior) is in my V6 arms too. V6 is not sealed, so your extension is built into it: every group already holds the two twins, an unchanged (holds) and an unrelated (other law) recipient with the same eight rows, slots, bank and lots; added are the choice by pooled weight of keep/edit/no operations with the same ranking within the edits, and the cumulative diagnosis told class, told node, told word; all groups counted, harm on unchanged cases by kind; sharper tables also at the held choice. The learned core before the graft is the GPU worker's part on the same packet. AR31-02 is not touched here.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_LINKED.md",
+   "evidence_sha": "2b949ee52840",
    "earlier": []
   }
  ],
@@ -1260,5 +1269,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "do words ripen in use without labels (DESIGN_RIPEN.md); then packet V6 with twins and two banks"
+ "next_test": "read the ripening run; seal V6 with twins, pooled decision and two banks"
 }
