@@ -260,3 +260,10 @@ remove the supplied operation tables on synthetic regression problems.
 The Python experiments run through the investigator and fresh deployment
 interfaces. The original budget, graph and degree of learner autonomy
 vary by experiment. The sign study adds a fifth assembly test.
+
+## Active practice
+
+[Practice study](practice.md) tests whether purposeful measurements improve
+a learned instruction before it is reused on new problems. The strongest
+simple comparator fixes the whole purchase ranking at the start of each
+practice task. The locked decision is in [the plan](practice_plan.md).
