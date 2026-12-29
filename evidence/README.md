@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Temporal program revision](lag.md) identifies all four delays on 112 of 128 recipients. Adaptive questions helped, but learned selection fell short of the simpler rule.
+
 [Matching practice observations](diversity.md) finds that fresh measurements on one task suffice for the benefit. Varying task wiring failed its test.
 
 [Practice and soft assignments](uncertain.md) separates a benefit over repeated data from a failed component repair across 96 histories.
