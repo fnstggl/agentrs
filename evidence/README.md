@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Normalizing competing graph likelihoods](density.md) reduced 32-reading error by 11.55% and 8.87% on fixed evidence. Evidence changed acquisition paths but the live buyer failed to beat both controls reliably.
+
 [Independent graph crossover](overlap.md) found that true replies help even when reused for fitting. The proposed replacement selector failed. A restart failure exposed an issue in comparing uncertain graphs.
 
 [Withholding index pairs](compose_sql.md) shows that recombining old measurements resolves combinations absent from reference memory. A fixed independent model beats learned sharing under shift. Charging for probes changes the ordering.
