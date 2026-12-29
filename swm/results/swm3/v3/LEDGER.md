@@ -1197,3 +1197,5 @@ All kinds, all questions, loss: ordinary combination .832, bank's mixture .834, 
 - If 1 holds: the banks go to the donor world, through `Rule.decide`, `Grafted` and `episode.deploy`, with the twin's binding swapped and put back; and the curve is continued to 32 and 64 problems (does learning go on?).
 **What was seen before:** practice streams only (8 of seed 990 with an earlier reading: new over replay about +.02 at 32 and +.10 at 128 rows; the true operations a further +.05 and +.12). At 8 rows no reading beats even odds clearly.
 **My prediction:** 1 holds, with most of the gain at 128 rows; 2 holds at 128 and is undecided at 32; 3 and 4 hold; 5 fails.
+
+**Packet V6 played once (08:42 UTC).** `ANSWERS_V6.npz`, sha256 `8ce5d412e2fb64e68fb350a0611bdbe7148d8ea7f66869ea300b18c67be69b33`: 56 arms (25 for bank 0; the same and six *held* ones for bank 1), 128 groups of five recipients. I have no judge; no loss was computed here.
