@@ -1070,3 +1070,24 @@ Two recipients alike in everything visible, two different replacements in the sa
 - The harm to unchanged recipients is reported with each. Node and word told on top are diagnosis only. Sharper words at the frozen choice stand apart.
 **My prediction:** pooled over single about +.003; class told over the best cheap rule below +.005; gate equal to the linear rule; sharper words +.08. A mixture of the three deployments beats every choice.
 **What was seen before:** 12 trial groups of seed 905 with gates trained on 18 groups (these answered "edit" always): class told over pooled +.004 [-.007, .015], half told over the best cheap rule +.011, sharper +.09. The live path with the gate inside gave the same choices and answers.
+
+### Round 27, outcome (`rvd27`, read 06:23 UTC): practice teaches the core to use paid answers; it does not beat ordinary inference, and it buys badly
+
+192 groups with fresh laws (seed 22, decides) and 192 with practice laws (seed 21), nobody had looked at them; loss with price (.01 a lot), mean of the four kinds, t over 12 blocks, positive = the first is better.
+
+| fresh laws | loss | lots | of these telling |
+|---|---|---|---|
+| ordinary inference, locked | **.531** | 3.0 | 3.0 |
+| **core, own purchases** | .562 | 5.9 | **2.9** |
+| best cheap control, locked | .601 | 4.5 | 4.5 |
+| blind twin, own purchases | .780 | 6.1 | 3.4 |
+
+- **(a) not passed.** Core over the cheap control +.039 [.029, .049], that is 6.5% where 10% was asked; less loss on reversed, holds not worse, lead gone (and much worse: -.90) with crossed replies. On practice laws all of (a) is passed (+.064 [.045, .083], 10.8%). Fresh laws decide.
+- **(b) not passed**, as predicted: core over ordinary inference **-.031 [-.038, -.024]**.
+- **(c) passed, provisional (one training seed):** what hearing is worth beyond an ordinary refit on the same labels grows from 500 to 2000 steps by **+.025 [.020, .031]** (six telling lots), alone by +.079 [.068, .091]; without lots no growth (-.002 [-.006, .003]). So not (d).
+- **Forks of F92:** the new label is worth +.244 [.231, .257] over as much thought without it. The state carried through the change is worth +.001 [.000, .002] over reading everything again, and +.001 [-.003, .004] over a restart: **the persistent state holds nothing that the rows do not say.**
+- **What fails is the choice of experiments, not the answer.** Half of the core's lots are placebo (2.9 of 5.9 telling: a coin), although the inputs show which name is telling. Answers without price: core .503, inference .501; the difference is fees.
+- *Observed, not asked beforehand:* on identical purchases core and inference mixed (one weight, locked) are ahead of the inference alone by +.025 [.018, .032] at six telling lots and +.035 [.026, .044] at three of each. No credit yet: another ordinary companion may give the inference the same.
+**Consequences.** (1) Packet V1 is played once with everything as locked in `rvd27`. (2) The second training seed is owed before (c) is called shown. (3) Round 37 asks whether the learned answers are worth something beyond EVERY ordinary companion when the purchases are the ordinary ones.
+
+*06:28 UTC, packet V1 played once* (`packet.py v1 rvd27`; every rule, weight and policy as locked in `rvd27`; replies only through the counter): answers `ANSWERS_V1.npz`, sha256 `f4dc511d6e0e23625aa5c85fa655f7e76d40d3f519b392a3d936f7f0dc2aa02b`. I have no key and have not judged it. **My prediction:** as on my own groups: the core (`full late`) beats the cheap control by less than a tenth, loses to the ordinary inference by about .03, does much worse with crossed replies; at six telling lots *with inference* is a little ahead of the inference alone.
