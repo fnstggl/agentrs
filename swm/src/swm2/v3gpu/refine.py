@@ -28,6 +28,7 @@ class Explore:
     exporter: object=None
     routing: object=None
     retain: object=None
+    pause_after: int=None
 
 
 def edits(policy):
@@ -105,6 +106,21 @@ def compile_coarse(bank,X):
 
 @torch.no_grad()
 def run(bank,h,p,budget):
+    """Default calls return an episode. A funded group can request one decision barrier."""
+    it=_explore(bank,h,p,budget)
+    if p.pause_after is not None:
+        if type(p.pause_after) is not int or not 0<p.pause_after<budget or p.controller is not None:
+            raise ValueError("invalid decision barrier")
+        return it
+    try:
+        next(it)
+    except StopIteration as done:
+        return done.value
+    raise RuntimeError("unexpected suspension")
+
+
+@torch.no_grad()
+def _explore(bank,h,p,budget):
     if budget<0 or budget>len(h.offers) or (p.force and len(p.force)!=budget):
         raise ValueError('budget')
     if p.design not in ('active','passive','open','remote','frozen_remote','design'):
@@ -224,6 +240,17 @@ def run(bank,h,p,budget):
         row=p.force[k] if p.force else int(v.masked_fill(used,-torch.inf).argmax())
         if not 0<=row<len(used) or used[row]:
             raise ValueError('offer')
+        if p.pause_after==k:
+            # Nothing downstream of the barrier runs until a decision is sent.
+            # Only the prices already paid and public numerical summaries leave here.
+            quotes=tuple((u['forecast'],u['alternative'],u['error']) for u in trace)
+            diagnostic=(float(var[~used].mean()),float(var[row]),float(prob.square().sum()),
+                        float(loss.min()/len(ix)),float((risk*prob).sum()))
+            go=yield (quotes,(float(pred[winner,row]),float(mu[row])),diagnostic)
+            if type(go) is not bool:
+                raise ValueError("expected boolean continuation")
+            if not go:
+                break
         trace.append(dict(before=out,row=row,evicted=evicted,selected=selected,forecast=float(pred[winner,row]),
                           alternative=float(mu[row]),variance=float(var[row]),
                           mass=float(prob.reshape(-1,len(delta))[:,:25].sum())))
