@@ -1720,3 +1720,28 @@ Memory over its rivals, mean [95%] over 16 blocks; "donor" = 512 of the donor's 
 
 Loss of new operations after 0, 8, 16, 32 labels: generic .918 .830 .779 .719; one pooled covariance .902 .807 .761 .702; twelve sorted kinds, routing inferred .901 .806 .759 .702 (from chance), the same from problems that explain each other; routing of another problem or none: the same to .002; told the kind .881 .766 .725 .682.
 Pairs put together as in truth: .15 and .13 (1 = all). **Only the supplied kind wins**, +.039 [.003, .075] after 8 labels; the pooled covariance keeps what can be had (+.022 [.001, .044] over generic) and does no shown harm on absent kinds. Two tries at the same proxy; before the line is dropped one diagnosis runs (`so3`): kinds learned with the host's marks, only the routing left to the labels. If that does not win either, few labels cannot say the kind and the claim is dropped for good.
+Diagnosis `so3` (kinds learned with the host's marks, only the routing of a new problem left to its labels): right routing .33, .43, .46 after 8, 16, 24 labels (chance .125); over pooled +.011 [-.002, .023], +.013 [-.004, .029], +.010 [-.009, .029] after 8, 16, 32 labels. Zero is inside everywhere. **Dropped for good:** few labels of one problem do not say its kind; the pooled covariance is kept as the cheaper answer.
+
+### Round 48: outcome (`pt48`, 128 fresh streams a kind, seeds 9300 to 9500, read once; 22:08 UTC)
+
+Mean loss after 8, 16, 32, 64 bought labels, new problem put together from two known parts; the bundle's fit has 512 donor's rows in every arm, the one graph's fit has none.
+
+| | *waves*, bundle | *named*, bundle | *waves*, one graph | *named*, one graph |
+| --- | --- | --- | --- | --- |
+| without memory | .934 .883 .811 .734 | .947 .880 .811 .724 | 1.110 1.045 .996 .888 | 1.122 1.086 1.022 .892 |
+| one part known | .936 .840 .740 .652 | .912 .819 .740 .664 | 1.107 1.007 .930 .806 | 1.106 1.022 .938 .830 |
+| both parts known | .860 .705 .626 .581 | .825 .724 .672 .642 | 1.061 .928 .847 .740 | 1.071 .965 .894 .807 |
+| another history's parts | .946 .880 .844 .807 | .930 .862 .786 .803 | 1.105 1.053 1.026 .926 | 1.123 1.065 .997 .938 |
+| the twin's replies | 1.009 1.072 1.090 1.111 | .982 1.002 1.033 1.073 | 1.066 1.033 1.011 .990 | 1.083 1.064 1.046 1.012 |
+
+1. **P1, parts: holds on both kinds, for the bundle and for one graph.** Memory over scratch after 16, 32, 64 labels, bundle: +.177 [.134, .221], +.185 [.160, .210], +.154 [.127, .181] (*waves*); +.156 [.121, .190], +.139 [.111, .167], +.082 [.057, .106] (*named*). One graph after 32, 64: +.149 [.104, .193], +.148 [.115, .182]; +.128 [.090, .166], +.085 [.069, .101]. Over one part, foreign, crossed and keep the lower bound is above zero at all these places too (smallest: bundle over one part, *named*, 64 labels, +.022 [.004, .040]).
+2. **P2, price: half the labels, for the bundle on both kinds.** Memory after 32 over scratch after 64: +.108 [.080, .137], +.052 [.029, .076]. One graph: *waves* +.042 [.004, .080]; *named* -.002 [-.034, .030], not shown. *A quarter* (memory after 16 against scratch after 64, lower bound above -.02): *waves*, bundle, yes (+.029 [-.011, .069]); *named*, bundle, just not (.000 [-.025, .026]); one graph no.
+3. **P3, harm: FAILS everywhere the rule asks for it.** Never-met parts, upper bound of the loss against scratch over the four numbers of labels: bundle .057 (*waves*) and .046 (*named*), one graph .067 and .038; asked: .02. On *waves* the harm is shown, not only not excluded: -.036 [-.057, -.015] after 16, -.027 [-.048, -.006] after 32 labels, bundle; it is gone after 64 in the mean (-.013).
+4. **Cost beside it:** 192 labels of history a stream, 8 first labels and 1,024 donor's rows in every belief; at 32 labels saved a problem the history is paid back after six new problems from its parts.
+**Given by me:** that quantities are functions of two others, the 24 places, equal odds of the four populations, the readout law. The reader is ordinary inference: no trained part, no credit for a learned investigator, for invention or for recursion.
+**What follows:** the gain is large where both parts are known and the price is a false hope early: after 8 labels the belief that both parts are old is .20 for parts never met. Harm sits where labels are few. Next lever: parts that are sharper reject faster (round 49 reads never-met compositions too); equal odds of the four populations were given and may be learned from the stream's own past.
+
+### Round 49, practice life: outcome (`li1`, 32 lives, 8 problems, *waves*; not a claim, the rule above stands for `lf49`)
+
+Distance of the kept parts from the true operations, before and after 8 problems: .346 (stored); used .199, plain direct practice of the parts .251, reread .346, twin's replies .590. Belief after 8, 16, 32 labels of a new problem at age 8: used .717 .536 .447, stored .759 .610 .523, direct .744 .561 .482, exact parts .681 .484 .429. Bundle, used over reread: +.001, +.071 [.027, .115], +.076 [.036, .117]; one graph frozen after 16: +.019, +.059 [.008, .110], +.077 [.024, .130]. Never-met parts: no shown harm (belief +.001, +.011, +.016).
+In practice use of the parts in compositions sharpens them more than as many labels of the bare parts. Whether the replies did it or the extra moves while reading them is F133's question: `reread` had fewer stages. `credit.py` (equal stages and moves, chance keyed by the life) is written for it; its first check, other neighbours in the batch, gives identical graphs and forecasts to the last digit.
