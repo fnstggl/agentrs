@@ -22,6 +22,7 @@ class Explore:
     controller: object=None
     carry: bool=False
     screen_once: bool=False
+    inquire: object=None
 
 
 def edits(policy):
@@ -178,6 +179,12 @@ def run(bank,h,p,budget):
             v=((v0@torch.linalg.inv(u.T@u+.01*torch.eye(u.shape[1])))*v0).sum(1)
         else:
             v={'active':var,'open':first,'passive':-torch.arange(len(used)).float()}[p.design]
+        if p.inquire is not None:
+            # The acquisition rule has no access to the host or the grading set.
+            v=p.inquire(h.X,h.y,h.offers,~used,pred,prob,winner,loss,
+                        values[:,ix],values[:,start:],programs,ops,prior)
+            if v.shape!=var.shape or not torch.isfinite(v).all():
+                raise ValueError('invalid question scores')
         row=p.force[k] if p.force else int(v.masked_fill(used,-torch.inf).argmax())
         if not 0<=row<len(used) or used[row]:
             raise ValueError('offer')
