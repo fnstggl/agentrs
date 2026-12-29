@@ -183,6 +183,11 @@ def report(data,origin=810000000,extra=(),size=16,blind=BLIND):
     return out
 
 
+def structural(restart_lower,library_lower,harm_upper,edge):
+    require(len(restart_lower)==len(library_lower)==2 and len(harm_upper)>=2)
+    return bool(edge and min(restart_lower)>0 and min(library_lower)>0 and max(harm_upper)<.02)
+
+
 if __name__=='__main__':
     if len(sys.argv)==2:
         print(json.dumps(report(list(map(json.loads,open(sys.argv[1])))),indent=2))
