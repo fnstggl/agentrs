@@ -274,3 +274,10 @@ practice task. The locked decision is in [the plan](practice_plan.md).
 another measurement inside graph induction. The nonlinear policy failed
 its primary criterion. The [locked design](stopping_plan.md) distinguishes
 the full live runs from controls reconstructed using identical prefixes.
+
+## Evidence that changes a computation
+
+[Paired inputs](tied.md) and the [two revision studies](revision.md)
+separate replacing an input, editing an operation and remembering an
+investigation. Holding the original tree, undoing the change, crossing
+replies and rebuilding from the same rows answer different questions.
