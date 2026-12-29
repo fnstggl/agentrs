@@ -71,6 +71,7 @@ def evaluate(artifact,cases):
 def episode(port,brain,m=None,emit=None):
     m=m or Meter()
     v=port.reset()
+    initial=dump(v)
     history=[]
     log=[]
     start=brain.bytes
@@ -98,7 +99,7 @@ def episode(port,brain,m=None,emit=None):
     result,traffic=evaluate(artifact,cases)
     m.add('judging',traffic=traffic,calls=1)
     m.tick('judging')
-    return dict(log=log,steps=history,state=digest(history),table=artifact,
+    return dict(initial=initial,log=log,steps=history,state=digest(history),table=artifact,
                 quality=float(result),cases=len(cases),cost=sum(load(s,Step).paid for s in history),
                 grading=cases,counters=account(history,brain.bytes-start,artifact,traffic))
 
@@ -115,13 +116,13 @@ def account(history,transport,artifact,judge_bytes):
 def replay(record,brain):
     start=brain.bytes
     history=record['steps']
-    require(history and len(record['log'])==len(history))
+    require(len(record['log'])==len(history))
+    previous=load(record['initial'],View) if 'initial' in record else load(history[0],Step).pre
     if hasattr(brain,"begin"):
-        brain.begin(load(history[0],Step).pre)
-    previous=None
+        brain.begin(previous)
     for i,s in enumerate(history):
         row=load(s,Step)
-        require(previous is None or previous==row.pre)
+        require(previous==row.pre)
         d,p=brain.choose(row.pre)
         require(d==row.decision)
         require(record['log'][i]==dict(before=digest(history[:i]),view=dump(row.pre),
