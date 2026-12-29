@@ -79,9 +79,18 @@ class Law:
 
     def __call__(self, U):
         """[.., quantities] -> log probabilities [.., k], never surer than .98"""
-        U = np.asarray(U, float)
-        z = np.clip((U.reshape(-1, U.shape[-1]) - self.m) / self.s, -8, 8)
-        q = self.t * np.concatenate([np.exp(-self._dist(a) / (2 * self.w ** 2)) @ self.B for a in np.array_split(z, max(len(z) // 4096, 1))])
+        U = np.asarray(U)
+        c = 1 / (2 * self.w ** 2 * self.V.shape[1])                                          # single precision is enough for a forecast and three times as fast
+        z = np.clip((U.reshape(-1, U.shape[-1]) - self.m) / self.s, -8, 8).astype(np.float32)
+        V, B = self.V.astype(np.float32), (self.t * self.B).astype(np.float32)
+        v = (V ** 2).sum(1) * c
+        q = np.empty((len(z), self.k))
+        for i in range(0, len(z), 2048):
+            a = z[i:i + 2048]
+            K = a @ (2 * c * V.T)
+            K -= (a ** 2).sum(1, keepdims=True) * c
+            K -= v
+            q[i:i + 2048] = np.exp(K, out=K) @ B
         p = np.exp(q - np.logaddexp.reduce(q, -1, keepdims=True))
         return np.log(.98 * p + .02 / self.k).reshape(*U.shape[:-1], self.k)
 

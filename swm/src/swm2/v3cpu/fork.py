@@ -1,4 +1,4 @@
-"""A donor's law under shifted sensors; beyond a border it holds, or one of its quantities comes from another pair of columns: twins that only replies tell apart, with the words of a learner's own history (results/swm3/v3cpu/DESIGN_FORK.md)"""
+"""A donor's law under shifted sensors; beyond a border it holds, or one of its quantities comes from another pair of columns, or is computed by the other operation on the same pair: triplets that only replies tell apart, with the words of a learner's own history (results/swm3/v3cpu/DESIGN_FORK.md)"""
 import hashlib
 
 import numpy as np
@@ -6,7 +6,7 @@ import numpy as np
 from ..investigation import episodes as E
 from . import revise as RV
 
-BANKS, PLACES, OWN, KINDS, FIRST, PAID, HALF, DONOR = ("four", "new", "replay", "foreign"), 8, 4, ("stable", "rebound"), 8, 24, 128, 1024
+BANKS, PLACES, OWN, KINDS, FIRST, PAID, HALF, DONOR = ("four", "new", "replay", "foreign"), 8, 4, ("stable", "rebound", "swapped"), 8, 24, 128, 1024
 STATE = {"four": "after 4", "new": "after 16", "replay": "replay"}
 
 
@@ -64,19 +64,21 @@ def group(key, h, fams, F, tables, what):
         side = int(r.choice([-1, 1]))
         inside = side * X[:, c] < 0
 
-        def values(b):
-            v = np.stack([np.asarray(F[o](X[:, p[0]], X[:, p[1]]), float) for o, p in zip(names, b)], 1)
-            return v
-        Z, Z2 = values(old), values(reb)
-        m, s = Z[-RV.REF:].mean(0), Z[-RV.REF:].std(0) + 1e-9
-        f2 = E._score(str(r.choice(list(fams))), r, np.concatenate([(Z - m) / s, (Z2 - m) / s])).reshape(2, n)
-        edges = np.quantile(f2[0][-RV.REF:], np.arange(1, k) / k)
-        f, g = np.searchsorted(edges, f2[0]), np.searchsorted(edges, f2[1])
+        of = {o: (lambda v: (float(v.mean()), float(v.std()) + 1e-9))(np.asarray(F[o](X[-RV.REF:, 0], X[-RV.REF:, 1]), float)) for o in names}
+
+        def values(b, ops):                                                                  # every operation in units of its own, so that a swapped one speaks the language of the law
+            return np.stack([(np.asarray(F[o](X[:, p[0]], X[:, p[1]]), float) - of[o][0]) / of[o][1] for o, p in zip(ops, b)], 1)
+        swapped = [names[1 - i] if i == node else o for i, o in enumerate(names)]
+        turns = bool(r.integers(2))                                                          # the other operation reads the pair in either order
+        old2 = np.array([p[::-1] if i == node and turns else p for i, p in enumerate(old)])
+        score = E._score(str(r.choice(list(fams))), r, np.concatenate([values(old, names), values(reb, names), values(old2, swapped)])).reshape(3, n)
+        edges = np.quantile(score[0][-RV.REF:], np.arange(1, k) / k)
+        f, g, h_ = (np.searchsorted(edges, v) for v in score)
         pool = np.arange(DONOR, DONOR + 2048)
         ins, out = pool[inside[pool]], pool[~inside[pool]]
         first, lots = ins[:FIRST], out[:PAID]
-        rate = float((f[out] != g[out]).mean())
-        if len(np.unique(f[first])) < 2 or np.bincount(f[:DONOR], minlength=k).min() < DONOR / k / 3 or not .2 <= rate <= .8 or min(len(np.unique(v[lots])) for v in (f, g)) < 2 or (f[lots] == g[lots]).all():
+        rate = [float((a[out] != b[out]).mean()) for a, b in ((f, g), (f, h_), (g, h_))]
+        if len(np.unique(f[first])) < 2 or np.bincount(f[:DONOR], minlength=k).min() < DONOR / k / 3 or not all(.2 <= v <= .8 for v in rate) or min(len(np.unique(v[lots])) for v in (f, g, h_)) < 2 or any((a[lots] == b[lots]).all() for a, b in ((f, g), (f, h_), (g, h_))):
             continue
         asked = np.sort(np.r_[ins[200:200 + HALF], out[200:200 + HALF]])
         q = r.permutation(k)
@@ -87,19 +89,19 @@ def group(key, h, fams, F, tables, what):
         zero, unit = r.normal(0, 3, (2, d)), np.exp(r.normal(0, 1, (2, d)))
         see = lambda i, x: ((x + zero[i]) * unit[i]).astype(np.float32)
         pad = lambda x: np.concatenate([x, np.zeros((len(x), E.D - d), np.float32)], 1)
-        order = r.permutation(2)
-        laws = [f, np.where(inside, f, g)]
+        order = r.permutation(3)
+        laws = [f, np.where(inside, f, g), np.where(inside, f, h_)]
         y = np.stack([q[laws[i][lots]] for i in order]).astype(np.uint8)
-        shuffle = np.tile(np.arange(PAID), (2, 1))
-        for i in range(2):
+        shuffle = np.tile(np.arange(PAID), (3, 1))
+        for i in range(3):
             for v in np.unique(y[i]):
                 at = np.flatnonzero(y[i] == v)
                 shuffle[i, at] = r.permutation(at)
         pub = dict(d=d, k=k, donor_X=pad(see(0, X[:DONOR])), donor_y=q[f[:DONOR]].astype(np.uint8), first=pad(see(1, X[first])), first_y=q[f[first]].astype(np.uint8), lots=pad(see(1, X[lots])), asked=pad(see(1, X[asked])),
-                   bindings=np.array([same, other] if first_is_old else [other, same]), away=~inside[asked], bank=tables, history=h)
-        prv = dict(kind=order, yq=np.stack([q[laws[i][asked]] for i in order]).astype(np.uint8), donor_binding=np.array(0 if first_is_old else 1), node=np.array(node), column=np.array(c), side=np.array(side),
-                   ops=np.array(names), what=what, rate=np.array(rate), zero=np.pad(zero, ((0, 0), (0, E.D - d))), unit=np.pad(unit, ((0, 0), (0, E.D - d))))
-        return pub, dict(replies=y, shuffle=shuffle), prv
+                   binding=np.array(same), away=~inside[asked], bank=tables, history=h)
+        prv = dict(kind=order, yq=np.stack([q[laws[i][asked]] for i in order]).astype(np.uint8), on_menu=np.array(0 if first_is_old else 1), other=np.array(other), node=np.array(node), column=np.array(c), side=np.array(side),
+                   ops=np.array(names), turned=np.array(turns), what=what, rate=np.array(rate), zero=np.pad(zero, ((0, 0), (0, E.D - d))), unit=np.pad(unit, ((0, 0), (0, E.D - d))))
+        return pub, dict(replies=y, shuffle=shuffle, menu=np.array([same, other] if first_is_old else [other, same])), prv
     raise RuntimeError("no group found")
 
 
@@ -114,9 +116,9 @@ def pack(secret, each, fams, F, words, use):
 
 
 def judge(pub, prv, logp):
-    """``logp`` [arms, groups, recipients, questions, 4] -> mean loss [arms, groups, kinds (stable, rebound), side (inside, beyond, all)]"""
+    """``logp`` [arms, groups, recipients, questions, 4] -> mean loss [arms, groups, kinds (stable, rebound, swapped), side (inside, beyond, all)]"""
     lp = np.asarray(logp, float)
-    if lp.shape[1:] != (len(prv["kind"]), 2, 2 * HALF, 4) or np.abs(np.exp(lp).sum(-1) - 1).max() > .001:
+    if lp.shape[1:] != (len(prv["kind"]), 3, 2 * HALF, 4) or np.abs(np.exp(lp).sum(-1) - 1).max() > .001:
         raise RV.Refused("shape or sum of probabilities")
     l = -np.maximum(np.take_along_axis(lp, np.broadcast_to(prv["yq"][None, ..., None].astype(int), (*lp.shape[:-1], 1)), -1)[..., 0], np.log(1e-4))
     a = pub["away"][None, :, None]

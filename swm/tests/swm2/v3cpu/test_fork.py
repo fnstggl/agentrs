@@ -20,10 +20,11 @@ def packed():
 
 def test_twins(packed):
     (pub, host, prv), F, words = packed
-    assert len(pub["k"]) == 12 and not {"kind", "yq", "node", "column", "donor_binding", "zero", "shuffle", "replies"} & set(pub)
+    assert len(pub["k"]) == 12 and not {"kind", "yq", "node", "column", "on_menu", "other", "zero", "shuffle", "replies", "menu", "ops"} & set(pub)
     s = np.argsort(prv["kind"], 1)
     y = np.take_along_axis(prv["yq"], s[..., None], 1)
-    assert (y[:, 0] == y[:, 1])[~pub["away"]].all() and all((y[g, 0] != y[g, 1])[pub["away"][g]].mean() > .1 for g in range(12))
+    for a, b in ((0, 1), (0, 2), (1, 2)):
+        assert (y[:, a] == y[:, b])[~pub["away"]].all() and all((y[g, a] != y[g, b])[pub["away"][g]].mean() > .1 for g in range(12))
     assert np.array_equal(np.take_along_axis(host["replies"], host["shuffle"], 2), host["replies"]) and (host["shuffle"] != np.arange(FK.PAID)).mean() > .5
     assert (np.sort(host["shuffle"], 2) == np.arange(FK.PAID)).all()
 
@@ -36,8 +37,28 @@ def test_the_law_is_there(packed):
         d = pub["donor_X"][g] / np.where(prv["unit"][g, 0] == 0, 1, prv["unit"][g, 0]) - prv["zero"][g, 0]
         assert (prv["side"][g] * x[:, prv["column"][g]] > 0).astype(bool).tolist() == pub["away"][g].tolist()
         assert abs(d[:, :pub["d"][g]].mean()) < .05 and abs(d[:, :pub["d"][g]].std() - 1) < .05
-        b = pub["bindings"][g]
-        assert (b[0] != b[1]).any(1).sum() == 1 and (b[0, 1 - prv["node"][g]] == b[1, 1 - prv["node"][g]]).all()
+        b, m = host["menu"][g], int(prv["node"][g])
+        assert np.array_equal(b[prv["on_menu"][g]], pub["binding"][g]) and (b[0, 1 - m] == b[1, 1 - m]).all() and not set(b[0, m]) & set(b[1, m])
+        # the three laws, put together again from the keys: a nearest neighbour in the donor's quantities foretells the labels
+        f = [F[int(pub["history"][g])][str(o)] for o in prv["ops"][g]]
+        unit = [(lambda v: (v.mean(), v.std()))(q(*np.random.default_rng(5).normal(size=(2, 20000)))) for q in f]
+
+        def see(z, ops, pairs):
+            return np.stack([(f[o](z[:, i], z[:, j]) - unit[o][0]) / unit[o][1] for o, (i, j) in zip(ops, pairs)], 1)
+        old, new = (np.array([p if q else p[::-1] for p, q in zip(x, w)]) for x, w in ((pub["binding"][g], (1, 1)), (prv["other"][g], (1, 1))))
+        best = {}
+        for w0 in (1, -1):                                                                   # the order in which a pair is written says nothing: all orders are tried
+            for w1 in (1, -1):
+                for w2 in (1, -1):
+                    B, C = [old[0][::w0], old[1][::w1]], [old[0][::w0], old[1][::w1]]
+                    C[m] = new[m][::w2]
+                    train = see(d, (0, 1), B)
+                    for kind, (ops, pairs) in {0: ((0, 1), B), 1: ((0, 1), C), 2: (tuple(1 - m if i == m else i for i in (0, 1)), [q[::w2] if i == m else q for i, q in enumerate(B)])}.items():
+                        z = see(x[pub["away"][g]], ops, pairs)
+                        near = pub["donor_y"][g][((z[:, None] - train[None]) ** 2).sum(-1).argmin(1)]
+                        y = prv["yq"][g][list(prv["kind"][g]).index(kind)][pub["away"][g]]
+                        best[kind] = max(best.get(kind, 0), float((near == y).mean()))
+        assert min(best.values()) > .7, best
 
 
 def test_banks(packed):
@@ -49,7 +70,7 @@ def test_banks(packed):
         assert len(own[0]) == 2 and len(own[1]) == len(own[2]) == 4 and not own[3]
         assert all(list(w[g, 0]).index(q) == list(w[g, 1]).index(q) == list(w[g, 2]).index(q) for q in own[0])
         assert len({q for q in w[g, 1] if q not in own[1]}) == 4
-    lp = np.full((1, 12, 2, 256, 4), np.log(.25))
+    lp = np.full((1, 12, 3, 256, 4), np.log(.25))
     assert np.allclose(FK.judge(pub, prv, lp), np.log(4))
     c = BK.opened(BK.compact(pub, 1))
     assert np.array_equal(c["bank"], pub["bank"])

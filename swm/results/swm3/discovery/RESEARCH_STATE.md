@@ -1,17 +1,18 @@
 # Research state
 
-**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V82 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
+**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V89 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
 
-| v3, last update 2026-12-29 07:54 UTC | |
+| v3, last update 2026-12-29 12:35 UTC | |
 |---|---|
 | Question | Why does the learner gain less than conventional learners from further evidence, and which mechanism removes that? |
 | Strongest learner | Competing similarities, solved exactly, revised by their own leave-one-out failures (`swm2/v3cpu/relations.py`); a library of quantities written from the problems of an origin (`programs.py`); operations invented in a learned space by a long search over all origins of a word (`space.py`); a memory that sorts an unlabelled stream of origins by prediction (`stream.py`) |
 | Confirmed, independently verified (`relate-confirm`, V61) | Positive learning with declining relative performance from 8 to 32 rows against the mixture of all conventional learners; a steady lead of about .025 over the best conventional learner at each size. Lead over the strongest rival at 32 rows overall: INCONCLUSIVE |
 | Supported in development | (verified, V74) Reuse of invented operations without labels +.031 [.023, .038], carried by *length* and *wave* (V65). **Words ripen in use** (V80): 16 unlabelled problems after the discovery, +.048 [.030, .065] at 1024 rows on fresh problems; telling the learner which word belongs where adds nothing. Over the strongest conventional learners +.095, +.192, +.133 at 32, 128, 1024 rows: **the lead declines after 128 rows, and at 1024 it exists only for *wave* and *length*** (V81, F105). Edits found in a nameless bank by ordinary inference (V76, V77) |
 | Not supported | A carried state over a start from all rows (V72); a learned proposer (V70); learning to revise beyond practised changes (V71); two floors of invention (V63); a learned buyer, chooser or gate over ordinary inference (V77, V79, screen of V7); that missing precision explains the falling lead (V82); asking for the sake of an operation (V78, inconclusive) |
-| Binding limitation now | At few rows, recognition: with ripe words the right inputs are found in 38% of the problems at 32 rows, with the true operations in 56% (V82). At many rows .058 between ripe and true operations. Whether words grow by new evidence or by more practice on the old: open (F104) |
-| Running | V6 own arms (sealed), `replay.py` (F104), `recognise.py` (F105), `sharpen.py`, `stream-confirm` (PREREG_STREAM_CONFIRM.md, no interim reading) |
-| Next | Read these; judge the GPU worker on V6; packet V7 (F103 to F105); confirmation of ripening on operations never used in it |
+| New since V82 | **Zero and scale of the inputs were a belief that no evidence reached** (V87): revised with the rows, ripe words lead raw inputs by +.067, +.168, +.160 at 32, 128, 1024 rows (before +.036, +.073, +.075). For a law carried to other sensors the belief has to be uncertain and moved by labels: loss .77 to .23 (V89, screen). `stream-confirm` supported as registered, verified, but 76% of it is one operation (V84). New problems over replay +.011 at 128 and 1024, nothing at 32 (V85). Search, judge and averaging hardly matter (V86) |
+| Binding limitation now | Whether words born without any trained space grow with new evidence on operations nobody chose (`founder1`, registered). Finding what changed among hundreds of possible changes from few replies: on short lists ordinary inference takes all, on the open list asking has room (packet V8) |
+| Running | `founder1` (24 lives, 48 operations drawn from random formulas, controls crossed, library, replay, born here; no reading before 24 of 24) |
+| Next | Read `founder1` once and verify; packet V8 (`DESIGN_FORK.md`) with its words, practice, then sealed on a private generator; judge the GPU worker's investigator |
 | Launch / read | `experiments/swm3/v3cpu/launch.py show`, `frozen.sh DIR run NAME`, `read.py NAME`, always from `swm/` with `PYTHONPATH=src OMP_NUM_THREADS=1` |
 
 ---
