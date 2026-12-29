@@ -1199,3 +1199,5 @@ All kinds, all questions, loss: ordinary combination .832, bank's mixture .834, 
 **My prediction:** 1 holds, with most of the gain at 128 rows; 2 holds at 128 and is undecided at 32; 3 and 4 hold; 5 fails.
 
 **Packet V6 played once (08:42 UTC).** `ANSWERS_V6.npz`, sha256 `8ce5d412e2fb64e68fb350a0611bdbe7148d8ea7f66869ea300b18c67be69b33`: 56 arms (25 for bank 0; the same and six *held* ones for bank 1), 128 groups of five recipients. I have no judge; no loss was computed here.
+
+**Round 39, decision 3 renamed before the judged run (08:44 UTC, R000060/F108).** *Searched* at 32 rows never looks at the shortlist of eight rows: it is a RESTART from bank and visible rows. Decision 3 therefore says only that the labels choose the binding (over held, crossed, drawn), nothing about carrying an investigation forward; *searched* is the restart that any carried investigator has to beat at equal total cost, in the donor world. The blind draw now takes four different columns, as every problem does (before: 8 of 14 second pairs overlapped at six columns). Thresholds, streams and all other decisions are unchanged.

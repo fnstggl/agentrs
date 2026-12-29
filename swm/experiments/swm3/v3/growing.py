@@ -195,7 +195,8 @@ def exam(banks, seed, streams, E, foreign, trusts, locked, chunk=8):
                         g = torch.Generator("cuda").manual_seed(int(i[0]))
                         luck = torch.rand(bad.shape, device="cuda", generator=g).masked_fill(bad, -1)
                         q1 = luck.argmax(1)                                                  # a binding drawn blindly: the columns are shuffled, no selector without the labels can do better
-                        q2 = luck.masked_fill(code(pairs)[q1 % len(pairs)][:, None] == code(pairs)[None].repeat(1, T), -1).argmax(1)
+                        p1 = pairs[q1 % len(pairs)]
+                        q2 = luck.masked_fill((pairs[None, :, :, None] == p1[:, None, None]).flatten(2).any(2).repeat(1, T), -1).argmax(1)      # four different columns, as in every problem (R000060/F108)
                         put((b, "one drawn", n), i, tell(V, torch.stack([q1, q2], 1)[:, None], n)[:, 0])
                         z = chosen(V, sets)[:, :, :n].flatten(0, 1)
                         c = ST.folds(z, y[i, :n].repeat_interleave(64, 0), k[i].repeat_interleave(64, 0)).view(m, 64)
@@ -296,7 +297,7 @@ if __name__ == "__main__":
     for q, v in by_op.items():
         print("      ", f"{q:14s}", v, flush=True)
     m = lambda q: res[q]
-    verdict = dict(new_beats_replay=m("deployed 32: new over replay")[1] > 0, grows_with_rows=m("words: that lead at 32 over at 8")[1] > 0, keeps_8=min(m("words 8: new over replay")[1], m("deployed 8: new over replay")[1]) > -.01, binding_revised=min(m("new 16 32, one: searched over held")[1], m("new 16 32, one: own evidence over crossed")[1], m("new 16 32, one: searched over drawn")[1]) > 0,
+    verdict = dict(new_beats_replay=m("deployed 32: new over replay")[1] > 0, grows_with_rows=m("words: that lead at 32 over at 8")[1] > 0, keeps_8=min(m("words 8: new over replay")[1], m("deployed 8: new over replay")[1]) > -.01, binding_chosen_anew_by_labels=min(m("new 16 32, one: searched over held")[1], m("new 16 32, one: own evidence over crossed")[1], m("new 16 32, one: searched over drawn")[1]) > 0,
                    problems_not_rows=m("deployed 32: new 16 over rows 16")[1] > 0, binding_limits=m("new 16 32: pairs given over found")[1] > .02, scoring_at_fault=m("new 16 32: second score over first")[1] > 0 or m("new 16 32: both scores over first")[1] > 0)
     print(verdict, round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
     key = lambda D: {" | ".join(map(str, q)): round(float(v.mean()), 4) for q, v in D.items()}
