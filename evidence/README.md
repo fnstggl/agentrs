@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[New-device replication](span.md) passed for cornered switches with 39.3% lower mean error at 32, but failed on the smooth twins. Most of the lead was already present at eight. Keep the original available.
+
 [Revising an inherited switch](hinge.md) reduced mean error at the common refit by 43.4% across 96 fresh histories. One case accounts for 53% of the gain. [Substitution tests](retain_source.md) isolate the original failure.
 
 [Retaining competing edits](retain.md) reduced first-purchase error by 41.7% relative to committing to one edit on related changes. It improved the eight-row starting estimate in 74/96 histories. The 32-row superiority and additional practice tests failed.
