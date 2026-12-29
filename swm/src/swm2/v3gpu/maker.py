@@ -1,0 +1,143 @@
+"""A kind of operation held as a way of MAKING operations (idea and first trial: the CPU worker's maker.py and DESIGN_MAKER.md, 22:08 UTC 2026-12-29; this version is mine, for the card).
+u(x) = net(x; z), z a short normal code that turns gains and thresholds of every sine layer, either sign. Learned from the labels of past problems alone, by the probability of ALL labels of a problem together. The gradient of that probability is the
+mean gradient over codes drawn from what the labels say of them (Fisher), so thousands of codes are heard without a gradient and only ``K`` drawn ones are learned from.
+  Maker     the net       practise  -> the maker with the best forecast of held-out past problems       read / forecast  a new problem: ladder of temperatures, elliptical slices on the code"""
+from __future__ import annotations
+
+import copy
+import math
+import time
+
+import torch
+from torch import nn
+
+from .span import fits, heard
+
+
+class Maker(nn.Module):
+    def __init__(self, z=8, wide=96, layers=3, deep=0, start=1.):
+        super().__init__()
+        n, self.z, self.wide, self.layers = torch.randn, z, wide, layers
+        self.W = nn.ParameterList([nn.Parameter(n(2 if i == 0 else wide, wide) * (start if i == 0 else wide ** -.5)) for i in range(layers)])
+        self.b = nn.ParameterList([nn.Parameter(n(wide)) for _ in range(layers)])
+        self.S, self.A = nn.Parameter(n(z, layers * wide) * .3 / z ** .5), nn.Parameter(n(z, layers * wide) / z ** .5)
+        self.o, self.c = nn.Parameter(n(wide) * wide ** -.5), nn.Parameter(torch.zeros(1))
+        self.turn = nn.Sequential(nn.Linear(z, deep), nn.SiLU(), nn.Linear(deep, 2 * layers * wide)) if deep else None      # the code's effect need not be linear
+        if deep:
+            nn.init.zeros_(self.turn[-1].weight), nn.init.zeros_(self.turn[-1].bias)
+
+    def forward(self, z, x):
+        """z [B, K, z + 1] (the last number's sign is the operation's sign), x [B, n, 2] -> [B, K, n]"""
+        z, s = z[..., :-1], torch.sign(z[..., -1:])
+        S, A = z @ self.S, z @ self.A
+        if self.turn is not None:
+            a, b = self.turn(z).chunk(2, -1)
+            S, A = S + a, A + b
+        S, A, h = S.unflatten(-1, (self.layers, self.wide)), A.unflatten(-1, (self.layers, self.wide)), x[:, None]
+        for i in range(self.layers):
+            h = torch.sin((h @ self.W[i] + self.b[i]) * (1 + S[:, :, None, i]) + A[:, :, None, i])
+        return s * (h @ self.o + self.c)
+
+
+def proof(M, D, at=slice(None), points=1 << 21):
+    """codes [B, K, z + 1] -> log probability of the labels of rows ``at`` under each"""
+    x, cu = D.x[:, at], heard(D.curves[:, at], D.k, D.y[:, at])
+    part = max(16, points // max(1, x.shape[0] * x.shape[1]))
+    return lambda v: torch.cat([fits(M(q, x), cu).clamp(min=1e-6).log().sum(2) for q in v.split(part, 1)], 1)
+
+
+@torch.no_grad()
+def slices(z, like, steps, g, inner=8):
+    """Elliptical slices on a normal code: z [B, K, d], like: z -> log proof [B, K]"""
+    rand, now = lambda: torch.rand(z.shape[:2], device=z.device, generator=g), like(z)
+    for t in range(steps):
+        nu, bar, a = torch.randn(z.shape, device=z.device, generator=g), now + torch.log(rand()), rand() * 2 * math.pi
+        lo, hi, todo, new, val = a - 2 * math.pi, a, torch.ones_like(a, dtype=torch.bool), z, now
+        if t % 2:                                                                            # every other step moves about half of the numbers
+            on = torch.rand(z.shape, device=z.device, generator=g) < .5
+        else:
+            on = torch.ones_like(z, dtype=torch.bool)
+        for _ in range(inner):
+            c = torch.where(on, z * torch.cos(a)[..., None] + nu * torch.sin(a)[..., None], z)
+            l = like(c)
+            ok = todo & (l > bar)
+            new, val, todo = torch.where(ok[..., None], c, new), torch.where(ok, l, val), todo & ~ok
+            lo, hi = torch.where(a < 0, a, lo), torch.where(a < 0, hi, a)
+            a = lo + (hi - lo) * rand()
+        z, now = new, val
+    return z, now
+
+
+@torch.no_grad()
+def read(M, D, m, g, K=256, pool=16384, steps=16, trust=1., ladder=(.1, .3, .6, 1.), start=0):
+    """Rows start .. start + m -> codes [B, K, z + 1] as the labels leave them"""
+    B, at, last = len(D.k), slice(start, start + m), 0.
+    z = torch.randn(B, pool if m else K, M.z + 1, device="cuda", generator=g)
+    if not m:
+        return z
+    like = proof(M, D, at)
+    now = like(z)
+    for t in ladder:
+        i = torch.multinomial(torch.softmax((t - last) * trust * now, 1), K, replacement=True, generator=g)
+        z, last = z.gather(1, i[..., None].expand(-1, -1, z.shape[2])), t
+        z, now = slices(z, lambda v: t * trust * like(v), steps if t == 1. else steps // 4, g)
+        now = now / (t * trust)
+    return z
+
+
+@torch.no_grad()
+def forecast(M, z, x, curves, k, y, part=128):
+    """Log probability of labels y [B, q] at x under the even mixture of the codes"""
+    cu = heard(curves, k, y)
+    return (sum(fits(M(v, x), cu).sum(1) for v in z.split(part, 1)) / z.shape[1]).clamp(min=1e-6).log()
+
+
+@torch.no_grad()
+def examined(M, D, at, cut, seed=0, part=64, **more):
+    """-> {labels: loss of every problem}"""
+    out = {m: [] for m in at}
+    for i in torch.arange(len(D.k), device="cuda").split(part):
+        d, g = cut(D, i), torch.Generator("cuda").manual_seed(seed + int(i[0]))
+        for m in at:
+            z = read(M, d, m, g, **more) if m else torch.randn(len(i), 1024, M.z + 1, device="cuda", generator=g)
+            out[m].append(-forecast(M, z, d.z, d.asked, d.k, d.asked_y).mean(1))
+    return {m: torch.cat(v) for m, v in out.items()}
+
+
+def practise(M, D, cut, seed=0, its=3000, codes=2048, K=32, batch=64, lr=3e-3, check=250, log=None, decay=1e-4, held=None):
+    """-> the maker that forecasts held-out past problems best (second half of their labels from the first), notes. No value of an operation, no name of a kind, no question of a judge"""
+    g, H, n, t0 = torch.Generator("cuda").manual_seed(seed), len(D.k), D.y.shape[1], time.time()
+    off = torch.arange(H, device="cuda") % 10 == 0 if held is None else held
+    own, off = (~off).nonzero()[:, 0], off.nonzero()[:, 0][:256]
+    o, book, best, run = torch.optim.AdamW(M.parameters(), lr=lr, weight_decay=decay, fused=True), [], None, []
+    d_off = cut(D, off)
+
+    def look(it):
+        nonlocal best
+        a = slice(n // 2, None)
+        z = read(M, d_off, n // 2, torch.Generator("cuda").manual_seed(1), K=128, pool=4096, steps=6)
+        l = -float(forecast(M, z, d_off.x[:, a], d_off.curves[:, a], d_off.k, d_off.y[:, a]).mean())
+        book.append((it, round(l, 4), round(float(torch.stack(run).mean()), 4) if run else None, round(time.time() - t0)))
+        run.clear()
+        if best is None or l < best[0]:
+            best = (l, it, copy.deepcopy(M.state_dict()))
+        if log:
+            log(book[-1])
+    look(0)
+    for it in range(1, its + 1):
+        d = cut(D, own[torch.randint(len(own), (min(batch, len(own)),), device="cuda", generator=g)])
+        z = torch.randn(len(d.k), codes, M.z + 1, device="cuda", generator=g)
+        like = proof(M, d)
+        with torch.no_grad():
+            l = like(z)
+            i = torch.multinomial(torch.softmax(l, 1), K, replacement=True, generator=g)
+            run.append(-(torch.logsumexp(l, 1) - math.log(codes)).mean() / n)
+        for q in o.param_groups:
+            q["lr"] = lr * min(1, it / 100) * (.02 + .98 * .5 * (1 + math.cos(math.pi * it / its)))
+        (-like(z.gather(1, i[..., None].expand(-1, -1, z.shape[2]))).mean() / n).backward()
+        nn.utils.clip_grad_norm_(M.parameters(), 1.)
+        o.step(), o.zero_grad(set_to_none=True)
+        if it % check == 0:
+            look(it)
+    M.load_state_dict(best[2])
+    return M, dict(kept=best[1], held_out=round(best[0], 4), book=book, seconds=round(time.time() - t0))

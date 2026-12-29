@@ -378,3 +378,39 @@ if __name__ == "__main__" and sys.argv[1] == "sort":                            
         print("     ", k.ljust(50), v, flush=True)
     RD.save(f"v3_family_{name}", dict(what="kinds found in an unmarked stream, practice", seed=seed, salt=salt, kinds=n, G=G, H=H, sorted=note2, pooled=note, routed_rightly=right, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, by_problem={" / ".join(map(str, k)): [round(float(q), 5) for q in v] for k, v in L.items()}, complete=True))
     print("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
+
+
+if __name__ == "__main__" and sys.argv[1] == "make":                                        # round 51: a kind held as a way of making operations, against the covariance of the same past
+    contract.check()
+    from swm2.v3gpu import maker as MK, span as SP
+    name, kw, t0, res = sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time(), {}
+    print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
+    seed, at_, salt, of_ = int(kw.get("seed", 7900)), (0,) + AT, kw.get("salt", "1"), kw.get("past", "own,mixed").split(",")
+    pool, test = I.readouts(int(kw.get("donors", 1024)), seed + 1), I.readouts(768, seed + 2)
+    how = dict(its=int(kw.get("its", 3000)), codes=int(kw.get("codes", 2048)), K=int(kw.get("K", 32)), batch=int(kw.get("batch", 64)), lr=float(kw.get("lr", 3e-3)))
+    for f in kw.get("families", ",".join(f"{salt}.{k}" for k in range(4))).split(","):
+        D, L, notes = world(int(kw.get("problems", 128)), f, seed + 100 + number(f), donors=test), {}, {}
+        L["smooth field, no experience"] = {m: -SP.read(SP.Span(), D, m).mean(1) for m in at_}
+        if kw.get("ceiling", "1") == "1":
+            L["the kind known: 65,536 of its operations"] = listed(D, Table(f))
+        for of in of_:
+            of = f if of == "own" else f"{f.split('.')[0]}.{of}"
+            for H in (int(h) for h in kw.get("H", "1024").split(",")):
+                past = world(H, of, seed + 200 + number(of), M=24, Q=1, donors=pool)
+                word = f"{H} problems" + f" of {of}" * (of != f)
+                if kw.get("span", "1") == "1":
+                    n, note = SP.practise(SP.Span(), past, cut)
+                    L[f"covariance, {word}"] = {m: -SP.read(n, D, m).mean(1) for m in at_}
+                    print("     covariance", note["held_out"], note["seconds"], "s", flush=True)
+                torch.manual_seed(int(kw.get("init", 0)))
+                M = MK.Maker(z=int(kw.get("z", 8)), wide=int(kw.get("wide", 96)), layers=int(kw.get("layers", 3)), deep=int(kw.get("deep", 0))).cuda()
+                M, note = MK.practise(M, past, cut, log=(lambda b: print("      ", b, flush=True)) if kw.get("say") == "1" else None, **how)
+                torch.save(dict(m=M.state_dict(), how=dict(z=M.z, wide=M.wide, layers=M.layers, deep=int(kw.get("deep", 0))), note=note), f"{RD.RUNS}/v3_family_{name}_{f}_{H}_{of}.pt")
+                print("     maker", {k: v for k, v in note.items() if k != "book"}, note["book"][::max(1, len(note["book"]) // 8)], flush=True)
+                L[f"maker, {word}"], notes[word] = MK.examined(M, D, at_, cut), note
+        res[f] = dict(notes=notes)
+        for a, l in L.items():
+            res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, by_problem={m: [round(float(q), 5) for q in v] for m, v in l.items()})
+            print(f, a.ljust(50), res[f][a]["loss"], round(time.time() - t0), "s", flush=True)
+    RD.save(f"v3_family_{name}", dict(what="a kind held as a way of making operations, practice", seed=seed, settings=kw, results=res, complete=True))
+    print("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
