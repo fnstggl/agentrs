@@ -1376,3 +1376,21 @@ Found while building packet V8. A donor's law (1024 rows, two of my development 
 | *true operation* | *.761* | *.761* |
 
 Learned belief over the network: 256 rows -.021 [-.037, -.005], 1024 rows +.001 [-.050, .052]; over the guess -.042 [-.072, -.013] and -.012 [-.044, .021]. **Not supported**, although the belief does foretell values of a new operation better (-.585 instead of -.698 per value by leaving out). *Two explanations:* (a) drawn operations share little beyond smoothness (turned words do as well: consistent); (b) the search, not the belief, limits births (one start, 300 steps: open; the learned belief fits its own rows and loses the kept-back ones at 256). Room exists (.079 [.040, .119] from the network to the true operation) but this mechanism does not take it. **Dropped**, not tuned further. What carries over between operations of different formulas remains unshown.
+
+## V91. Words from nothing, on operations nobody chose, and they grow with new problems: all five registered statements hold; the lead over the strongest conventional learner falls after 128 rows (15:37 UTC 2026-12-29, `founder1`, 24 streams, 48 drawn operations)
+
+`DESIGN_POPULATION.md` (registered 10:49 UTC, before operations, lives and tests), `RESULT_founder1.json`, `dev/founder1_tests.jsonl`; read once, after 24 of 24 tests, with the frozen reader. Gain in loss, positive = first is better, streams as units (operations as units: the same to the third digit):
+
+| Registered statement | 128 rows | 1024 rows | Verdict |
+|---|---|---|---|
+| 1. words after 16 unlabelled problems over the strongest conventional learner, strong reader on both sides | **+.133 [.112, .154]** | **+.114 [.093, .134]** | SUPPORTED (48 of 48 operations positive at 128) |
+| 2. after 16 over after 4 problems | +.033 [.022, .045] | +.035 [.023, .046] | SUPPORTED |
+| 2. after 16 over equal practice on the first four | +.025 [.013, .037] | +.026 [.013, .038] | SUPPORTED |
+| 3. over the words of another life / over a library of 14 named operations | +.134 / +.099 | +.124 / +.094 | SUPPORTED |
+| 4. over a word born in the test problem itself | | +.038 [.025, .051] | SUPPORTED |
+| 5. the lead grows from 32 to 128 rows | +.099 [.082, .117] | | SUPPORTED |
+
+**Positive learning with declining relative performance after 128 rows:** the lead changes by **-.020 [-.033, -.006]** from 128 to 1024 rows (+.034, +.133, +.114 at 32, 128, 1024). The lead of the *true* operations does not fall (+.163, +.161). So here, unlike V82, the fall is the learner's own: what separates its words from the true operations grows from .030 to .047 with the rows. **Every doubling of new problems still helps** (+.025, +.034, +.016, +.018 at 128 rows).
+**What it means.** The learner starts without any operation, any trained space, names, number of operations or places, and is told nothing about which problem uses which. This removes the objection of V84 (one lucky operation, a pre-trained space). Written expectations: 1 right (.12 to .18, .07 to .12), 2 half as large as expected (.07, .05), 3 right, 4 smaller (.06), 5 and the fall right.
+**What it does not mean.** Built in by me: labels hang on two quantities, each a function of one pair of inputs, the same operation in both at birth; the readout. Drawn operations that one input or straight lines explain were thrown away. Experience costs 16,384 labels and about 12 minutes of a core a life; the conventional rival never sees those labels (it has no way to use them; a rival that shares a representation across problems is the open control). At 8 rows the words cost .009.
+**Next cause to remove:** the fall after 128 rows. A frozen word cannot use the 1024 labels of the present problem to correct itself; the learner does so while living (*moved a little to this problem*), but its tests did not. That is the cheapest falsifier.

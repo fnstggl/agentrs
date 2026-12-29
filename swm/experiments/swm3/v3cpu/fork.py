@@ -2,6 +2,7 @@
   fork.py practice OUT DIR SALT KEY EACH          an open packet with all keys from the lives in DIR (founder.py), operations POPULATION_<SALT>.json
   fork.py own PUBLIC REPLIES OUT.npz [GROUP ...]  my ordinary arms, from what is open and the replies
   fork.py replay PUBLIC REPLIES SUBMISSION OUT.npz [GROUP ...]   somebody else's changes carried out by this judge
+  fork.py replay PUBLIC REPLIES open=FILE,open=FILE,knowing=FILE,... OUT.npz [GROUP ...]   the same with decisions and tables of two banks crossed; fork.py crossing PUBLIC PRIVATE OUT.npz ... reads it
   fork.py judge PUBLIC PRIVATE FILE.npz ...       losses of all arms in the files (parts of the groups or other arms), contrasts of mine"""
 import glob
 import itertools
@@ -271,32 +272,84 @@ def submitted(file, G):
     return str(z["bank"]), out
 
 
-def replayed(pub, host, g, bank, what):
-    """The submitted changes carried out by this judge: own units and fresh learners on the bought 16 and on the common 32 rows, true labels everywhere -> [{name: probabilities}] x 3"""
+def seat(pub, host, g, bank):
+    """One bank ready to carry changes out for the three recipients: the donor read with it, frozen; true labels"""
     y, fy = host["replies"][g].astype(int), pub["first_y"][g].astype(int)
     s = Source(pub, g, pub["bank"][g, FK.BANKS.index(bank)])
     O = BU.Open(s.views(s.edits[:1]), [1.], s.law, s.U, s.n, s.uses[:1], s.d)
     O.views, O.uses = s.views(s.edits), [sorted(u) for u in s.uses]
+    return s, [Reading(s, O, np.r_[fy, y[i]]) for i in range(3)]
+
+
+def meant(s, c):
+    """Four numbers -> a change as this reading of the donor names it"""
+    e = KEEP if c[0] == 0 else (KIND[c[0]], *map(int, c[1:]))
+    e = KEEP if e not in s.edits and e[0] == "word" and 2 * e[2] + e[3] == s.q[e[1]] else e
+    if e not in s.edits:
+        raise RV.Refused(f"no such change: {e}")
+    return e
+
+
+def carried(r, e, offers):
+    """-> the change on the own 16 rows, on the common 32, and the donor's law under it"""
+    law, fresh = r.played(e)
+    return ("own 16", r.early(e, list(range(FK.FIRST)) + [FK.FIRST + int(j) for j in offers])), ("own 32", fresh), ("law and 32", law)
+
+
+def replayed(pub, host, g, bank, what):
+    """The submitted changes carried out by this judge: own units and fresh learners on the bought 16 and on the common 32 rows, true labels everywhere -> [{name: probabilities}] x 3"""
+    s, R = seat(pub, host, g, bank)
     out = tuple({} for _ in range(3))
     for tail, (change, lots) in what.items():
         for i in range(3):
-            r, c = Reading(s, O, np.r_[fy, y[i]]), change[g, i]
-            e = KEEP if c[0] == 0 else (KIND[c[0]], *map(int, c[1:]))
-            e = KEEP if e not in s.edits and e[0] == "word" and 2 * e[2] + e[3] == s.q[e[1]] else e
-            if e not in s.edits:
-                raise RV.Refused(f"no such change: {e}")
-            law, fresh = r.played(e)
-            for end, v in (("own 16", r.early(e, list(range(FK.FIRST)) + [FK.FIRST + int(j) for j in lots[g, i]])), ("own 32", fresh), ("law and 32", law)):
+            for end, v in carried(R[i], meant(s, change[g, i]), lots[g, i]):
                 out[i][f"submitted{tail.replace('_', ', ')}: {end}"] = v
     return out, tuple({} for _ in range(3))
 
 
+def firsts(file, G):
+    """Changes decided on the first eight offers, own and crossed replies (R000075/F123) -> {"own": [groups, 3, 4], "crossed": ...}"""
+    z, out = np.load(file), {}
+    for q, name in (("own", "change_first_eight"), ("crossed", "change_first_eight_crossed")):
+        if name not in z.files or z[name].shape != (G, 3, 4):
+            raise RV.Refused(f"{name} is missing or has another shape")
+        out[q] = z[name].astype(int)
+    return out
+
+
+def crossing(pub, host, g, files):
+    """``files``: {(prior, bank): (submitted changes, first-eight changes)}. In every bank as the fixed executor: the live change and keep on its own purchases; the changes decided with either bank on offers 0 to 7, own and crossed
+    replies, and keep on the same rows (R000075/F123)"""
+    out, eight, facts = tuple({} for _ in range(3)), range(8), tuple({} for _ in range(3))
+    for b in sorted({b for _, b in files}):
+        s, R = seat(pub, host, g, b)
+        for i, r in enumerate(R):
+            facts[i][b] = s.facts
+            put = lambda name, e, offers: out[i].update({f"{name}: {end}": v for end, v in carried(r, e, offers)})
+            put(f"first eight, {b} plays, keep", KEEP, eight)
+            for (prior, a), (live, first) in files.items():
+                if a == b:
+                    for tail, (change, lots) in live.items():
+                        put(f"{prior}, {b}{tail.replace('_', ', ')}", meant(s, change[g, i]), lots[g, i])
+                    put(f"{prior}, {b}, keep on its rows", KEEP, live[""][1][g, i])
+                for q, change in first.items():
+                    put(f"first eight, {prior}: {a} decides, {b} plays, {q}", meant(s, change[g, i]), eight)
+    return out, facts
+
+
 def own(public, replies, out, *groups, submission=None):
+    """``submission``: one file, or several "PRIOR=FILE" joined by commas for the crossing of decisions and tables"""
     pub, host = FK.opened(dict(np.load(public))), dict(np.load(replies))
-    given = submitted(submission, len(pub["k"])) if submission else None
+    G, many = len(pub["k"]), {}
+    if submission and "=" in submission:
+        for q in submission.split(","):
+            prior, f = q.split("=")
+            bank, what = submitted(f, G)
+            many[prior, bank] = what, firsts(f, G)
+    given = submitted(submission, G) if submission and not many else None
     at, names, P, F = [int(g) for g in groups] or list(range(len(pub["k"]))), None, None, []
     for j, g in enumerate(at):
-        three, facts = replayed(pub, host, g, *given) if given else arms(pub, host, g)
+        three, facts = crossing(pub, host, g, many) if many else replayed(pub, host, g, *given) if given else arms(pub, host, g)
         for i, (a, f) in enumerate(zip(three, facts)):
             if names is None:
                 names = list(a)
@@ -322,6 +375,34 @@ def together(files, G):
     if np.isnan(lp).any():
         raise RV.Refused("groups are missing")
     return list(L), lp - np.logaddexp.reduce(lp, -1, keepdims=True), F
+
+
+def crossed_read(pub, prv, names, logp):
+    """R000075/F123: is it the decision or the tables that experience improves? Changed recipients apart from stable ones; intervals over histories"""
+    L, h = FK.judge(pub, prv, logp)[..., 2], pub["history"]
+    at, H = {a: L[i] for i, a in enumerate(names)}, sorted(set(h.tolist()))
+    unit = lambda d: {q: RV.interval([float(v[h == i].mean()) for i in H]) for q, v in (("changed", d[:, 1:].mean(1)), ("rebound", d[:, 1]), ("swapped", d[:, 2]), ("stable", d[:, 0]))}
+    out = {"histories": len(H), "loss (stable, rebound, swapped)": {a: [round(float(v[:, j].mean()), 4) for j in range(3)] for a, v in at.items()}}
+    for prior in sorted({a.split(":")[0].split(", ")[1] for a in names if a.startswith("first eight, ") and "decides" in a}):
+        for end in ("own 16", "own 32", "law and 32"):
+            c = lambda a, b, q: at[f"first eight, {prior}: {a} decides, {b} plays, {q}: {end}"]
+            keep = lambda b: at[f"first eight, {b} plays, keep: {end}"]
+            two = ("new", "replay")
+            out[f"{prior}, first eight, {end}"] = {
+                "decision: new over replay, tables fixed": unit(sum(c("replay", b, "own") - c("new", b, "own") for b in two) / 2),
+                **{f"decision: new over replay, {b} plays": unit(c("replay", b, "own") - c("new", b, "own")) for b in two},
+                "the same beyond crossed replies": unit(sum(c("replay", b, "own") - c("new", b, "own") - c("replay", b, "crossed") + c("new", b, "crossed") for b in two) / 2),
+                "tables: new over replay, decision fixed": unit(sum(c(a, "replay", "own") - c(a, "new", "own") for a in two) / 2),
+                "tables: new over replay, keep": unit(keep("replay") - keep("new")),
+                "change over keep, new decides and plays": unit(keep("new") - c("new", "new", "own")),
+                "change over keep, replay decides and plays": unit(keep("replay") - c("replay", "replay", "own")),
+                "own over crossed replies, new decides and plays": unit(c("new", "new", "crossed") - c("new", "new", "own"))}
+            live = {f"{b}: over keep on its rows": unit(at[f"{prior}, {b}, keep on its rows: {end}"] - at[f"{prior}, {b}: {end}"]) for b in two}
+            live |= {f"{b}: over crossed replies": unit(at[f"{prior}, {b}, crossed: {end}"] - at[f"{prior}, {b}: {end}"]) for b in two if f"{prior}, {b}, crossed: {end}" in at}
+            live["new over replay"] = unit(at[f"{prior}, replay: {end}"] - at[f"{prior}, new: {end}"])
+            live["what the change adds to it"] = unit((at[f"{prior}, new, keep on its rows: {end}"] - at[f"{prior}, new: {end}"]) - (at[f"{prior}, replay, keep on its rows: {end}"] - at[f"{prior}, replay: {end}"]))
+            out[f"{prior}, live, {end}"] = live
+    return out
 
 
 def right(edit, prv, g, i, bank=None):
@@ -390,6 +471,10 @@ if __name__ == "__main__":
         practice(*a[1:])
     elif a[0] == "own":
         own(*a[1:])
+    elif a[0] == "crossing":
+        pub, prv = FK.opened(dict(np.load(a[1]))), dict(np.load(a[2]))
+        prv = {q[4:]: v for q, v in prv.items() if q.startswith("key_")} or prv
+        print(json.dumps({"read_with": receipt, **crossed_read(pub, prv, *together(a[3:], len(pub["k"]))[:2])}, indent=1).replace("\n    ", " "))
     elif a[0] == "replay":
         own(a[1], a[2], a[4], *a[5:], submission=a[3])
     else:

@@ -61,3 +61,14 @@ def test_replay(packed):
         play(other)
     # confidence is not a change: the same edit under any shares gives the same executable
     assert "own 16" in " ".join(out[0]) and not any("shares: own" in q for q in out[0])
+    # decisions and tables of two banks crossed (R000075/F123): the first-eight changes are read, not ignored, and keep on the same rows stands beside them
+    live, first = {"": (change, lots.reshape(4, 3, 8))}, {"own": change, "crossed": np.zeros_like(change)}
+    files = {("open", b): (live, first) for b in ("new", "replay")}
+    x = FO.crossing(pub, host, 0, files)[0]
+    assert np.array_equal(x[1]["open, new: own 16"], one[1]["submitted: own 16"])
+    for i in range(3):
+        assert np.array_equal(x[i]["first eight, open: new decides, new plays, crossed: own 32"], x[i]["first eight, new plays, keep: own 32"])
+    moved = {**first, "own": np.where(np.arange(3)[None, :, None] == 0, np.array([1, 0, *[c for c in range(int(pub["d"][0])) if c not in pub["binding"][0]][:2]]), change)}
+    z = FO.crossing(pub, host, 0, {q: (live, moved if q[1] == "new" else first) for q in files})[0]
+    q = "first eight, open: {} decides, new plays, own: own 32"
+    assert not np.array_equal(z[0][q.format("new")], x[0][q.format("new")]) and np.array_equal(z[0][q.format("replay")], x[0][q.format("replay")])

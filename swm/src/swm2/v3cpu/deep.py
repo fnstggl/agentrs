@@ -282,3 +282,42 @@ def together(word, spots, known, X, y, k, seed=0, n=1024, steps=240, lr=2e-3):
     w, p = Deep(Moved(table(known[inner[0][0]]), seed), copy.deepcopy(word)), tuple((*s[0][1:], s[1]) for s in spots)
     BO.fit([w, w], p, x, t, k, steps, lr, seed + 2)
     return BO.held([w, w], p, x, t, k), w, p
+
+
+def several(problems, seed=0, places=4, again=3, steps=400, rounds=2, lr=2e-3, n=1024):
+    """The way without earlier words, given many deep problems instead: a word of three inputs is born in each, the one that serves all problems best is moved by all of them, its places looked for anew in between
+    -> word, mean kept-back loss of every newborn over all problems, after every round"""
+    from . import born as BO
+    from . import sharpen as SH
+    P = [(X[:n], np.asarray(y[:n]), k) for X, y, k in problems]
+    W = [born(X, y, k, spots(X, y, k, triples=True)[0][:places], seed=100 * seed + i, again=again)[1] for i, (X, y, k) in enumerate(P)]
+    ten = [(torch.as_tensor(X, dtype=torch.float32), torch.as_tensor(y).long(), k) for X, y, k in P]
+
+    def placed(w):
+        s = [tuple(used(w, None, X, y, k, n, inputs=3, rows=512)[1]) for X, y, k in P]
+        return s, float(np.mean([BO.held([w, w], q, *t) for q, t in zip(s, ten)]))
+    T = [(*placed(w), w) for w in W]
+    s, e, w = min(T, key=lambda q: q[1])
+    log, g = [round(q[1], 4) for q in T], torch.Generator().manual_seed(seed)
+    for _ in range(rounds):
+        v = copy.deepcopy(w)
+        for p in v.parameters():
+            p.requires_grad_(True)
+        o = torch.optim.Adam(v.parameters(), lr=lr)
+        with torch.enable_grad():
+            for i in range(steps):
+                o.param_groups[0]["lr"] = lr * min(1, (i + 1) / 10) * (.52 + .48 * math.cos(math.pi * i / steps))
+                (x, y, k), q = ten[i % len(ten)], s[i % len(ten)]
+                at = torch.randperm(BO.CUT, generator=g)[:192]
+                l = SH.left_out(torch.stack([v(x[at][:, list(p)]) for p in q], -1), y[at], k)
+                o.zero_grad()
+                l.backward()
+                torch.nn.utils.clip_grad_norm_(v.parameters(), 1.)
+                o.step()
+        for p in v.parameters():
+            p.requires_grad_(False)
+        q, f = placed(v)
+        log.append(round(f, 4))
+        if f < e:
+            s, e, w = q, f, v
+    return w, log
