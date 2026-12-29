@@ -1,4 +1,5 @@
 """Room of the revision test (results/swm3/v3cpu/DESIGN_REVISE.md): revise.py room practice|test GROUPS SALT OUT.jsonl  -> one row a group with the loss of every policy; revise.py lock PRACTICE.jsonl LOCK.json  (best cheap control and best diagnostic, chosen on practice groups only); revise.py read TEST.jsonl LOCK.json  (both applied unchanged, the same diagnostic rule also with crossed feedback; R000047/F94)
+Packet V1 for the GPU worker: revise.py pack KEY GROUPS PUBLIC.npz REPLIES.npz PRIVATE.npz; revise.py own PUBLIC REPLIES LOCK ANSWERS.npz (locked pair on the packet); revise.py judge PUBLIC PRIVATE ANSWERS.npz
 
 Policies are pairs of a purchase plan and a way to use the donor. The donor's model and the learner on few rows are the same everywhere: an even mixture of a forest and a kernel classifier."""
 import hashlib
@@ -203,6 +204,62 @@ def read(f, locked):
     return o
 
 
+def digest(d):
+    h = hashlib.sha256()
+    for q in sorted(d):
+        h.update(q.encode() + str(d[q].dtype).encode() + str(d[q].shape).encode() + np.ascontiguousarray(d[q]).tobytes())
+    return h.hexdigest()
+
+
+def pack(key, n, public, replies, private):
+    secret = open(key, "rb").read()
+    P = RV.pack(secret, n, E.HELD_FAM)
+    for f, d in zip((public, replies, private), P):
+        np.savez_compressed(f, **d)
+    return {"groups": int(n), "public_digest": digest(P[0]), "replies_digest": digest(P[1]), "private_digest": digest(P[2]), "key_sha256": hashlib.sha256(secret).hexdigest()}
+
+
+def own(public, replies, locked, answers):
+    """The locked cheap control and the locked exact mixture, playing the packet through the host like anybody else; the mixture also with crossed replies"""
+    K, pub, rep = json.load(open(locked)), dict(np.load(public)), dict(np.load(replies))
+    arms, G = ["cheap", "mixture", "mixture, crossed"], len(pub["seed"])
+    lp, lots = np.full((3, G, 4, RV.ASKED, 4), -np.inf, np.float32), np.zeros((3, G, 4, 2), np.uint8)
+    way = {v: w for w, v in WAYS.items()}
+    for g in range(G):
+        _CACHE.clear()
+        D = Known({q: pub[q][g] for q in pub})
+        for a, (rule, table_) in enumerate(((K["cheap"], "replies"), (K["diagnostic"], "replies"), (K["diagnostic"], "crossed"))):
+            H, name = RV.Host(rep[table_][g]), next(n for n in sorted(way, key=len, reverse=True) if rule.startswith(n + " "))
+            plan = rule[len(name) + 1:]
+            for i in range(4):
+                at, rows, y = D.pub["asked"][i], [D.pub["first"]], [D.pub["first_y"]]
+
+                def buy(n):
+                    for _ in range(n):
+                        c = H.bought[i, D.far]
+                        y.append(H.buy(i, D.far))
+                        rows.append(D.pub["lots"][D.far][c * RV.LOT:(c + 1) * RV.LOT])
+                if plan == "as the first lot says":
+                    if outside(D, at).mean() >= .1:
+                        buy(1)
+                        if np.log(D.P[rows[1], y[1].astype(int)]).mean() <= -np.log(D.k):
+                            buy(3)
+                else:
+                    buy(int(plan))
+                r = np.concatenate(rows)
+                p = np.clip(use(way[name], D, at, np.concatenate(y).astype(int), r, np.arange(len(r)) >= RV.FIRST), 1e-6, None)
+                lp[a, g, i, :, :D.k] = np.log(p / p.sum(1, keepdims=True))
+            lots[a, g] = H.bought
+    np.savez_compressed(answers, logp=lp, lots=lots, arms=np.array(arms))
+
+
+def judge(public, private, answers, *more):
+    pub, prv, A = dict(np.load(public)), dict(np.load(private)), [dict(np.load(f)) for f in (answers, *more)]
+    arms = [str(a) for z in A for a in z["arms"]]
+    return {"public_digest": digest(pub), "answers_sha256": [hashlib.sha256(open(f, "rb").read()).hexdigest() for f in (answers, *more)],
+            "result": RV.judged(pub, prv, np.concatenate([z["logp"] for z in A]), np.concatenate([z["lots"] for z in A]), arms, [a for a in arms if a in ("cheap", "mixture") or "crossed" in a or "deaf" in a])}
+
+
 if __name__ == "__main__":
     receipt = pins.preflight()
     if sys.argv[1] == "room":
@@ -210,5 +267,7 @@ if __name__ == "__main__":
     elif sys.argv[1] == "lock":
         with open(sys.argv[3], "x") as h:
             json.dump({"locked_with": receipt, **lock(sys.argv[2])}, h, indent=1)
+    elif sys.argv[1] == "own":
+        own(*sys.argv[2:6])
     else:
-        print(json.dumps({"read_with": receipt, **read(*sys.argv[2:4])}, indent=1))
+        print(json.dumps({"read_with": receipt, **{"read": read, "pack": pack, "judge": judge}[sys.argv[1]](*sys.argv[2:])}, indent=1))

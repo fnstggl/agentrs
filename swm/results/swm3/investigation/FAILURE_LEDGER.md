@@ -921,3 +921,19 @@ Hidden quantities U2(U1(a, b), c), four combinations of operations, one origin o
 
 **Two explanations were open.** (a) The first floor is missing: hand it over and the second is found. (b) The second invention itself has too little evidence in one origin. **Outcome: (b).** Even with the first word and its columns told, inventing the second adds +.004 [-.009, .017], +.003 [-.006, .012], +.001 [-.007, .008], while +.131, +.228 and +.342 (all lower bounds above .09) are left to gain. The true first word is worth +.029 [.006, .052] at 128 rows over inventing on the inputs, the found one +.005 [-.020, .029]: it is not precise enough.
 **So compounding is NOT shown**, and with one origin of eight problems it is out of reach for this search, whatever the first floor. This is the same lack as V53 on one floor (.03 of .15 from one origin); there several origins of one operation helped (V56). **Next test, only after `precision-dev`:** the second operation from several origins with the first told (is evidence over origins enough?), then with the first one loosened.
+
+## V64. There is room for revising a discovery (locked screen, development, 00:13 UTC 2026-12-29)
+
+*The first version of the reader was faulty (R000047/F94): it chose the best diagnostic policy on the scored groups and crossed feedback only at four lots. Its run was stopped unread.* Repaired: pair locked on 48 practice groups, applied unchanged to 64 groups on held-out mechanisms; rows `SCREEN_revise.json`, lock `LOCK_revise.json`.
+
+| Loss plus price | all | holds | reversed | other | no value |
+|---|---|---|---|---|---|
+| exact mixture over changes, buys as the first lot says (diagnostic) | .552 | .433 | .453 | .915 | .407 |
+| cheap control locked: donor inside, residual gate outside, 6 lots | .673 | .462 | .884 | .881 | .467 |
+| the same gate, buying as the first lot says | .668 | .413 | .914 | .938 | .407 |
+| always retain, no lots | 1.084 | .401 | 2.036 | 1.490 | .407 |
+| always discard, 4 lots | 1.073 | .993 | 1.083 | 1.057 | 1.158 |
+
+Diagnostic over cheap +.121 [.108, .135], 18%; over itself hearing another recipient +.671 [.609, .732]; crossed it is far behind the cheap control. Retaining over discarding: +.553 on *holds*, -.825 on *reversed*. **All three conditions for room are met.** On a second set (sealed packet V1, 96 groups) the locked pair gives +.095 [.082, .108], 14%.
+**Reading.** Nearly the whole room is in *reversed* (.43 and .38): knowing the structure and changing its use beats learning anew from 24 rows. On *other* the diagnostic is a little worse than the cheap control (-.034, -.080), since it buys fewer lots and spreads belief over renamings. One telling lot of four labels is mostly enough.
+**Not shown:** that any learner of ours does this. The diagnostic is ordinary inference over changes a person listed.

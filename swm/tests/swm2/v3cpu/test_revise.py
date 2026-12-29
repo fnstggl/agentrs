@@ -68,3 +68,23 @@ def test_a_policy_that_does_not_listen_gains_nothing_from_its_own_answers():
         assert k["diagnostic"].startswith("diagnostic") and not k["cheap"].startswith(("diagnostic", "told"))
         o = M.read(f, {"cheap": k["cheap"], "diagnostic": "diagnostic 0"})
         assert o["diagnostic over itself with crossed feedback"]["all"] == [0, 0, 0] and not o["room"]["listening is needed (lead over cheap gone when the same rule hears another recipient)"]
+
+
+def test_the_packet_is_judged_by_kind():
+    pub, rep, prv = RV.pack(b"x", 3, E.HELD_FAM)
+    assert set(pub) == {"seed", "d", "k", "donor_y", "first", "first_y", "lots", "asked"} and rep["replies"].shape == rep["crossed"].shape == (3, 4, 2, RV.LOT * RV.LOTS)
+    lp = np.full((2, 3, 4, RV.ASKED, 4), -np.inf)
+    for g in range(3):
+        k = int(pub["k"][g])
+        lp[:, g, :, :, :k] = -np.log(k)
+        for i in range(4):
+            if prv["kind"][g, i] == 1:                                                       # the second arm knows the reversed recipient
+                lp[1, g, i, :, :k] = np.log(.02 / max(k - 1, 1))
+                lp[1, g, i, np.arange(RV.ASKED), prv["yq"][g, i]] = np.log(.98)
+    lots = np.zeros((2, 3, 4, 2), int)
+    lots[1, ..., 0] = 2
+    o = RV.judged(pub, prv, lp, lots, ["none", "knows"], ["none"])
+    c = o["over"]["knows over none"]
+    assert c["reversed"][0] > .4 and c["holds"] == [-.02] * 3 and o["lots by kind"]["knows"] == [2] * 4
+    with pytest.raises(RV.Refused):
+        RV.judged(pub, prv, lp + .1, lots, ["none", "knows"], ["none"])

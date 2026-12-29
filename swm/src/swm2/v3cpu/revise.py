@@ -92,3 +92,26 @@ def compare(L, lots, a, b):
     n = {q: L[q] + PRICE * lots[q] for q in (a, b)}
     d = n[b] - n[a]
     return {"all": interval(d.mean(1)), "relative": round(float(d.mean() / n[b].mean()), 4), **{k: interval(d[:, i]) for i, k in enumerate(KINDS)}}
+
+
+def pack(secret, n, fams):
+    """``n`` groups drawn with a secret -> what is open, the replies (to be read through ``Host`` only), what stays with the judge"""
+    G = [group((secret, i), fams) for i in range(int(n))]
+    pub = {q: np.stack([g[0][q] for g in G]) for q in G[0][0]}
+    rep = dict(replies=np.stack([g[1] for g in G]), crossed=np.stack([g[1][crossed(g[2]["kind"])] for g in G]))
+    return pub, rep, {q: np.stack([g[2][q] for g in G]) for q in G[0][2]}
+
+
+def judged(pub, prv, logp, lots, arms, cheap):
+    """``logp`` [arms, groups, 4, ASKED, 4] log probabilities (-inf beyond k), ``lots`` [arms, groups, 4, 2] lots bought of either name -> loss plus price by kind, every arm over every arm named in ``cheap``"""
+    lp, G = np.asarray(logp, float), len(prv["kind"])
+    if lp.shape != (len(arms), G, 4, ASKED, 4) or np.abs(np.exp(lp).sum(-1) - 1).max() > .001 or np.min(lots) < 0 or np.max(lots) > LOTS:
+        raise Refused("shape, sum of probabilities or number of lots")
+    L, N = {}, {}
+    for a, name in enumerate(arms):
+        l = -np.maximum(np.take_along_axis(lp[a], prv["yq"][..., None].astype(int), -1)[..., 0], np.log(1e-4)).mean(-1)
+        order = np.argsort(prv["kind"], 1)
+        L[name], N[name] = np.take_along_axis(l, order, 1), np.take_along_axis(np.asarray(lots[a]).sum(-1), order, 1).astype(float)
+    tell = {name: np.take_along_axis(np.take_along_axis(np.asarray(lots[a]), prv["telling"][:, None, None], -1)[..., 0], np.argsort(prv["kind"], 1), 1).mean(0).round(2).tolist() for a, name in enumerate(arms)}
+    return {"loss with price": {a: [round(float((L[a] + PRICE * N[a]).mean()), 4), *(L[a] + PRICE * N[a]).mean(0).round(4).tolist()] for a in arms}, "telling lots by kind": tell, "lots by kind": {a: N[a].mean(0).round(2).tolist() for a in arms},
+            "over": {f"{a} over {b}": compare(L, N, a, b) for a in arms for b in cheap if a != b}}

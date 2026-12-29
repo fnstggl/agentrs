@@ -1,0 +1,14 @@
+{
+ "what": "when should a discovery be revised (R000046/F93, R000047/F94), development",
+ "public": "REVISE_V1_public.npz",
+ "replies": "REVISE_V1_replies.npz (only through revise.Host, one receipt a purchase)",
+ "groups": 96,
+ "public_digest": "1b8b5bb03ee5e877e57b82ea9a632ccc012401b8b93c74ee751a37b75a4641f8",
+ "replies_digest": "247e8a843507d1c380d0252bd0a0875af54f7e5f1f3279b175719d9144d7ea57",
+ "private_digest": "2eb1fce03fb7f82939bf94768d56f6fe616031889f3dbe5b4eaae88108333520",
+ "key_sha256": "1e2adb0cd56016f92fe4eebe685752dc5f39cc9cadba105913ee318d2e18792a",
+ "answers": "logp [arms, 96, 4, 256, 4] log probabilities, -inf beyond k; lots [arms, 96, 4, 2] lots bought of name 0 and 1; arms [names]",
+ "judge": "experiments/swm3/v3cpu/revise.py: judge",
+ "locked pair": "LOCK_revise.json",
+ "rule": "loss plus .01 a lot; advance needs: at least a tenth below 'cheap' with lower bound above zero, lower loss on 'reversed', at most 2% worse on 'holds', gain gone in the same policy hearing 'crossed' replies; if only equal to 'mixture', credit goes to ordinary inference. Fixed before any answer"
+}
