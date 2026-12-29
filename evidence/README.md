@@ -9,6 +9,10 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Keeping competing explanations](compact.md) tests fresh executable programs and repeat practice in 20 new histories. The committee helps. The distinct-practice claim fails.
+
+[Diagnosing overconfidence](grammar.md) reconstructs all 3,072 simulated choices and learns a prior over program composition.
+
 [Fresh test of simulated measurements](belief.md) failed the promotion rule. The cheaper reference reopens search after receiving the answer.
 
 [Predicting the result of a measurement](imagined.md) compares simulated program changes with real observations and diagnoses overconfidence.
