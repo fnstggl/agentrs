@@ -1394,3 +1394,22 @@ Learned belief over the network: 256 rows -.021 [-.037, -.005], 1024 rows +.001 
 **What it means.** The learner starts without any operation, any trained space, names, number of operations or places, and is told nothing about which problem uses which. This removes the objection of V84 (one lucky operation, a pre-trained space). Written expectations: 1 right (.12 to .18, .07 to .12), 2 half as large as expected (.07, .05), 3 right, 4 smaller (.06), 5 and the fall right.
 **What it does not mean.** Built in by me: labels hang on two quantities, each a function of one pair of inputs, the same operation in both at birth; the readout. Drawn operations that one input or straight lines explain were thrown away. Experience costs 16,384 labels and about 12 minutes of a core a life; the conventional rival never sees those labels (it has no way to use them; a rival that shares a representation across problems is the open control). At 8 rows the words cost .009.
 **Next cause to remove:** the fall after 128 rows. A frozen word cannot use the 1024 labels of the present problem to correct itself; the learner does so while living (*moved a little to this problem*), but its tests did not. That is the cheapest falsifier.
+
+## V92. Packet V8, practice: the committed change itself pays after both refits; experience improves the tables, and the decision only where the same tables carry it out (15:55 UTC 2026-12-29; R000073 to R000075; practice, keys open, no confirmation)
+
+The GPU worker's ordinary reader (nothing learned but my founder's words) returned changes and purchases for 96 groups of 24 histories; **my judge carried them out itself** (`fork.py replay`, `RESULT_V8_practice_crossing.json`): own units, a fresh learner on the bought 16 rows, then the same change on the common 32. Agreement with their own deployment, recipient by recipient: correlation .93 to .97, the same reading of the donor in 94% and 91%. Histories as units, *changed* = rebound and swapped:
+
+| Gain in loss | own 16 rows | common 32 rows |
+|---|---|---|
+| live change over keep on the same rows, changed / stable, new bank | **+.075 [.058, .093]** / -.000 | **+.094 [.068, .121]** / +.000 |
+| over the change decided from the next recipient's replies, changed | +.074 [.056, .093] | +.096 [.071, .122] |
+| new over replayed bank, changed / stable | +.025 [.007, .043] / +.039 [.012, .067] | +.034 [.004, .065] / +.055 [.018, .091] |
+| of it by the change (gain over keep), *open* / *knowing* prior | +.015 [-.001, .031] / +.024 [.008, .040] | +.024 [-.001, .049] / +.031 [.007, .055] |
+| **decision** new over replay on offers 0 to 7, tables fixed, mean of both executors, changed | +.012 [.004, .020] | +.014 [.004, .024] |
+| the same beyond crossed replies | +.012 [.004, .020] | +.013 [.002, .024] |
+| ... new tables carry it out | +.028 [.014, .043] | +.030 [.014, .046] |
+| ... **replayed tables carry it out** | **-.005 [-.011, .000]** | **-.003 [-.011, .007]** |
+| **tables** new over replay, decision fixed, changed / stable | +.019 [.008, .031] / +.032 [.009, .056] | +.021 [.004, .039] / +.049 [.015, .083] |
+
+**Verdict on F123.** The mean over both executors passes, **but the advantage exists only with the new tables**; carried out with the replayed ones it is gone (swapped even -.012 [-.021, -.003]). What helps is that the tables which decide are the tables which act. And the clause on harm fails at 32 rows on chance purchases (stable: .007, bound .013 against .01; live purchases: none). So **no credit for better decisions by experience: representations only are carried on** into the composition test, as the reviewer's rule says.
+**Two further facts.** (1) *The refit throws knowledge away:* the donor's law under the committed change, only units moved by the 32 labels, has .431 / .730 / .774 (stable, rebound, swapped) against .682 / .803 / .799 for a fresh learner on the same rows. A changed law should be carried on, not learned anew. (2) In their *knowing* files the first-eight changes equal those of *open*; the comparison of the two priors rests on the live purchases only.
