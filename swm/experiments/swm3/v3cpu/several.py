@@ -1,5 +1,6 @@
 """Is there room for a learned proposer of edits when several happen at once? (results/swm3/v3cpu/DESIGN_REVISE.md, third part)
-  several.py run practice|test GROUPS SALT OUT.jsonl ; several.py read OUT.jsonl"""
+  several.py run practice|test GROUPS SALT OUT.jsonl ; several.py read OUT.jsonl
+  several.py bound GROUPS SALT OUT.jsonl     what many labels would give the same averaging search (*told* is no upper bound: averaging calibrates); same groups as ``run test``"""
 import json
 import os
 import sys
@@ -67,6 +68,37 @@ def group(part, salt, i):
     return dict(group=i, d=D["d"], k=k, kinds={CP.SEVERAL[prv["kind"][r]]: recipient(f, D, r, prv, np.random.default_rng([i, r])) for r in range(4) if CP.SEVERAL[prv["kind"][r]] != "no value"})
 
 
+def bound(salt, i):
+    """Outside questions in halves: 96 of them with their labels go to the search, the other 96 judge; beside it the search with 2, 4, 6 lots and *told*, judged on the same half"""
+    pub, host, prv = CP.group(("test", "several", int(salt), i), E.HELD_FAM)
+    X, k, d, t, out = RV.inputs(pub["seed"], pub["d"], RV.DONOR + 2048), int(pub["k"]), int(pub["d"]), int(prv["telling"]), {}
+    f = CP.donor(X[:RV.DONOR], pub["donor_y"], k)
+    for r in range(4):
+        kind = CP.SEVERAL[prv["kind"][r]]
+        if kind == "no value":
+            continue
+        at, y = pub["asked"][r], prv["yq"][r].astype(int)
+        o = np.flatnonzero(prv["side"] * X[at][:, prv["column"]] > 0)
+        a, b = o[::2], o[1::2]
+        true, m = (tuple(int(q) for q in prv["src"][r][:d]), tuple(int(q) for q in prv["sign"][r][:d])), prv["map"][r][:k]
+        told, q = np.zeros((len(b), k)), f(CP.view(X[at[b]], true))
+        for c in range(k):
+            told[:, m[c]] += q[:, c]
+        v = {"told": RV.loss(.98 * told + .02 / k, y[b])}
+        for n in LOTS:
+            v[str(n)] = RV.loss(CP.Search(f, X[pub["lots"][t][:n * RV.LOT]], host[r, t][:n * RV.LOT], k).beam(32).answer(X[at[b]]), y[b])
+        rows, lab = np.r_[pub["lots"][t], at[a]], np.r_[host[r, t], prv["yq"][r][a]]
+        v["many"] = RV.loss(CP.Search(f, X[rows], lab, k).beam(32).answer(X[at[b]]), y[b])
+        out[kind] = v
+    return dict(group=i, kinds=out)
+
+
+def read_bound(f):
+    R = [json.loads(l) for l in open(f)]
+    c = lambda q, a: np.array([r["kinds"][q][a] for r in R])
+    return {q: {"loss": {a: round(float(c(q, a).mean()), 3) for a in ("told", "2", "4", "6", "many")}, **{f"many over {n} lots": [*RV.interval(c(q, n) - c(q, "many")), f"{100 * (1 - c(q, 'many').mean() / c(q, n).mean()):.0f}%"] for n in ("2", "4", "6")}} for q in R[0]["kinds"]}
+
+
 def read(f):
     R = [json.loads(l) for l in open(f)]
     P, o = ("told", "keep", "listed", "greedy", "beam 8", "beam 32", "beam 32 with the truth among its states", "random"), {"groups": len(R)}
@@ -88,5 +120,11 @@ if __name__ == "__main__":
             for i in range(int(sys.argv[3])):
                 h.write(json.dumps(group(sys.argv[2], sys.argv[4], i)) + "\n")
                 h.flush()
+    elif sys.argv[1] == "bound":
+        with open(sys.argv[4], "a") as h:
+            for i in range(int(sys.argv[2])):
+                h.write(json.dumps(bound(sys.argv[3], i)) + "\n")
+                h.flush()
+        print(json.dumps({"read_with": receipt, **read_bound(sys.argv[4])}, indent=1))
     else:
         print(json.dumps({"read_with": receipt, **read(sys.argv[2])}, indent=1))

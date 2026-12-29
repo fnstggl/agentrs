@@ -986,7 +986,15 @@ Loss without the price of lots; *told* = the donor's function at the true edited
 | four edits, 2 / 4 / 6 lots | .695 | .858 / .789 / .807 | .852 / .758 / .773 | .846 / .744 / .729 | .844 / .736 / .718 | .846 / .744 / .731 | 18% / **6%** / 3% |
 
 **Rule: told over beam 32 less than 10% at 4 lots on both: no room, the world is dropped**, for the GPU worker and for me. The search found a state at least as good as the truth in **100%** of the cases, with every purse; random states with the same number of calls are level with the beam (+.000 to +.014). So where something is left (four edits, 8 labels, 18%), **labels are missing, not search**; only knowing beforehand which edits are likely could help.
-**A flaw of my bound, found in the table:** *told* is no upper bound. On *holds* the average over found states is better than the donor itself (.695 against .812): averaging many slightly edited versions of an overconfident function calibrates it. The verdict rests on that comparison being too lenient towards the search, if anything; on *four edits* at 4 lots the truth added to the states changes nothing (+.000).
+**A flaw of my bound, found in the table:** *told* is no upper bound. On *holds* the average over found states is better than the donor itself (.695 against .812): averaging many slightly edited versions of an overconfident function calibrates it. On *four edits* at 4 lots the truth added to the states changes nothing (+.000).
+**Correction, 02:13 UTC, same day.** I had concluded here that the verdict errs on the lenient side. It is the other way round: a bound that is too weak hides room. Measured with a fair one (`several.py bound`, 40 of the same groups; the same averaging search gets 96 further labels, other questions judge; `SCREEN_several_bound.json`):
+
+| Many labels over the search with | 2 lots | 4 lots | 6 lots |
+|---|---|---|---|
+| two edits | +.133 [.051, .215], 17% | -.007 [-.062, .048] | -.024 [-.073, .026] |
+| four edits | +.325 [.247, .403], 37% | **+.165 [.072, .258], 23%** | +.150 [.039, .261], 22% |
+
+**Verdict now:** no room with two edits from 16 labels on. With *four edits* there is room, and it is of kind (L): the search always finds states as good as the truth, so a learned *proposer* stays closed, for both workers; what could help is knowing beforehand which edits are likely in a world, a prior learned over earlier recipients. The change of the bound came after seeing the result and is marked as such; a campaign on it would need fresh groups.
 
 ## V68. `precision-dev`: an invented operation gets better with every origin, by searching again; loosening adds nothing; ordinary training is as good (development, four operations x four trainings, 02:03 UTC 2026-12-29; independent verifier still due)
 
@@ -1002,3 +1010,21 @@ Loss at 32 rows after 1 / 2 / 4 / 8 / 16 origins of the operation:
 No operation 1.309, the nearest given one 1.066, true 0.934. With graphs the learner found itself: 1.147 to 1.104 (none 1.223, true 1.090).
 **Decisions as written.** (1) Growth, 16 over 1 origin: **SUPPORTED**, +.119 [.104, .134]; on found graphs +.043 [.021, .065]. (2) Revision over climbing at 16: **SUPPORTED**, +.056 [.025, .087]; found +.015 [.004, .026]. All of it is the second search: loosened over searched again +.004 [-.008, .016]. (3) Better than ordinary training at 2 and 4 origins: **INCONCLUSIVE**, -.029 [-.086, .027] and -.001 [-.087, .084], means at or below zero. So, as the design says: *a conventional network with grouped origins and known pairs does the same, and what remains of the mechanism is finding groups and pairs* (V65: groups found without labels).
 **Consequences.** Searching again goes into the stream's memory; loosening is dropped. Since V53 climbing had been the limit, not the space: *nearer* 1.262 to 1.139 with experience, *angle* 1.108 to .976. The true operation is still .086 ahead with true pairs, .015 on found graphs: **with found graphs the pairs are now the larger lack** (only 59% of them had a slot for the operation).
+
+## V69. Packet V4: an ordered edit survives a fresh readout, in both workers' programs (development, 96 sealed groups, judged by the rule fixed before; 02:14 UTC 2026-12-29)
+
+*Roles exchanged*: A(a, b), not symmetric, reads (b, a) outside; the set of active columns stays the same. The GPU worker locked its answers (`7bb005ad...`) before I judged them. `RESULT_roles-v4.json`.
+
+| On *roles exchanged* | mine | GPU worker's |
+|---|---|---|
+| refit with the edit over refit with the donor's order | **+.120 [.104, .135]** | **+.365 [.328, .401]** |
+| over all class maps | +.136 [.116, .157] | +1.140 [1.018, 1.262] |
+| over the edit chosen from another recipient's replies | +.058 [.041, .074] | +.185 [.138, .233] |
+| over the blind choice | (not run) | +.113 [.096, .130] |
+| edit restored against edited; symmetric pair turned | 0; 0 | 0; 0 |
+| *holds* | -.004 [-.008, .000] | .000 |
+| kept function over refit | +.122 [.099, .145] | +.356 [.320, .391] |
+
+**Rule met:** order carries over even when every weight of the readout is new, if the *operation* in the node is known. Kept functions are worth as much again on top. With V62 and V66: what is worth keeping of a discovery is, in this order, the function, then which argument is which; a mask or wiring filled with random numbers is worth nothing.
+**Credit:** four orders are listed and weighed, so none for a learner. **Open in F96:** the edit was rebuilt by a program of its own, not by the live researcher's `episode.deploy`, whose language has no node for a table over two columns.
+**Harm:** on *other law* the kept function without a way out is catastrophic in both programs (1.36 and 2.66 against .97 for maps with a few-row fallback): every use of a kept function needs the alternative "none of it".
