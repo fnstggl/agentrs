@@ -38,6 +38,7 @@ def signals(X,y,offers,available,pred,prob,winner,loss):
 
 
 class Ask:
+    uses_reweighted_predictions=True
     def __init__(self,mode,weights=None,record=False):
         self.mode=mode
         self.weights=weights

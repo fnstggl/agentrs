@@ -23,6 +23,8 @@ class Explore:
     carry: bool=False
     screen_once: bool=False
     inquire: object=None
+    grammar: object=None
+    transfer: str="both"
 
 
 def edits(policy):
@@ -108,6 +110,9 @@ def run(bank,h,p,budget):
     used=torch.zeros(len(h.offers),dtype=torch.bool)
     coarse,emit=compile_coarse(bank,x)
     delta,prior=edits(p)
+    bias=None if p.grammar is None else p.grammar.log_ratio(x.shape[1],p.transfer)
+    if bias is not None and p.inquire is not None and not getattr(p.inquire,"uses_reweighted_predictions",False):
+        raise ValueError("acquisition rule must respect the structural prior")
     ops=E.move(bank[1],delta)
     trace=[]
     fits=refreshes=proposed=0
@@ -117,7 +122,11 @@ def run(bank,h,p,budget):
             losses=A.fit(coarse[:,:,ix],h.y,.03)[0]
             fits+=losses.numel()
             refreshes+=1
-            keep=losses.amin(0).topk(p.width,largest=False).indices.tolist()
+            rank=losses.amin(0)
+            if bias is not None:
+                temp=max(.005,1.6*float(rank.min())/(len(ix)-2))
+                rank=rank-temp*bias
+            keep=rank.topk(p.width,largest=False).indices.tolist()
             if k:
                 # Save only the signed wiring. Re-estimate the operation and
                 # refit the readout exactly as for every competing hypothesis.
@@ -131,6 +140,8 @@ def run(bank,h,p,budget):
         fits+=len(loss)
         temp=max(.005,1.6*float(loss.min())/(len(ix)-2))
         logw=-loss/temp+prior.log().repeat(p.width)
+        if bias is not None:
+            logw=logw+bias[keep].repeat_interleave(len(delta))
         prob=logw.softmax(0)
         pred=a*values[:,start:]+b
         mu=prob@pred
