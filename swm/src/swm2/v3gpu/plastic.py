@@ -230,4 +230,6 @@ def run(agent,env,policy,budget,memory,intervention):
         a=torch.where(live,action,-1)
         x,y=env.pay(a,budget)
         s.observe(a,x,y,p)
+    if getattr(agent,'builder',None) is not None:
+        return agent.builder.finish(s,graphs),s.events,s
     return export(graphs,mode),s.events,s

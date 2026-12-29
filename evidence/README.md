@@ -1,0 +1,106 @@
+# AgentRS evidence branch
+
+These are public CPU research experiments. They have no access to a sealed
+packet. They neither launch nor modify a registered worker campaign. They
+cannot count as an independent approval of the authors' own results.
+Use the repository root. Python 3.12, PyTorch 2.8.0 CPU and NumPy 2.3.5
+were used here. The scripts put the upstream experiment and source paths
+on sys.path. Use one CPU thread per process for the many small fits.
+
+## Reproduction
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+python evidence/replay.py --out replay.json
+for i in 0 32 64 96
+do
+    python evidence/recover.py "$i" "$((i+32))" > "rec$i.log"
+done
+python evidence/summarize.py rec0.log rec32.log rec64.log rec96.log > recovery.json
+
+python evidence/panels.py practice 923001 160 64
+python evidence/panels.py familiar 924001 80 base 0 64
+python evidence/panels.py novel 925001 80 base 0 64 --novel
+python evidence/selector.py practice.npz familiar.npz novel.npz > panels.json
+
+python evidence/interact.py actions 926001 96
+python evidence/live.py actions.npz live_familiar.json 928001 24
+python evidence/live.py actions.npz live_novel.json 927001 24 --novel
+python evidence/routing.py train_r 930001 80
+python evidence/routing.py test_r 931001 80 --novel
+python evidence/compare_routes.py train_r.npz test_r.npz > routes.json
+python evidence/test_plastic.py -v
+```
+
+The NPZ files are local intermediate practice and evaluation caches. No
+weights or worker packets are distributed. Times will vary. Use new seeds
+for subsequent claims. Keep batches of four donors, as the seed advances
+by one for every four groups. Only the exploratory tw0 replay reuses a
+published seed. None of the new tests are registered confirmations.
+
+## What was measured
+
+* replay.json reproduces the outside-question loss for the original 128
+  pairs. The action with greatest posterior probability divides edit mass
+  among 96 alternatives. The likelihood-only diagnostic removes the prior
+  before comparison. Forcing an edit is privileged on this all-change set.
+  The cleaner-table arms use generator knowledge. The original study was
+  at 2857605f739fbfed6f2c920baf17ad8139981455. The evidence branch starts at
+  f29d5985eaab0a4392d583bf1164e4289da2172b and retains the default bank path.
+* recovery.json repeats that exercise with the same donor data and fresh
+  refits, learning templates from 64 extra independent banks of 12 noisy
+  tables each. The algorithm aligns signs and transposes, learns covariance
+  of likely distractors and collapses related observations. Exact source
+  grid, availability of multiple views, the allowed symmetries and two
+  feature slots are supplied assumptions. No operation names, sharper
+  tables or query targets enter the repair. Rows follow replay.json.
+* panels.json changes the benchmark. It uses 96 donor labels instead of
+  1,024, a five-way mixture, six fixed outside purchases and **all**
+  questions. Compare within the same panel only. Two changes replace
+  different operations in the same node. One changes the readout while
+  preserving the operations. One uses a new raw input with quantile cuts.
+  The last case is purposefully simple. Novel means eight disjoint operation
+  functions in the same simulator. The decision receives no kind label.
+  base means unchanged tables, 0 is peer alignment with zero historical
+  banks, and 64 uses peer alignment plus the historical memory. Every
+  head uses the same regularized kernel solver on the recipient's own rows.
+  The prior arm is the practice-best fixed choice among keep, split, and
+  raw. Cross-gate borrows only the mode, retaining the recipient's own
+  edit. Neither one is a full feedback-blind investigator. The CV feature
+  uses the solver's jackknife scores with shared normalization and tuning.
+* live files use the full episode dispatcher with a different training
+  objective. A GRU learns relative fresh-refit losses. A second GRU learns
+  expected change in that loss plus future value less 0.01 per lot via six
+  fitted value iterations. Training uses randomized paths and both possible
+  next actions from each state. This is offline policy fitting. At test time
+  it can stop, sample inside or sample outside. The same recipient faces
+  opposite sets of questions in separate resets. Blind masks question mix
+  during buyer training and inference. Cross flips that mix at inference.
+  Both retain the same trained reader. Overlap buys six times where the
+  questions are, fixed always buys outside, pool and cv use overlap
+  purchases with simpler structural decisions. Priced loss charges labels
+  only. CPU times include batched inference even for stopped peers.
+* routes.json evaluates input subset induction. Each candidate has a fresh
+  fit, and the ranking network uses only features from purchased evidence.
+  It can independently choose the inside and outside graphs. The learner
+  chooses from shared and edited features, a continuous combination,
+  separate readouts and a generated order of raw inputs at four widths.
+  Candidate scores come from training-fit diagnostics. The learner was
+  optimized for future losses on practice tasks. Uniform averages the
+  candidates' probabilities. Fixed rank chooses a constant candidate
+  index per side and evidence size on practice, retaining within-task
+  induction. The fixed-purchase comparison caches all candidate outcomes.
+  The live dispatcher supports the exported architecture via agent.builder.
+  The integration tests compare every output type against a direct refit.
+
+Reported intervals resample whole donor groups 5,000 times, conditional
+on training, simulators and operator sets. They do not account for multiple
+comparisons or variation between training runs. Each JSON states its
+group order or grouping. A gain is comparator loss minus learner loss.
+Timings are process CPU seconds for the indicated phases. Evaluation
+sweeps include unselected alternatives. Import time, implementation work,
+failed pilots, and opportunity cost have not been aggregated. This is
+neither compute-matched training nor a demonstrated all-in speedup.
+These programs use an engineered grammar, an explicit sign boundary and
+a supplied observation model. Open-ended invention, continual acquisition,
+human efficiency and recursive improvement require separate evidence.
