@@ -1613,3 +1613,20 @@ Gain of memory in loss, bundle of 16, [95% over 16 blocks]; own fit / common fit
 **Limitation.** One known part of two saves little. **Explanations:** (A) what costs labels is learning functions, so with both parts known a new composition is found from few labels; (B) what costs labels is finding out WHERE and WHICH (24 places x ideas), then known parts save little until many labels are in.
 **First trial** (32 streams, practice seed 9900, old reader): belief after 8, 16, 32, 64 bought labels .738, .613, .551, .538 with memory, .804, .790, .798, .777 without. **Not used:** the reading without memory was too weak (at 64 labels the same reader with 16 times the work goes from .907 to .775 on chance rows).
 **Reader for all arms, repaired before any judged problem:** labels let in by small steps (each problem at its own pace), moves along the slope of the proof, 256 chains: .769 to .790 at 64 chance labels for a sixth of the work, .928 at 16 (longest old one .932). A second trial with it fixes the donor's rows in the fit for every arm; then the rule follows here.
+
+**Second trial, repaired reader** (`toyp3`, same 32 practice streams, *waves*; bought labels 8, 16, 32, 64):
+
+| | belief | bundle, donor's rows in the fit | one graph, without them |
+| --- | --- | --- | --- |
+| without memory | .794 .767 .717 .629 | .835 .825 .751 .670 | 1.065 1.016 .979 .840 |
+| memory | .709 .630 .562 .512 | .753 .671 .597 .543 | 1.041 .971 .828 .693 |
+| memory, twin's replies | .833 .887 .948 1.12 | .890 .931 .953 .988 | 1.027 .998 .960 .926 |
+
+Place and both ideas right in the one graph: 22, 41, 59, 75%. Belief that both parts are old, joined / never met: .31/.18, .48/.10, .59/.06, .70/.00: unlike round 46 the labels do tell whether memory fits.
+**Rule (18:43 UTC, before seeds 9400, 9500; `parts.py pt48 seed=9300 streams=128 steps=100`).** Kinds apart; bundle (512 donor's rows in every arm's fit) and one graph (none) apart; 16 blocks, 95%.
+- **P1, parts:** *joined*: memory over scratch, one part, foreign, crossed and keep, all above zero after 16, 32, 64 labels (one graph: 32, 64).
+- **P2, price:** memory after 32 bought labels over scratch after 64, above zero: better with half of them (40 against 72 labels of the recipient). A quarter suffices if memory after 16 against scratch after 64 has its lower bound above -.02.
+- **P3, harm:** *never met*: loss against scratch, each with its own rows, upper bound below .02 at every number of labels (.01 cannot be shown with 128 streams).
+- **Cost told beside it:** 192 labels of history a stream, so 4 to 6 new problems until they are paid back; reading time of every arm.
+**Given by me, not found:** that quantities are functions of two others, the 24 places, equal odds of the four populations, the readout law of the donor. Found from labels: the two operations, which problems share them, where and in which order they stand.
+**What follows.** P1 and P2 for the bundle: known parts make new problems cheap; next level: the composition itself is kept as a word and used inside a deeper one, where the search grows and a learned proposer could earn a place (round 49). For one graph too: a graph worth handing over, the ground F128 asks for. P1 fails: (B) holds, work on finding places.
