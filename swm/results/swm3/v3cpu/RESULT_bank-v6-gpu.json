@@ -1,0 +1,724 @@
+{
+ "read_with": {
+  "rev": "7be91ded8faa070829967f34deea04cdd273cc73",
+  "digest": "b5bc32016ba450da13cde7dbeae70da40f490240ac2e1b4bf5b1c45f70181be7",
+  "role": "cpu",
+  "head": "a735c861d9d9342bfafafcec4a36745664916738",
+  "code": "9f561a0aadb6d050",
+  "seal": "77ecb66c62a1f661"
+ },
+ "answers_sha256": [
+  "8ce5d412e2fb64e68fb350a0611bdbe7148d8ea7f66869ea300b18c67be69b33",
+  "85aefca2b7ff48bb0acac7064187293238287faa57317586ef0296a8c9dd6a11"
+ ],
+ "groups": 128,
+ "loss, all five recipients, all questions": {
+  "gpu, bank 0: live": 0.618,
+  "gpu, bank 0: live, mixture": 0.5929,
+  "gpu, bank 0: cheap rule": 0.6021,
+  "gpu, bank 0: cheap rule, mixture": 0.5762,
+  "gpu, bank 0: all rows: choice": 0.6022,
+  "gpu, bank 0: all rows: mixture": 0.5762,
+  "gpu, bank 0: all rows: crossed choice": 0.8723,
+  "gpu, bank 0: all rows: crossed mixture": 0.8173,
+  "gpu, bank 0: all rows: donor's nodes": 0.8241,
+  "gpu, bank 0: all rows: swapped identity": 0.6797,
+  "gpu, bank 0: all rows: always the likeliest edit": 0.7146,
+  "gpu, bank 0: all rows: own table put back": 0.6022,
+  "gpu, bank 0: all rows: trained blind selector": 0.6508,
+  "gpu, bank 0: all rows: average replacement": 0.6896,
+  "gpu, bank 0: fresh: choice": 0.8168,
+  "gpu, bank 0: fresh: mixture": 0.7995,
+  "gpu, bank 0: fresh: crossed choice": 0.9499,
+  "gpu, bank 0: fresh: crossed mixture": 0.9331,
+  "gpu, bank 0: fresh: donor's nodes": 0.9159,
+  "gpu, bank 0: fresh: swapped identity": 0.8597,
+  "gpu, bank 0: fresh: always the likeliest edit": 0.8124,
+  "gpu, bank 0: fresh: own table put back": 0.8168,
+  "gpu, bank 0: fresh: trained blind selector": 0.8546,
+  "gpu, bank 0: fresh: average replacement": 0.9391,
+  "gpu, bank 0: no operations": 1.0535,
+  "gpu, bank 1: live": 0.55,
+  "gpu, bank 1: live, mixture": 0.5201,
+  "gpu, bank 1: cheap rule": 0.532,
+  "gpu, bank 1: cheap rule, mixture": 0.5028,
+  "gpu, bank 1: all rows: choice": 0.5322,
+  "gpu, bank 1: all rows: mixture": 0.5029,
+  "gpu, bank 1: all rows: crossed choice": 0.8933,
+  "gpu, bank 1: all rows: crossed mixture": 0.8294,
+  "gpu, bank 1: all rows: donor's nodes": 0.837,
+  "gpu, bank 1: all rows: swapped identity": 0.6463,
+  "gpu, bank 1: all rows: always the likeliest edit": 0.6836,
+  "gpu, bank 1: all rows: own table put back": 0.5322,
+  "gpu, bank 1: all rows: trained blind selector": 0.6092,
+  "gpu, bank 1: all rows: average replacement": 0.6365,
+  "gpu, bank 1: all rows: held choice": 0.5693,
+  "gpu, bank 1: all rows: held, swapped identity": 0.6594,
+  "gpu, bank 1: all rows: held, donor's nodes": 0.8282,
+  "gpu, bank 1: fresh: choice": 0.7921,
+  "gpu, bank 1: fresh: mixture": 0.7717,
+  "gpu, bank 1: fresh: crossed choice": 0.9502,
+  "gpu, bank 1: fresh: crossed mixture": 0.9332,
+  "gpu, bank 1: fresh: donor's nodes": 0.8997,
+  "gpu, bank 1: fresh: swapped identity": 0.8443,
+  "gpu, bank 1: fresh: always the likeliest edit": 0.7793,
+  "gpu, bank 1: fresh: own table put back": 0.7921,
+  "gpu, bank 1: fresh: trained blind selector": 0.8384,
+  "gpu, bank 1: fresh: average replacement": 0.9276,
+  "gpu, bank 1: fresh: held choice": 0.8113,
+  "gpu, bank 1: fresh: held, swapped identity": 0.856,
+  "gpu, bank 1: fresh: held, donor's nodes": 0.9105,
+  "gpu, bank 1: no operations": 1.0535,
+  "no operations": 1.049,
+  "all rows: true": 0.344,
+  "own rows: true": 0.7057,
+  "rough, all rows: choice": 0.6905,
+  "rough, all rows: mixture": 0.6574,
+  "rough, all rows: crossed choice": 0.9016,
+  "rough, all rows: crossed mixture": 0.8474,
+  "rough, all rows: swapped identity": 0.7701,
+  "rough, all rows: average replacement": 0.6872,
+  "rough, all rows: donor's nodes": 0.8047,
+  "rough, all rows: matched": 0.7383,
+  "rough, all rows: pooled choice": 0.6873,
+  "rough, all rows: told class": 0.6546,
+  "rough, all rows: told class and node": 0.6521,
+  "rough, all rows: told class, node and word": 0.6492,
+  "rough, own rows: choice": 0.856,
+  "rough, own rows: mixture": 0.8459,
+  "rough, own rows: crossed choice": 0.9712,
+  "rough, own rows: crossed mixture": 0.9589,
+  "rough, own rows: swapped identity": 0.9065,
+  "rough, own rows: average replacement": 0.9486,
+  "rough, own rows: donor's nodes": 0.9349,
+  "rough, own rows: matched": 0.8877,
+  "rough, own rows: pooled choice": 0.854,
+  "rough, own rows: told class": 0.8393,
+  "rough, own rows: told class and node": 0.8387,
+  "rough, own rows: told class, node and word": 0.8403,
+  "sharp, all rows: choice": 0.595,
+  "sharp, all rows: mixture": 0.5682,
+  "sharp, all rows: crossed choice": 0.8478,
+  "sharp, all rows: crossed mixture": 0.802,
+  "sharp, all rows: swapped identity": 0.6978,
+  "sharp, all rows: average replacement": 0.6123,
+  "sharp, all rows: donor's nodes": 0.7379,
+  "sharp, all rows: matched": 0.6546,
+  "sharp, all rows: pooled choice": 0.5938,
+  "sharp, all rows: told class": 0.5608,
+  "sharp, all rows: told class and node": 0.5607,
+  "sharp, all rows: told class, node and word": 0.5547,
+  "sharp, all rows: held choice": 0.6449,
+  "sharp, own rows: choice": 0.8204,
+  "sharp, own rows: mixture": 0.8138,
+  "sharp, own rows: crossed choice": 0.9531,
+  "sharp, own rows: crossed mixture": 0.9435,
+  "sharp, own rows: swapped identity": 0.8839,
+  "sharp, own rows: average replacement": 0.9319,
+  "sharp, own rows: donor's nodes": 0.9116,
+  "sharp, own rows: matched": 0.8638,
+  "sharp, own rows: pooled choice": 0.8199,
+  "sharp, own rows: told class": 0.8041,
+  "sharp, own rows: told class and node": 0.8042,
+  "sharp, own rows: told class, node and word": 0.8057,
+  "sharp, own rows: held choice": 0.8463,
+  "rough, all rows: blind selector": 0.7588,
+  "rough, own rows: blind selector": 0.9333,
+  "sharp, all rows: blind selector": 0.712,
+  "sharp, own rows: blind selector": 0.9148
+ },
+ "lots": {
+  "gpu, bank 0: live": 2.98,
+  "gpu, bank 0: live, mixture": 2.98,
+  "gpu, bank 0: cheap rule": 4.8,
+  "gpu, bank 0: cheap rule, mixture": 4.8,
+  "gpu, bank 1: live": 2.92,
+  "gpu, bank 1: live, mixture": 2.92,
+  "gpu, bank 1: cheap rule": 4.8,
+  "gpu, bank 1: cheap rule, mixture": 4.8
+ },
+ "rough, all rows": {
+  "identity (replaced twins, outside)": {
+   "choice over donor's nodes": [
+    0.5798,
+    0.4925,
+    0.6671
+   ],
+   "choice over crossed choice": [
+    0.4573,
+    0.3801,
+    0.5345
+   ],
+   "choice over swapped identity": [
+    0.387,
+    0.3136,
+    0.4604
+   ],
+   "choice over trained blind selector": [
+    0.2296,
+    0.1795,
+    0.2797
+   ],
+   "always the likeliest edit over choice": [
+    -0.0411,
+    -0.0715,
+    -0.0108
+   ]
+  },
+  "deciding (all five, all questions)": {
+   "choice over donor's nodes": [
+    0.222,
+    0.1962,
+    0.2477
+   ],
+   "choice over crossed choice": [
+    0.2702,
+    0.2392,
+    0.3011
+   ],
+   "choice over swapped identity": [
+    0.0775,
+    0.0627,
+    0.0922
+   ],
+   "choice over trained blind selector": [
+    0.0487,
+    0.0378,
+    0.0595
+   ],
+   "mixture over choice": [
+    0.026,
+    0.0215,
+    0.0305
+   ],
+   "mixture over donor's nodes": [
+    0.2479,
+    0.2215,
+    0.2744
+   ],
+   "mixture over trained blind selector": [
+    0.0747,
+    0.0636,
+    0.0857
+   ],
+   "always the likeliest edit over choice": [
+    -0.1125,
+    -0.1282,
+    -0.0967
+   ],
+   "always the likeliest edit over mixture": [
+    -0.1384,
+    -0.1554,
+    -0.1215
+   ],
+   "mixture over no operations": [
+    0.4773,
+    0.4464,
+    0.5081
+   ]
+  },
+  "always the likeliest edit over mixture, by kind": {
+   "holds": [
+    -0.0392,
+    -0.0517,
+    -0.0266
+   ],
+   "replaced A": [
+    -0.079,
+    -0.1054,
+    -0.0527
+   ],
+   "replaced B": [
+    -0.0796,
+    -0.0997,
+    -0.0596
+   ],
+   "other law": [
+    -0.494,
+    -0.5565,
+    -0.4314
+   ],
+   "no value": [
+    -0.0004,
+    -0.0008,
+    -0.0001
+   ]
+  },
+  "their mixture over mine, all": [
+   0.0812,
+   0.0676,
+   0.0947
+  ],
+  "their choice over mine, all": [
+   0.0883,
+   0.0725,
+   0.1041
+  ],
+  "own table put back gives the choice back": 0.0
+ },
+ "rough, own rows": {
+  "identity (replaced twins, outside)": {
+   "choice over donor's nodes": [
+    0.151,
+    0.1221,
+    0.1799
+   ],
+   "choice over crossed choice": [
+    0.1487,
+    0.118,
+    0.1794
+   ],
+   "choice over swapped identity": [
+    0.1386,
+    0.1064,
+    0.1709
+   ],
+   "choice over trained blind selector": [
+    0.0792,
+    0.0582,
+    0.1001
+   ],
+   "always the likeliest edit over choice": [
+    0.0209,
+    0.0082,
+    0.0336
+   ]
+  },
+  "deciding (all five, all questions)": {
+   "choice over donor's nodes": [
+    0.0992,
+    0.0842,
+    0.1141
+   ],
+   "choice over crossed choice": [
+    0.1332,
+    0.1123,
+    0.154
+   ],
+   "choice over swapped identity": [
+    0.0429,
+    0.0331,
+    0.0528
+   ],
+   "choice over trained blind selector": [
+    0.0379,
+    0.0287,
+    0.047
+   ],
+   "mixture over choice": [
+    0.0172,
+    0.0135,
+    0.021
+   ],
+   "mixture over donor's nodes": [
+    0.1164,
+    0.1024,
+    0.1304
+   ],
+   "mixture over trained blind selector": [
+    0.0551,
+    0.0462,
+    0.064
+   ],
+   "always the likeliest edit over choice": [
+    0.0043,
+    -0.0028,
+    0.0114
+   ],
+   "always the likeliest edit over mixture": [
+    -0.0129,
+    -0.0184,
+    -0.0074
+   ],
+   "mixture over no operations": [
+    0.2539,
+    0.2273,
+    0.2805
+   ]
+  },
+  "always the likeliest edit over mixture, by kind": {
+   "holds": [
+    -0.0098,
+    -0.0165,
+    -0.0032
+   ],
+   "replaced A": [
+    0.0018,
+    -0.0067,
+    0.0103
+   ],
+   "replaced B": [
+    -0.0033,
+    -0.0138,
+    0.0072
+   ],
+   "other law": [
+    -0.0564,
+    -0.074,
+    -0.0387
+   ],
+   "no value": [
+    0.0031,
+    -0.0067,
+    0.013
+   ]
+  },
+  "their mixture over mine, all": [
+   0.0464,
+   0.0342,
+   0.0586
+  ],
+  "their choice over mine, all": [
+   0.0393,
+   0.0265,
+   0.0521
+  ],
+  "own table put back gives the choice back": 0.0
+ },
+ "rough, buying, loss with price": {
+  "live over cheap rule": [
+   0.0023,
+   -0.0025,
+   0.0072
+  ],
+  "live over cheap rule, both with the mixture": [
+   0.0015,
+   -0.0022,
+   0.0052
+  ],
+  "loss alone": [
+   -0.0167,
+   -0.0208,
+   -0.0125
+  ]
+ },
+ "sharp, all rows": {
+  "identity (replaced twins, outside)": {
+   "choice over donor's nodes": [
+    0.8281,
+    0.7004,
+    0.9559
+   ],
+   "choice over crossed choice": [
+    0.6366,
+    0.5292,
+    0.744
+   ],
+   "choice over swapped identity": [
+    0.5703,
+    0.4616,
+    0.679
+   ],
+   "choice over trained blind selector": [
+    0.3839,
+    0.3075,
+    0.4603
+   ],
+   "always the likeliest edit over choice": [
+    -0.0787,
+    -0.1202,
+    -0.0373
+   ]
+  },
+  "deciding (all five, all questions)": {
+   "choice over donor's nodes": [
+    0.3049,
+    0.2685,
+    0.3412
+   ],
+   "choice over crossed choice": [
+    0.3612,
+    0.3187,
+    0.4036
+   ],
+   "choice over swapped identity": [
+    0.1141,
+    0.0924,
+    0.1359
+   ],
+   "choice over trained blind selector": [
+    0.0771,
+    0.0618,
+    0.0924
+   ],
+   "mixture over choice": [
+    0.0293,
+    0.0235,
+    0.0351
+   ],
+   "mixture over donor's nodes": [
+    0.3341,
+    0.2976,
+    0.3707
+   ],
+   "mixture over trained blind selector": [
+    0.1064,
+    0.0914,
+    0.1213
+   ],
+   "always the likeliest edit over choice": [
+    -0.1514,
+    -0.1713,
+    -0.1315
+   ],
+   "always the likeliest edit over mixture": [
+    -0.1807,
+    -0.202,
+    -0.1594
+   ],
+   "mixture over no operations": [
+    0.5506,
+    0.5164,
+    0.5847
+   ]
+  },
+  "always the likeliest edit over mixture, by kind": {
+   "holds": [
+    -0.0338,
+    -0.0483,
+    -0.0193
+   ],
+   "replaced A": [
+    -0.1105,
+    -0.1429,
+    -0.0781
+   ],
+   "replaced B": [
+    -0.1048,
+    -0.1303,
+    -0.0793
+   ],
+   "other law": [
+    -0.6541,
+    -0.7327,
+    -0.5755
+   ],
+   "no value": [
+    -0.0002,
+    -0.0007,
+    0.0003
+   ]
+  },
+  "their mixture over mine, all": [
+   0.0653,
+   0.0489,
+   0.0816
+  ],
+  "their choice over mine, all": [
+   0.0628,
+   0.0434,
+   0.0823
+  ],
+  "own table put back gives the choice back": 0.0,
+  "sharp bank over rough bank": {
+   "mixture, all": [
+    0.0733,
+    0.0592,
+    0.0874
+   ],
+   "choice, all": [
+    0.07,
+    0.0545,
+    0.0855
+   ],
+   "held choice over the rough choice, all": [
+    0.0329,
+    0.0213,
+    0.0445
+   ],
+   "choice over held choice, all": [
+    0.0372,
+    0.0242,
+    0.0502
+   ],
+   "held choice over the rough choice, twins": [
+    -0.0212,
+    -0.0503,
+    0.008
+   ],
+   "choice over held choice, twins": [
+    0.0629,
+    0.0182,
+    0.1076
+   ],
+   "donor's nodes, all": [
+    -0.0129,
+    -0.0306,
+    0.0048
+   ]
+  }
+ },
+ "sharp, own rows": {
+  "identity (replaced twins, outside)": {
+   "choice over donor's nodes": [
+    0.1839,
+    0.1486,
+    0.2193
+   ],
+   "choice over crossed choice": [
+    0.1834,
+    0.1472,
+    0.2196
+   ],
+   "choice over swapped identity": [
+    0.1735,
+    0.1378,
+    0.2092
+   ],
+   "choice over trained blind selector": [
+    0.1119,
+    0.0856,
+    0.1382
+   ],
+   "always the likeliest edit over choice": [
+    0.0293,
+    0.0167,
+    0.0418
+   ]
+  },
+  "deciding (all five, all questions)": {
+   "choice over donor's nodes": [
+    0.1076,
+    0.0873,
+    0.1279
+   ],
+   "choice over crossed choice": [
+    0.158,
+    0.1339,
+    0.1821
+   ],
+   "choice over swapped identity": [
+    0.0521,
+    0.0411,
+    0.0632
+   ],
+   "choice over trained blind selector": [
+    0.0463,
+    0.0347,
+    0.0578
+   ],
+   "mixture over choice": [
+    0.0205,
+    0.0146,
+    0.0264
+   ],
+   "mixture over donor's nodes": [
+    0.1281,
+    0.1106,
+    0.1456
+   ],
+   "mixture over trained blind selector": [
+    0.0668,
+    0.057,
+    0.0765
+   ],
+   "always the likeliest edit over choice": [
+    0.0128,
+    0.0035,
+    0.0221
+   ],
+   "always the likeliest edit over mixture": [
+    -0.0077,
+    -0.016,
+    0.0007
+   ],
+   "mixture over no operations": [
+    0.2818,
+    0.2519,
+    0.3117
+   ]
+  },
+  "always the likeliest edit over mixture, by kind": {
+   "holds": [
+    -0.0125,
+    -0.0218,
+    -0.0033
+   ],
+   "replaced A": [
+    0.0072,
+    -0.0074,
+    0.0218
+   ],
+   "replaced B": [
+    0.0022,
+    -0.0117,
+    0.0161
+   ],
+   "other law": [
+    -0.0451,
+    -0.0611,
+    -0.0291
+   ],
+   "no value": [
+    0.0098,
+    -0.0053,
+    0.025
+   ]
+  },
+  "their mixture over mine, all": [
+   0.0422,
+   0.0278,
+   0.0566
+  ],
+  "their choice over mine, all": [
+   0.0283,
+   0.0114,
+   0.0452
+  ],
+  "own table put back gives the choice back": 0.0,
+  "sharp bank over rough bank": {
+   "mixture, all": [
+    0.0279,
+    0.0138,
+    0.042
+   ],
+   "choice, all": [
+    0.0246,
+    0.0082,
+    0.041
+   ],
+   "held choice over the rough choice, all": [
+    0.0055,
+    -0.0051,
+    0.0161
+   ],
+   "choice over held choice, all": [
+    0.0191,
+    0.0051,
+    0.0331
+   ],
+   "held choice over the rough choice, twins": [
+    0.0047,
+    -0.0091,
+    0.0185
+   ],
+   "choice over held choice, twins": [
+    0.0352,
+    0.0143,
+    0.0562
+   ],
+   "donor's nodes, all": [
+    0.0162,
+    0.0063,
+    0.0261
+   ]
+  }
+ },
+ "sharp, buying, loss with price": {
+  "live over cheap rule": [
+   0.0009,
+   -0.0044,
+   0.0062
+  ],
+  "live over cheap rule, both with the mixture": [
+   0.0015,
+   -0.0029,
+   0.006
+  ],
+  "loss alone": [
+   -0.0173,
+   -0.0221,
+   -0.0125
+  ]
+ }
+}

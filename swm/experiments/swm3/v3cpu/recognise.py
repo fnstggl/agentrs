@@ -44,7 +44,7 @@ def world(salt, w):
                     memo[q] = SH.readout(V[:n], Y, k, V[SH.ROWS:])
                 return memo[q]
             C, l, Z = RC.candidates(W, X[:n], Y, k)
-            T, tl, _ = RC.candidates(W, X[:n], Y, k, places=made)
+            T, tl, _ = RC.candidates(W, X[:n], Y, k, places=made, keep=10 ** 6)                  # all of them: the right word need not be among the 24 best
             told = [q for q in T if all(stands[m] == op for m, _ in q)]
             old = tuple(RI.explain(W, X[:n], Y, k, rows=min(n, 192))[0])
             j = RC.judged(model, Z, Y, k)

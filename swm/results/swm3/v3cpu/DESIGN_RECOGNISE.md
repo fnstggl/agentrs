@@ -20,3 +20,4 @@ Arms: *old* (as in V80 to V82); *wide* (12 best single quantities, the best 24 p
 - *I* is renamed **misranking**: the truth is behind under this judge. That alone does not say that the labels lack the information; it is reported for the kernel evidence and for the learned judge. If the learned judge over the kernel evidence on the same 24 candidates lowers the loss at 32 rows (*learned judge* over *averaged*, streams and trainings, lower bounds above zero), the **score** was at fault.
 - *W* needs an upper bound: *told inputs* over *old* on *angle/nearer* at 1024 rows must exclude a gain of **.02**; otherwise INCONCLUSIVE.
 - *Search* as before.
+*09:04 UTC:* the run stopped after 10 of 48 problems: with told inputs only the 24 best pairs were kept, and the right word was in none of them. Now all are kept. The best one (*told inputs*) and the best with the right word are the same as before wherever the run went through, so the ten problems stay. Nothing was read.
