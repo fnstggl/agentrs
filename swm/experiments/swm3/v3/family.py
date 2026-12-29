@@ -154,6 +154,21 @@ def listed(D, T, trust=TRUST, part=32, top=1024):
     return {m: torch.cat(v) for m, v in out.items()}
 
 
+@torch.no_grad()
+def known(D, T, at=(0,) + AT, seed=0, part=32, draws=2048):
+    """The kind known exactly: all 65,536 of its operations weighed by the labels as they are, 2,048 drawn by weight for the forecast. (``listed`` keeps the likeliest 1,024 and trusts labels by .85: after few labels that is a lucky tail, no ceiling)"""
+    from swm2.v3gpu import span as SP
+    out = {m: [] for m in at}
+    for i in torch.arange(len(D.k), device="cuda").split(part):
+        x, cu, y, k, z, q, a = (getattr(D, n)[i] for n in ("x", "curves", "y", "k", "z", "asked", "asked_y"))
+        c, cq, g = SP.heard(cu, k, y), SP.heard(q, k, a), torch.Generator("cuda").manual_seed(seed + int(i[0]))
+        l = torch.cat([SP.fits(T.at(h, x), c).clamp(min=1e-6).log() for h in torch.arange(N, device="cuda").split(1024)], 1)
+        for m in at:
+            h = torch.multinomial(torch.softmax(l[:, :, :m].sum(2), 1), draws, replacement=True, generator=g)
+            out[m].append(-(sum(SP.fits(T.at(h[:, s], z), cq).sum(1) for s in torch.arange(draws, device="cuda").split(256)) / draws).clamp(min=1e-6).log().mean(1))
+    return {m: torch.cat(v) for m, v in out.items()}
+
+
 if __name__ == "__main__" and sys.argv[1] == "room":
     contract.check()
     name, kw, t0, res = sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time(), {}
@@ -387,26 +402,31 @@ if __name__ == "__main__" and sys.argv[1] == "make":                            
     print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
     seed, at_, salt, of_ = int(kw.get("seed", 7900)), (0,) + AT, kw.get("salt", "1"), kw.get("past", "own,mixed").split(",")
     pool, test = I.readouts(int(kw.get("donors", 1024)), seed + 1), I.readouts(768, seed + 2)
+    made = {}                                                                                # what was learned from a past that is not the kind's own serves every kind
     how = dict(its=int(kw.get("its", 3000)), codes=int(kw.get("codes", 2048)), K=int(kw.get("K", 32)), batch=int(kw.get("batch", 64)), lr=float(kw.get("lr", 3e-3)))
     for f in kw.get("families", ",".join(f"{salt}.{k}" for k in range(4))).split(","):
         D, L, notes = world(int(kw.get("problems", 128)), f, seed + 100 + number(f), donors=test), {}, {}
         L["smooth field, no experience"] = {m: -SP.read(SP.Span(), D, m).mean(1) for m in at_}
         if kw.get("ceiling", "1") == "1":
-            L["the kind known: 65,536 of its operations"] = listed(D, Table(f))
+            L["the kind known: 65,536 of its operations"] = known(D, Table(f))
         for of in of_:
             of = f if of == "own" else f"{f.split('.')[0]}.{of}"
             for H in (int(h) for h in kw.get("H", "1024").split(",")):
-                past = world(H, of, seed + 200 + number(of), M=24, Q=1, donors=pool)
                 word = f"{H} problems" + f" of {of}" * (of != f)
-                if kw.get("span", "1") == "1":
-                    n, note = SP.practise(SP.Span(), past, cut)
+                if (of, H) not in made:
+                    past = world(H, of, seed + 200 + number(of), M=24, Q=1, donors=pool)
+                    n, note0 = SP.practise(SP.Span(), past, cut) if kw.get("span", "1") == "1" else (None, None)
+                    torch.manual_seed(int(kw.get("init", 0)))
+                    M = MK.Maker(z=int(kw.get("z", 8)), wide=int(kw.get("wide", 96)), layers=int(kw.get("layers", 3)), deep=int(kw.get("deep", 0))).cuda()
+                    M, note = MK.practise(M, past, cut, log=(lambda b: print("      ", b, flush=True)) if kw.get("say") == "1" else None, **how)
+                    torch.save(dict(m=M.state_dict(), how=dict(z=M.z, wide=M.wide, layers=M.layers, deep=int(kw.get("deep", 0))), note=note), f"{RD.RUNS}/v3_family_{name}_{f}_{H}_{of}.pt")
+                    print("     covariance", note0 and note0["held_out"], "maker", {k: v for k, v in note.items() if k != "book"}, note["book"][::max(1, len(note["book"]) // 8)], flush=True)
+                    if of != f:
+                        made[of, H] = M, note, n
+                else:
+                    M, note, n = made[of, H]
+                if n is not None:
                     L[f"covariance, {word}"] = {m: -SP.read(n, D, m).mean(1) for m in at_}
-                    print("     covariance", note["held_out"], note["seconds"], "s", flush=True)
-                torch.manual_seed(int(kw.get("init", 0)))
-                M = MK.Maker(z=int(kw.get("z", 8)), wide=int(kw.get("wide", 96)), layers=int(kw.get("layers", 3)), deep=int(kw.get("deep", 0))).cuda()
-                M, note = MK.practise(M, past, cut, log=(lambda b: print("      ", b, flush=True)) if kw.get("say") == "1" else None, **how)
-                torch.save(dict(m=M.state_dict(), how=dict(z=M.z, wide=M.wide, layers=M.layers, deep=int(kw.get("deep", 0))), note=note), f"{RD.RUNS}/v3_family_{name}_{f}_{H}_{of}.pt")
-                print("     maker", {k: v for k, v in note.items() if k != "book"}, note["book"][::max(1, len(note["book"]) // 8)], flush=True)
                 L[f"maker, {word}"], notes[word] = MK.examined(M, D, at_, cut), note
         res[f] = dict(notes=notes)
         for a, l in L.items():

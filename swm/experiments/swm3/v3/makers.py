@@ -66,7 +66,7 @@ if __name__ == "__main__" and sys.argv[1] == "new":
     for k in range(int(kw.get("first", 0)), int(kw.get("first", 0)) + fresh):
         f = f"{salt}.{k}"
         D, past = FA.world(B, f, seed + 100 + k, donors=test), FA.world(max(Hs), f, seed + 300 + k, M=24, Q=1, donors=pool)
-        put("the kind known", 0, k, FA.listed(D, FA.Table(f)))
+        put("the kind known", 0, k, FA.known(D, FA.Table(f)))
         put("covariance of the stream", 0, k, {m: -SP.read(base, D, m).mean(1) for m in AT})
         for n, (M, q) in lives.items():
             if not M.w:

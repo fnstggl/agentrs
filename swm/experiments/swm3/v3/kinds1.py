@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import torch
 
-from swm2.v3gpu import contract, inventor as I, prior as PR, records as RD, span as SP
+from swm2.v3gpu import contract, inventor as I, kindmaker as KM, maker as MK, prior as PR, records as RD, span as SP
 import family as FA
 import refined as F
 
@@ -71,11 +71,36 @@ if __name__ == "__main__":
     R, (a, b), arms, out, sec = readouts(z), (int(q) for q in kw.get("kinds", "0:24").split(":")), kw.get("arms", "span").split(","), {}, {}
     mixed = past(z, R, "mixed")
 
+    def codes(M):
+        """The codes are drawn once for a kind's problems; the chance of every class is read from the same ones"""
+        have = {}
+
+        def f(D):
+            o = {m: [] for m in COUNTS}
+            for i in torch.arange(len(D.k), device="cuda").split(32):
+                d = FA.cut(D, i)
+                for m in COUNTS:
+                    key = (id(D.x), int(i[0]), m)
+                    if key not in have:
+                        g = torch.Generator("cuda").manual_seed(int(i[0]) * 100 + m)
+                        have[key] = MK.read(M, d, m, g) if m else torch.randn(len(i), 1024, M.z + 1, device="cuda", generator=g)
+                    o[m].append(MK.forecast(M, have[key], d.z, d.asked, d.k, d.asked_y))
+            return {m: torch.cat(v) for m, v in o.items()}
+        return f
+
     def fitted(who, P):
         t = time.time()
         if who == "span":
             n, note = SP.practise(SP.Span(D=192, lengths=(.5, 1., 2.)), P, FA.cut)
             f = lambda q: {m: SP.read(n, q, m) for m in COUNTS}
+        elif who in ("maker", "life"):                                                       # round 51: a net from a short code to an operation, from nothing; "life": the same after a life of other kinds (round 52), then this kind's past
+            if who == "maker":
+                torch.manual_seed(0)
+                n, note = MK.practise(MK.Maker(z=8, wide=96, layers=3).cuda(), P, FA.cut, its=2000)
+            else:
+                import makers as ML
+                n, note = KM.learned(ML.loaded(kw["life"])[0], P, FA.cut, how=kw.get("way", "tuned"), its=int(kw.get("tune", 300)))
+            f = codes(n)
         else:
             first = torch.load(f"{RD.RUNS}/v3_invent_in43.pt", weights_only=False)
             n = I.Inventor(**first["cfg"]).cuda().eval()
