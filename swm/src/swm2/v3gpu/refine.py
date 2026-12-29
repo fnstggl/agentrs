@@ -71,8 +71,10 @@ def render(programs,X,edits_):
     for p in programs:
         seq=[]
         encode(p.tree,seq)
-        plans.append(seq+[[2,0,0]]*(3-len(seq)))
+        plans.append(seq)
         signs.append([s.sign for s in p.ops])
+    last=max(3,max(map(len,plans)))
+    plans=[z+[[2,0,0]]*(last-len(z)) for z in plans]
     signs=torch.tensor(signs)
     base=programs[0].ops[0].op
     R=len(edits_.weights)

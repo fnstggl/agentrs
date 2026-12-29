@@ -1,6 +1,6 @@
 """Learn which operand position accepts a subprogram from input/output pairs.
 
-All ordered binary trees up to three instructions. Score every wiring once.
+All ordered binary trees up to four instructions. Score every wiring once.
 Only the surviving wirings earn extra coarse parameter proposals. No tree
 identity, mapping between namespaces or preferred input order is observed.
 """
@@ -28,7 +28,7 @@ def catalogue(d,depths):
     bindings=[]
     counts=[]
     for n in depths:
-        if not 2<=n<=min(4,d):
+        if not 2<=n<=min(5,d):
             raise ValueError("tree size")
         for tree in trees(tuple(range(n))):
             # Record edge counts once per template. Keep all bindings.
@@ -51,7 +51,7 @@ def catalogue(d,depths):
                     seq.append((t[0],a,b))
                     return d+len(seq)-1,(t[0],u,v)
                 bindings.append(bind(tree)[1])
-                plans.append(seq+[(2,0,0)]*(3-len(seq)))
+                plans.append(seq+[(2,0,0)]*(max(3,max(depths)-1)-len(seq)))
                 counts.append(freq)
     # The two instruction outputs have independent global sign conventions.
     sign=torch.tensor([[1.,1.],[-1.,1.],[1.,-1.],[-1.,-1.]])
