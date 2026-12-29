@@ -15,8 +15,11 @@ import evidence
 import kept as KP
 import ordinary as O
 import parts as PA
+import refined as F
 
 RULES = ("worth", "graph", "which", "chance")
+# what holds the reader back (told things, never a method): all with worth's rule. "sure": it is told that both parts are old; "exact": and gets the true operations as its ideas; "placed": and is told quantity, columns and order
+ROOM = ("sure", "sure exact", "sure placed", "sure exact placed")
 
 
 def replies(P, lots, truth, g):
@@ -35,7 +38,12 @@ def replies(P, lots, truth, g):
 class Asker(PA.Parts):
     def __init__(self, *a, rule="worth", trust=PA.TRUST, **k):
         super().__init__(*a, trust=trust, **k)
-        self.rule = rule
+        self.rule, self.told = rule, None
+
+    def begin(self, shop, rng):
+        super().begin(shop, rng)
+        if self.told is not None:
+            self.places = self.told[:, None].expand(-1, 24, -1)
 
     def ask(self, lot):
         q, free, B, g = self.some(256), ~self.shop.taken, self.B, self.g
@@ -85,6 +93,12 @@ def play(S, kind, seed, lib, steps, rules, part=64, length=12, labels=16, lots=P
     ps, which, op = KP.world(S, length, 2, kind, seed, give=True)
     W, H = PA.recipients(S, op, kind, seed + 5)
     M, owner = KP.stream(ps, which, "kept", lib, m=labels, lots=(4, 4, 8), give=True)[3:]
+    if any("exact" in q for q in rules):                                                     # the same draw as the first of kept.world
+        assert kind == "waves"
+        ops = I.Waves(2 * S, torch.Generator("cuda").manual_seed(seed))
+        exact = F.packed(ops, torch.arange(2 * S, device="cuda").view(S, 2))
+        x = torch.randn(1, 512, 2, device="cuda", generator=torch.Generator("cuda").manual_seed(3))
+        print("    true operations written as numbers and back: mean difference", round(float((F.values(exact.flatten(0, 1)[None], x)[0] - torch.stack([op(torch.tensor([k], device="cuda"), x)[0] for k in range(2 * S)])).abs().mean()), 4))
     print("    history", round(time.time() - t0), "s", flush=True)
     stops = [sum(lots[:t + 1]) for t in range(len(lots))]
     for st in torch.arange(S, device="cuda").split(part):
@@ -110,7 +124,10 @@ def play(S, kind, seed, lib, steps, rules, part=64, length=12, labels=16, lots=P
                 for e in (0, 1):
                     ok &= (q.chosen[3][:, e] >= 0) & (owner[st].gather(1, q.chosen[3][:, e:e + 1].clamp(min=0))[:, 0] == H.ideas[i, e])
                 L.setdefault((rule, "all three right", n), []).append(1 - ok.float())
-            _, _, p = E.research_episode(None, s, FO.Budget(tuple(lots)), torch.Generator("cuda").manual_seed(seed + int(i[0])), fork, policy=Asker(lib, (M.V[st], M.n[st]), steps, rule=rule))
+            ideas = (exact[st][:, :, None].expand(-1, -1, 128, -1), torch.ones(len(st), 2, device="cuda")) if "exact" in rule else (M.V[st], M.n[st])
+            policy = Asker(lib, ideas, steps, rule="worth" if rule in ROOM else rule, **(dict(kinds=((True, True),)) if rule in ROOM else {}))
+            policy.told = true.place if "placed" in rule else None
+            _, _, p = E.research_episode(None, s, FO.Budget(tuple(lots)), torch.Generator("cuda").manual_seed(seed + int(i[0])), fork, policy=policy)
             fork(stops[-1], p)
             print("   ", rule, int(st[-1]) + 1, "of", S, round(time.time() - t0), "s", {w: [round(float(torch.cat(L[rule, w, n]).mean()), 3) for n in stops] for w in ("one", "bundle", "belief", "all three right")}, flush=True)
     return {k: torch.cat(v) for k, v in L.items()}
@@ -124,8 +141,9 @@ if __name__ == "__main__":
     L = play(S, kind, seed, lib, int(kw.get("steps", 100)), tuple(kw.get("rules", ",".join(RULES)).split(",")))
     over = {}
     for w in ("one", "bundle", "belief", "all three right"):
-        for a in dict.fromkeys(k[0] for k in L if k[0] != "worth"):
-            over[f"{w}: {a} over worth"] = {n: evidence.pair(L["worth", w, n], L[a, w, n], 16) for n in PA.STOPS}
-            print("    ", f"{w}: {a} over worth".ljust(40), over[f"{w}: {a} over worth"], flush=True)
+        base = "worth" if ("worth", w, PA.STOPS[0]) in L else ROOM[0]
+        for a in dict.fromkeys(k[0] for k in L if k[0] != base):
+            over[f"{w}: {a} over {base}"] = {n: evidence.pair(L[base, w, n], L[a, w, n], 16) for n in PA.STOPS}
+            print("    ", f"{w}: {a} over {base}".ljust(44), over[f"{w}: {a} over {base}"], flush=True)
     RD.save(f"v3_asks_{name}", dict(what="ordinary rules of buying, practice", seed=seed, streams=S, kind=kind, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, seconds=round(time.time() - t0), complete=True))
     print("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)

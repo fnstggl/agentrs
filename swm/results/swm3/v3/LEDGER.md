@@ -1630,3 +1630,25 @@ Place and both ideas right in the one graph: 22, 41, 59, 75%. Belief that both p
 - **Cost told beside it:** 192 labels of history a stream, so 4 to 6 new problems until they are paid back; reading time of every arm.
 **Given by me, not found:** that quantities are functions of two others, the 24 places, equal odds of the four populations, the readout law of the donor. Found from labels: the two operations, which problems share them, where and in which order they stand.
 **What follows.** P1 and P2 for the bundle: known parts make new problems cheap; next level: the composition itself is kept as a word and used inside a deeper one, where the search grows and a learned proposer could earn a place (round 49). For one graph too: a graph worth handing over, the ground F128 asks for. P1 fails: (B) holds, work on finding places.
+
+*Beside the outcome of round 46 (R000081/F130, 19:26 UTC):* on never-met parts the ONE graph written down after TRUE replies is worse than the one written after the twin's replies when both are fitted on the own 16 rows: -.059 [-.092, -.026] (*waves*), -.041 [-.065, -.016] (*named*); on the 32 common rows it is ahead by .013 and .006. Forecasts (bundle, belief) gain from true replies everywhere. So something in choosing or fitting ONE graph on the same few rows goes wrong. Two explanations: the rows are used twice (choice and fit), or 24 labels are too few for a new readout. The companion test with disjoint blocks follows after `cb46`.
+
+### F128, first the ordinary answers (`as1`, practice, 64 streams of round 48, own rows by each rule, reader and purchases equal; 19:26 UTC)
+
+Rules: *worth* (information about the questions' labels, used so far); *graph* (value of sample information for the ONE graph that would be written down: replies drawn from the belief, particles reweighed, best graph taken, 96 lots); *which* (information about place and ideas, same lots); *chance*.
+
+| loss after 8, 16, 32, 64 | belief | one graph, donor's rows off |
+| --- | --- | --- |
+| worth | .820 .677 .611 .585 | 1.042 .919 .844 .780 |
+| graph | .822 .693 .627 .584 | 1.061 .971 .898 .782 |
+| which | .817 .685 .629 .589 | 1.096 .987 .913 .778 |
+| chance | .826 .687 .607 .580 | 1.070 .944 .830 .738 |
+
+**No rule beats chance** (worth over chance at 32: -.003 [-.020, .013] belief, -.014 [-.059, .031] one graph; at 64 one graph chance is ahead by .042 [.010, .074]). With 256 rows and known parts any 8 rows say about as much. A learned buyer is not trained here: the best ordinary rules have no lead that it could distil.
+
+### Round 49: do parts get better by being used? (practice; `asks.py room1`, then `life.py`)
+
+**Limitation.** Told ceilings on the same 64 streams (reader told that both parts are old; belief after 8, 16, 32, 64 labels): .794 .652 .652 .628; with the TRUE operations as its ideas .714 .587 .535 .522; with the place told .652 .631 .622 .609; both .538 .527 .527 .521. **From 16 labels on the limit is that the kept parts are not precise (+.07 to +.12), not the search for places** (+.14 at 8 labels, then +.02).
+**Explanations.** (A) 96 labels a part are too few: further labels that reach a part through compositions sharpen it, later problems get cheaper with every problem lived. (B) The labels suffice and the sampler does not: reading the same rows again, longer, does as well. (C) Labels inside compositions say little about a part, because the other part is as uncertain: only plain practice helps.
+**Mechanism** (`life.py`): one chain = one version of all parts of a life; the labels of every solved composition are read together with everything paid before, under the structure the reader itself believes in (only above one half).
+**Falsifier:** *used* after 8 composed problems against *stored*, *reread*, *crossed* (twin's replies), *direct* (as many labels on the operations alone) and *exact*, at the same examination problems.

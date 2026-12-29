@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import torch
 
-from swm2.v3gpu import contract, forge as FO, inventor as I, prior as PR, records as RD, tables as TB
+from swm2.v3gpu import contract, forge as FO, inventor as I, kinds as KI, prior as PR, records as RD, tables as TB
 import evidence
 import ordinary as O
 import refined as F
@@ -46,6 +46,30 @@ class Family:
         return ((self.raw(x, i) - self.m[i]) / self.s[i]).clamp(-4, 4)
 
 
+DRAWN = {}
+number = lambda f: FAMILIES.index(f) if f in FAMILIES else 10 + (99 if f.endswith("mixed") else int(f.split(".")[1]))
+
+
+def drawn(name, n, g):
+    """``name``: one of my three families, or "salt.number": a kind drawn as the CPU worker draws them; "salt.mixed": every operation of another one of 512 kinds"""
+    if name in FAMILIES:
+        return Family(name, n, g)
+    salt, k = name.split(".")
+    if k == "mixed":
+        kinds, of = DRAWN.get((salt, k)) or DRAWN.setdefault((salt, k), KI.draw(int(salt) + 500, 128)), torch.randint(128, (n,), device="cuda", generator=g)
+        parts = [((of == j).nonzero()[:, 0], kinds[j].operations(int((of == j).sum()), g)) for j in of.unique().tolist()]
+
+        def f(x):
+            u = torch.zeros(x.shape[:2], device="cuda")
+            for i, o in parts:
+                u[i] = o(x[i])
+            return u
+        return f
+    if (salt, "kinds") not in DRAWN or len(DRAWN[salt, "kinds"]) <= int(k):
+        DRAWN[salt, "kinds"] = KI.draw(int(salt), max(12, int(k) + 1))
+    return DRAWN[salt, "kinds"][int(k)].operations(n, g)
+
+
 @torch.no_grad()
 def world(B, name, seed, M=48, Q=256, donors=None):
     """B problems: rows, curves of the readout over the missing value, labels, questions"""
@@ -56,7 +80,7 @@ def world(B, name, seed, M=48, Q=256, donors=None):
         assert donors is not None or at + len(need) <= len(R["k"]), "too few donors"
         at += len(need)
         d, x = {k: v[i] for k, v in R.items()}, torch.randn(len(need), n, 4, device="cuda", generator=g)
-        u, v = Family(name, len(need), g)(x[..., :2]), I.Waves(len(need), g)(x[..., 2:])
+        u, v = drawn(name, len(need), g)(x[..., :2]), I.Waves(len(need), g)(x[..., 2:])
         y = I.truth(d, torch.stack([u, v], 2))
         ok = (y != I.truth(d, torch.stack([u[:, torch.randperm(n, device="cuda", generator=g)], v], 2))).float().mean(1) > .15
         cu = I.curves(d["table"], v)
@@ -156,12 +180,12 @@ if __name__ == "__main__" and sys.argv[1] == "learn":                           
     learned, worlds = {}, {}
     print("donors", round(time.time() - t0), "s", flush=True)
     for f in kw.get("families", "bends,plates").split(","):
-        D = world(256, f, seed + 100 + FAMILIES.index(f), donors=test)
+        D = world(256, f, seed + 100 + number(f), donors=test)
         L = {"no experience": examined(PR.Prior(F.values).cuda(), D)}
         res[f] = {"no experience": {m: round(float(v.mean()), 4) for m, v in L["no experience"].items()}}
         print(f, "no experience", res[f], round(time.time() - t0), "s", flush=True)
         for H in (int(h) for h in kw.get("H", "256,1024").split(",")):
-            past = world(H, f, seed + 200 + FAMILIES.index(f), M=24, Q=1, donors=pool)
+            past = world(H, f, seed + 200 + number(f), M=24, Q=1, donors=pool)
             for thin in {"1": (False, True), "0": (False,), "only": (True,)}[kw.get("thin", "1")]:
                 torch.manual_seed(0)
                 p = PR.Prior(F.values, thin).cuda()
@@ -257,7 +281,7 @@ if __name__ == "__main__" and sys.argv[1] == "tune":
     first = torch.load(f"{RD.RUNS}/v3_invent_{kw.get('net', 'in43')}.pt", weights_only=False)
     print("donors", round(time.time() - t0), "s", flush=True)
     for f in kw.get("families", "bends").split(","):
-        D = world(256, f, seed + 100 + FAMILIES.index(f), donors=test)
+        D = world(256, f, seed + 100 + number(f), donors=test)
         exact = examined(PR.Prior(F.values, thin=True).cuda(), D)
         L, res[f] = {"near-exact, generic": exact, "list of the true family": listed(D, Table(f))}, {}
 
@@ -268,7 +292,7 @@ if __name__ == "__main__" and sys.argv[1] == "tune":
         L["net before"] = {m: -v.mean(1) for m, v in answers(net(), D, AT).items()}
         for H in (int(h) for h in kw.get("H", "1024").split(",")):
             of = kw.get("past", f)                                                           # control: the experience of another family
-            past = world(H, of, seed + 200 + FAMILIES.index(of), M=24, Q=1, donors=pool)
+            past = world(H, of, seed + 200 + number(of), M=24, Q=1, donors=pool)
             n, note = practised(net(), past, pool, steps, B=int(kw.get("B", 64)), lr=float(kw.get("lr", 1e-4)), simulated=float(kw.get("sim", .5)))
             L[f"net after {H}"] = {m: -v.mean(1) for m, v in answers(n, D, AT).items()}
             res[f][f"practice {H}"] = note
@@ -285,20 +309,24 @@ if __name__ == "__main__" and sys.argv[1] == "span":                            
     from swm2.v3gpu import span as SP
     name, kw, t0, res = sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time(), {}
     print("card", RD.cap(float(kw.get("gb", 5))), "GB", flush=True)
-    seed = int(kw.get("seed", 7900))
+    seed, at_, near = int(kw.get("seed", 7900)), (0,) + AT, kw.get("near", "1") == "1"
     pool, test = I.readouts(int(kw.get("donors", 1024)), seed + 1), I.readouts(768, seed + 2)
+    more = dict(rounds=int(kw.get("rounds", 200)), weight=float(kw.get("weight", 4)), over=float(kw.get("over", 1.8)))
     for f in kw.get("families", "plates,bends,gates").split(","):
-        D = world(256, f, seed + 100 + FAMILIES.index(f), donors=test)
-        exact, at_ = examined(PR.Prior(F.values, thin=True).cuda(), D), (0,) + AT
-        M = SP.Span(D=int(kw.get("D", 192)), lengths=tuple(float(q) for q in kw.get("len", "0.5:1:2").split(":")))
+        D, M = world(256, f, seed + 100 + number(f), donors=test), SP.Span(D=int(kw.get("D", 192)), lengths=tuple(float(q) for q in kw.get("len", "0.5:1:2").split(":")))
         L = {"smooth field, no experience": {m: -SP.read(M, D, m).mean(1) for m in at_}}
-        for H in (int(h) for h in kw.get("H", "64,256,1024,4096").split(",")):
-            past = world(H, f, seed + 200 + FAMILIES.index(f), M=24, Q=1, donors=pool)
-            n, note = SP.practise(M, past, cut)
-            L[f"mean and full covariance, {H} problems"] = {m: -SP.read(n, D, m).mean(1) for m in at_}
-            print(f, H, note, round(time.time() - t0), "s", flush=True)
-        res[f] = {"near-exact, generic": {m: round(float(v.mean()), 4) for m, v in exact.items()}}
+        if near:
+            L["near-exact, generic"] = examined(PR.Prior(F.values, thin=True).cuda(), D)
+        for of in (f, *([f.split(".")[0] + ".mixed"] if "." in f else [])):
+            for H in (int(h) for h in kw.get("H", "64,256,1024,4096").split(",")):
+                past = world(H, of, seed + 200 + number(of), M=24, Q=1, donors=pool)
+                n, note = SP.practise(M, past, cut, **more)
+                L[f"full covariance, {H} problems" + " of mixed kinds" * (of != f)] = {m: -SP.read(n, D, m).mean(1) for m in at_}
+                if near and H == int(kw.get("H", "4096").split(",")[-1]):
+                    p, _ = PR.practise(PR.Prior(F.values, True).cuda(), past, says, F.slices, its=750, lr=1e-2, cut=cut)
+                    L[f"near-exact, sizes from {H} problems" + " of mixed kinds" * (of != f)] = examined(p, D)
+        res[f] = {}
         for a, l in L.items():
-            res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, over_exact={m: evidence.pair(exact[m], l[m], 16) for m in AT}, over_field={m: evidence.pair(L["smooth field, no experience"][m], v, 16) for m, v in l.items()})
-            print(f, a.ljust(44), res[f][a], flush=True)
+            res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, by_problem={m: [round(float(q), 5) for q in v] for m, v in l.items()})
+            print(f, a.ljust(50), res[f][a]["loss"], round(time.time() - t0), "s", flush=True)
     RD.save(f"v3_family_{name}", dict(what="ordinary empirical Bayes, practice", seed=seed, results=res, complete=True))

@@ -83,7 +83,7 @@ def read(M, D, n, K=64, steps=200, keep=4, seed=0, trust=1., part=128):
 
 
 @torch.no_grad()
-def practise(M, past, cut, rounds=100, K=6, steps=8, weight=24., seed=0, check=10):
+def practise(M, past, cut, rounds=200, K=6, steps=8, weight=4., seed=0, check=10, over=1.8):
     """EM over past problems [cut(past, rows)]; a tenth of them, only forecast (second half of their labels from the first), says when to stop"""
     from types import SimpleNamespace
     g, H, t0, M = torch.Generator("cuda").manual_seed(seed), len(past.k), time.time(), copy.copy(M)
@@ -100,6 +100,12 @@ def practise(M, past, cut, rounds=100, K=6, steps=8, weight=24., seed=0, check=1
         m = w.sum(0) / (len(w) + K * weight / 4)
         s = w - m
         V = (weight * torch.eye(M.D, device="cuda") + s.T @ s / K) / (weight + N)
+        if over > 1 and t <= .7 * rounds:                                                    # a step beyond the EM step, along the line of covariances (the CPU worker's setting)
+            Li = torch.linalg.solve_triangular(M.L, torch.eye(M.D, device="cuda"), upper=False)
+            e, Q = torch.linalg.eigh(Li @ V @ Li.T)
+            J = M.L @ (Q * e.clamp(.1, 10.) ** (over / 2))
+            V, m = J @ J.T, M.m + over * (m - M.m)
+            s = w - m
         M.m, M.L = m, torch.linalg.cholesky(V + 1e-5 * torch.eye(M.D, device="cuda"))
         z = torch.linalg.solve_triangular(M.L, s.T, upper=False).T.reshape(z.shape)
         if t % check == 0:
