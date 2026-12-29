@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-29T22:11:15Z",
- "phase": "NESTED1 of the GPU worker judged (V97); learned maker of operations in practice",
- "last_review_id": "R000084",
- "last_review_blob": "db00f8edd5a14fadccc2bc244fdfe61b9a9c898c",
- "evaluated_code_sha": "79afdbb5a416f1fd9b6b59069bef3b97df6f158a",
+ "updated_utc": "2026-12-29T23:08:12Z",
+ "phase": "makers1 registered (16 secret kinds) and running; maker for full problems in practice",
+ "last_review_id": "R000085",
+ "last_review_blob": "3195c1862af63ac88292199c0672e1db04b55115",
+ "evaluated_code_sha": "4cab72fa0074bdae82f52110eee0d74009c73748",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1613,7 +1613,7 @@
    "state": "IN_PROGRESS",
    "reason": "Unmarked streams built (streams.py: 4 recurring and 2 absent kinds, shuffled, no index, no twins; evidence, blind and crossed routing, told ceiling). Practice on 3 streams: a mixture of covariances gains .006 over the pooled one but does not find the kinds (two problems of one kind in the same part .173, of two kinds .173), blind and crossed routing do as well. The GPU worker finds the same. The claim is dropped, not registered. The reason is upstream: a covariance is the wrong form for a kind (exact kind .386 against .526 at 8 labels). A learned generator with a short code replaces it (DESIGN_MAKER.md); it needs no routing and will be tested on the same streams.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_MAKER.md",
-   "evidence_sha": "1faa9cbc8eab",
+   "evidence_sha": "0eb5ba6d2777",
    "earlier": []
   },
   {
@@ -1632,5 +1632,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "register the maker on 24 fresh secret kinds against covariance, mixed, foreign, told"
+ "next_test": "read makers1 once at 16 of 16; makers with unknown places and readout"
 }
