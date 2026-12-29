@@ -144,7 +144,7 @@ class Parts(CA.Material):
                     v, like = torch.stack([fs[q] for q in new], 2) if len(new) == 2 else fs[new[0]], lambda v: score(p, *(fs[q] if q not in new else (v[:, :, new.index(q)] if len(new) == 2 else v) for q in (0, 1)))
                     if self.slope:
                         v, now, self.eps[kind] = flows(v, like, 4, g, self.eps.get(kind, torch.full((B,), .1, device="cuda")))
-                    v, now, _ = F.slices(v, like, 2 if self.slope else 10, g)
+                    v, now = self.slid(v, like, 2 if self.slope else 10)
                     for q in new:
                         fs[q] = v[:, :, new.index(q)] if len(new) == 2 else v
                 for _ in range(3 if new else 12):
@@ -158,6 +158,9 @@ class Parts(CA.Material):
         if self.carry:
             self.past[kind] = (p, fs, ids, ev, n)
         return tuple(torch.cat([q[i] for q in keep], 1) for i in range(4)), ev
+
+    def slid(self, v, like, steps):
+        return F.slices(v, like, steps, self.g)[:2]
 
     def somewhere(self, n, now=None):
         """Places by chance [B, n, 4]; ``now``: where the particles stand (for readers with many places)"""

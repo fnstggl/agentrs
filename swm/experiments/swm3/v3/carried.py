@@ -50,7 +50,7 @@ def says(u, curves, node, k):
 
 
 @torch.no_grad()
-def recipients(S, op, pool, kind, seed, tries=8, M=256, Q=256, rows=1024, extra=32):
+def recipients(S, op, pool, kind, seed, tries=8, M=256, Q=256, rows=1024, extra=32, fresh=None):
     """Twins, one pair a stream: shop fields, host's sheet (answers of the questions, common rows, the true graph) [2 S]; even: f from the history, odd: f never met"""
     g, c = torch.Generator("cuda").manual_seed(seed), torch.Generator().manual_seed(seed)
     n, P, L = lambda *s: torch.randn(*s, device="cuda", generator=g), S * tries, rows + 8 + M + Q + extra
@@ -66,10 +66,10 @@ def recipients(S, op, pool, kind, seed, tries=8, M=256, Q=256, rows=1024, extra=
     place = CO.places(slots, 6)[r, torch.randint(24, (P,), device="cuda", generator=g)]
     which = s * pool + torch.randint(pool, (P,), device="cuda", generator=g)
     names = torch.randint(len(A.ST.KNOWN), (P,), generator=c).tolist()
-    new = I.Waves(P, g) if kind == "waves" else (lambda x: torch.stack([A.named(names[i], x[i]) for i in range(len(x))]))
+    new = fresh[1](P, g) if fresh else I.Waves(P, g) if kind == "waves" else (lambda x: torch.stack([A.named(names[i], x[i]) for i in range(len(x))]))
     met = [op.names(i) for i in s.tolist()] if kind == "named" else None                      # names of the history's operations: the unseen one is none of them, nor the outer one
     odd = None if met is None else [next(v for v in torch.randperm(len(A.ST.KNOWN), generator=c).tolist() if v not in met[i] and v != names[i]) for i in range(P)]
-    other = I.Waves(P, g) if kind == "waves" else (lambda x: torch.stack([A.named(odd[i], x[i]) for i in range(len(x))]))
+    other = fresh[0](P, g) if fresh else I.Waves(P, g) if kind == "waves" else (lambda x: torch.stack([A.named(odd[i], x[i]) for i in range(len(x))]))
     inside = torch.stack([col(place[:, 1]), col(place[:, 2])], 2)
     a, a2 = op(which, inside), other(inside)
     shift = torch.randperm(L - rows - 8, device="cuda", generator=g) + rows + 8

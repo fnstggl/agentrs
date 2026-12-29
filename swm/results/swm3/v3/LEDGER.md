@@ -1696,3 +1696,27 @@ Practice so far (`li1`, 32 lives, age 4): distance of the kept parts from the tr
 4. **Retrieval apart:** what later counts add to updated parts, and later counts add to reread ones, is credited to retrieval only.
 5. **Price:** used against *direct*: if used is not worse by more than .01 (belief, 16 and 32), composed problems teach their parts as well as plain practice with the same number of labels, which nobody has to pay for apart. Told with it: gates missed, wrong structures taken in, moves, seconds.
 6. If 1 fails for the graph and holds for the belief: next the export, not the memory. If 1 fails for both: parts stay as they are after the history, and the cheaper control is kept.
+
+### Round 46, second sample: outcome (`cb46`, 160 fresh streams a kind, read once; 21:42 UTC)
+
+Memory over its rivals, mean [95%] over 16 blocks; "donor" = 512 of the donor's rows in every fit.
+
+| parts met before | over scratch | over foreign | over crossed |
+| --- | --- | --- | --- |
+| *waves*, graph after 8 purchases, bundle, 16 labels / with donor | -.003 / +.002 [-.005, .008] | -.001 / +.003 | +.006 / +.009, zero inside |
+| *named*, the same | +.004 / +.010 [.003, .018] | +.004 / +.004, zero inside | +.012 / +.030, above zero |
+| *waves*, graph after 16 purchases, bundle, 32 labels / with donor | +.013 [.005, .022] / +.021 [.006, .036] | +.017 / +.034, above zero | +.039 / +.078, above zero |
+| *named*, the same | +.014 [.007, .022] / +.030 [.014, .047] | +.011 / +.022, above zero | +.043 / +.090, above zero |
+| ONE graph after 16 purchases, no donor's rows: waves, named | +.004 [-.009, .018], +.014 [-.001, .030] | +.014, +.011, zero inside | -.017, +.004, zero inside |
+| ONE graph after 16 purchases, with donor: waves, named | +.056 [.001, .112], +.095 [.032, .157] | +.072 [.030, .114], +.050 [-.008, .107] | +.015, zero inside, +.055 [.012, .099] |
+
+1. *Material.* **Not after 8 purchases** (as said before the run). **After 16 purchases it repeats `ca46` for the bundle, on both kinds, under both locks, over scratch, foreign and crossed.** For ONE graph it is not shown: without the donor's rows zero is inside everywhere; with them it is above scratch on both kinds, but not above foreign and crossed on both.
+2. *Harmless:* **fails on waves.** Never-met parts, bundle after 16 purchases: -.006 [-.011, -.002] and with donor -.026 [-.039, -.013]; *named* -.000 [-.004, .004], -.001 [-.011, .008]. Memory costs something where nothing fits. This was open in `ca46` (means at zero) and is now shown.
+4. *Rejection by labels:* halves fixed against the labels' say on never-met parts +.003 and +.004, zero inside: not claimed.
+**Why ONE graph shows nothing without the donor's rows:** even the TRUE graph fitted on 16 or 32 labels has .93 and .80 on *waves* (.87, .74 on *named*) against .46 and .44 with the donor's rows; keeping the old graph has 1.09 and 1.03. The room of the whole test is .16 to .25 there. That is scarcity of the FIT, whatever chose the graph; whether reuse of the same rows adds to it is what `fb1` (F130) reads.
+**Taken from it:** the export should be a bundle, and it should keep the donor's rows where the law is the same; the next gain must come from better parts (round 49), not from a cleverer choice among the same particles.
+
+### F132, practice: kinds in one unmarked stream are not found from 24 labels a problem (`so1`, `so2`; 8 kinds of 512 problems, shuffled)
+
+Loss of new operations after 0, 8, 16, 32 labels: generic .918 .830 .779 .719; one pooled covariance .902 .807 .761 .702; twelve sorted kinds, routing inferred .901 .806 .759 .702 (from chance), the same from problems that explain each other; routing of another problem or none: the same to .002; told the kind .881 .766 .725 .682.
+Pairs put together as in truth: .15 and .13 (1 = all). **Only the supplied kind wins**, +.039 [.003, .075] after 8 labels; the pooled covariance keeps what can be had (+.022 [.001, .044] over generic) and does no shown harm on absent kinds. Two tries at the same proxy; before the line is dropped one diagnosis runs (`so3`): kinds learned with the host's marks, only the routing left to the labels. If that does not win either, few labels cannot say the kind and the claim is dropped for good.

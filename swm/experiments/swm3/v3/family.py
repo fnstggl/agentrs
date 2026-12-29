@@ -355,9 +355,15 @@ if __name__ == "__main__" and sys.argv[1] == "sort":                            
     print("sorted", {k: v for k, v in note2.items() if k != "book"}, "agreement of pairs with the true kinds", round(ari(R.argmax(1), own), 3), flush=True)
     told = [SP.practise(base, cut(past, (truth == k).nonzero()[:, 0]), cut)[0] for k in range(n)]
     print("told", round(time.time() - t0), "s", flush=True)
-    L = {}
+    L, T_ = {}, KO.Kinds(base, n)                                                            # the kinds learned with the host's marks; only the routing is left to the labels
+    T_.m, T_.L = torch.stack([q.m for q in told]), torch.stack([q.L for q in told])
+    P_ = cut(past, torch.arange(min(H, 2048), device="cuda"))
+    right = {m: round(float((KO.odds(T_, base.see(P_.x[:, :m]), SP.heard(P_.curves[:, :m], P_.k, P_.y[:, :m])).argmax(1) == truth[:len(P_.k)]).float().mean()), 3) for m in (8, 16, 24)}
+    print("routing of past problems to the told kinds, right after 8, 16, 24 labels", right, "chance", round(1 / n, 3), flush=True)
     for part, D in new.items():
         for m in at_:
+            if part == "recurring":
+                L[part, "told kinds, inferred routing", m] = -KO.read(T_, D, m).mean(1)
             F_, c = M.base.see(D.x[:, :m]), SP.heard(D.curves[:, :m], D.k, D.y[:, :m]) if m else None
             w = KO.odds(M, F_, c)
             far = torch.arange(len(w), device="cuda").roll(32 + 7)                           # the routing of a problem of another kind
@@ -367,8 +373,8 @@ if __name__ == "__main__" and sys.argv[1] == "sort":                            
                 L[part, "told the kind", m] = -torch.cat([SP.read(told[k], cut(D, torch.arange(32 * k, 32 * k + 32, device="cuda")), m) for k in range(n)]).mean(1)
         for arm in dict.fromkeys(k[1] for k in L if k[0] == part):
             print("  ", part, arm.ljust(26), {m: round(float(L[part, arm, m].mean()), 4) for m in at_}, flush=True)
-    over = {f"{part}: {a} over {b}": {m: evidence.pair(L[part, b, m], L[part, a, m], n if part == "recurring" else 4) for m in at_} for part in new for a, b in (("sorted", "pooled"), ("sorted", "sorted, crossed routing"), ("sorted", "sorted, blind routing"), ("pooled", "generic"), ("told the kind", "sorted")) if (part, a, 0) in L}
+    over = {f"{part}: {a} over {b}": {m: evidence.pair(L[part, b, m], L[part, a, m], n if part == "recurring" else 4) for m in at_} for part in new for a, b in (("sorted", "pooled"), ("sorted", "sorted, crossed routing"), ("sorted", "sorted, blind routing"), ("pooled", "generic"), ("told the kind", "sorted"), ("told kinds, inferred routing", "pooled")) if (part, a, 0) in L}
     for k, v in over.items():
         print("     ", k.ljust(50), v, flush=True)
-    RD.save(f"v3_family_{name}", dict(what="kinds found in an unmarked stream, practice", seed=seed, salt=salt, kinds=n, G=G, H=H, sorted=note2, pooled=note, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, by_problem={" / ".join(map(str, k)): [round(float(q), 5) for q in v] for k, v in L.items()}, complete=True))
+    RD.save(f"v3_family_{name}", dict(what="kinds found in an unmarked stream, practice", seed=seed, salt=salt, kinds=n, G=G, H=H, sorted=note2, pooled=note, routed_rightly=right, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, by_problem={" / ".join(map(str, k)): [round(float(q), 5) for q in v] for k, v in L.items()}, complete=True))
     print("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")

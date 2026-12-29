@@ -29,15 +29,17 @@ def world(S, T, pool, kind, seed, M=256, Q=256, give=False):
     g, c = torch.Generator("cuda").manual_seed(seed), torch.Generator().manual_seed(seed)
     which = torch.stack([torch.cat([torch.randperm(pool, generator=c), torch.randint(pool, (T - pool,), generator=c)])[torch.randperm(T, generator=c)] for _ in range(S)]).cuda()      # every operation at least once
     R, n = I.readouts(256 * math.ceil(3 * S * T / 256), seed + 1), M + Q
-    ops = I.Waves(S * pool, g) if kind == "waves" else [torch.randperm(len(A.ST.KNOWN), generator=c)[:pool].tolist() for _ in range(S)]
+    ops = kind.operations(S * pool, g) if hasattr(kind, "operations") else I.Waves(S * pool, g) if kind == "waves" else [torch.randperm(len(A.ST.KNOWN), generator=c)[:pool].tolist() for _ in range(S)]
 
     def op(o, x):                                                                            # operation o [m] (stream * pool + number) at x [m, n, 2]
+        if hasattr(kind, "operations"):                                                      # a drawn kind (kinds.py)
+            return ops(x, o)
         if kind == "waves":
             f = I.Waves.__new__(I.Waves)
             f.W, f.p, f.o, f.m, f.s = (getattr(ops, k)[o] for k in "Wpoms")
             return f(x)
         return torch.stack([A.named(ops[i // pool][i % pool], q) for i, q in zip(o.tolist(), x)])
-    op.names = lambda s: () if kind == "waves" else ops[s]
+    op.names = lambda s: () if kind == "waves" or hasattr(kind, "operations") else ops[s]
     need, at, out = (torch.arange(S, device="cuda")[:, None] * pool + which).flatten(), 0, [None] * (S * T)
     left = torch.arange(S * T, device="cuda")
     while len(left):                                                                         # a readout for which the operation matters; others are thrown away
