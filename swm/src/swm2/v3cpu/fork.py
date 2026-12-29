@@ -137,6 +137,26 @@ def pack(secret, each, fams, F, words, use):
     return tuple({q: np.stack([g[i][q] for g in G]) for q in G[0][i]} for i in range(3))
 
 
+def compact(pub, seed=0):
+    """Small enough for the repository: every table once, in an order that says nothing, half precision; the donor's rows in half precision after taking off zero and scale of every column (error below a thousandth of a spread)"""
+    B = pub["bank"].astype(np.float16)
+    _, one, at = np.unique(B.reshape(-1, B.shape[-1] ** 2), axis=0, return_index=True, return_inverse=True)
+    o = np.random.default_rng(seed).permutation(len(one))
+    X = pub["donor_X"]
+    m, s = X.mean(1, keepdims=True), X.std(1, keepdims=True)
+    s = np.where(s > 0, s, 1)
+    return {**{q: v for q, v in pub.items() if q not in ("bank", "donor_X")}, "pool": B.reshape(-1, *B.shape[-2:])[one][o], "place": np.argsort(o)[at.reshape(B.shape[:3])].astype(np.int16),
+            "donor_half": ((X - m) / s).astype(np.float16), "donor_zero": m, "donor_scale": s}
+
+
+def opened(z):
+    """-> ``bank`` [groups, banks, places, 65, 65] and ``donor_X`` as the arms read them"""
+    if "pool" not in z:
+        return z
+    pub = {q: v for q, v in z.items() if q not in ("pool", "place", "donor_half", "donor_zero", "donor_scale")}
+    return {**pub, "bank": z["pool"].astype(np.float32)[z["place"]], "donor_X": (z["donor_half"].astype(np.float32) * z["donor_scale"] + z["donor_zero"]).astype(np.float32)}
+
+
 def judge(pub, prv, logp):
     """``logp`` [arms, groups, recipients, questions, 4] -> mean loss [arms, groups, kinds (stable, rebound, swapped), side (inside, beyond, all)]"""
     lp = np.asarray(logp, float)

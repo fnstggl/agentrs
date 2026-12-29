@@ -34,8 +34,7 @@ def practice(out, d, salt, key, each):
     words, use = histories(d)
     F = [FO.operations(salt, s) for s in range(len(words))]
     pub, host, prv = FK.pack(key, int(each), E.HELD_FAM, F, words, use)
-    pub["bank"] = pub["bank"].astype(np.float16).astype(np.float32)
-    np.savez_compressed(out, **BK.compact(pub, 0), **host, **{f"key_{q}": v for q, v in prv.items()})
+    np.savez_compressed(out, **FK.compact(pub), **host, **{f"key_{q}": v for q, v in prv.items()})
 
 
 def _values(tables, X, cols):
@@ -239,7 +238,7 @@ def arms(pub, host, g, told=None, banks=FK.BANKS, public=96):
 
 
 def own(public, replies, out, *groups):
-    pub, host = BK.opened(dict(np.load(public))), dict(np.load(replies))
+    pub, host = FK.opened(dict(np.load(public))), dict(np.load(replies))
     at, names, P, F = [int(g) for g in groups] or list(range(len(pub["k"]))), None, None, []
     for j, g in enumerate(at):
         three, facts = arms(pub, host, g)
@@ -331,6 +330,6 @@ if __name__ == "__main__":
     elif a[0] == "own":
         own(*a[1:])
     else:
-        pub, prv = BK.opened(dict(np.load(a[1]))), dict(np.load(a[2]))
+        pub, prv = FK.opened(dict(np.load(a[1]))), dict(np.load(a[2]))
         prv = {q[4:]: v for q, v in prv.items() if q.startswith("key_")} or prv
         print(json.dumps({"read_with": receipt, **contrasts(pub, prv, *together(a[3:], len(pub["k"])))}, indent=1).replace("\n    ", " "))

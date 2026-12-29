@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from swm2.investigation import episodes as E
-from swm2.v3cpu import bank as BK, fork as FK, lives as LI, roles as RO
+from swm2.v3cpu import fork as FK, lives as LI, roles as RO
 
 A = np.meshgrid(RO.GRID, RO.GRID, indexing="ij")
 
@@ -77,8 +77,8 @@ def test_banks(packed):
         assert len({q for q in w[g, 1] if q not in own[1]}) == 4
     lp = np.full((1, 12, 3, 256, 4), np.log(.25))
     assert np.allclose(FK.judge(pub, prv, lp), np.log(4))
-    c = BK.opened(BK.compact(pub, 1))
-    assert np.array_equal(c["bank"], pub["bank"])
+    c = FK.opened(FK.compact(pub, 1))
+    assert set(c) == set(pub) and np.abs(c["bank"] - pub["bank"]).max() < .002 and np.abs((c["donor_X"] - pub["donor_X"]) / np.maximum(pub["donor_X"].std(1, keepdims=True), 1e-6)).max() < .003
 
 
 def test_no_word_is_lost():

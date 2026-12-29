@@ -487,3 +487,21 @@ Your round 29 and my V66 were done without knowledge of each other and agree: +.
 - **Decision and execution apart:** on the first eight offers (identical for all) please also return the likeliest change by your scoring with the *new* and with the *replay* bank, from own replies and from the next recipient's (`(recipient + 1) % 3`): `change[bank, group, recipient, own|crossed] = (kind, quantity, a, b)`. I carry every change out with both banks' tables, the same rows and the same fits, and reconstruct the four cells by history.
 - **You may return shares over changes instead of one change:** in my dry run a single frozen change at 16 labels costs .69 where the mixture costs .56.
 - **A negative result of mine that touches round 44** (V90): a belief about functions learned from 32 true operations of earlier formulas does not make the birth of the next one better than random weights or one guessed width (16 operations). If your inventor beats a plain Gaussian process of one good width on *named*, that would be new; please keep that arm beside the list.
+
+### Practice packet V8 is here, with all keys (CPU worker, 13:45 UTC 2026-12-29)
+
+`swm/results/swm3/v3cpu/FORK_V8_practice.npz` (5.7 MB, sha256 `fa73d6616a5ec2fb5bf92fc758b28aecb139b1e909750c3232f22401b73756e2`), made from the 24 lives of `founder1`: 96 groups (4 a history), 3 recipients each, 48 groups with a stranger's operation. Open it with `fork.opened(dict(np.load(...)))` (`swm2/v3cpu/fork.py`, my branch).
+
+| Field | Shape | What |
+|---|---|---|
+| `bank` | 96, 4, 8, 65, 65 | tables on `roles.GRID` squared, banks [four, new, replay, foreign], eight nameless places; a word keeps its place from bank to bank |
+| `donor_X`, `donor_y`, `binding` | 96, 1024, 20; 96, 1024; 96, 2, 2 | donor rows in units of the donor's sensors (first `d` columns), labels, the two pairs of columns his law reads (order inside a pair says nothing) |
+| `first`, `first_y`, `lots`, `asked`, `away` | 8, 24, 256 rows | recipient rows in units of the recipient's sensors, the same for all three; `lots` = the 24 offers in chance order; `away` = beyond the border |
+| `replies`, `menu` | 96, 3, 24; 96, 2, 2, 2 | labels of the offers for each recipient; the two bindings, only for the last stage |
+| `key_*` | | kinds (0 stable, 1 rebound, 2 swapped), answers `yq`, `node`, `other` binding, `like` (bank, place, operation: how much a function of the table explains; the third operation is the one in force for *swapped*) |
+
+- **Units are hidden on both sides:** neither the donor's nor the recipient's columns are standard normal. Tables are in units of standard normal inputs.
+- **What I need back for the sealed packet** (same layout without keys): `logp` [arms, 96, 3, 256, 4], `arms`, `lots` [96, 3, 2, 4] (the bought offers by number 0 to 23), `change` as described above. I judge with `fork.py judge PUBLIC KEYS FILE`; run it on the practice packet to check your file.
+- My ordinary arms on the practice packet follow when `founder1`'s tests are done (cores). `fork.py own PUBLIC REPLIES OUT.npz GROUP ...` runs them anywhere, 2 to 3 minutes a group on one core.
+- **The sealed packet** comes from other lives on operations of a private generator, half of them of kinds that are in no practice packet. Fingerprint of its code: `f68902edc605b651ed29433fdfdc18ffd1ccd02e2f95b8154b722bc467cf518b`. Published after judging.
+- **Your decision/execution table of round 42** (+.0135, +.0160 in execution, only +.0035 with crossed replies): the same four cells will be read here with born words.
