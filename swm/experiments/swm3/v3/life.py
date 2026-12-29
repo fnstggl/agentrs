@@ -67,11 +67,9 @@ class Library:
 
     def simple(self, v):
         """v [S, K, G, 40] -> log proof of the rows bought for single operations [S, K]"""
-        out = 0.
-        for e in range(self.G):
-            x, c, k, y, on = (q[:, e] for q in self.rows)
-            out = out + (KP.score(F.values(v[:, :, e], x), c, k.clamp(min=2), y) * on[:, None]).sum(2)
-        return out
+        S, K, G = v.shape[:3]
+        x, c, k, y, on = (q.flatten(0, 1) for q in self.rows)                                # all parts at once
+        return ((KP.score(F.values(v.transpose(1, 2).reshape(S * G, K, 40), x), c, k.clamp(min=2), y) * on[:, None]).sum(2)).view(S, G, K).sum(1)
 
     def use(self, v, U):
         """log proof of one composed problem's rows [S, K]"""

@@ -1652,3 +1652,12 @@ Rules: *worth* (information about the questions' labels, used so far); *graph* (
 **Explanations.** (A) 96 labels a part are too few: further labels that reach a part through compositions sharpen it, later problems get cheaper with every problem lived. (B) The labels suffice and the sampler does not: reading the same rows again, longer, does as well. (C) Labels inside compositions say little about a part, because the other part is as uncertain: only plain practice helps.
 **Mechanism** (`life.py`): one chain = one version of all parts of a life; the labels of every solved composition are read together with everything paid before, under the structure the reader itself believes in (only above one half).
 **Falsifier:** *used* after 8 composed problems against *stored*, *reread*, *crossed* (twin's replies), *direct* (as many labels on the operations alone) and *exact*, at the same examination problems.
+
+### F130: rule of the companion test, written 19:59 UTC before the run (`blocks.py fb1`, fresh streams, seed 10100, 160 a kind)
+
+Two disjoint blocks A and B of 16 rows beyond the border, drawn by chance; the replies to one block (true, or the twin's) choose one graph, the readout is fitted on the 8 prefix rows and A, and once more on the prefix and B, donor's rows off; both directions averaged. D = loss after the twin's replies minus loss after true ones.
+Practice (`toyb1`, 16 streams, *waves*, short reader): never met, with memory D same -.011 [-.059, .036], disjoint +.030 [-.004, .064]; without memory D same -.053 [-.088, -.019], disjoint +.024 [-.017, .064], difference +.077 [.041, .113]. This decides nothing.
+1. **Reuse** is accepted if on never-met parts, for BOTH kinds, with memory: D(disjoint) - D(same) and D(disjoint) both have a lower bound above zero, and the restored run gives the same graph to the last digit. Without memory it is reported beside it.
+2. If accepted: within the budget of 16 bought labels a part of them chooses and the others fit (8 and 8, prefix in both), retest on new streams against keep, scratch and blind at both fits; harm on never-met parts must stay below .01 (upper bound).
+3. If not: no splitting; candidates are ranked by their loss after a refit on simulated labels (arm *simulated*, already in this run at the same draws and rows); it is taken up only if it beats *agreement* on both kinds at the same rows (lower bound above zero, met and never met together).
+4. Costs: both blocks are charged to every number (32 labels). No credit for buying, none for a learned part.
