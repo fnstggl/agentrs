@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Testing which knowledge transfers](carry.md) shows strong early memory effects, a benefit over replay on straight boundaries and failure on the primary mixed test.
+
 [Sequential investigation under a changed mechanism](aim.md) failed to beat simpler buyers. An exploratory quadratic expansion helped curved tasks but hurt straight ones.
 
 [Refining operations before replacing a graph](focus.md) halved mean error versus global search at the same fit count. Holding graph counts fixed preserved most of the gain.
