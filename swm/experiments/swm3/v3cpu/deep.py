@@ -109,6 +109,42 @@ def second(j):
     return out
 
 
+def third(j, again=0):
+    """The compositions of ``second`` again (opened, for development): how good must the first word be, and does moving both levels together repair it? The learner's own words after 1 and after 4 earlier problems"""
+    F, G = PO.draw("deep f2", 9)[0], PO.draw("deep g2", 8)[0]
+    f, g = list(F.values())[j], list(G.values())[j]
+    out, t0 = dict(composition=j), time.time()
+    X, y, k, P, Z, I = DE.problem(("second", j), f, g, E.TRAIN_FAM)
+    X2, y2, k2, P2, Z2, I2 = DE.problem(("second", "fresh", j), f, g, E.HELD_FAM)
+    a, a2 = y[N:], y2[N:]
+    here = lambda V: loss(SH.readout(np.c_[V, X][:N], y[:N], k, np.c_[V, X][N:]), a)
+    fresh = lambda V, m: loss(SH.readout(np.c_[V, X2][:m], y2[:m], k2, np.c_[V, X2][N:]), a2)
+    L, words = BO.Founder(seed=j), {}
+    for i in range(4):
+        X1, y1, k1, *_ = DE.problem(("second", "one", j, i) if i else ("second", "one", j), f, None, E.TRAIN_FAM, depth=1)
+        L.live(X1[:N], y1[:N], k1)
+        if i in (0, 3):
+            words[f"after {i + 1}"] = {m: DE.table(w) for m, w in L.words.items()}
+    from swm2.v3cpu import swap
+    words["true"] = {"f": DE.table(f)}
+    for name, T in words.items():
+        known = {m: (lambda u, v, t=t: swap.read(t, u, v)) for m, t in T.items()}
+        where, _ = DE.spots(X, y, k, known)
+        e, w, p = DE.born(X, y, k, where[:4], known, seed=j, again=again)
+        V = np.stack([w(torch.as_tensor(DE.laid(s, known, X))).numpy() for s in p], 1)
+        R = [DE.used(w, known, X2, y2, k2, m, inputs=len(p[0])) for m in (128, N)]
+        out[name] = dict(here=here(V), kept=round(e, 4), words=len(T), spots=[[list(v) if isinstance(v, tuple) else v for v in s] for s in p], fresh=[fresh(v, m) for (v, _), m in zip(R, (128, N))])
+        q = DE.together(w, p, known, X, y, k, seed=j)
+        if q:
+            e, w, p = q
+            with torch.no_grad():
+                V = np.stack([w(torch.as_tensor(X[:, list(s)])).numpy() for s in p], 1)
+            R = [DE.used(w, None, X2, y2, k2, m, inputs=3) for m in (128, N)]
+            out[f"{name}, together"] = dict(here=here(V), kept=round(e, 4), fresh=[fresh(v, m) for (v, _), m in zip(R, (128, N))])
+    out["seconds"] = round(time.time() - t0)
+    return out
+
+
 def reads(f):
     R = [json.loads(q) for q in open(f)]
     arms = [q for q in R[0] if isinstance(R[0][q], dict)]
@@ -137,9 +173,9 @@ def read(f):
 
 if __name__ == "__main__":
     receipt = pins.preflight()
-    if sys.argv[1] in ("screen", "second"):
+    if sys.argv[1] in ("screen", "second", "third", "fourth"):
         for j in map(int, sys.argv[3:]):
-            r = (one if sys.argv[1] == "screen" else second)(j)
+            r = dict(screen=one, second=second, third=third, fourth=lambda j: third(j, 3))[sys.argv[1]](j)
             with open(sys.argv[2], "a") as h:
                 h.write(json.dumps(r) + "\n")
     else:

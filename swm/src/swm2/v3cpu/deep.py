@@ -1,4 +1,5 @@
 """Known words as material for new ones (results/swm3/v3cpu/DESIGN_DEEP.md)"""
+import copy
 import itertools
 import math
 
@@ -170,8 +171,9 @@ def laid(spot, known, X, units=None):
     return np.stack([RC.columns(known[v[0]], X, [v[1:]], units and units[v[0]])[0].numpy() if isinstance(v, tuple) else X[:, v] for v in spot], 1).astype(np.float32)
 
 
-def born(X, y, k, where, known=None, seed=0, n=1024, first=120, then=360, lr=5e-3, units=None):
-    """A word from random weights at each of the likeliest spots, used at both, its second use in every order of its inputs that keeps kinds apart -> (kept-back loss, word, spots)"""
+def born(X, y, k, where, known=None, seed=0, n=1024, first=120, then=360, lr=5e-3, units=None, again=0):
+    """A word from random weights at each of the likeliest spots, used at both, its second use in every order of its inputs that keeps kinds apart; the best ``again`` words then look for their own places in this problem (one that is right at
+    one place knows the other better than the surfaces) -> (kept-back loss, word, spots)"""
     from . import born as BO
     t, T = torch.as_tensor(np.asarray(y[:n])).long(), []
 
@@ -190,13 +192,19 @@ def born(X, y, k, where, known=None, seed=0, n=1024, first=120, then=360, lr=5e-
             w = Word(seed * 1000 + 10 * i + j, len(a))
             T.append((fitted(w, a, c, first, seed), w, (a, c)))
     T.sort(key=lambda q: q[0])
+    for _, w, p in T[:again]:
+        _, s = used(w, known, X[:n], y[:n], k, n, units, inputs=len(p[0]), rows=512)
+        if set(map(repr, s)) not in [set(map(repr, q)) for _, _, q in T] and len(s[0]) == len(s[1]):
+            v = copy.deepcopy(w)
+            T.append((fitted(v, *s, first, seed), v, tuple(s)))
+    T.sort(key=lambda q: q[0])
     out = [(fitted(w, *p, then, seed + 1), w, p) for _, w, p in T[:2]]
     return min(out + T[2:], key=lambda q: q[0])
 
 
-def used(word, known, X, y, k, rows, units=None, inputs=2, best=24):
+def used(word, known, X, y, k, rows_, units=None, inputs=2, best=24, rows=256):
     """A fresh problem: where does the new word stand? All its spots alone, the best ones in pairs, exact score -> its two columns, spots"""
-    d, m = X.shape[1], min(rows, 256)
+    d, m = X.shape[1], min(rows_, rows)
     t = torch.as_tensor(np.asarray(y[:m])).long()
     if known:
         names = [((w, a, b), c) for w in known for a, b in itertools.permutations(range(d), 2) for c in range(d) if c not in (a, b)] + list(itertools.permutations(range(d), 2))
@@ -221,3 +229,56 @@ def used(word, known, X, y, k, rows, units=None, inputs=2, best=24):
     s = [names[i] for i in P[int(l.argmin())]]
     with torch.no_grad():
         return np.stack([word(torch.as_tensor(laid(q, known, X, units))).numpy() for q in s], 1), s
+
+
+class Moved(torch.nn.Module):
+    """A known word (a table) in units of its own, with a small correction that starts at nothing and can learn"""
+
+    def __init__(self, table, seed=0, width=32):
+        super().__init__()
+        from . import bank as BK
+        m, s = BK.units(np.asarray(table, float))
+        self.register_buffer("table", torch.as_tensor((np.asarray(table) - m) / s, dtype=torch.float32)[None, None])
+        self.more = Word(seed, 2, width)
+        torch.nn.init.zeros_(self.more.net[-1].weight), torch.nn.init.zeros_(self.more.net[-1].bias)
+
+    def forward(self, x):
+        from .roles import GRID
+        half = float(GRID[-1])
+        g = (x / half).clamp(-1, 1).reshape(1, 1, -1, 2)
+        v = torch.nn.functional.grid_sample(self.table, g.flip(-1), mode="bilinear", align_corners=True)
+        return v.reshape(x.shape[:-1]) + self.more(x)
+
+
+class Deep(torch.nn.Module):
+    """g(f(a, b), c) as one word of three inputs"""
+
+    def __init__(self, f, g):
+        super().__init__()
+        self.f, self.g, self.inputs = f, g, 3
+
+    def forward(self, x):
+        return self.g(torch.stack([self.f(x[..., :2]), x[..., 2]], -1))
+
+
+def table(word):
+    """Any word of two inputs on the grid"""
+    from .roles import GRID
+    a, b = np.meshgrid(GRID, GRID, indexing="ij")
+    if isinstance(word, torch.nn.Module):
+        with torch.no_grad():
+            return word(torch.as_tensor(np.stack([a, b], -1), dtype=torch.float32)).numpy()
+    return np.nan_to_num(np.asarray(word(a.ravel(), b.ravel()), float)).reshape(a.shape).astype(np.float32)
+
+
+def together(word, spots, known, X, y, k, seed=0, n=1024, steps=240, lr=2e-3):
+    """Both levels of a deep find moved by the same labels: the outer word and the known word inside it (what the first level got wrong shows in the second) -> (kept-back loss, word of three inputs, its two places), or None if the
+    two places are not of this kind"""
+    from . import born as BO
+    inner = [v for s in spots for v in s if isinstance(v, tuple)]
+    if len(inner) != 2 or inner[0][0] != inner[1][0] or any(not isinstance(s[0], tuple) for s in spots):
+        return None
+    x, t = torch.as_tensor(np.asarray(X[:n]), dtype=torch.float32), torch.as_tensor(np.asarray(y[:n])).long()
+    w, p = Deep(Moved(table(known[inner[0][0]]), seed), copy.deepcopy(word)), tuple((*s[0][1:], s[1]) for s in spots)
+    BO.fit([w, w], p, x, t, k, steps, lr, seed + 2)
+    return BO.held([w, w], p, x, t, k), w, p

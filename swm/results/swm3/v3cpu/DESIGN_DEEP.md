@@ -15,3 +15,12 @@ Room is large: true quantities over raw .43 [.21, .65] at 1024 rows of a fresh p
 1. *Material was chosen by what a known word says ALONE.* If g(f, c) says little without c, f is never offered (right material .67 with the true f, .33 with the learner's own). A surface over (word on a pair, third input) costs no more than one over two inputs, so **all of them are tried** (about 1,000 a word).
 2. *From scratch was too weak a rival.* Nobody has to go through f: a word of **three inputs** can be born at the best of all triples. That is the conventional way to the same function, and it is now the control that counts: *f known* has to beat it.
 Second screen: 8 fresh compositions (salts "deep f2", "deep g2"), same measures, rule as above (.03 in the fresh problem at 1024 rows over the better of both ways from scratch, otherwise dropped).
+
+## Second screen, 8 compositions (15:00 UTC; `SCREEN_deep2.json`): there is room for compounding, and it hangs on the quality of the first word
+
+Loss of a fresh problem at 1024 rows: raw .667, best from scratch (words of three inputs) .598, foreign word known .630, **true f known .429**, true quantities .172.
+- *True f known* over the best from scratch **+.169 [.034, .304]** (128 rows: +.144 [.045, .243]), over a foreign word +.201 [.055, .347]. The rule (.03) is passed; explanation (B), flexible extra columns, is refuted: a foreign word gives nothing.
+- *Words of three inputs born from scratch* find the right triples (1.25 of 2) and still win only .069 over raw: the place is not the bottleneck there, the function of three inputs is.
+- *The learner's own word from ONE earlier problem* opens the place just as often (1.38 of 2 among the first four) and **gives nothing**: -.007 [-.073, .058] over scratch. A blurred f blurs everything built on it.
+**So the question is now one of experience:** does a word ripened on more problems carry a second level where a word from one problem does not? That is a form of growth no replay and no larger reader can imitate, and it is tested on the lives of `founder1` (words after 4, after 16 new, after 4 + 12 repeats).
+**Two changes to the mechanism, on these opened compositions only:** both levels moved together by the labels of the deep problem (`together`); a word that is right at one place looks for the other itself (`again`).
