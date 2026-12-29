@@ -2,8 +2,11 @@
 A life: the history of round 46 and 48 (12 problems, two operations nobody has, 16 paid labels each), then composed problems u = g(f(a, b), c), one after the other, each with a new donor, place, order and rows. After each one the memory may read its paid
 labels together with everything paid before: all kept parts of a life move together (one chain = one version of ALL parts), the composition as it was understood (place and parts of the likeliest structure, only if the belief in it is above one half).
 At several ages the same examination problems (never kept, never learned from): loss after 8, 16, 32 labels, each memory buying its own rows.
-Memories: stored (never changed after the history); reread (the same rows, moved longer by the better reader: sampling alone); used (as told above); used, crossed (hears the twin's replies in the composed problems; the structure it believes in is its own);
-direct (as many further labels, each half on one of the two operations by itself: what plain practice would have given); exact (the true operations). Streams are the units, 16 blocks."""
+Examination: the same rows (by chance) for every memory; one graph also frozen after 16 labels and refitted unchanged from 32 (R000082/F131).
+Memories: stored (never changed after the history); used (as told above); reread (as many moves on the old rows alone); the two crossed with their counts n (how often an idea is proposed): "used, first counts" and "reread, later counts";
+swapped (same rows, same structure, same gate as used, but the twin's replies); direct (as many further labels, each half on one of the two operations by itself, rightly attributed: what plain practice would have given);
+exact (the true operations). Beside it: how far the parts are from the true operations, and the examination on compositions of parts never met. Streams are the units, 16 blocks."""
+import copy
 import math
 import sys
 import time
@@ -42,8 +45,25 @@ class Library:
         o.g = torch.Generator("cuda").manual_seed(int(torch.randint(1 << 30, (), generator=torch.Generator().manual_seed(len(self.uses) + 17))))
         return o
 
-    def memory(self, st):
-        return self.V[st], self.n[st]
+    def twin(self):
+        """The same with the same chance ahead"""
+        o = self.copy()
+        o.g = torch.Generator("cuda")
+        o.g.set_state(self.g.get_state())
+        return o
+
+    def memory(self, st, n=None):
+        return self.V[st], (self.n if n is None else n)[st]
+
+    def error(self, op):
+        """Distance of the kept versions from the operation they stand for, root mean square over normal inputs, mean over lives [S]"""
+        x, out, s = torch.randn(1, 512, 2, device="cuda", generator=torch.Generator("cuda").manual_seed(12)).expand(self.S, -1, -1), [], torch.arange(self.S, device="cuda")
+        for e in range(2):
+            have = (self.owner == e) & (self.n > 0)
+            to = (have * self.n).argmax(1)
+            d = (F.values(self.V[s, to], x) - op(2 * s + e, x)[:, None]).square().mean((1, 2)).sqrt()
+            out.append(torch.where(have.any(1), d, torch.nan))
+        return torch.stack(out, 1)
 
     def simple(self, v):
         """v [S, K, G, 40] -> log proof of the rows bought for single operations [S, K]"""
@@ -101,9 +121,11 @@ class Library:
         col = lambda j: X.gather(2, j[:, None, None].expand(-1, X.shape[1], 1))[..., 0]
         cu = p.D["open"][r, q][b, shop.rows].float()
         f, g = (torch.where(both[r, top], idea[r, top, e], 0) for e in (0, 1))
-        U = SimpleNamespace(a=col(a), b=col(bb), c=col(c), curves=cu, y=heard[b, shop.rows], k=shop.k[:, None].expand(-1, X.shape[1]), f=f, g=g, on=on)
+        self.last = U = SimpleNamespace(a=col(a), b=col(bb), c=col(c), curves=cu, y=heard[b, shop.rows], k=shop.k[:, None].expand(-1, X.shape[1]), f=f, g=g, on=on)
         self.n = self.n + on[:, None] * (torch.nn.functional.one_hot(f, self.G) + torch.nn.functional.one_hot(g, self.G))
-        return self.read((U,)), m, place[r, top], torch.stack([f, g], 1)
+        if float(on.sum()) > 0:                                                              # nothing believed, nothing learned
+            self.read((U,))
+        return self, m, place[r, top], torch.stack([f, g], 1)
 
 
 @torch.no_grad()
@@ -142,17 +164,19 @@ def main(name, kw):
     M, owner = KP.stream(ps, which, "kept", lib, m=16, lots=(4, 4, 8), give=True)[3:]
     print_("history", round(time.time() - t0), "s")
 
-    def problem(seed):
+    def problem(seed, odd=0):
         W, H = PA.recipients(S, op, kind, seed)
-        i = 2 * st
-        return {k: v[i] for k, v in W.items()}, SimpleNamespace(y=H.y[i], place=H.true.place[i], ideas=H.ideas[i], twin=W["labels"][i + 1], true=CO.Composed(*(getattr(H.true, k)[i] for k in ("inner", "outer", "place", "tables", "slots"))))
+        i = 2 * st + odd
+        return {k: v[i] for k, v in W.items()}, SimpleNamespace(y=H.y[i], place=H.true.place[i], ideas=H.ideas[i], twin=W["labels"][i ^ 1], true=CO.Composed(*(getattr(H.true, k)[i] for k in ("inner", "outer", "place", "tables", "slots"))))
 
-    exam = problem(seed + 5)
-    view = CO.Shop(**exam[0]).view()
+    exam, foreign = problem(seed + 5), problem(seed + 5, 1)
+    views = [CO.Shop(**q[0]).view() for q in (exam, foreign)]
+    chance = torch.stack([torch.randperm(256, generator=torch.Generator().manual_seed(seed + i))[:stops[-1]] for i in range(S)]).cuda()
 
-    def examine(word, age, memory):
-        s, H = CO.Shop(**exam[0]), exam[1]
-        s._view, b = view, st[:, None]
+    def examine(word, age, memory, never=False):
+        (fields, H), b, kept = (foreign if never else exam), st[:, None], {}
+        s, tag = CO.Shop(**fields), "never met: " * never + word
+        s._view = views[never]
         loss = lambda lp: -lp.gather(2, H.y[..., None])[..., 0].clamp(min=math.log(1e-4)).mean(1)
 
         def fork(n, p):
@@ -161,41 +185,59 @@ def main(name, kw):
             p.believe()
             q = p.part(p.kinds, seed * 31 + n)
             q.artifact(s)
+            kept[n] = q.both["one"]
             fit = s.fitted(s.open[b, s.rows[:, :n]], s._true[b, s.rows[:, :n]], donor_rows=512)
             for what, a, donor in (("one", q.both["one"], False), ("bundle", q.both["bundle"], True)):
-                L[word, age, what, n] = loss(E.deploy(a, fit, None, None, None, donor=donor))
-            L[word, age, "belief", n] = loss(q.said)
-        _, _, p = E.research_episode(None, s, FO.Budget(lots), torch.Generator("cuda").manual_seed(seed), fork, policy=PA.Parts(lib, memory, steps))
+                L[tag, age, what, n] = loss(E.deploy(a, fit, None, None, None, donor=donor))
+            L[tag, age, "belief", n] = loss(q.said)
+            L[tag, age, "one from 16", n] = loss(E.deploy(kept[min(n, 16)], fit, None, None, None, donor=False))
+        _, _, p = E.research_episode(None, s, FO.Budget(lots), torch.Generator("cuda").manual_seed(seed), fork, policy=PA.Parts(lib, memory, steps, chance))
         fork(stops[-1], p)
-        print_("   ", word.ljust(14), "age", age, {w: [round(float(L[word, age, w, n].mean()), 3) for n in stops] for w in ("one", "bundle", "belief")}, round(time.time() - t0), "s")
+        print_("   ", tag.ljust(26), "age", age, {w: [round(float(L[tag, age, w, n].mean()), 3) for n in stops] for w in ("one", "one from 16", "bundle", "belief")}, round(time.time() - t0), "s")
 
     book = Library(M, owner, seed=seed)
-    books = {"stored": book.copy(), "used": book.copy().read(), "used, crossed": book.copy().read(), "direct": book.copy().read()}
-    print_("reread", round(time.time() - t0), "s; ideas a life", round(float((M.n > 0).sum(1).float().mean()), 2), "right owners", round(float(((owner == 0) | (owner == 1)).float().mean()), 2))
-    examine("stored", 0, books["stored"].memory(st)), examine("used", 0, books["used"].memory(st))
+    books, far = {w: book.copy() for w in ("used", "reread", "swapped", "direct")}, {}
+    distance = lambda w, t: far.__setitem__((w, t), books[w].error(op) if w != "stored" else book.error(op))
+    distance("stored", 0)
+    print_("ideas a life", round(float((M.n > 0).sum(1).float().mean()), 2), "distance of the parts", round(float(far["stored", 0].nanmean()), 3))
+    examine("stored", 0, book.memory(st)), examine("stored", 0, book.memory(st), True)
     if kind == "waves":
         ops = I.Waves(2 * S, torch.Generator("cuda").manual_seed(seed))
         examine("exact", 0, (F.packed(ops, torch.arange(2 * S, device="cuda").view(S, 2))[:, :, None].expand(-1, -1, 128, -1), torch.ones(S, 2, device="cuda")))
     for t in range(1, T + 1):
         fields, H = problem(seed + 1000 * t + 5)
-        for word in ("used", "used, crossed"):
-            s = CO.Shop(**fields, heard=H.twin if "crossed" in word else None)
-            _, _, p = E.research_episode(None, s, FO.Budget(lots), torch.Generator("cuda").manual_seed(seed + t), None, policy=PA.Parts(lib, books[word].memory(st), steps))
-            own = books[word].owner
-            books[word], m, place, ideas = books[word].learn(p, s, s._heard)
-            note[word, t] = dict(taken=round(float((m > .5).float().mean()), 3), right=round(float(((place == H.place).all(1) & (own.gather(1, ideas) == H.ideas).all(1))[m > .5].float().mean()), 3))
-        books["direct"] = direct(books["direct"], op, S, t, sum(lots), seed + 1000 * t + 9)
-        print_("  problem", t, note["used", t], "crossed", note["used, crossed", t], round(time.time() - t0), "s")
+        s = CO.Shop(**fields)
+        _, _, p = E.research_episode(None, s, FO.Budget(lots), torch.Generator("cuda").manual_seed(seed + t), None, policy=PA.Parts(lib, books["used"].memory(st), steps))
+        same = books["used"].twin() if t == 1 else None
+        _, m, place, ideas = books["used"].learn(p, s, s._heard)
+        if same is not None:
+            same.learn(p, s, s._heard)
+            assert torch.equal(same.V, books["used"].V), "not restored"
+        U = copy.copy(books["used"].last)
+        U.y = H.twin[st[:, None], s.rows]
+        books["swapped"].n = books["used"].n.clone()
+        books["swapped"].read((U,)), books["reread"].read()
+        direct(books["direct"], op, S, t, sum(lots), seed + 1000 * t + 9)
+        own = books["used"].owner
+        note["used", t] = dict(taken=round(float((m > .5).float().mean()), 3), right=round(float(((place == H.place).all(1) & (own.gather(1, ideas) == H.ideas).all(1))[m > .5].float().mean()), 3))
+        for w in books:
+            distance(w, t)
+        print_("  problem", t, note["used", t], "distance of the parts", {w: round(float(far[w, t].nanmean()), 3) for w in books}, round(time.time() - t0), "s")
         if t in ages:
-            for word in ("used", "direct", "used, crossed"):
-                examine(word, t, books[word].memory(st))
+            examine("used", t, books["used"].memory(st)), examine("used, first counts", t, books["used"].memory(st, book.n)), examine("direct", t, books["direct"].memory(st, book.n))
+            if t == max(a for a in ages if a <= T):
+                examine("reread", t, books["reread"].memory(st)), examine("reread, later counts", t, books["reread"].memory(st, books["used"].n)), examine("swapped", t, books["swapped"].memory(st, book.n)), examine("used", t, books["used"].memory(st), True)
     over, last = {}, max(a for a in ages if a <= T)
-    for w in ("one", "bundle", "belief"):
-        for a, b in [(("used", last), ("stored", 0)), (("used", last), ("used", 0)), (("used", 0), ("stored", 0)), (("used", last), ("used, crossed", last)), (("used", last), ("direct", last)), (("direct", last), ("used", 0)), (("exact", 0), ("used", last))] + [(("used", y), ("used", x)) for x, y in zip(ages, ages[1:]) if y <= T]:
+    V = "used, first counts"
+    for w in ("one", "one from 16", "bundle", "belief"):
+        for a, b in [((V, last), ("reread", last)), ((V, last), ("swapped", last)), ((V, last), ("stored", 0)), (("used", last), ("stored", 0)), (("used", last), (V, last)), (("reread, later counts", last), ("reread", last)), (("reread", last), ("stored", 0)), ((V, last), ("direct", last)),
+                     (("direct", last), ("stored", 0)), (("exact", 0), (V, last)), (("exact", 0), ("stored", 0)), (("never met: used", last), ("never met: stored", 0))] + [((V, y), (V, x)) for x, y in zip(ages[1:], ages[2:]) if y <= T]:
             if (*a, w, stops[0]) in L and (*b, w, stops[0]) in L:
                 over[f"{w}: {a[0]} at {a[1]} over {b[0]} at {b[1]}"] = {n: evidence.pair(L[*b, w, n], L[*a, w, n], 16) for n in stops}
+    for w in ("used", "direct", "swapped", "reread"):
+        over[f"distance of the parts: {w} at {last} under stored"] = evidence.pair(torch.nan_to_num(far["stored", 0]).mean(1), torch.where(far["stored", 0].isnan(), 0., torch.nan_to_num(far[w, last])).mean(1), 16)
     for k, v in over.items():
-        print_("    ", k.ljust(48), v)
+        print_("    ", k.ljust(60), v)
     RD.save(f"v3_life_{name}", dict(what="parts revised by use", seed=seed, streams=S, problems=T, ages=ages, lots=lots, kind=kind, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, notes={" / ".join(map(str, k)): v for k, v in note.items()},
                                     by_life={" / ".join(map(str, k)): [round(float(z), 5) for z in v] for k, v in L.items()}, seconds=round(time.time() - t0), complete=True))
     print_("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
