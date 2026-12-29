@@ -37,6 +37,15 @@ def test_group(packet):
         assert prv["idle"][g] != prv["node"][g] and len(set(pub["slots"][g])) == 6 and prv["column"][g] not in pub["slots"][g]
 
 
+def test_hidden_slots(packet):
+    names = np.repeat(BK.OPS, 2)
+    T = np.stack([BK.true(o) for o in names])
+    words = dict(names=names, kin=np.array([[3, 3, i % 2, 1] for i in range(8)]), tables=np.stack([T, T, T]))
+    pub, rep, prv = FE.pack("test", 2, E.TRAIN_FAM, words, np.random.default_rng(0).normal(size=(8, 65, 65)).astype(np.float32), hide=True)
+    assert "slots" not in pub and prv["slots"].shape == (2, 6) and pub["bank"].shape == (2, 3, BK.SIZE, 65, 65)
+    assert np.array_equal(prv["slots"], packet[0]["slots"][:2]) and np.array_equal(rep["replies"], packet[1]["replies"][:2])
+
+
 def test_arms_and_judge(packet, tmp_path):
     pub, rep, prv = packet
     f = [str(tmp_path / f"{i}.npz") for i in range(2)]

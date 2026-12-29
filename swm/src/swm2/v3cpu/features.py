@@ -48,7 +48,10 @@ def group(key, fams, words, points):
     raise RuntimeError("no group found")
 
 
-def pack(secret, n, fams, words, points):
+def pack(secret, n, fams, words, points, hide=False):
+    """``hide``: which columns belong together and where the slots are stays with the judge (R000057/F105); the bank may hold any number of versions of the same words (four, new, replay: R000056/F104)"""
     G = [group((secret, i), fams, words, points) for i in range(int(n))]
     pub, prv = ({q: np.stack([g[i][q] for g in G]) for q in G[0][i]} for i in (0, 2))
+    if hide:
+        prv["slots"] = pub.pop("slots")
     return pub, dict(replies=np.stack([g[1] for g in G])), prv
