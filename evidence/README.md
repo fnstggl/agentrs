@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[SQLite transfer](sqlite.md) shows that a frozen sensor policy chose useful SQL measurements. Simple variance matched it. Two probes beat four when charged over 32 requests.
+
 [Learning to choose measurements](learn.md) used 18,432 practice forks. Real feedback improved decisions in two fresh panels. Extra experience did not reliably improve the strategy after a shift, and passive eight beat learned four on average.
 
 [Designing experiments and revising structure](design.md) found that reopening both wiring and effect location cut 32-row error by 28% and 37% on two exploratory panels. New evidence mattered. A cheaper passive restart was competitive. The design policy failed its full replication criteria.
