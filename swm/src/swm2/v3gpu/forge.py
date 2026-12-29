@@ -170,6 +170,9 @@ def ways(mean, best, some):
     return {"mean": t(mean), "mean, unit spread": BK.units(t(mean)), "likeliest": t(best), "drawn": some.view(len(some), DRAWN, 65, 65).float()}
 
 
+TABLES = ("mean", "mean, unit spread", "likeliest")
+
+
 class Bundle(list):
     """Several grafted graphs, each fitted by itself; the forecast is their even mixture"""
 
@@ -190,9 +193,11 @@ def episode(policy, shop, budget, rng, intervention=None):
     trace, lots = [], budget.lots
     if getattr(policy, "single", False):
         lots = (1,) * sum(budget.lots)
+    base = rng.initial_seed()
     for t, lot in enumerate(lots):
         if intervention is not None:
             intervention(shop.rows.shape[1], policy)
+        rng.manual_seed(base * 1009 + shop.rows.shape[1])                                    # chance is keyed by the number of labels: the draws behind a forecast come first, so rows forced from outside meet the same draws as rows of its own (F120)
         j, said = policy.ask(lot)
         y = shop.buy(j)
         trace.append(SimpleNamespace(stage=t, rows=j, forecast=said, replies=y, seen=-said.gather(2, y[..., None])[..., 0].mean(1)))

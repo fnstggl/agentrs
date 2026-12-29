@@ -4,10 +4,13 @@ Two recipients per donor share everything (donor, rows, questions, node) but the
 The table is frozen twice: after 8 bought labels (16 in all, F114) and after 24 (32 in all).
   own ways to buy   the investigator (lots 4, 4, 8, 8); the ordinary whole (list and process as locked in RIVALS) one label at a time or in the same lots; each also on the other's rows
   controls of asking (investigator's reading)   chance rows; "unsure": rows its hypotheses disagree about; "blind": all rows chosen before the first reply; "asked after crossed": rows chosen after the twin's replies, read with the own ones
-  controls of reading   crossed: hears the twin's labels (own rows, or the very same rows as with its own replies), is fitted on its true ones; restored: must be the same to the last digit; restart: the same rows in one lot from the empty state
+  controls of reading   crossed: hears the twin's labels, is fitted on its true ones. On ITS rows (F120): the paid rows of the live run are forced, with true, twin, once more true, and sham (the same labels handed over as if foreign) replies; every
+                    forecast meets the random draws of the live run, so "replayed", "restored" and "sham" must equal the live run to the last digit (asserted) and only the replies differ in "crossed on its rows"; one export rule for all of them
+                    restart: the same rows in one lot from the empty state; no reply: what practice alone says (the state before any label; that forecast is trained too)
   without    keep the old operation, no operation there (zero), another law (own rows alone), and the true one (ceiling)
   fits       on 512 of the donor's 1024 rows (all 1024 made the belief) and the recipient's labelled ones: its OWN first 8 + bought, or 8 + 24 COMMON chance rows for everybody (their labels are given by the host after the table is written down)
-How a belief is written down (one table: mean, mean with unit spread, likeliest function; or a bundle: 16 functions drawn by it, each in a graph of its own, forecasts averaged) and whether the donor's rows go into the fit is locked on practice donors (seed + 1), for every arm by itself. Donors are the units, 16 blocks."""
+How a belief is written down (one table: mean, mean with unit spread, likeliest function; or a bundle: 16 functions drawn by it, each in a graph of its own, forecasts averaged) and whether the donor's rows go into the fit is locked on practice donors (seed + 1), for every arm by itself, one rule for both fits; one table and bundle are read apart: if only the bundle holds, it is credit for a forecast, not for an operation. Donors are the units, 16 blocks."""
+import json
 import math
 import sys
 import time
@@ -145,8 +148,9 @@ STAGES = (8, 24)
 
 
 @torch.no_grad()
-def play(W, H, net, brain, depth, size=32):
-    """-> {(arm, way, donor's rows in the fit, fitted rows, labels bought): [B] loss}, notes"""
+def play(W, H, net, brain, depth, size=32, hand=None):
+    """-> {(arm, way, donor's rows in the fit, fitted rows, labels bought): [B] loss}, notes. ``hand``: (side, labels) -> the way the episode itself hands over (locked on practice; the mean while locking)"""
+    same = lambda a, b: all(torch.equal(x.tables, y.tables) for x, y in zip(*(z if isinstance(z, FO.Bundle) else [z] for z in (a, b))))
     L, note, B, lots = {}, {}, len(W.k), FO.Budget().lots
     twin = W.labels[torch.arange(B, device="cuda") ^ 1]
     for i in torch.arange(B, device="cuda").split(size):
@@ -165,33 +169,47 @@ def play(W, H, net, brain, depth, size=32):
             view, n = q._view, sum(lots_)
             frozen[n] = p.tables()
             assert int(q.taken.sum()) == n * len(i)                                          # paid: so many labels, no more
-            assert torch.equal(FO.graft(q, frozen[n][p.how]).tables, art.tables)             # what is judged is what the episode handed over
+            assert same(FO.graft(q, frozen[n][p.how]), art)                                  # what is judged is what the episode handed over
             for n in frozen if keep else ():
                 for way, t in frozen[n].items():
                     judged(word, way, q, FO.graft(q, t), n)
                 note.setdefault(f"{word}, {n}: error of the table", []).append(((frozen[n]["mean"] - H.true[i]) ** 2 * BOX).sum((1, 2)))
             if keep:
                 note.setdefault(f"{word}: surprise per label", []).append(sum(t.seen * t.rows.shape[1] for t in trace) / n)
-            return q, art
+            return q, art, frozen, trace
         R = torch.arange(len(i), device="cuda")[:, None]
         rec = lambda **k: FO.Recurrent(net, depth, **k)
         lis = lambda single=False, **k: FO.Listing(brain.buys, brain.believes, single, **k)
-        a, art = run("investigator", rec())
-        o, _ = run("ordinary, one at a time", lis(True))
-        run("ordinary, in lots", lis())
+        out = lambda side, n=24: "mean" if hand is None else hand[side, n]
+        live = {}
+        for side, make in (("investigator", rec), ("ordinary, one at a time", lambda **k: lis(True, **k)), ("ordinary, in lots", lis)):
+            a, art, frozen, trace = live[side] = run(side, make(export=out(side)))
+            short = run("", make(export=out(side, 8)), lots_=(4, 4), stages=(), keep=False)[1]
+            assert same(short, FO.graft(a, frozen[8][out(side, 8)])), "the edit handed over after 8 purchases is not the one judged"
+            # R000072/F120: the same paid rows, forced, with true, twin and once more true replies; every forecast meets the draws of the live run
+            for word, heard in (("replayed", None), ("crossed on its rows", twin), ("restored", None), ("sham", W.labels)):
+                _, b, froze, tr = run(f"{side}, {word}", make(export=out(side), given=a.rows), heard=heard, keep=word in ("replayed", "crossed on its rows"))
+                if word != "crossed on its rows":
+                    assert same(b, art) and all(torch.equal(x.forecast, y.forecast) and torch.equal(x.rows, y.rows) for x, y in zip(tr, trace)), f"{side}: {word} is not the live run"
+                    assert word != "replayed" or all(torch.equal(froze[n][w], frozen[n][w]) for n in STAGES for w in froze[n])
+        a, art, _, _ = live["investigator"]
+        o = live["ordinary, one at a time"][0]
         run("investigator, ordinary's rows", rec(given=o.rows)), run("ordinary, investigator's rows", lis(given=a.rows))
         run("investigator, chance rows", rec(choose="chance")), run("investigator, unsure rows", rec(choose="unsure")), run("ordinary, chance rows", lis(given=torch.arange(24, device="cuda").expand(len(i), -1)))
-        blind, _ = run("", rec(), lots_=(24,), keep=False)
+        blind = run("", rec(), lots_=(24,), keep=False)[0]
+        assert torch.equal(a.rows[:, :4], blind.rows[:, :4])                                 # the first purchase knows no reply
         run("investigator, blind rows", rec(given=blind.rows))
         for n in STAGES:
             run("investigator, restart", rec(given=a.rows), lots_=(n,), stages=())
-        c, _ = run("investigator, crossed", rec(), heard=twin)
-        run("investigator, crossed on its rows", rec(given=a.rows), heard=twin), run("investigator, asked after crossed", rec(given=c.rows))
-        c, _ = run("ordinary, crossed", lis(True), heard=twin)
+        c = run("investigator, crossed", rec(), heard=twin)[0]
+        run("investigator, asked after crossed", rec(given=c.rows))
+        c = run("ordinary, crossed", lis(True), heard=twin)[0]
         run("ordinary, asked after crossed", lis(True, given=c.rows))
-        assert torch.equal(a.rows[:, :4], blind.rows[:, :4])                             # the first purchase knows no reply
-        b, again = run("", rec(), keep=False)
-        assert torch.equal(b.rows, a.rows) and torch.equal(again.tables, art.tables), "not restored"
+        p = rec()
+        p.begin(shop(W, i), torch.Generator("cuda").manual_seed(0))                          # what practice alone says: scored on practice without any label, so it is the trained blind reader; fitted on the investigator's rows
+        for n in STAGES:
+            for way, t in p.tables().items():
+                judged("investigator, no reply", way, a, FO.graft(a, t), n)
         G = FO.graft(a, H.true[i])
         for n in STAGES:
             judged("true operation", "", a, G, n), judged("no operation there", "", a, FO.graft(a, torch.zeros_like(H.true[i])), n)
@@ -214,32 +232,44 @@ if __name__ == "__main__":
     net.load_state_dict(d["m"])
     brain, depth = Brain(locked), int(kw.get("depth", 2))
     L, _ = play(*world(int(kw.get("tune", 64)), "waves", seed + 1), net, brain, depth)
-    how = {}
-    for side in dict.fromkeys(k[0] for k in L):                                              # every arm its own way: a control must not lose by a way that suits another arm's rows
-        for fit in ("own", "common"):
+    S, O1, OL, KINDS = "investigator", "ordinary, one at a time", "ordinary, in lots", {"table": (*FO.TABLES, ""), "bundle": ("drawn", "")}
+    how, matched = {}, lambda a: next((side for side in (O1, OL, S) if a in (f"{side}, replayed", f"{side}, crossed on its rows")), a)
+    for a in dict.fromkeys(k[0] for k in L):                                                 # one rule for both fits; every arm its own (a control must not lose by a way that suits another arm's rows), the replays that of the live run (F120)
+        for x, ways in KINDS.items():
             for n in STAGES:
-                how[side, fit, n] = min((k[1:3] for k in L if k[0] == side and k[3:] == (fit, n)), key=lambda q: float(L[(side, *q, fit, n)].mean()))
-    print("locked on practice donors", {" / ".join(map(str, k)): v for k, v in how.items()}, round(time.time() - T0), "s", flush=True)
-    S, O1, OL = "investigator", "ordinary, one at a time", "ordinary, in lots"
+                cost = {}
+                for k, v in L.items():
+                    if k[0] == a and k[1] in ways and k[4] == n:
+                        cost[k[1:3]] = cost.get(k[1:3], 0) + float(v.mean()) / 2
+                how[a, x, n] = min(cost, key=cost.get)
+    how = {(a, x, n): how[matched(a), x, n] for a, x, n in how}
+    hand = {(side, n): min((how[side, x, n] for x in KINDS), key=lambda q: sum(float(L[(side, *q, fit, n)].mean()) for fit in ("own", "common")))[0] for side in (S, O1, OL) for n in STAGES}
+    print("locked on practice donors", {" / ".join(map(str, k)): v for k, v in how.items() if k[0] in (S, O1, OL)}, "handed over by the episode", hand, round(time.time() - T0), "s", flush=True)
     res, raw = {}, {}
-    pairs = [(S, O1), (S, OL), (f"{S}, ordinary's rows", O1), (S, f"ordinary, {S}'s rows"), *((S, f"{S}, {c}") for c in ("chance rows", "unsure rows", "blind rows", "asked after crossed", "crossed", "crossed on its rows", "restart")), (O1, "ordinary, chance rows"), (O1, "ordinary, asked after crossed"), (O1, "ordinary, crossed"),
-             *((a, b) for a in (S, O1) for b in ("keep", "another law", "no operation there")), ("true operation", S), ("true operation", O1)]
+    pairs = [(S, O1), (S, OL), (f"{S}, ordinary's rows", O1), (S, f"ordinary, {S}'s rows"), *((S, f"{S}, {c}") for c in ("chance rows", "unsure rows", "blind rows", "asked after crossed", "crossed", "restart", "no reply")), (O1, "ordinary, chance rows"), (O1, "ordinary, asked after crossed"), (O1, "ordinary, crossed"),
+             *((f"{side}, replayed", f"{side}, crossed on its rows") for side in (S, O1, OL)), *((a, b) for a in (S, O1) for b in ("keep", "another law", "no operation there")), ("true operation", S), ("true operation", O1)]
     for kind in ("waves", "named"):
         W, H = world(int(kw.get("donors", 256)), kind, seed + 10 * (kind == "named"))
-        L, note = play(W, H, net, brain, depth)
-        F = {(a, fit, n): L[(a, *how[a, fit, n], fit, n)].view(-1, 2).mean(1) for a in dict.fromkeys(k[0] for k in L) for fit in ("own", "common") for n in STAGES}
-        for a in dict.fromkeys(k[0] for k in F):
-            print("   ", kind, a.ljust(36), {f"{n} bought, fit {fit}": round(float(F[a, fit, n].mean()), 4) for n in STAGES for fit in ("own", "common")}, flush=True)
-        over = {f"{a} over {b}, {n} bought, fit {fit}": pair(F[b, fit, n], F[a, fit, n]) for n in STAGES for fit in ("own", "common") for a, b in pairs}
+        L, note = play(W, H, net, brain, depth, hand=hand)
+        F = {(a, x, fit, n): L[(a, *how[a, x, n], fit, n)].view(-1, 2).mean(1) for a in dict.fromkeys(k[0] for k in L) for x in KINDS for fit in ("own", "common") for n in STAGES}
+        for x in KINDS:
+            for a in dict.fromkeys(k[0] for k in F):
+                print("   ", kind, x, a.ljust(44), {f"{n} bought, fit {fit}": round(float(F[a, x, fit, n].mean()), 4) for n in STAGES for fit in ("own", "common")}, flush=True)
+        over = {f"{x}: {a} over {b}, {n} bought, fit {fit}": pair(F[b, x, fit, n], F[a, x, fit, n]) for x in KINDS for n in STAGES for fit in ("own", "common") for a, b in pairs}
         for k, v in over.items():
-            print("       ", kind, k.ljust(84), v, flush=True)
+            print("       ", kind, k.ljust(100), v, flush=True)
         notes = {k: round(float(v.mean()), 4) for k, v in note.items()}
         print("    notes", notes, flush=True)
-        res[kind], raw[kind] = dict(loss={f"{a}, {n} bought, fit {f}": round(float(v.mean()), 4) for (a, f, n), v in F.items()}, over=over, notes=notes), dict(loss={k: v.cpu() for k, v in L.items()}, notes={k: v.cpu() for k, v in note.items()})
-    ok = lambda a, b, ns=STAGES: {f"{k}, {n}": all(res[k]["over"][f"{a} over {b}, {n} bought, fit {f}"][1] > 0 for f in ("own", "common")) for k in res for n in ns}
-    both = lambda *x: {k: all(q[k] for q in x) for k in x[0]}
-    verdict = dict(investigator_over_both_ordinary=both(ok(S, O1), ok(S, OL)), investigator_asks=both(*(ok(S, f"{S}, {c}") for c in ("chance rows", "unsure rows", "asked after crossed"))), investigator_uses_replies=ok(S, f"{S}, crossed on its rows"),
-                   ordinary_asks=both(ok(O1, "ordinary, chance rows"), ok(O1, "ordinary, asked after crossed")), ordinary_uses_replies=ok(O1, "ordinary, crossed"), operation_worth_it={a: both(*(ok(a, b) for b in ("keep", "another law", "no operation there"))) for a in (S, O1)})
+        res[kind] = dict(loss={f"{x}: {a}, {n} bought, fit {f}": round(float(v.mean()), 4) for (a, x, f, n), v in F.items()}, over=over, notes=notes)
+        raw[kind] = dict(loss={k: v.cpu() for k, v in L.items()}, notes={k: v.cpu() for k, v in note.items()})
+        with open(f"{RD.RUNS}/v3_forged_{name}_{kind}_donors.jsonl", "w") as f:              # one line an arm: mean loss of the two twins of every donor, for the second reading
+            for (a, x, fit, n), v in F.items():
+                f.write(json.dumps(dict(kind=kind, export=x, arm=a, bought=n, fit=fit, loss=[round(float(z), 5) for z in v])) + "\n")
+    ok = lambda x, a, b: {f"{k}, {n}": all(res[k]["over"][f"{x}: {a} over {b}, {n} bought, fit {f}"][1] > 0 for f in ("own", "common")) for k in res for n in STAGES}
+    both = lambda *q: {k: all(z[k] for z in q) for k in q[0]}
+    verdict = {x: dict(investigator_over_both_ordinary=both(ok(x, S, O1), ok(x, S, OL)), investigator_asks=both(*(ok(x, S, f"{S}, {c}") for c in ("chance rows", "unsure rows", "asked after crossed"))), ordinary_asks=both(ok(x, O1, "ordinary, chance rows"), ok(x, O1, "ordinary, asked after crossed")),
+                       replies_used={side: ok(x, f"{side}, replayed", f"{side}, crossed on its rows") for side in (S, O1, OL)}, worth_it={a: both(*(ok(x, a, b) for b in ("keep", "another law", "no operation there"))) for a in (S, O1)}) for x in KINDS}
     print("VERDICT", verdict, round(time.time() - T0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
     torch.save(raw, f"{RD.RUNS}/v3_forged_{name}_losses.pt")
-    RD.save(f"v3_forged_{name}", dict(net=train_, steps=d["step"], rivals=rivals_, seed=seed, donors=int(kw.get("donors", 256)), depth=depth, how={" / ".join(map(str, k)): v for k, v in how.items()}, results=res, verdict=verdict, complete=True))
+    RD.save(f"v3_forged_{name}", dict(net=train_, steps=d["step"], rivals=rivals_, seed=seed, donors=int(kw.get("donors", 256)), depth=depth, how={" / ".join(map(str, k)): v for k, v in how.items()}, handed_over={" / ".join(map(str, k)): v for k, v in hand.items()},
+         costs=dict(labels_bought=24, first_labels=8, common_labels_given_by_the_host=24, refits=dict(table=1, bundle=FO.DRAWN), practice_seconds_of_the_investigator=round(d["seconds"]), seconds=round(time.time() - T0)), results=res, verdict=verdict, complete=True))

@@ -177,7 +177,8 @@ if __name__ == "__main__":
     tried = {(w, t): round(float(torch.stack([v.mean() for v in process(P, w, t).values()]).mean()), 4) for w in (.8, 1.2) for t in (.5, 1.)}
     w, t = min(tried, key=tried.get)
     lap("process", tried)
-    warm = {t_: round(float(torch.stack([turns(P, lib, N, t_, m).mean() for m in (16, 48)]).mean()), 4) for t_ in (.35, .7, 1.)}
+    long = kw.get("turns", "1") == "1"                                                       # the turns are slow and superseded by refined.py both
+    warm = {.35: 0.} if not long else {t_: round(float(torch.stack([turns(P, lib, N, t_, m).mean() for m in (16, 48)]).mean()), 4) for t_ in (.35, .7, 1.)}
     tt = min(warm, key=warm.get)
     lap("turns", warm)
     res = {}
@@ -190,17 +191,17 @@ if __name__ == "__main__":
                 put(k, v)
             for m, v in process(d, w, t).items():
                 put(("process", m), v)
-            for n in (65536, 1048576):
+            for n in (65536, 1048576) if long else ():
                 for (t_, m), v in pairs(d, lib, n, (.35, 1.)).items():
                     put((f"pairs {n}, trust {t_}", m), v)
-            for m in AT:
+            for m in AT if long else ():
                 put(("turns", m), turns(d, lib, N, tt, m)), put(("one told", m), turns(d, lib, N, tt, m, told=d["v"]))
         L = {k: torch.cat(v) for k, v in L.items()}
         for a in dict.fromkeys(k[0] for k in L):
             print("   ", kind, a.ljust(26), [round(float(L[a, m].mean()), 3) for m in (0, *AT) if (a, m) in L], flush=True)
-        over = {f"{a} over {b}, {m}": pair(L[b, m], L[a, m]) for a, b in (("turns", "process"), ("one told", "turns"), ("turns", "own law"), ("turns", "pairs 1048576, trust 0.35")) for m in AT} | {f"true over turns, {m}": pair(L["turns", m], L["true", 0]) for m in AT}
+        over = {f"{a} over {b}, {m}": pair(L[b, m], L[a, m]) for a, b in (("turns", "process"), ("one told", "turns"), ("turns", "own law"), ("turns", "pairs 1048576, trust 0.35")) for m in AT if (a, m) in L and (b, m) in L} | {f"true over turns, {m}": pair(L["turns", m], L["true", 0]) for m in AT if long}
         for k, v in over.items():
             print("       ", kind, k.ljust(44), v, flush=True)
-        res[kind] = dict(loss={f"{a} {m}": round(float(v.mean()), 4) for (a, m), v in L.items()}, over=over)
+        res[kind] = dict(loss={f"{a} {m}": round(float(v.mean()), 4) for (a, m), v in L.items()}, over=over, by_problem={f"{a} {m}": [round(float(x), 5) for x in v] for (a, m), v in L.items()})
         lap(kind)
     RD.save(f"v3_twofold_{name}", dict(problems=B, seed=seed, listed=N, process={str(k): v for k, v in tried.items()}, turns=warm, results=res, seconds=round(time.time() - t0), complete=True))
