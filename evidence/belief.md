@@ -24,7 +24,9 @@ The estimated simulator gain over the product rule with identical final search w
 
 The simulator changed 49 choices relative to product and 54 relative to disagreement. Its predicted loss averaged .05803 versus .13296 realized, with optimistic forecasts in 44 cases. Forecasts are evaluated under the simulator's own approximate distribution. Misspecification, selection of the minimum and observation noise can all contribute. All 64 selected losses matched the counterfactual table exactly. The table was produced after both live choices. Selecting the best action from it with hindsight would yield .06856, which is unavailable to the investigator.
 
-**Evidence availability at initial publication.** Both runs and the separate arithmetic check finished before the compute environment went offline. This summary uses their recorded console output. The raw rows and generated audit files could not be retrieved for this commit. Treat this as an author report pending recovery or replay.
+**Replay after interruption.** The original outputs were lost when the environment disconnected. Rebuilt all 16 banks and reran the locked procedure at 374d5355. Means and counts in the original table agree at displayed precision. This recovers reproducible evidence on the same seeds. It adds no independent recipients. Replay costs were 113.60 CPU seconds for bank creation, 173.46 for the acquisition panel and 34.88 for the crossover. The original timings below remain separate.
+
+[Replayed rows 0](belief_0.jsonl) · [1](belief_1.jsonl) · [2](belief_2.jsonl) · [3](belief_3.jsonl) · [Practice](belief_banks.jsonl) · [Scores](belief_scores.json) · [Arithmetic checks](belief_audit.json) · [Crossover](belief_cross.json)
 
 ## What happens if both methods reopen the search?
 
@@ -39,3 +41,9 @@ Use the acquisition plan's environment and SciPy 1.17.0, then the locked command
     python evidence/belief_trial.py read evidence/belief_?.jsonl > evidence/belief_scores.json
     python evidence/audit_belief.py
     python evidence/belief_cross.py
+
+## Which offers broke a misleading dependency?
+
+A [post hoc check](belief_support.py) reconstructs the eight offers per restricted problem that depart from the input relationship seen on the first eight observations. I also verified those masks against the actual generated features on all 32 problems. Product chose one of these offers on 26 problems, simulation on 17. Both did so on 16. Even there the reopened simulator had .02311 higher mean loss. These groups are defined by policy choices, so this cannot isolate a causal effect of breaking the dependence. The product rule uses a measure of how far each proposed input extends beyond the current observations. That signal can survive even when all surviving models share a mistaken assumption.
+
+[Group counts and interaction](belief_support.json). Run `python evidence/belief_support.py` after saving the crossover output as `evidence/belief_cross.json`.
