@@ -251,3 +251,12 @@ The noiseless assumption was supplied to every arm in this new test.
 This makes the two switchboard experiments incomparable as an isolated
 ablation of growth. Neither search procedure is itself a learned algorithm.
 The frozen continuous mixture was tested on the first experiment only.
+
+## Learning operations and wiring them together
+
+Follow [assembly](assembly.md), [reuse](reuse.md), [mixed graphs](mixed.md)
+and [hidden sign conventions](conventions.md) in order. These studies
+remove the supplied operation tables on synthetic regression problems.
+The Python experiments run through the investigator and fresh deployment
+interfaces. The original budget, graph and degree of learner autonomy
+vary by experiment. The sign study adds a fifth assembly test.
