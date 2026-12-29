@@ -136,7 +136,7 @@ if __name__ == "__main__":
                             put("advised, foreign", say(read(nets["advised"], env, key, [n], J.X, given, away)[-1])), put("advised, blame", say(read(nets["advised"], env, key, [n], J.X, given, blame=away)[-1]))
                             m = torch.full((B,), float(n), device="cuda")
                             f = SO.Fit(tools.g, torch.zeros(tools.M, dtype=torch.long, device="cuda"), X[:1], y[:1], on[:1], env.classes[:1], key[:1].repeat(tools.M), "advice", J.X[:1, :1], E=tools.E, chunk=256)
-                            work[n] = dict(thought=round(float(nets["advised"].core.flops(m)[0]) / 1e9, 3), library=round(float(f.work.sum()) / 1e9, 3))
+                            work[n] = {"thought, questions left out": round(float(nets["advised"].core.flops(m)[0]) / 1e9, 3), "library, 256 answers included": round(float(SO.cost(f.plan.flops, n, tools.E, 256).sum()) / 1e9, 3)}
                 print(part, q, round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB", flush=True)
             if part == "practice":
                 for size in libs:
