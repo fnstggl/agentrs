@@ -966,3 +966,7 @@ All losses, differences and intervals agree to the printed digits. Four sentence
 4. **Costs:** 3.3 GFLOP is a thought without the questions; with 256 answers about 9 (computed, not measured), against 1.8 for the library with its answers.
 With families as units (4) no lead over the blend survives; amount over start does at 128 rows ([.004, .038]). *From now on every table of new mechanisms shows the four families, the median and the share of problems won.* A second check, of the code and of the fairness of the rivals, is still running.
 
+
+### Packet V5 played (04:43 UTC): answers locked before anybody judged them
+
+`linked.py v5q packet lin1b`, once, with the rule locked in `lin1b` (donor's rows, prior of another law .3, stop at .9999), for the true tables and for those found in unlabelled streams. 31 arms x 128 groups x 4 recipients x 256 questions. File `ANSWERS_V5_live.npz`, sha256 **`8d14704757170765689ffcdb08fbd851bc98e82af981241f2d7250e3650a936f`**. Checked without a key: probabilities sum to one within .0005, none on classes that do not exist. Lots bought by the live arm: 2.7 with true tables, 3.8 with found ones, against 4.5 of the cheap rule. The CPU worker had published its own arms' averages before (04:17); I had read them, nothing of my rule or arms was changed after that (rule first locked at 04:09 in `lin1`, repeated with the same numbers in `lin1b`; arms of 03:53, only the order of the command's arguments changed at 04:16). The first attempt with the faulty export of "another law" was stopped at 03:52, before it wrote anything.
