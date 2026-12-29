@@ -33,16 +33,13 @@ def mean(v, w):
     return (v * w).sum(1) / w.sum(1).clamp(min=1)
 
 
-def mixture(b, art, s):
-    """The strong cheap control on the same purchases: every order with the donor's readout and "another law" with a new one, weighed by the belief"""
-    B, dev = b.B, b.dev
-    out = b.outside(b.asked)
-    zero = torch.zeros(B, dtype=torch.long, device=dev)
-    donor = TB.quantities(art.tables, art.slots, b.donor_X, b.outside(b.donor_X) & False, zero)
-    on = torch.ones_like(b.donor_y, dtype=torch.bool)
-    h = [TB.solved(donor, TB.quantities(art.tables, art.slots, b.asked, out, zero + o), b.donor_y, on, b.classes) for o in range(4)]
-    new = E.deploy(TB.Ordered(art.tables, art.slots, zero + TB.NONE), b, None, None, None, fit=zero, ask=zero, donor=True)
-    return torch.logsumexp(torch.stack(h + [new], 1) + torch.log_softmax(s.belief, 1)[:, :, None, None], 1)
+def both(b, art, s):
+    """Hard choice and exact mixture from the same five fits -> log probabilities"""
+    A = TB.candidates(art, b)
+    w = torch.log_softmax(s.belief, 1)
+    r = torch.arange(b.B, device=b.dev)
+    assert torch.equal(A[r, art.order], E.deploy(art, b, None, None, None, donor=True)) or (A[r, art.order].exp() - E.deploy(art, b, None, None, None, donor=True).exp()).abs().max() < 1e-3
+    return A[r, art.order], torch.logsumexp(A + w[:, :, None, None], 1)
 
 
 @torch.no_grad()
@@ -56,8 +53,7 @@ def lock(seed, groups):
                 i = torch.arange(a, min(a + SIZE, len(R)), device="cuda")
                 b = bench(g, R, i)
                 art, _, s = go(b, TB.Rule(sure, 6, prior))
-                for way in ("own", "donor"):
-                    L.setdefault(way, []).append(E.deploy(art, b, None, None, y[i], donor=way == "donor").mean(1) + PRICE * b.sold)
+                L.setdefault("donor", []).append(E.deploy(art, b, None, None, y[i], donor=True).mean(1) + PRICE * b.sold)
             for way, v in L.items():
                 tried[f"{way}, prior {prior}, sure {sure}"] = v = round(float(torch.cat(v).mean()), 4)
                 if best is None or v < best[0]:
@@ -86,7 +82,12 @@ def answered(g, R, C, rule, way):
         z, D = torch.zeros(len(i), dtype=torch.long, device="cuda"), dict(donor=way == "donor")
         b = bench(g, R, i)
         art, tr, s = go(b, rule)
-        put("live", E.deploy(art, b, None, None, None, **D), b.sold.clone()), put("live, exact mixture", mixture(b, art, s), b.sold.clone())
+        h, m = both(b, art, s)
+        put("live", h, b.sold.clone()), put("live, exact mixture", m, b.sold.clone())
+        cb = bench(g, R, i)
+        ca, _, cs = go(cb, TB.Rule(1.0, 6, rule.prior, cheap=True))
+        h, m = both(cb, ca, cs)
+        put("cheap rule", h, cb.sold.clone()), put("cheap rule, exact mixture", m, cb.sold.clone())
         trace.append(dict(lots=b.sold.tolist(), order=art.order.tolist(), bought=[t.bought.tolist() for t in tr], expected=[[round(float(v), 3) for v in t.expected] for t in tr], seen=[[None if v != v else round(float(v), 3) for v in t.seen.tolist()] for t in tr]))
         fixed = TB.Rule(1.0, 6, rule.prior, True)
         b = bench(g, R, i)
@@ -95,7 +96,8 @@ def answered(g, R, C, rule, way):
         for f, w in (("edited", e), ("in the donor's order", z)):
             for q, v in zip(("edited", "in the donor's order"), E.deploy(art, b, None, None, None, fit=w, ask=[e, z])):
                 put(f"fit {f}, ask {q}", v, n)
-        put("six lots", E.deploy(art, b, None, None, None, **D), n), put("six lots, exact mixture", mixture(b, art, s), n)
+        h, m = both(b, art, s)
+        put("six lots", h, n), put("six lots, exact mixture", m, n)
         c = bench(g, R, i, C)
         x = go(c, fixed)[0].order
         put("crossed", E.deploy(TB.Ordered(b.tables, b.slots, x), c, None, None, None, **D), n)
@@ -152,7 +154,12 @@ if __name__ == "__main__":
         zero = torch.zeros(len(i), dtype=torch.long, device="cuda")
         put("nothing bought, donor's order", E.deploy(TB.Ordered(b.tables, b.slots, zero), b, None, None, y[i], donor=True), b.sold.clone())
         art, tr, s = go(b, TB.Rule(sure, 6, prior))                                          # live: forecast, buy, stop
-        put("live", E.deploy(art, b, None, None, y[i], donor=way == "donor"), b.sold.clone()), put("live, mixture", said(mixture(b, art, s)), b.sold.clone())
+        h, m = both(b, art, s)
+        put("live", said(h), b.sold.clone()), put("live, mixture", said(m), b.sold.clone())
+        cb = bench(g, R, i)
+        ca, _, cs = go(cb, TB.Rule(1.0, 6, prior, cheap=True))                               # zero lots where only inside is asked, six elsewhere
+        h, m = both(cb, ca, cs)
+        put("cheap rule", said(h), cb.sold.clone()), put("cheap rule, mixture", said(m), cb.sold.clone())
         trace.append(dict(kind=kind[i].tolist(), lots=b.sold.tolist(), order=art.order.tolist(), expected=[[round(float(z), 3) for z in t.expected] for t in tr], seen=[[None if z != z else round(float(z), 3) for z in t.seen.tolist()] for t in tr]))
         fixed = TB.Rule(1.0, 6, prior, True)
         b = bench(g, R, i)
@@ -162,7 +169,8 @@ if __name__ == "__main__":
         for f, w in (("e", e), ("d", z)):
             for q, v in zip("ed", E.deploy(art, b, None, None, y[i], fit=w, ask=[e, z])):
                 put(f"fit {f}, ask {q}", v, n)
-        put("six lots, " + way, E.deploy(art, b, None, None, y[i], donor=way == "donor"), n), put("six lots, mixture", said(mixture(b, art, s)), n)
+        h, m = both(b, art, s)
+        put("six lots, " + way, said(h), n), put("six lots, mixture", said(m), n)
         c = bench(g, R, i, C)
         x = go(c, fixed)[0].order
         put("crossed", E.deploy(TB.Ordered(b.tables, b.slots, x), c, None, None, y[i], donor=way == "donor"), n)
@@ -182,10 +190,12 @@ if __name__ == "__main__":
         block = lambda v: v if j < 4 else v.view(-1, 4).mean(1)                              # the group is the unit
         d = lambda a, b, c=0: pair(block(P[b][:, c]), block(P[a][:, c]))
         res[k] = dict(priced={a: round(float(P[a][:, 0].mean()), 4) for a in A}, lots={a: round(float(lots[a][m].mean()), 2) for a in A}, right=round(float(torch.tensor([o for t in trace for o in t["order"]])[m].remainder(2).eq(1).float().mean()), 3),
-                      over={"live over nothing bought": d("live", "nothing bought, donor's order"), "live over its mixture": d("live", "live, mixture"), "live over six lots": d("live", "six lots, " + way), "live over discard": d("live", "discard"),
+                      over={"live over nothing bought": d("live", "nothing bought, donor's order"), "live over its mixture": d("live", "live, mixture"), "live over six lots": d("live", "six lots, " + way), "live over the cheap rule": d("live", "cheap rule"), "six lots over its mixture, same fits": d("six lots, " + way, "six lots, mixture"), "live over discard": d("live", "discard"),
                             "own feedback over crossed": d("six lots, " + way, "crossed"), "own feedback over blind": d("six lots, " + way, "blind"), "carried over put back": d("six lots, " + way, "belief put back before lot 4"),
                             **({f"questions' routing, {p}": d("fit e, ask e", "fit e, ask d", c) for p, c in (("outside", 1), ("inside", 2))} | {f"fitted rows' routing, {p}": d("fit e, ask e", "fit d, ask e", c) for p, c in (("outside", 1), ("inside", 2))} if j < 3 else {})})
         print(k, json.dumps(res[k]["priced"]), json.dumps({a: v for a, v in res[k]["lots"].items() if a.startswith("live")}), flush=True)
-        for a, v in res[k]["over"].items():
+        raw = lambda a, b: pair(block(A[b][m][:, 0]), block(A[a][m][:, 0]))
+        res[k]["raw"] = {f"{a} over {b}": raw(a, b) for a, b in (("live", "six lots, " + way), ("live", "cheap rule"), ("live", "live, mixture"))}      # without the price of lots
+        for a, v in (res[k]["over"] | {f"RAW {x}": v for x, v in res[k]["raw"].items()}).items():
             print("  ", k, a, v, flush=True)
     RD.save(f"v3_linked_{name}", dict(groups=groups, seed=seed, locked=best, tried=tried, results=res, trace=trace, seconds=round(time.time() - t0), complete=True))

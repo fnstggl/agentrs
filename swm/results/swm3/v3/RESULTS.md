@@ -16,6 +16,21 @@ Development results on synthetic problems with 2048 labelled rows. Lower is bett
 - The found first graphs over the old ones: +.016 [-.002, .033] new, +.016 [-.000, .033] known. Not established.
 - The supervisor recomputed the main contrasts from the published records and gets the same numbers (R000048: -.00017 [-.02598, .02564] new, +.09593 [.05343, .13843] known).
 
+## 1c. Few rows: reading directly against ordinary learners (512 + 512 problems, seed 5, round 24, rule written before)
+
+Loss, lower is better. The blend of ordinary learners (solved library, kernel, trees, boosting, small networks) was put together on practice problems.
+
+| New mechanisms | 8 rows | 32 rows | 128 rows |
+|---|---|---|---|
+| Ordinary blend | .999 | .889 | **.745** |
+| Our reader (`rdA3`), one thought, no trial | **.965** | .878 | .788 |
+| Reader and solved library, one fitted weight | .963 | **.867** | .757 |
+| Reader over the blend | +.033 [.023, .043] | +.011 [.002, .020] | **-.043 [-.051, -.035]** |
+
+- **A gain in absolute quality on mechanisms never practised, at 8 and 32 rows; clearly behind at 128.** On known mechanisms ahead everywhere: +.065, +.099 [.084, .113], +.062 [.052, .072].
+- **More practice helps, more variety does not** (rule (b)): 4000 further steps on the same eleven kinds +.019 [.014, .024] at 32 and +.020 [.017, .024] at 128 rows on new mechanisms; half random programs instead: +.003 [-.003, .008] and +.004 [-.000, .009] over that, and worse on known ones.
+- *Scope:* four development mechanisms, one training run. The reader's practice (about 2.8 million problems) is paid once and is not in these numbers; a thought costs 3.3 GFLOP at 32 rows, the library with its answers 1.8. Nothing here is recursion.
+
 ## 1a. What carries over from a solved problem (few rows; rounds 26, 27, 29; 192 groups, fresh laws)
 
 | A law that reads one other column than before; 16 rows bought where it changed | loss |

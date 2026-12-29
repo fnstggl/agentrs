@@ -56,3 +56,23 @@ def test_the_artifact_goes_by_the_common_door_only():
         E.research_episode(object(), b, None, None, policy=TB.Rule())
     with pytest.raises(AssertionError):
         E.deploy(object(), b, None, None, y, fit=I)
+
+
+def test_another_law_is_read_as_the_donor_reads():
+    """R000051: NONE once fell on the turned order. The export must be the donor's order, and inside the rows bought outside must not speak"""
+    b = bench(g, R, I)
+    go(b, TB.Rule(1.0, 6, 0.2, True))
+    z = torch.zeros_like(I)
+    none = E.deploy(TB.Ordered(b.tables, b.slots, z + TB.NONE), b, None, None, None)
+    assert (none.exp() - E.deploy(TB.Ordered(b.tables, b.slots, z), b, None, None, None).exp()).abs().max() < 1e-4
+    a = E.deploy(TB.Ordered(b.tables, b.slots, z + TB.NONE), b, None, None, None, donor=True)
+    other = bench(g, (R + 1) % g["k"].cpu().numpy()[:, None, None], I)
+    go(other, TB.Rule(1.0, 6, 0.2, True))
+    c, out = E.deploy(TB.Ordered(b.tables, b.slots, z + TB.NONE), other, None, None, None, donor=True), b.outside(b.asked)
+    assert (a.exp() - c.exp()).abs()[~out].max() < 1e-4 and (a.exp() - c.exp()).abs()[out].max() > 0.1
+
+
+def test_the_cheap_rule():
+    b = bench(g, R, I)
+    go(b, TB.Rule(1.0, 6, 0.1, cheap=True))
+    assert torch.equal(b.sold, torch.where(b.outside(b.asked).any(1), 6, 0))

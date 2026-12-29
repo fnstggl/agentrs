@@ -51,6 +51,7 @@ class Rule:
     most: int = 6
     prior: float = 0.2
     fixed: bool = False                                                                      # buys ``most`` lots whatever happens (matched purchases)
+    cheap: bool = False                                                                      # the control: ``most`` lots where somebody asks outside, none elsewhere
 
 
 class Bench:
@@ -123,7 +124,7 @@ def episode(policy, bench, budget=None, rng=None, intervention=None):
         if intervention is not None:
             s.belief = intervention(t, s.belief)
         go = s.alive & (s.need | policy.fixed)
-        if not policy.fixed:                                                                 # the symmetric pair cannot be told apart and need not be: twins count together
+        if not policy.fixed and not policy.cheap:                                            # the symmetric pair cannot be told apart and need not be: twins count together
             p = s.belief.softmax(1)
             go = go & (torch.stack([p[:, 0] + p[:, 2], p[:, 1] + p[:, 3], p[:, 4]], 1).amax(1) < policy.sure)
         s.alive = go
@@ -145,21 +146,34 @@ def episode(policy, bench, budget=None, rng=None, intervention=None):
 @torch.no_grad()
 def deploy(art, bench, judge=None, fit=None, ask=None, donor=False):
     """A new readout on the bought rows, from the artifact alone -> log probabilities [B, q, C] (one set for every order in ``ask`` if it is a list), or with ``judge`` (answers [B, q]) the loss of every question.
-    ``fit``, ``ask`` [B]: other orders at the fitted rows and at the questions. ``donor``: the donor's rows are fitted too, his side as it is. Where the order is NONE the other side gets rows of its own only."""
+    ``fit``, ``ask`` [B]: other orders at the fitted rows and at the questions. ``donor``: the donor's rows are fitted too, his side as it is.
+    An order NONE (another law): columns are read as the donor reads them; with ``donor`` the two sides get readouts of their own, inside from the donor's and the inside rows, outside from the rows bought there."""
     fit, asks = art.order if fit is None else fit, ask if isinstance(ask, (list, tuple)) else [art.order if ask is None else ask]
+    none, plain = fit == NONE, lambda o: torch.where(o == NONE, 0, o)
     X, y, on = bench.bought()
-    K = quantities(art.tables, art.slots, X, bench.outside(X), fit)
-    Q = torch.cat([quantities(art.tables, art.slots, bench.asked, bench.outside(bench.asked), a) for a in asks], 1)
+    o, own = bench.outside(X), on
+    K = quantities(art.tables, art.slots, X, o, plain(fit))
+    Q = torch.cat([quantities(art.tables, art.slots, bench.asked, bench.outside(bench.asked), plain(a)) for a in asks], 1)
     if donor:
-        K = torch.cat([K, quantities(art.tables, art.slots, bench.donor_X, bench.outside(bench.donor_X) & False, fit * 0)], 1)
-        y, on = torch.cat([y, bench.donor_y], 1), torch.cat([on, torch.ones_like(bench.donor_y, dtype=torch.bool)], 1)
-    a = solved(K, Q, y, on, bench.classes)
-    if donor and bool((art.order == NONE).any()):                                            # another law: outside only the rows bought there speak
-        o = bench.outside(X)
-        b = solved(quantities(art.tables, art.slots, X, o, fit), Q, torch.cat([y[:, :X.shape[1]]], 1), on[:, :X.shape[1]] & o, bench.classes)
-        far = torch.cat([bench.outside(bench.asked)] * len(asks), 1)
-        a = torch.where(((art.order == NONE)[:, None] & far)[..., None], b, a)
+        K2 = torch.cat([K, quantities(art.tables, art.slots, bench.donor_X, torch.zeros_like(bench.donor_y, dtype=torch.bool), plain(fit))], 1)
+        a = solved(K2, Q, torch.cat([y, bench.donor_y], 1), torch.cat([on & ~(none[:, None] & o), torch.ones_like(bench.donor_y, dtype=torch.bool)], 1), bench.classes)
+        if bool(none.any()):
+            j = none.nonzero()[:, 0]
+            k = torch.log(bench.k.float())[j]
+            has = (own & o)[j].any(1)
+            b = solved(K[j], Q[j], y[j], (own & o)[j] | ~has[:, None], bench.classes[j])      # nothing bought there: even odds instead
+            b = torch.where(has[:, None, None], b, torch.where(bench.classes[j], -k[:, None], -30.0)[:, None])
+            far = torch.cat([bench.outside(bench.asked)] * len(asks), 1)[j]
+            a[j] = torch.where(far[..., None], b, a[j])
+    else:
+        a = solved(K, Q, y, on, bench.classes)
     a = list(a.chunk(len(asks), 1))
     if judge is not None:
         a = [-v.clamp(min=math.log(1e-4)).gather(2, judge[..., None])[..., 0] for v in a]
     return a if isinstance(ask, (list, tuple)) else a[0]
+
+
+def candidates(art, bench, donor=True):
+    """The answers of all five hypotheses, each deployed for itself: [B, 5, q, C]. A choice picks one, a mixture weighs them; the fits are the same"""
+    z = torch.zeros(bench.B, dtype=torch.long, device=bench.dev)
+    return torch.stack([deploy(Ordered(art.tables, art.slots, z + o), bench, donor=donor) for o in range(5)], 1)

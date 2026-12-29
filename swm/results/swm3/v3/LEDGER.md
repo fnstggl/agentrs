@@ -909,3 +909,25 @@ Alignment at fit time alone would have given nothing outside from the questions'
 (5) **The exact mixture is better** than the one exported order: .025 [.014, .037], all of it where another law holds (.101 [.056, .147]). It is the supported ordinary answer. No learner is credited.
 
 *03:40 UTC, the ordinary rivals of round 24 are in (`riv0`, 512 known and 512 new problems of seed 5, tuned on 64 practice problems).* Blend: known .830 at 32 and .633 at 128 rows, new **.889** and **.745**. The library of solved graphs is the best single learner everywhere (.839, .662; .892, .763) and carries 70 to 85% of every blend; small networks add .02 to .03 at 128 rows. This is what a reader has to beat for an absolute claim. The decision of round 24 waits for `sh24` on the same problems.
+
+### Round 24, outcome (`sh24`, `riv0`, 512 known and 512 new problems of seed 5, read 03:52 UTC): (b), amount
+
+Readers with all rows in one stage; positive = the first is better; 16 blocks of 32 problems.
+
+| New mechanisms | 8 rows | 32 rows | 128 rows |
+|---|---|---|---|
+| Loss: start / amount (`rdA3`) / variety (`rdB3`) | .974 / .965 / .974 | .897 / .878 / .875 | .808 / .788 / .784 |
+| Loss: library / ordinary blend | 1.001 / .999 | .892 / .889 | .763 / **.745** |
+| Amount over start | +.009 [.004, .014] | **+.019 [.014, .024]** | **+.020 [.017, .024]** |
+| Variety over amount | -.009 [-.015, -.002] | +.003 [-.003, .008] | +.004 [-.000, .009] |
+| Amount over the ordinary blend | +.033 [.023, .043] | **+.011 [.002, .020]** | **-.043 [-.051, -.035]** |
+| Amount and library (one weight, fitted on practice) over the blend | +.035 [.027, .043] | +.022 [.014, .029] | -.012 [-.017, -.007] |
+
+Known mechanisms: amount over start +.029 at 32 and 128; amount over the blend +.065, +.099 [.084, .113], +.062 [.052, .072]; variety is behind amount by .012 to .018.
+
+- **Decision (b).** 4000 more steps of the same eleven kinds help on mechanisms never practised as much as on known ones; half the practice on random programs helps no more there and costs on known ones. (At 128 rows variety misses its bound by a hair; that is not a finding.)
+- **First absolute gain on new mechanisms** in this program: at 8 and 32 rows direct reading beats the best ordinary blend, without a trial. At 128 rows it is clearly behind, and no mixture of reader and library with a fitted weight repairs that. *Scope:* four development mechanisms, one training run, a reader with about 11,000 steps (2.8 million problems) of paid practice; 3.3 GFLOP for the thought at 32 rows against 1.8 for the library with its answers (the blend also trains 8 to 16 small networks).
+- **Own evidence** (a weight of the problem's own over one weight of the same state): at 128 rows new +.007 [.005, .009] (amount), +.015 [.011, .019] (variety); at 32 rows nothing. That is the room round 30 starts from.
+- **Consequences.** `rdA3` starts round 30 (`adv30`, `twn30`, running since 03:52). The three cores with equal operations get the eleven kinds. Practice is an investment that still pays: a long run follows when the card has room.
+
+*Correction to round 33 (03:54 UTC, R000051/F98).* (1) In `deploy` "another law" fell on the turned order and let the rows bought outside speak inside; the mixture used other fits. "The exact mixture is .025 better" is withdrawn. (2) Of the +.022 of live buying over six lots .028 is the price of lots: its raw loss is about .006 higher, and skipping where only inside is asked saves .015 alone. Repaired: hard choice and mixture from the same five fits; the cheap rule (six lots where somebody asks outside, else none) as a control; raw losses beside priced ones. Rerun as `lin1` on 96 fresh groups (seed 52), rule: live buying is credited only over the cheap rule with a lower bound above zero. Then V5 with the rule locked there; its routing arms are unchanged and no answer had been locked or judged.
