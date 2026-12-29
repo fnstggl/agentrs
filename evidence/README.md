@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Withholding index pairs](compose_sql.md) shows that recombining old measurements resolves combinations absent from reference memory. A fixed independent model beats learned sharing under shift. Charging for probes changes the ordering.
+
 [SQLite transfer](sqlite.md) shows that a frozen sensor policy chose useful SQL measurements. Simple variance matched it. Two probes beat four when charged over 32 requests.
 
 [Learning to choose measurements](learn.md) used 18,432 practice forks. Real feedback improved decisions in two fresh panels. Extra experience did not reliably improve the strategy after a shift, and passive eight beat learned four on average.
