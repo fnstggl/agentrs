@@ -157,6 +157,7 @@ def main(name, kw):
     print_("card", RD.cap(float(kw.get("gb", 8))), "GB")
     lib, S, T, seed, steps = O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300)), int(kw.get("streams", 64)), int(kw.get("problems", 8)), int(kw["seed"]), int(kw.get("steps", 100))
     ages, lots, kind = [int(q) for q in kw.get("at", "0,2,4,8").split(",")], tuple(int(q) for q in kw.get("labels", "8,8,16").split(",")), kw.get("kind", "waves")
+    quiet = kw.get("quiet") == "1"                                                           # a judged run in parts: nobody sees a loss before all parts are there
     stops, st, L, note = [sum(lots[:t + 1]) for t in range(len(lots))], torch.arange(S, device="cuda"), {}, {}
     ps, which, op = KP.world(S, 12, 2, kind, seed, give=True)
     M, owner = KP.stream(ps, which, "kept", lib, m=16, lots=(4, 4, 8), give=True)[3:]
@@ -191,13 +192,13 @@ def main(name, kw):
             L[tag, age, "one from 16", n] = loss(E.deploy(kept[min(n, 16)], fit, None, None, None, donor=False))
         _, _, p = E.research_episode(None, s, FO.Budget(lots), torch.Generator("cuda").manual_seed(seed), fork, policy=PA.Parts(lib, memory, steps, chance))
         fork(stops[-1], p)
-        print_("   ", tag.ljust(26), "age", age, {w: [round(float(L[tag, age, w, n].mean()), 3) for n in stops] for w in ("one", "one from 16", "bundle", "belief")}, round(time.time() - t0), "s")
+        print_("   ", tag.ljust(26), "age", age, round(time.time() - t0), "s") if quiet else print_("   ", tag.ljust(26), "age", age, {w: [round(float(L[tag, age, w, n].mean()), 3) for n in stops] for w in ("one", "one from 16", "bundle", "belief")}, round(time.time() - t0), "s")
 
     book = Library(M, owner, seed=seed)
     books, far = {w: book.copy() for w in ("used", "reread", "swapped", "direct")}, {}
     distance = lambda w, t: far.__setitem__((w, t), books[w].error(op) if w != "stored" else book.error(op))
     distance("stored", 0)
-    print_("ideas a life", round(float((M.n > 0).sum(1).float().mean()), 2), "distance of the parts", round(float(far["stored", 0].nanmean()), 3))
+    print_("ideas a life", round(float((M.n > 0).sum(1).float().mean()), 2), "distance of the parts", "-" if quiet else round(float(far["stored", 0].nanmean()), 3))
     examine("stored", 0, book.memory(st)), examine("stored", 0, book.memory(st), True)
     if kind == "waves":
         ops = I.Waves(2 * S, torch.Generator("cuda").manual_seed(seed))
@@ -220,13 +221,26 @@ def main(name, kw):
         note["used", t] = dict(taken=round(float((m > .5).float().mean()), 3), right=round(float(((place == H.place).all(1) & (own.gather(1, ideas) == H.ideas).all(1))[m > .5].float().mean()), 3))
         for w in books:
             distance(w, t)
-        print_("  problem", t, note["used", t], "distance of the parts", {w: round(float(far[w, t].nanmean()), 3) for w in books}, round(time.time() - t0), "s")
+        print_("  problem", t, round(time.time() - t0), "s") if quiet else print_("  problem", t, note["used", t], "distance of the parts", {w: round(float(far[w, t].nanmean()), 3) for w in books}, round(time.time() - t0), "s")
         if t in ages:
             examine("used", t, books["used"].memory(st)), examine("used, first counts", t, books["used"].memory(st, book.n)), examine("direct", t, books["direct"].memory(st, book.n))
             if t == max(a for a in ages if a <= T):
                 examine("reread", t, books["reread"].memory(st)), examine("reread, later counts", t, books["reread"].memory(st, books["used"].n)), examine("swapped", t, books["swapped"].memory(st, book.n)), examine("used", t, books["used"].memory(st), True)
-    over, last = {}, max(a for a in ages if a <= T)
-    V = "used, first counts"
+    torch.save(dict(L={k: v.cpu() for k, v in L.items()}, far={k: v.cpu() for k, v in far.items()}, note=note, seconds=round(time.time() - t0)), f"{RD.RUNS}/v3_life_{name}_part.pt")
+    if not quiet:
+        table(name, [name], kw)
+    print_("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
+
+
+def table(name, parts, kw):
+    """All parts together, streams are the units"""
+    print_, P = (lambda *a: print(*a, flush=True)), [torch.load(f"{RD.RUNS}/v3_life_{q}_part.pt", weights_only=False) for q in parts]
+    L, far = ({k: torch.cat([q[n][k] for q in P]) for k in P[0][n]} for n in ("L", "far"))
+    ages, stops = sorted({k[1] for k in L}), sorted({k[3] for k in L})
+    for k in dict.fromkeys((k[0], k[1]) for k in L):
+        print_("   ", k[0].ljust(26), "age", k[1], {w: [round(float(L[(*k, w, n)].mean()), 3) for n in stops] for w in ("one", "one from 16", "bundle", "belief")})
+    print_("    distance of the parts", {w: [round(float(far[w, t].nanmean()), 3) for t in sorted(k[1] for k in far if k[0] == w)] for w in dict.fromkeys(k[0] for k in far)})
+    T, V, over, last = max(ages), "used, first counts", {}, max(ages)
     for w in ("one", "one from 16", "bundle", "belief"):
         for a, b in [((V, last), ("reread", last)), ((V, last), ("swapped", last)), ((V, last), ("stored", 0)), (("used", last), ("stored", 0)), (("used", last), (V, last)), (("reread, later counts", last), ("reread", last)), (("reread", last), ("stored", 0)), ((V, last), ("direct", last)),
                      (("direct", last), ("stored", 0)), (("exact", 0), (V, last)), (("exact", 0), ("stored", 0)), (("never met: used", last), ("never met: stored", 0))] + [((V, y), (V, x)) for x, y in zip(ages[1:], ages[2:]) if y <= T]:
@@ -236,10 +250,13 @@ def main(name, kw):
         over[f"distance of the parts: {w} at {last} under stored"] = evidence.pair(torch.nan_to_num(far["stored", 0]).mean(1), torch.where(far["stored", 0].isnan(), 0., torch.nan_to_num(far[w, last])).mean(1), 16)
     for k, v in over.items():
         print_("    ", k.ljust(60), v)
-    RD.save(f"v3_life_{name}", dict(what="parts revised by use", seed=seed, streams=S, problems=T, ages=ages, lots=lots, kind=kind, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, notes={" / ".join(map(str, k)): v for k, v in note.items()},
-                                    by_life={" / ".join(map(str, k)): [round(float(z), 5) for z in v] for k, v in L.items()}, seconds=round(time.time() - t0), complete=True))
-    print_("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
+    note = {f"{i}: {k[0]} / {k[1]}": v for i, q in enumerate(P) for k, v in q["note"].items()}
+    RD.save(f"v3_life_{name}", dict(what="parts revised by use", settings=kw, parts=parts, ages=ages, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, notes=note,
+                                    distance={" / ".join(map(str, k)): round(float(v.nanmean()), 4) for k, v in far.items()}, by_life={" / ".join(map(str, k)): [round(float(z), 5) for z in v] for k, v in L.items()}, seconds=[q["seconds"] for q in P], complete=True))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], dict(a.split("=", 1) for a in sys.argv[2:]))
+    if sys.argv[1] == "join":                                                                # python life.py join NAME PART PART ...
+        table(sys.argv[2], sys.argv[3:], {})
+    else:
+        main(sys.argv[1], dict(a.split("=", 1) for a in sys.argv[2:]))

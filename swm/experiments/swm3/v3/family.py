@@ -330,3 +330,45 @@ if __name__ == "__main__" and sys.argv[1] == "span":                            
             res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, by_problem={m: [round(float(q), 5) for q in v] for m, v in l.items()})
             print(f, a.ljust(50), res[f][a]["loss"], round(time.time() - t0), "s", flush=True)
     RD.save(f"v3_family_{name}", dict(what="ordinary empirical Bayes, practice", seed=seed, results=res, complete=True))
+
+
+if __name__ == "__main__" and sys.argv[1] == "sort":                                        # one unmarked stream of several kinds: are the kinds found, and does the routing by a few labels carry the gain?
+    contract.check()
+    from swm2.v3gpu import kindsof as KO, span as SP
+    name, kw, t0 = sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time()
+    print("card", RD.cap(float(kw.get("gb", 6))), "GB", flush=True)
+    seed, salt, n, G = int(kw["seed"]), kw.get("salt", "2"), int(kw.get("n", 8)), int(kw.get("G", 12))
+    H, at_ = int(kw.get("H", 4096)), (0, 8, 16, 32)
+    pool, test = I.readouts(1024, seed + 1), I.readouts(768, seed + 2)
+    join = lambda some: type(some[0])(**{k: torch.cat([getattr(D, k) for D in some]) for k in vars(some[0])})
+    past = join([world(H // n, f"{salt}.{k}", seed + 200 + k, M=24, Q=1, donors=pool) for k in range(n)])
+    mix = torch.randperm(H, device="cuda", generator=torch.Generator("cuda").manual_seed(seed))
+    past, truth = cut(past, mix), (torch.arange(H, device="cuda") // (H // n))[mix]           # shuffled; ``truth`` is the host's
+    new = {"recurring": join([world(32, f"{salt}.{k}", seed + 300 + k, donors=test) for k in range(n)]), "absent": join([world(32, f"{salt}.{k}", seed + 300 + k, donors=test) for k in range(n, n + 4)])}
+    print("worlds", round(time.time() - t0), "s", flush=True)
+    base = SP.Span()
+    pooled, note = SP.practise(base, past, cut)
+    print("pooled", note["held_out"], note["seconds"], "s", flush=True)
+    M, note2, R = KO.sorted_out(pooled if kw.get("from", "pooled") == "pooled" else base, past, cut, G=G, rounds=int(kw.get("rounds", 60)), start=kw.get("start", "founders"), over=float(kw.get("over", 1.8)), weight=float(kw.get("weight", 8)), heat=(float(kw.get("heat", .5)), 1.), say=lambda *a: print("   ", *a, flush=True))
+    ari = lambda a, b: (lambda c: float(((c.float().square().sum() - c.sum()) / 2) / ((c.sum(1).square().sum() + c.sum(0).square().sum()) / 2 - c.sum()).clamp(min=1) * 2))(torch.zeros(G, n, device="cuda").index_put_((a, b), torch.ones(len(a), device="cuda"), accumulate=True))
+    own = truth[(torch.arange(H, device="cuda") % 10 != 0)] if len(R) != H else truth
+    print("sorted", {k: v for k, v in note2.items() if k != "book"}, "agreement of pairs with the true kinds", round(ari(R.argmax(1), own), 3), flush=True)
+    told = [SP.practise(base, cut(past, (truth == k).nonzero()[:, 0]), cut)[0] for k in range(n)]
+    print("told", round(time.time() - t0), "s", flush=True)
+    L = {}
+    for part, D in new.items():
+        for m in at_:
+            F_, c = M.base.see(D.x[:, :m]), SP.heard(D.curves[:, :m], D.k, D.y[:, :m]) if m else None
+            w = KO.odds(M, F_, c)
+            far = torch.arange(len(w), device="cuda").roll(32 + 7)                           # the routing of a problem of another kind
+            for arm, l in (("generic", SP.read(base, D, m)), ("pooled", SP.read(pooled, D, m)), ("sorted", KO.read(M, D, m, w=w)), ("sorted, crossed routing", KO.read(M, D, m, w=w[far])), ("sorted, blind routing", KO.read(M, D, m, w=M.share.expand(len(w), -1)))):
+                L[part, arm, m] = -l.mean(1)
+            if part == "recurring":
+                L[part, "told the kind", m] = -torch.cat([SP.read(told[k], cut(D, torch.arange(32 * k, 32 * k + 32, device="cuda")), m) for k in range(n)]).mean(1)
+        for arm in dict.fromkeys(k[1] for k in L if k[0] == part):
+            print("  ", part, arm.ljust(26), {m: round(float(L[part, arm, m].mean()), 4) for m in at_}, flush=True)
+    over = {f"{part}: {a} over {b}": {m: evidence.pair(L[part, b, m], L[part, a, m], n if part == "recurring" else 4) for m in at_} for part in new for a, b in (("sorted", "pooled"), ("sorted", "sorted, crossed routing"), ("sorted", "sorted, blind routing"), ("pooled", "generic"), ("told the kind", "sorted")) if (part, a, 0) in L}
+    for k, v in over.items():
+        print("     ", k.ljust(50), v, flush=True)
+    RD.save(f"v3_family_{name}", dict(what="kinds found in an unmarked stream, practice", seed=seed, salt=salt, kinds=n, G=G, H=H, sorted=note2, pooled=note, loss={" / ".join(map(str, k)): round(float(v.mean()), 4) for k, v in L.items()}, over=over, by_problem={" / ".join(map(str, k)): [round(float(q), 5) for q in v] for k, v in L.items()}, complete=True))
+    print("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")

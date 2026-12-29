@@ -1685,3 +1685,14 @@ On kinds DRAWN as the CPU worker draws them (`kinds.py`, my own version, practic
 | full covariance from the past of mixed kinds | .837 .769 .697 .647 |
 
 So experience with ONE kind is worth .064 after 8 labels and .043 after 48; mixed experience .019 and .011. The net has to beat *full covariance* there, not the generic reader. Next: `tune` on the same four kinds, then `KINDS1` once with frozen settings.
+
+### Round 49: rule of the judged run `lf49` (written 21:05 UTC, before it starts and before the practice run `li1` has ended)
+
+`life.py`, 4 parts of 32 lives a kind (*waves*: seeds 20000, 40000, 60000, 80000; *named*: 120000, 140000, 160000, 180000), 8 composed problems a life with 32 labels each, examined at age 0 and 8, 30 rounds of moves a reading, reader steps 30. No loss is printed before all parts of a kind are in; one table (`life.py join`), 128 lives in 16 blocks, kinds read apart.
+Practice so far (`li1`, 32 lives, age 4): distance of the kept parts from the true operations .35 at birth, .252 after four composed problems, .344 reread, .493 with the twin's replies, .285 after as many labels of plain, rightly attributed practice; belief after 8, 16, 32 labels .735 .556 .470 against .759 .610 .523 at birth and .681 .484 .429 with the exact parts.
+1. **Parts improve by use** (F131): at the FIRST counts, one graph frozen after 16 labels, donor's rows off, fitted at 16 and unchanged at 32: age 8 over *reread* and over *swapped*, lower bounds above zero at both fits. Otherwise no credit for deployment; the same four bounds for the belief give forecast credit only.
+2. The learning step repeated from the same state gives the same parts to the last digit (asserted in every part).
+3. **No harm:** never-met compositions, one graph at 16 and 32: used less stored has an upper bound below .01; forgetting: distance of the parts used under stored has a lower bound above zero.
+4. **Retrieval apart:** what later counts add to updated parts, and later counts add to reread ones, is credited to retrieval only.
+5. **Price:** used against *direct*: if used is not worse by more than .01 (belief, 16 and 32), composed problems teach their parts as well as plain practice with the same number of labels, which nobody has to pay for apart. Told with it: gates missed, wrong structures taken in, moves, seconds.
+6. If 1 fails for the graph and holds for the belief: next the export, not the memory. If 1 fails for both: parts stay as they are after the history, and the cheaper control is kept.
