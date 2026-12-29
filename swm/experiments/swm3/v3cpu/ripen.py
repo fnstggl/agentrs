@@ -1,6 +1,7 @@
 """Do words ripen in use, without being told where they belong? (results/swm3/v3cpu/DESIGN_RIPEN.md)
   ripen.py run SALT OUT.jsonl WORLD ...     world = stream (mod 6), history (div 6)
-  ripen.py read OUT.jsonl ..."""
+  ripen.py read OUT.jsonl ...
+  ripen.py grow OUT.npz                     the second bank of packet V6: every stream of WORDS_V5 ripens in 16 problems of its own operations, unlabelled; tables [rough or ripe, words, 65, 65]"""
 import itertools
 import json
 import os
@@ -17,6 +18,7 @@ from swm2.v3cpu import lives as LI                                              
 from swm2.v3cpu import pins                                                                  # noqa: E402
 from swm2.v3cpu import revise as RV                                                          # noqa: E402
 from swm2.v3cpu import ripen as RI                                                           # noqa: E402
+from swm2.v3cpu import roles as RO                                                           # noqa: E402
 from swm2.v3cpu import sharpen as SH                                                         # noqa: E402
 from swm2.v3cpu import space as SP                                                           # noqa: E402
 from swm2.v3cpu import swap                                                                  # noqa: E402
@@ -28,8 +30,8 @@ ARMS = ("frozen", "ripened 4", "ripened 16", "crossed 4", "crossed 16", "told 4"
 
 
 def words(space, w):
-    """The words of a stream, back as points of the space -> {name: Free}, {name: operation} (for the host), how closely the point writes the table again"""
-    z, (t, s) = np.load(FILE), STREAMS[w % 6]
+    """The words of a stream (a number, or training and stream), back as points of the space -> {name: Free}, {name: operation} (for the host), how closely the point writes the table again"""
+    z, (t, s) = np.load(FILE), STREAMS[w % 6] if isinstance(w, int) else w
     at = [i for i, k in enumerate(z["kin"]) if tuple(k[2:]) == (s, t)]
     back = [FA.closest(space, lambda a, b, i=i: swap.read(z["tables"][i], a, b), seed=i, best=16, steps=600) for i in at]
     return {f"word{j}": SH.Free(space, p) for j, (p, _) in enumerate(back)}, {f"word{j}": str(z["names"][i]) for j, i in enumerate(at)}, [round(e, 4) for _, e in back]
@@ -97,6 +99,27 @@ def world(salt, w, steps):
     return dict(world=w, stream=STREAMS[w % 6], ops=ops, stands=stands, back=back, loss=loss, right=right, count=count, trace=trace, like=like)
 
 
+def grow(out, steps=400, problems=PROBLEMS):
+    """Everything as in ``world``, arm *ripened*; nothing of a packet is seen here"""
+    space, z = SP.load("space.waves12"), np.load(FILE)
+    ripe, a = np.array(z["tables"]), np.meshgrid(RO.GRID, RO.GRID, indexing="ij")
+    for t, s in sorted({(int(k[3]), int(k[2])) for k in z["kin"]}):
+        at = [i for i, k in enumerate(z["kin"]) if tuple(k[2:]) == (s, t)]
+        W, stands, back = words(space, (t, s))
+        ops, kin, right = sorted(set(stands.values())), [], []
+        order = [ops[i] for i in LI.S.rng("v3 ripen", "V6", t, s, "operations").permutation(np.arange(problems) % len(ops))]
+        for i, o in enumerate(order):
+            (X, y, k), made = RI.problem(("v3 ripen", "V6", t, s, i), o, E.TRAIN_FAM)
+            kin.append((X, y, k, RI.explain(W, X, y, k)[0]))
+            right.append(all(stands[n] == o for n, _ in kin[-1][3]))
+            if (i + 1) & i == 0:
+                W, log = RI.ripen(W, kin, steps, seed=t * 10 + s)
+        for j, i in enumerate(at):
+            ripe[i] = W[f"word{j}"](a[0].ravel(), a[1].ravel()).reshape(a[0].shape)
+        print(t, s, stands, "problems given to a word of the right operation", round(float(np.mean(right)), 2), "loss on rows kept back", log[0], min(log), flush=True)
+    np.savez_compressed(out, names=z["names"], kin=z["kin"], tables=np.stack([z["tables"], ripe]).astype(np.float32))
+
+
 def run(salt, out, *which, steps=400):
     with open(out, "a") as h:
         for w in map(int, which):
@@ -132,4 +155,4 @@ def read(*files):
 if __name__ == "__main__":
     receipt = pins.preflight()
     torch.set_num_threads(1)
-    run(*sys.argv[2:]) if sys.argv[1] == "run" else print(json.dumps({"read_with": receipt, **read(*sys.argv[2:])}, indent=1))
+    {"run": run, "grow": grow}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1] in ("run", "grow") else print(json.dumps({"read_with": receipt, **read(*sys.argv[2:])}, indent=1))
