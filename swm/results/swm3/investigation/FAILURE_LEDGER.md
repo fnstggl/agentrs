@@ -1148,3 +1148,20 @@ Law on two operations, slots and operations told; only the *table* of each opera
 **What it does not show.** (1) The mixture of four listed orders is best or within .008 of it wherever the law is one of the four, and .018 better where it is not: no learner is credited. (2) *State:* the learner that carries is not better than the one that starts anew from all 32 rows (-.018 [-.033, -.003] and +.002 [-.009, .013]): as in V72 the state saves computation, nothing else. (3) Tables were matched to nodes by the private name of the operation (F98): this says nothing about finding the right one. (4) Even operations of the found tables are not exactly even.
 **Expected before sealing:** 1 about +.2 and weaker with found tables: yes. 2 smaller than 1: yes. State about +.02: more with true tables.
 **One flaw found by the GPU worker while V6 was being designed:** words found without labels have *no common sign*. V4 and V5 cannot feel it (the same table on both sides of the border), V6 would have: with one readout for both sides, the right word of opposite sign foretells the wrong half of every scale. V6 therefore gets the sign as part of the replacement, and its ceiling *matched* takes order and sign from the true operation. V75 is not touched (its row is *holds*, the same table everywhere).
+
+## V77. Packet V5 on the GPU worker's live path: all verdicts hold there too; found tables are worth no more than raw inputs inside the known region (04:46 UTC 2026-12-29)
+
+Their answers (31 arms, sha256 8d147047..., locked in their ledger before mine were judged against them; they had read my averages of 04:17, after their rule was fixed). Same 128 groups, my judge, groups as units, 95%; `RESULT_linked-v5.json`; *roles exchanged*, outside.
+
+| | true tables | found tables |
+|---|---|---|
+| 1 routing of the questions at the same fit (32 rows) | +.922 [.830, 1.013] | **+.365 [.304, .426]** |
+| 2 alignment of the fitted rows | +.400 [.357, .443] | +.174 [.144, .204] |
+| 3 even groups, routing / alignment | 0 / 0 | -.015 [-.027, -.003] / +.009 [-.015, .033] |
+| Own answers over crossed | +.365 [.326, .405] | +.191 [.159, .224] |
+| Live buying over the cheap rule, loss and price | +.011 [.008, .014] | +.004 [.002, .006] |
+| Live hard choice over the exact mixture on the same lots, loss and price | -.001 [-.004, .001] | -.004 [-.006, -.002] |
+| Belief carried over belief put back | 0 | -.005 [-.030, .020] |
+
+**Reading.** (1) F97's linked evidence exists twice, from two implementations. An edit matters at the questions and at the fit, with tables that nobody labelled as well. (2) No learner is credited: the mixture of the listed orders is level or better, state is worth nothing. The live purse saves lots, not loss (on *other law* it loses .053 against the cheap rule with true tables). (3) A null slightly off zero with found tables in even groups (-.015): a found table of an even operation is not even; said before sealing.
+**(4) The finding that matters for what comes next:** inside the known region, with the donor's 1000 rows, the live path loses .178 with true tables and .600 with found ones; the donor's own readout on *raw inputs* loses .593. **The words of unlabelled streams, frozen, are worth nothing there.** Their use is confined to the place where the law has changed. Same cause as V75: precision.

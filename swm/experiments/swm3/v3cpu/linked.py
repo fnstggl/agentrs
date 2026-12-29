@@ -140,6 +140,18 @@ def judged(pub, prv, *answers):
     if len(answers) > 1:
         mine = len(answers[0]["arms"])
         o["others, outside, roles exchanged and holds, over no quantities"] = {a: [c(a, "no quantities", q, "outside", ~even) for q in (x, "holds")] for a in arms[mine:]}
+        for t in LK.SETS:                                                                    # the same verdicts for the other worker's live path
+            n = lambda a: f"gpu, {t}: {a}"
+            if n("live") in arms:
+                ee, ed, de, dd = n("fit edited, ask edited"), n("fit edited, ask in the donor's order"), n("fit in the donor's order, ask edited"), n("fit in the donor's order, ask in the donor's order")
+                price = .01 * np.stack([np.take_along_axis(z["lots"].astype(float), np.broadcast_to(np.argsort(prv["kind"], 1)[None], z["lots"].shape), 2) for z in answers[1:]][0:1])[0]
+                at = {a: i for i, a in enumerate(arms[mine:])}
+                paid = lambda a: np.nanmean(np.stack([L["inside"][arms.index(a)], L["outside"][arms.index(a)]]), 0) + price[at[a]]
+                o[f"gpu, {t}"] = {"1 routing of the questions": c(ee, ed, x, "outside", ~even), "2 alignment of the fitted rows": c(ee, de, x, "outside", ~even), "whole edit over the donor's order": c(ee, dd, x, "outside", ~even), "3 even groups, routing": c(ee, ed, x, "outside", even), "3 even groups, alignment": c(ee, de, x, "outside", even),
+                                  "3 inside, routing": c(ee, ed, x, "inside", ~even), "3 holds, whole edit over the donor's order": c(ee, dd, "holds", "outside", ~even), "over crossed": c(ee, n("crossed, fit edited, ask edited"), x, "outside", ~even),
+                                  "with the donor's rows: live over": {b: {q: c(n("live"), n(b), q, "outside", ~even) for q in RO.ROLES[:3]} for b in ("cheap rule", "six lots", "crossed", "blind", "discard", "belief put back before lot 4", "live, exact mixture")},
+                                  "loss and price of lots, all kinds and sides, live over": {b: RV.interval((paid(n(b)) - paid(n("live"))).mean(1)) for b in ("cheap rule", "six lots", "live, exact mixture", "cheap rule, exact mixture")},
+                                  "live over the CPU worker's donor and mixture": {q: [c(n("live"), "donor", q, "outside", ~even), c(n("live"), f"{t}: mixture", q, "outside", ~even)] for q in RO.ROLES[:3]}, "lots bought, live, by kind": dict(zip(RO.ROLES, price[at[n("live")]].mean(0).round(4).tolist()))}
     return o
 
 
