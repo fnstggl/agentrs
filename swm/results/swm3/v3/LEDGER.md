@@ -1303,3 +1303,27 @@ Against the ordinary blend the core does **not** learn more from later rows; it 
 - **A fault of my lock, seen afterwards:** at 32 rows the operations ALONE (.896) are far better than what I deployed (.984), because one trust for all rows and all sets of plain columns was allowed only together. On the practice streams the same holds (.932 to .973 against .972 to .986), so practice would have chosen it had I offered it. No number above is changed; from the next fork on, "operations alone" is among the choices for every number of rows, to be judged on fresh streams.
 - **The run ended with an error** after printing everything: a small function had overwritten the run's name, so nothing was stored. The log is kept (`log_gr39_judged_first.txt`). The fault is repaired (names only), the words are now stored before the exam, and the identical run is repeated; it must reproduce these numbers and serves for nothing else.
 - *My prediction* was right on 1, 2, 4 and 5 and wrong on 3 (undecided at 32 was too kind to 2, which holds).
+
+### Round 43: the needed operation is in no bank. Can a trained investigator invent it from paid replies? (rule written 11:06 UTC, before any training; `absent.py`, `inventor.py`, `invent.py`)
+
+**Why here.** Wherever the needed operation was in the bank, listing the actions was enough: a better reader of the replies had at most .02 to gain (rounds 36, 42 on practice). A function that nobody has cannot be listed out. **Room, measured by ordinary means only** (`abs1`, 256 problems a kind; donor of 1024 rows, node, columns and the other operation told, the replaced operation unknown; loss of questions beyond the border under the donor's readout):
+
+| 24 chance replies | waves (kind of the experience) | named (a kind it never contains) |
+|---|---|---|
+| Keep the old operation | 1.765 | 1.690 |
+| No operations, own rows | 1.043 | 1.021 |
+| Gaussian process on the unknown function | .679 | .678 |
+| 65,536 listed operations of the experience | .644 | .642 |
+| *The true operation* | *.402* | *.399* |
+
+**Choosing the rows pays here for the first time** (`toyc`, 64 problems a kind, 256 open rows, listed operations choose, the process reads): rows whose label says most about the labels of the public QUESTIONS over chance rows +.074 [.041, .107] / +.044 [.017, .070] at 8 and +.033 [.007, .060] / +.051 [.026, .077] at 24 replies: 16 aimed labels do what about 24 chance ones do. Rows where the hypotheses merely disagree most are WORSE than chance (-.05), as in round 40: they lie where nobody asks.
+**Limitation now.** Ordinary inference needs either thousands of listed functions or a general prior, and the listed ones run out (their best single one is still at .97). **Two explanations of what is left to the truth.** (P) Prior and search: a reader that has practised on many unknown operations gets more out of the same replies and asks better. (I) Information: 24 coarse labels hold no more than listing and the process already find.
+**Mechanism.** One recurrent investigator (width 384, four shared blocks, 1 to 3 passes, 64 slots, 8 hypotheses). Each hypothesis is a function of two numbers with its own uncertainty, written down before the labels are bought. It buys lots of open rows by what their labels would say about the questions according to its OWN hypotheses, reads each reply together with the error of every hypothesis on that row, revises, and exports the new operation as a table that goes through `bank.Grafted` into a fresh refit. Practice: waves only, donors' readouts drawn afresh, nested prefixes from 0 to 48 labels, proper scores of unseen questions.
+**Cheapest falsifier.** One training of about two hours. **Judged** on 512 fresh problems a kind, 16 blocks of 32, against the strongest ordinary whole: aimed rows chosen by 65,536 listed operations, read by the best of process, list and their mixture, everything locked on practice problems.
+**Decisions** at 24 labels, 95% lower bounds.
+1. *Inference:* on the rivals' rows the investigator over the strongest ordinary reading. 2. *Choice:* the same investigator on its own rows over chance rows. 3. *Whole:* its own rows and reading over the ordinary whole. Each for waves (unseen operations, practised kind) and for named (unseen kind) apart.
+- If 3 holds on both kinds: this investigator goes into the linked fork (twins, crossed replies, permuted single errors, restart, fresh refit; F109 to F113) and its new operations into the bank of a later problem.
+- If only on waves: the kind of practice is the limit; practice is widened once.
+- If level (interval within .01) at less than a third of the operations counted: a gain in work, not in learning, and it is called that.
+- If behind: practice is continued once if its curve still falls, else (I) and the ordinary tools stay.
+**My expectation:** 2 holds; 1 and 3 about +.01 on waves, level or behind on named.
