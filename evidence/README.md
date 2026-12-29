@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[G2 failed](g2_decision.md) · [42 of 72 tickets evaluated](development.jsonl). The editor can select, buy, change and deploy on small word machines. A full restart ties every endpoint. Stage E is held.
+
 [G1 development pass](partition.md) · [Active receipts](development.jsonl). The measured-return buyer learned an informative comparison. A simple fixed adaptive rule matched every primary path. The earlier negative and inconclusive tests remain recorded.
 
 [Development curves](panel.md) · [Training on uninformative readings](repair.md). On a separate four-command diagnostic, net increased from .6962 to .8803 after correcting the training distribution. An optimized blind plan scored .8378. This misses the five-point margin.
