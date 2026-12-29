@@ -123,7 +123,7 @@ class Table:
             lib = O.Lib(N, torch.Generator("cuda").manual_seed(4300))
             self.t = torch.cat([lib.every(G, i)[0].half() for i in torch.arange(N, device="cuda").split(2048)])
         else:
-            f = Family(name, N, g)
+            f = drawn(name, N, g)                                                            # my families and drawn kinds: the ceiling, somebody who knows the kind
             self.t = torch.cat([f(G.expand(len(i), -1, -1), i).half() for i in torch.arange(N, device="cuda").split(2048)])
 
     def at(self, h, x):

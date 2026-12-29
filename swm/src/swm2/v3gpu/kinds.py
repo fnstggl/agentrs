@@ -37,17 +37,22 @@ class Operations:
         self.R = torch.stack([torch.stack([w.cos(), -w.sin()], 1), torch.stack([w.sin(), w.cos()], 1)], 1) * torch.exp(.2 * z(n, 1, 2))
         self.shift = kind.shift.to(dev) + kind.wide * z(n, 2)
         self.sign = torch.where(torch.rand(n, 1, device=dev, generator=g) < .5, -1., 1.) if either else torch.ones(n, 1, device=dev)
-        v = self.raw(torch.randn(1, 2048, 2, device=dev, generator=torch.Generator(dev).manual_seed(5)).expand(n, -1, -1))
-        self.m, self.s = v.mean(1, keepdim=True), v.std(1, keepdim=True)
+        z, out = torch.randn(1, 2048, 2, device=dev, generator=torch.Generator(dev).manual_seed(5)), []
+        for i in torch.arange(n, device=dev).split(8192):
+            v = self.raw(z.expand(len(i), -1, -1), i)
+            out.append(torch.stack([v.mean(1), v.std(1)], 1))
+        o = torch.cat(out)
+        self.m, self.s = o[:, :1], o[:, 1:]
         self.ok = self.s[:, 0] > .05
 
-    def raw(self, x):
-        p = x @ self.R + self.shift[:, None]
-        t = [ONE[h](TWO[o](ONE[a](p[..., 0], self.c[:, i, :1]), ONE[b](p[..., 1], self.c[:, i, 1:2])), self.c[:, i, 2:]) for i, (o, a, b, h) in enumerate(self.kind.parts)]
-        return self.sign * torch.nan_to_num(TWO[self.kind.join](*t) if len(t) > 1 else t[0])
+    def raw(self, x, i):
+        p, c = x @ self.R[i] + self.shift[i][:, None], self.c[i]
+        t = [ONE[h](TWO[o](ONE[a](p[..., 0], c[:, j, :1]), ONE[b](p[..., 1], c[:, j, 1:2])), c[:, j, 2:]) for j, (o, a, b, h) in enumerate(self.kind.parts)]
+        return self.sign[i] * torch.nan_to_num(TWO[self.kind.join](*t) if len(t) > 1 else t[0])
 
-    def __call__(self, x):
-        return ((self.raw(x) - self.m) / self.s.clamp(min=.05)).clamp(-4, 4)
+    def __call__(self, x, i=None):
+        i = torch.arange(len(x), device="cuda") if i is None else i
+        return ((self.raw(x, i) - self.m[i]) / self.s[i].clamp(min=.05)).clamp(-4, 4)
 
 
 def fit_for_use(kind, seed, tries=24):

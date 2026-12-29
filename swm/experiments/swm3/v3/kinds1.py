@@ -1,0 +1,97 @@
+"""Round 47 on the CPU worker's 24 secret kinds (KINDS1, DESIGN_KINDS.md): every problem answered by itself after 0, 4, 8, 16, 24, 32, 48 labels.   python kinds1.py PUBLIC.npz OUT.npz arms=span,net [kinds=0:24 gb=8 steps=1500]
+Arms: "span, own" / "span, mixed": mean and full covariance learned from the kind's 1,024 past problems, or from 1,024 of mixed kinds; "net, own" / "net, mixed": the trained investigator going on to practise on the same past; "net before"; "generic": near-exact reader, no experience.
+Settings are those of the practice kinds 1.0 to 1.3 (ledger, round 47), frozen before the packet is read. The readout is known exactly: its classes over the unknown value are averaged over a bin."""
+import math
+import sys
+import time
+from types import SimpleNamespace
+
+import numpy as np
+import torch
+
+from swm2.v3gpu import contract, inventor as I, prior as PR, records as RD, span as SP
+import family as FA
+import refined as F
+
+COUNTS = (0, 4, 8, 16, 24, 32, 48)
+
+
+def curves(R, r, v, fine=16):
+    """Exact readouts R, their numbers r [B], the known quantity v [B, n] -> log chance of every class over a bin of the unknown one [B, n, C, BINS]"""
+    step = 8 / (I.BINS - 1)
+    d = (torch.arange(-fine, fine + 1, device="cuda") / fine).float() * step
+    w = (step - d.abs()).clamp(min=0)
+    w = w / w.sum()
+    u = (I.GRID.cuda()[:, None] + d[None]).flatten()                                         # [BINS * (2 fine + 1)]
+    out = []
+    for i in torch.arange(len(r), device="cuda").split(64):
+        W, p, o, cuts = (R[q][r[i]] for q in ("W", "p", "o", "cuts"))                        # [b, 2, 12], [b, 12], [b, 12], [b, 3]
+        z = u[None, None, :, None] * W[:, None, None, 0] + v[i][:, :, None, None] * W[:, None, None, 1] + p[:, None, None]
+        s = torch.einsum("bnuw,bw->bnu", torch.sin(z), o)
+        y = (s[..., None] > cuts[:, None, None]).sum(-1).view(len(i), v.shape[1], I.BINS, -1)
+        out.append(((torch.nn.functional.one_hot(y, I.C) * w[None, None, None, :, None]).sum(3).clamp(min=.01).log()).transpose(2, 3).half())
+    return torch.cat(out)
+
+
+def readouts(z):
+    t = lambda q: torch.as_tensor(z["readout_" + q]).cuda()
+    return dict(W=t("W").float(), p=t("p").float(), o=t("o").float(), cuts=t("cuts").float(), k=t("k").long())
+
+
+def past(z, R, k):
+    """The past of kind ``k`` or, "mixed", of many"""
+    pick = (lambda q: z["mixed_" + q]) if k == "mixed" else (lambda q: z["past_" + q][k])
+    x, v, y, r = torch.as_tensor(pick("x")).cuda().float(), torch.as_tensor(pick("v")).cuda().float(), torch.as_tensor(pick("y")).cuda().long(), torch.as_tensor(pick("r")).cuda().long()
+    c = curves(R, r, v)
+    return SimpleNamespace(x=x, curves=c.float(), y=y, z=x[:, :1], asked=c[:, :1].float(), asked_y=y[:, :1], k=R["k"][r], u=torch.zeros_like(v[:, :1]))
+
+
+def new(z, R, k):
+    x, v, r = torch.as_tensor(z["new_x"][k]).cuda().float(), torch.as_tensor(z["new_v"][k]).cuda().float(), torch.as_tensor(z["new_r"][k]).cuda().long()
+    c = curves(R, r, v).float()
+    return SimpleNamespace(x=x[:, :48], curves=c[:, :48], y=torch.as_tensor(z["new_y"][k]).cuda().long(), z=x[:, 48:], asked=c[:, 48:], asked_y=torch.zeros(len(r), 64, dtype=torch.long, device="cuda"), k=R["k"][r])
+
+
+def said(read, D):
+    """``read(D')``: {labels: log chance of asked_y}. The chance of every class of every question, without any answer: each class is put in the place of the answer"""
+    out = []
+    for c in range(I.C):
+        q = SimpleNamespace(**vars(D))
+        q.asked_y = torch.full_like(D.asked_y, c)
+        out.append(read(q))
+    p = {m: torch.stack([o[m] for o in out], 2).exp() * (torch.arange(I.C, device="cuda") < D.k[:, None, None]) for m in out[0]}
+    return torch.stack([p[m] / p[m].sum(2, keepdim=True) for m in COUNTS], 0).half().cpu().numpy()      # [7, 64, 64, 4]
+
+
+if __name__ == "__main__":
+    contract.check()
+    packet, dest, kw, t0 = sys.argv[1], sys.argv[2], dict(a.split("=", 1) for a in sys.argv[3:]), time.time()
+    print("card", RD.cap(float(kw.get("gb", 8))), "GB", flush=True)
+    z = dict(np.load(packet, allow_pickle=False))
+    R, (a, b), arms, out, sec = readouts(z), (int(q) for q in kw.get("kinds", "0:24").split(":")), kw.get("arms", "span").split(","), {}, {}
+    mixed = past(z, R, "mixed")
+
+    def fitted(who, P):
+        t = time.time()
+        if who == "span":
+            n, note = SP.practise(SP.Span(D=192, lengths=(.5, 1., 2.)), P, FA.cut)
+            f = lambda q: {m: SP.read(n, q, m) for m in COUNTS}
+        else:
+            first = torch.load(f"{RD.RUNS}/v3_invent_in43.pt", weights_only=False)
+            n = I.Inventor(**first["cfg"]).cuda().eval()
+            n.load_state_dict(first["m"])
+            if P is not None:
+                n, note = FA.practised(n, P, pool, int(kw.get("steps", 1500)), log=lambda *a: None)
+            f = lambda q: FA.answers(n, q, COUNTS)
+        sec[who] = sec.get(who, 0) + time.time() - t
+        return f
+    pool = I.readouts(1024, 7901) if "net" in arms else None
+    common = {f"{who}, mixed": fitted(who, mixed) for who in arms} | ({"net before": fitted("net", None)} if "net" in arms else {})
+    for k in range(a, b):
+        D = new(z, R, k)
+        fs = {**common, **{f"{who}, own": fitted(who, past(z, R, k)) for who in arms}}
+        for name, f in fs.items():
+            out.setdefault(name, []).append(said(f, D))
+        print(k, round(time.time() - t0), "s", {n: [round(float(-(v[-1][i] * np.log(np.maximum(v[-1][i], 1e-6))).sum(-1).mean()), 3) for i in range(7)] for n, v in out.items()}, flush=True)      # own doubt, no answer is known here
+    np.savez_compressed(dest, kinds=np.arange(a, b), **{f"arm:{k}": np.stack(v) for k, v in out.items()}, seconds=np.array([f"{k}={v:.0f}" for k, v in sec.items()]))
+    print("done", round(time.time() - t0), "s", {k: round(v) for k, v in sec.items()})
