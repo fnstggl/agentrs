@@ -20,6 +20,7 @@ class Explore:
     refresh: int=4
     trust: float=.7
     controller: object=None
+    carry: bool=False
 
 
 def edits(policy):
@@ -109,11 +110,19 @@ def run(bank,h,p,budget):
     trace=[]
     fits=refreshes=proposed=0
     for k in range(budget+1):
+        evicted=False
         if k%p.refresh==0 or k==budget:
             losses=A.fit(coarse[:,:,ix],h.y,.03)[0]
             fits+=losses.numel()
             refreshes+=1
-            programs=[emit(j) for j in losses.amin(0).topk(p.width,largest=False).indices.tolist()]
+            keep=losses.amin(0).topk(p.width,largest=False).indices.tolist()
+            if k:
+                # Save only the signed wiring. Re-estimate the operation and
+                # refit the readout exactly as for every competing hypothesis.
+                evicted=selected not in keep
+                if p.carry and evicted:
+                    keep[-1]=selected
+            programs=[emit(j) for j in keep]
             values=render(programs,x,ops)
             proposed+=len(values)
         loss,a,b=A.fit(values[:,ix],h.y,.03)
@@ -127,6 +136,7 @@ def run(bank,h,p,budget):
         risk=((pred[:,~used]-mu[~used])**2).mean(1) if not used.all() else loss*0.
         winner=int((risk+loss/len(ix)).argmin())
         j,q=divmod(winner,len(delta))
+        selected=keep[j]
         base=programs[j]
         op=CV.Oriented(ops.take(q),base.ops[1].sign)
         out=C.Program(base.tree,(base.ops[0],op),base.ridge)
@@ -153,7 +163,7 @@ def run(bank,h,p,budget):
         row=p.force[k] if p.force else int(v.masked_fill(used,-torch.inf).argmax())
         if not 0<=row<len(used) or used[row]:
             raise ValueError('offer')
-        trace.append(dict(before=out,row=row,forecast=float(pred[winner,row]),
+        trace.append(dict(before=out,row=row,evicted=evicted,selected=selected,forecast=float(pred[winner,row]),
                           alternative=float(mu[row]),variance=float(var[row]),
                           mass=float(prob.reshape(-1,len(delta))[:,:25].sum())))
         reply=h.buy(row)
