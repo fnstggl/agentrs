@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[When two measurements help](duel.md) compares two different objectives on 18,432 fresh software jobs. The learned buyer used feedback, but a myopic rule beat it on all three forecasting panels. On scanned cache deployment a planner with both method identities fixed in advance tied unrestricted planning.
+
 [Matched human comparison and software transfer](field.md) found 87.25% correct on 4,960 identical four-observation decisions vs 78.17% human. The sample mean reached 88.29%. Feedback mattered, but the learned strategy failed the stronger comparison in both software domains. This is a narrow decision task.
 
 [Fresh replication and graph revision](valid.md) failed to confirm third-measurement superiority and the fourth-measurement veto. Reopening the graph helped on the same examples but tied a restart.
@@ -442,7 +444,7 @@ privileged information for diagnosis only.
 [Acquisition experiment](remote.md) evaluates a different question
 selection rule in the same protected solver. [Paired local protocol](paired_session.md)
 offers eight or twelve observations for a direct comparison with a
-participant. No human has been scored in the studies here.
+participant. That protocol remains unscored. See [field.md](field.md) for a separate comparison on archived human decisions.
 
 The latest complete evidence test suite can be checked with
 
