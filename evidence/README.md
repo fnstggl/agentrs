@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Output-only repair after calibration](internal.md) located 174/192 internal changes and reduced mean error by 49% versus output correction. The buyer did not reliably beat variance. Five wrong inherited graphs account for 43% of remaining error.
+
 [Eight-probe confirmation](propagate.md) reduced current observations from 268 to 148 within the specified tolerance. A fixed quadratic design challenges attribution to learned priors. The graph uncertainty method failed its equal-work control.
 
 [Selective reuse](probe.md) reduced five-measurement deployment error by 38% versus Gaussian shrinkage. It rejected a misleading prior on all 96 shifted twins at eight probes. The planned comparison to 128 measurements failed.
