@@ -26,6 +26,7 @@ class Explore:
     grammar: object=None
     transfer: str="both"
     exporter: object=None
+    routing: object=None
 
 
 def edits(policy):
@@ -109,9 +110,17 @@ def run(bank,h,p,budget):
     ix=list(range(len(h.y)))
     start=len(ix)
     used=torch.zeros(len(h.offers),dtype=torch.bool)
-    coarse,emit=compile_coarse(bank,x)
     delta,prior=edits(p)
-    bias=None if p.grammar is None else p.grammar.log_ratio(x.shape[1],p.transfer)
+    if p.routing is None:
+        coarse,emit=compile_coarse(bank,x)
+        bias=None if p.grammar is None else p.grammar.log_ratio(x.shape[1],p.transfer)
+        def screen(X,y):
+            losses=A.fit(coarse[:,:,ix],y,.03)[0]
+            return losses.amin(0),losses.numel()
+    else:
+        if p.grammar is not None:
+            raise ValueError("conflicting search spaces")
+        screen,emit,bias=p.routing.prepare(bank,x.shape[1])
     if bias is not None and p.inquire is not None and not getattr(p.inquire,"uses_reweighted_predictions",False):
         raise ValueError("acquisition rule must respect the structural prior")
     ops=E.move(bank[1],delta)
@@ -120,10 +129,11 @@ def run(bank,h,p,budget):
     for k in range(budget+1):
         evicted=False
         if k==0 or (not p.screen_once and (k%p.refresh==0 or k==budget)):
-            losses=A.fit(coarse[:,:,ix],h.y,.03)[0]
-            fits+=losses.numel()
+            rank,cost=screen(h.X,h.y)
+            fits+=cost
+            if p.routing is not None or refreshes==0:
+                proposed+=cost
             refreshes+=1
-            rank=losses.amin(0)
             if bias is not None:
                 temp=max(.005,1.6*float(rank.min())/(len(ix)-2))
                 rank=rank-temp*bias
@@ -209,4 +219,4 @@ def run(bank,h,p,budget):
         trace[-1]['error']=float(pred[winner,row]-reply)
         used[row]=True
         ix.append(start+row)
-    return out,trace,dict(fits=fits,refreshes=refreshes,proposals=proposed+coarse.shape[0]*coarse.shape[1])
+    return out,trace,dict(fits=fits,refreshes=refreshes,proposals=proposed)
