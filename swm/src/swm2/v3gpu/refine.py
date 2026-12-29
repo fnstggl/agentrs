@@ -27,6 +27,7 @@ class Explore:
     transfer: str="both"
     exporter: object=None
     routing: object=None
+    retain: object=None
 
 
 def edits(policy):
@@ -137,7 +138,16 @@ def run(bank,h,p,budget):
             if bias is not None:
                 temp=max(.005,1.6*float(rank.min())/(len(ix)-2))
                 rank=rank-temp*bias
-            keep=rank.topk(p.width,largest=False).indices.tolist()
+            candidates=rank.topk(p.width,largest=False).indices.tolist()
+            if k and p.retain is not None:
+                if p.carry:
+                    raise ValueError("choose one retention rule")
+                # Only the last answer is new since the posterior was computed.
+                candidates=p.retain(candidates,keep,prob,pred[:,row],reply,previous_temp,selected)
+                if (len(candidates)!=p.width or len(set(candidates))!=p.width or
+                    not all(0<=u<len(rank) for u in candidates)):
+                    raise ValueError("invalid survivors")
+            keep=candidates
             if k:
                 # Save only the signed wiring. Re-estimate the operation and
                 # refit the readout exactly as for every competing hypothesis.
@@ -215,6 +225,7 @@ def run(bank,h,p,budget):
         trace.append(dict(before=out,row=row,evicted=evicted,selected=selected,forecast=float(pred[winner,row]),
                           alternative=float(mu[row]),variance=float(var[row]),
                           mass=float(prob.reshape(-1,len(delta))[:,:25].sum())))
+        previous_temp=temp
         reply=h.buy(row)
         trace[-1]['error']=float(pred[winner,row]-reply)
         used[row]=True

@@ -9,6 +9,8 @@ on sys.path. Use one CPU thread per process for the many small fits.
 
 ## Current evidence
 
+[Expanded program induction and causal retention](weave.md) tests whether missing computational structures explain the failure of further practice. Larger search coverage helps. The extra practice criterion fails.
+
 [Keeping competing explanations](compact.md) tests fresh executable programs and repeat practice in 20 new histories. The committee helps. The distinct-practice claim fails.
 
 [Diagnosing overconfidence](grammar.md) reconstructs all 3,072 simulated choices and learns a prior over program composition.
