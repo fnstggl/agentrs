@@ -1,7 +1,7 @@
 {
   "ticket": "D09",
   "gate": "G2-v2 development hold, historical G2 failed",
-  "source_sha": "1804a2893515dcbe9999e5b98dd486af1d13aa4a",
+  "source_sha": "552fc3d1121ed5d4ca17999c1d4e14296fd534f5",
   "source": "matchup",
   "revisions": 1,
   "question": "Will a recurrent proposer trained solely on later ordinal decisions learn to construct useful interactions over multiple rounds on held six-term programs?",
@@ -9,30 +9,20 @@
   "diagnosis": "Paid answer equivalence does not imply future equivalence. Multiple terms are needed and uncertainty is large. Test multi-step conditional synthesis and retain posterior averaging as a strong rival.",
   "incumbent": "Exact support with sampled posterior representative, fixed two-term library, six-step beam, statistical comparator. Posterior projection challenge under development.",
   "run": {
-    "trainer": [
-      30321,
-      30365
+    "held": [
+      1959,
+      4534
     ],
     "shards": [
       "0 2 4 6",
       "1 3 5 7"
     ],
-    "logs": "matchup/.cache/train-{0,1}.txt",
-    "checkpoints": "matchup/.cache/learn-{history}-{size}.{json,pt}",
-    "rivals": [
-      65786,
-      12846
-    ],
-    "rival_shards": [
-      "100 2 130",
-      "101 2 131"
-    ],
-    "rival_log": "matchup/.cache/rival-{100,101}.txt",
-    "rival_output": "matchup/.cache/rivals-{group}-{kind}.json"
+    "logs": "matchup/.cache/held-{0,1}.txt",
+    "atomic": "matchup/.cache/held-{group}-{kind}.json"
   },
-  "partial": "Training 8 histories and independently collecting conventional decisions on locked-design groups 100-131. Separate evaluation held until model and comparator checkpoints ready.",
+  "partial": "Practice and independent conventional decisions archived. 679.92 CPU seconds training, 426.13 CPU seconds conventional competition. Scoring all 128 cases in progress, no interim reading.",
   "budget": "CPU only, four shared cores, 32 GiB memory. No monetary spend.",
-  "verification": "27 tests. Independent pilot replay 2,816 grades, conditional risk study complete. No external approval.",
-  "next": "python -m matchup.fit 0 1 2 3 4 5 6 7 && python -m matchup.opposition $(seq 100 131)",
+  "verification": "Independent re-training and held export audit underway. Pilot replay and limits done.",
+  "next": "python -m matchup.held 0 1 2 3 4 5 6 7 && python -m matchup.archive held && python -m matchup.study",
   "contrast": "With fixed buyer compare zero, 100, 1000 and 10000 practice environments with decision targets intact or rotated, and strongest conventional cold solvers."
 }
