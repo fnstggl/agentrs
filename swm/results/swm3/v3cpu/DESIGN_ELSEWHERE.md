@@ -83,3 +83,19 @@ Five contrasts, Holm among them. *Previous discoveries make later ones cheaper* 
 **The question of the contract.** Lead over the frozen conventional learner of six parts at 16, 32, 64, 128 labels: corrected own **-.041, +.041, +.073, +.085** (32 to 128 +.044 [.018, .069]); corrected plain columns -.035, +.037, +.052, +.075 (+.039 [.017, .060]); frozen own with its trust +.014, +.036, +.052, +.060. *Here positive learning comes with rising relative performance.* At 16 labels a language alone, without the trust in ordinary learners, is worse than these.
 
 **My expectations** were right in 9 of 12; wrong: B3 (as foreseen after V109), C4 over plain columns (+.05 expected, +.009 found), sizes of A and C1 mostly smaller than foretold.
+
+## Outcome of Part D (read once, 23:05 UTC 2026-12-30, `ELSE1_D_judged.json`)
+
+| Statement | Outcome | |
+| --- | --- | --- |
+| **D1** kept over free, 32 and 64 labels | -.005 [-.010, -.001] | **fails, if anything harm** |
+| **D2** kept over alien memories | +.000 [-.007, .008] | **fails** |
+| **D3** kept over cut | +.001 [-.003, .004] | **fails** |
+| **D4** free operations over corrected sums at 128 | +.002 [-.011, .014] | **fails** |
+| **D5** kept over the frozen conventional learner, 32 and 64 | +.052 [.017, .087], Holm .020 | holds (the corrected sums carry it: kept over sums -.014, .000) |
+
+**The operation told by me gains nothing either** (+.001 [-.007, .010] at 32, +.001 at 64). I had expected differences between like quantities to be frequent enough; for the *ordering* of rows they are, it turns out, well enough served by a corrected sum. The practice gain at 128 (+.029) does not carry over: free operations and memories of operations are **dropped**. *Previous discoveries of ways of joining make later ones cheaper:* UNSUPPORTED on 33 later physics laws and on 50 laws of other sources.
+
+**Besides:** the corrected sums, sampled here with resampling, repeat Part C: .794, .515, .418, .357 at 16 to 128 labels (.792, .518, .420, .364 there).
+
+**Opened now that every part is judged:** `ELSE1_public.npz`, `ELSE1_private.npz`; salt `3f2f5a3b47bc90465bb096b6`.

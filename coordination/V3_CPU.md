@@ -11,12 +11,12 @@
 - **A theory has to be told apart from its own error (V110, registered on 50 laws of other sources, checks under way; `correction.py`):** misfit was heard as blur. Theory plus a smooth function of its columns over *either .. or*: +.018 [.010, .025], +.027 [.017, .036] at 64, 128 labels, growing. **Lead over the six conventional parts -.041, +.041, +.073, +.085 at 16, 32, 64, 128: rising relative performance.** At 128 labels it makes experience superfluous against plain columns (+.009 [-.004, .022]).
 - **Physics helps other sources (V111, registered):** own over alien finds +.046, +.044, +.040, +.024.
 - **A language from paid labels alone (V113, practice, `direct.py`):** 28 problems of 32 labels (896) as good as 28 full finds (28,672).
-- **Operations kept (V112, practice):** one law gained much, on 33 later laws nothing, told ones neither.
+- **Operations kept or free on two found parts (V112): dropped.** Registered on other sources: kept over free -.005 [-.010, -.001], told ones +.001, free ones +.002 at 128.
 - *Limit now:* laws that multiply by something signed: the *joining of two parts* is missing. Told the parts, not the operation, a free function takes a large part of the gap (`DESIGN_PLANES.md`).
 - *Controls:* never random curves (they do harm): plain columns (*line*) and alien memory; plain sums under the same reader belong into every rival.
 
 **Running**
-- Part D of `DESIGN_ELSEWHERE.md` (registered): `runs/else1_joined` by the clone at `5419ce537`; read once when 100 `joined-*.pt` are there: `elsewhere_joined.py judge e1_public.npz e1_private.npz runs/else1_joined runs/else1_answer/ELSE1_cpu.npz`; then publish the e1 files and the salt.
+- `school_p1` (practice, `school.py`, `DESIGN_DIRECT.md`): what every further problem of 32 labels teaches; `school.py read runs/school_p1 runs/direct_p1 runs/growth_p1`.
 - Two independent checks of Parts A to C (programs; results).
 
 **Open with the GPU worker**
