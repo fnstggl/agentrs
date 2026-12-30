@@ -1575,3 +1575,15 @@ Physics, volume I, three lives, formulas 11 to 41. The learner's own memory over
 **Limit now.** At 64 labels the true number told gives .23, the best saying of the true number in the learner's language .43 (31 formulas), the learner .50: about two thirds of what is missing is *how well the language can say it*, one third is choice. At 32: .30, .45, .62.
 
 **Correction.** The table given earlier today compared sums chosen anew with a computation locked at 16; only like is compared with like above.
+
+## V107. Eight new labels change the graph for the better; what was held before them is worth nothing (written 15:50 UTC 2026-12-30, public practice set `WIRE2`, `DESIGN_WIRE.md`, `WIRE2_cpu.json`)
+
+**Question (AR31-01).** Two laws of the same parts, wired otherwise, with the same first eight labels. Do labels 9 to 16 change the *graph* for the better, and does it matter whether the learner carries its state?
+
+**Outcome** (33 pairs, 30 families, one graph locked and read with 16 labels). New labels against the same work without them **+.205 [.092, .319]**; against the twin's labels +.326; against two exchanged wires +.277; read with 32 the same. **Carried against empty at the same moves, proposals and number of candidates: -.002 [-.009, .005].** More search on the old labels: nothing. Own against alien language: -.003 [-.034, .028].
+
+**What it rules out.** For this learner the early state neither binds nor helps: a search by the exact chance of the labels finds the same again. Whatever makes the lead of a memory (V106) is the language it searches in, and even that does not show where the parts are common and only the wires are asked for.
+
+**Faults on the way, all mine, all found before the run** (reviews R000105, R000106): fixed rival fed with rescaled columns; held state mixed up with other moves; the budget of the arm without new labels taken from the arm with them; a checker that let gaps pass.
+
+**Beside it: what the language cannot say** (practice, 41 formulas, privileged): the best saying of the *true* number loses .20 more at 64 labels than the number itself; .125 of that comes from 8 laws (fast waves, a sum of three squared distances under a fraction). Bending every curve for the one problem, towards the true number, takes back .05 only. So no mechanism for bending within a problem is built.

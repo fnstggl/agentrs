@@ -44,3 +44,26 @@ The reviewer found that the arm without new labels got its *amount of work* from
 - **Tape:** every arm says which 32 rows it used and how many were open when it locked. The checker asks for forecasts of all 512 questions and refuses an arm that locked on eight labels and yet differs between twins.
 
 **Falsifiers in numbers** (families, one graph, read with 16 *and* with 32, wired otherwise): carried over "same eight labels", over the twin's labels, over the exchanged wires: lower bounds above zero; sham within .002; restored to the bit; null pairs: carried not worse than "same eight labels" by more than .02 on average. Any of these missed: no claim that new labels change the graph for the better.
+
+## Outcome (15:50 UTC 2026-12-30; `WIRE2_cpu.json`; export passes `wirings.py check`: "complete"; public practice set, one run)
+
+33 pairs wired otherwise, 30 families; one graph; differences read with 16 and with 32 labels, intervals over families.
+
+| Question | with 16 | with 32 | |
+| --- | --- | --- | --- |
+| eight new labels (over the same work without them) | +.205 [.092, .319] | +.210 [.110, .310] | holds |
+| over the twin's labels 9 to 16 | +.326 [.164, .487] | +.323 [.177, .469] | holds |
+| over two wires exchanged | +.277 [.143, .411] | +.301 [.170, .431] | holds |
+| sham, restored | 0, to the bit | 0, to the bit | holds |
+| **what was held at eight labels** (over empty, same moves and work) | -.002 [-.009, .005] | -.004 [-.012, .005] | **nothing** |
+| proposals put forward anew | +.015 [-.011, .041] | -.008 [-.026, .009] | nothing |
+| exchanges | +.003 [-.008, .015] | +.005 [-.006, .017] | nothing |
+| more search on the same eight labels | -.003 [-.009, .003] | -.009 [-.022, .003] | nothing |
+| own language over alien | -.003 [-.034, .028] | -.009 [-.032, .014] | **not shown** |
+| over a person's | +.037 [.003, .071] | +.030 [.000, .060] | small |
+| over untaught curves | +.096 [.040, .152] | +.079 [.035, .123] | holds |
+| over the fixed list of 1,260 (raw) | +.454 [.294, .614] | +.364 [.206, .522] | holds |
+
+The graph is nearer to its own wiring than to the twin's in 50% of the sides at 8 labels (it has to be), 83% at 16, 91% at 32; with the twin's labels 17%. Null pairs: carried is not worse than any arm.
+
+**Reading.** New labels change the graph, for the better, and because of the right labels. What was held is no part of that: at equal moves and work a fresh search finds the same. The explanation "the state held at eight labels binds" is dropped *for this learner*, in both directions; the ordinary restart stays, being simpler. The lead of the own over the alien language, seen on new formulas, is not seen here: which wires go where is decided by the labels, not by the language. By the reviewer's rule (above zero over *each* rival) this is no credit for experience. Expected: new labels +.10 to +.20 (a little more came), carried against empty within .02 (yes), own over alien not shown (yes).
