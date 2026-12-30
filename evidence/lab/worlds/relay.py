@@ -68,3 +68,22 @@ def schedule(key,serial):
     r = Random(f"public-{key}/{serial}")
     return [[r.randrange(4) for _ in range(length)]
             for length in [5]*8+[7]*16]
+
+
+def portable(key, serial, second, paired=False):
+    """New installation. A latent part recurs under new pins and new output law.
+    The first installation has a single hidden gate. Subsequent installations
+    compose it with an independently drawn part from the earlier factory.
+    Pair control uses another first installation, without a routing label.
+    """
+    bank = lab(key)
+    new = gate(Random(f"undocumented-{key}/{serial}/{paired}"))
+    r = Random(f"downstream-{key}/{serial}/{second}/{paired}")
+    pos = r.sample(range(8),8)
+    root,other = gate(r),r.choice(bank)
+    def answer(c):
+        x=[bit(c,p) for p in pos]
+        a=bit(new,4*x[0]+2*x[1]+x[2])
+        b=bit(other,4*x[3]+2*x[4]+x[5]) if second else x[3]
+        return bit(root,4*a+2*b+x[6])
+    return sum(answer(c)<<c for c in range(256))
