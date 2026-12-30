@@ -12,7 +12,8 @@ Sources of an operation nobody has met: maker or covariance learned from the own
 the prefix three times. the prefix three times, "compute": blind after the same work, no replay. Every arm carries the rows the shop had released when its graph was written (``released``), those its fit has read (``fitted``), their union (``used``) and its work.
 "live" (R000088/F137) really ends: before a lot it writes down rival forecasts and what the lot should be worth, goes on only if that is above ``stop`` (a number for each lot), and a problem that stops gets no further label and no further work
 (stopping.py). "live, twin's signal": goes on by the twin's worth, its labels are its own. "live, blind rule": the horizon is set by what is known before any reply (``blind``: three numbers for the worth foreseen at the prefix). "stop at 8": forced.
-"forced": the live path when nobody stops, equal to the fixed arm at 32; "forced, stale": its candidates come from the belief before the last lot; "forced, last replies crossed": they are made with the twin's last replies.
+"forced": the live path when nobody stops, equal to the fixed arm at 32; "forced, stale", "stale panel", "crossed panel", "repeated panel": see ``ends``. "restart32, same memory": the same reader, maker and bank
+started cold from all 32 labels with all the work of the others.
 "live, poisoned": the same episode with every label a problem has not bought replaced by a wrong one: must give the same to the last digit. "planted": a ninth released row while ``used`` says eight: a judge has to refuse it."""
 import copy
 import math
@@ -116,7 +117,7 @@ class Reader(NS.Words):
         super().__init__(lib, memory, steps, given, kinds=kinds, pool=pool, wide=wide)
         self.source, self.size = source, 40 if source is None else source.D if isinstance(source, Spans) else source.z + 1
         self.meter, self.target = None, None                                                 # [all problems] values of operations computed; what a deaf reader has to spend as well
-        self.key, self.awake = None, None                                                    # chance is keyed by this number, the labels heard and the step; [B] who still moves
+        self.spend, self.key, self.awake = None, None, None                                                    # chance is keyed by this number, the labels heard and the step; [B] who still moves
 
     def begin(self, shop, rng):
         super().begin(shop, rng)
@@ -141,6 +142,17 @@ class Reader(NS.Words):
         return l if self.target is None else l * 0.                                          # a reader who hears the prefix again: its rows lie inside the border and tell nothing about any candidate
 
     def grown(self, kind):
+        if self.spend is not None:                                                           # a restart with all the work the others have spent on their way: independent searches side by side, each counted by what the labels say of it
+            some, t = [], 0
+            while not some or float(self.meter.mean()) < self.spend * (self.kinds.index(kind) + 1) / len(self.kinds):
+                some.append(self.once(kind, t))
+                t += 1
+            ev = torch.stack([e for _, e in some], 1)
+            i = torch.distributions.Categorical(logits=ev).probs.cumsum(1)
+            n, r = some[0][0][0].shape[1], torch.arange(self.B, device="cuda")[:, None]
+            at = (torch.arange(n, device="cuda") + .5) / n                                   # every search keeps its share of the places, spread evenly
+            which = (at[None, :, None] > i[:, None]).sum(2).clamp(max=len(some) - 1)
+            return tuple(torch.stack([q[0][k] for q in some], 1)[r, which, torch.arange(n, device="cuda")[None].expand(self.B, -1)] for k in range(4)), torch.logsumexp(ev, 1) - math.log(len(some))
         out, more = self.once(kind, 0), 1
         while self.target is not None and float(self.meter.mean()) < self.target[self.y.shape[1]] * (self.kinds.index(kind) + 1) / len(self.kinds):
             out, more = self.once(kind, more), more + 1
@@ -393,24 +405,30 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note):
         note[name] = note.get(name, 0) + time.time() - t1
 
     def ends(name, rule, labels=true_, last=None):
-        """The episode that really ends -> the labels every problem has bought [B]. ``last``, for problems that buy everything: "stale": the candidates come from the belief held before the last lot; "crossed": they are made with the twin's last
-        replies; ranking and fit always see the true ones (R000089/F138)"""
+        """The episode that really ends -> the labels every problem has bought [B]. ``last``, for problems that buy everything: "stale": candidates and the belief that ranks them come from before the last lot (the cheaper rule); "stale panel", "crossed panel", "repeated panel": the candidates alone are made from the belief before
+        the last lot, with the twin's last replies, or with the eight rows before them heard twice at equal work; the belief that ranks them and all fits have the true labels (R000089/F138, R000090/F139)"""
         t1, s, p0 = time.time(), shop(labels, make=ST.Ledger), Live(lib, sources["maker own"], bank, steps, rows, WITH)
         s._view, p0.rule, p0.key, p0.meter = view, rule, seed, torch.zeros(B, device="cuda")
         done, trace, _ = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(seed), policy=p0)
         lp, bought, G = torch.zeros(B, 256, I.C, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), torch.zeros(B, 4 + 2 * 65 * 65, device="cuda")
         said, best = torch.zeros_like(lp), torch.zeros_like(bought)
         for i, p, own in done:
-            if p.now is None and last != "stale":                                            # the last lot was heard after the last look: the belief is made anew before anything is written down
-                heard = p.y
-                if last == "crossed":
-                    p.y = torch.cat([heard[:, :-LOTS[-1]], other[i][:, rows[0, -LOTS[-1]:]]], 1)
-                p.believe()
-                p.y = heard
-            elif p.now is None:
-                p.weigh()
+            panel = None
+            if p.now is None and last is not None:                                           # the last lot was heard after the last look
+                v = copy.copy(p)
+                if last == "crossed panel":
+                    v.y = torch.cat([p.y[:, :-LOTS[-1]], other[i][:, rows[0, -LOTS[-1]:]]], 1)
+                if last == "repeated panel":
+                    v.j, v.y = (torch.cat([t[:, :-LOTS[-1]], t[:, -2 * LOTS[-1]:-LOTS[-1]]], 1) for t in (p.j, p.y))
+                v.weigh() if last.startswith("stale") else v.believe()                       # part() below draws from the halves as they stand
+                v = v.part(v.kinds, seed * 31 + PREFIX + p.j.shape[1])
+                panel = v.some(64)
+                if last == "stale":
+                    p.weigh()
+            p.believe()                                                                      # and the belief is made anew before anything is written down
             q = p.part(p.kinds, seed * 31 + PREFIX + p.j.shape[1])
             q.artifact(own)
+            q.sixty = q.sixty if panel is None else panel
             f = own.paid(p.j)
             g, chosen = after_fit(q, own, f)
             said[i], best[i] = q.said, chosen
@@ -438,6 +456,16 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note):
         run(name, name, WITH, stops=(16,))
     run("no words, maker own", "maker own", WITHOUT, stops=(16,))
     run("restart32", "waves", WITHOUT, stops=(32,))
+    # the same reader, maker and bank, started cold from all 32 labels with all the work the fixed run has spent up to there (F139)
+    s, q = shop(), Reader(lib, sources["maker own"], bank, steps, rows, WITH)
+    s._view, q.spend = view, float(out["done:maker own@32"].mean())
+    q.begin(s, torch.Generator("cuda").manual_seed(seed + 5))
+    q.listen(rows, s.buy(rows))
+    q.artifact(s)
+    f, had = fit(rows), s.taken.clone()
+    g, _ = after_fit(q, s, f)
+    put("restart32, same memory, belief", 32, q.said, had, work=q.meter)
+    send("restart32, same memory, before", q.both["one"], had, (32,), work=q.meter), send("restart32, same memory, after", g, had, (32,), work=q.meter)
     say("    rivals", round(time.time() - t0), "s")
     # the episode that ends by itself, and its controls
     G, bar, blind = torch.stack([out[f"gain:maker own@{n}"] for n in (8, 16, 24)], 1), torch.tensor(locks["stop"], device="cuda"), torch.tensor(locks["blind"], device="cuda")
@@ -446,7 +474,9 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note):
     on = lambda t, w, i: torch.ones_like(w, dtype=torch.bool)
     ends("forced", on)                                                                       # through the live path, nobody stops: must be the fixed reference at 32
     assert same("forced", "maker own at 32, after@32") and same("forced, belief", "maker own at 32, belief@32"), "the live path is another path"
-    ends("forced, stale", on, last="stale"), ends("forced, last replies crossed", on, last="crossed"), ends("forced, restored", on)
+    for how in ("stale", "stale panel", "crossed panel", "repeated panel"):
+        ends(f"forced, {how}", on, last=how)
+    ends("forced, restored", on)
     assert same("forced", "forced, restored"), "not restored"
     bought = ends("live", lambda t, w, i: w > bar[t])
     full_ = bought == TOTALS[-1] - PREFIX
