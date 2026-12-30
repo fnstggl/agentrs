@@ -657,12 +657,48 @@ def sources_of(past, H, kw, say, store):
     return {"maker own": Makers([maker(h) for h in range(H)]), "maker mixed": Makers([maker("mixed")]), "covariance own": Spans([span(h) for h in range(H)]), "covariance mixed": Spans([span("mixed")]), "waves": None}
 
 
-def reading(pub, prv, z, say):
-    """Losses beyond the border, by history; intervals over histories"""
-    H, away, lost = sorted(set(pub["history"].tolist())), prv["away"], {}
+def losses(prv, z):
+    """{arm: loss beyond the border [pairs, 2]}"""
+    lost, away = {}, prv["away"]
     for a in (q for q in z.files if q.startswith("arm:")):
         p = np.maximum(np.take_along_axis(z[a].astype(np.float64), prv["yq"][..., None].astype(int), 3)[..., 0], 1e-4)
-        lost[a[4:]] = -(np.log(p) * away[:, None]).sum(2) / away.sum(1)[:, None]              # [pairs, 2]
+        lost[a[4:]] = -(np.log(p) * away[:, None]).sum(2) / away.sum(1)[:, None]
+    return lost
+
+
+def lock(pub, prv, z, say, price=None):
+    """Practice only: the price of a label at which the best fixed horizons are nearest to each other (there a decision is worth most), and for that price the best fixed horizon, one threshold for the live rule and one for the rule that knows only the
+    prefix. Every rule is judged by its own graph's loss at its horizon plus price x labels, all twins alike"""
+    lost, N = losses(prv, z), np.array([8, 16, 24, 32])
+    at = np.stack([lost["stop at 8"], lost["maker own, after@16"], lost["maker own at 24, after@24"], lost["maker own at 32, after@32"]], -1).reshape(-1, 4)      # [problems, horizons]
+    G = np.stack([z[f"gain:maker own@{n}"] for n in (8, 16, 24)], -1)
+    early, G = np.repeat(G[..., 0].mean(1), 2), G.reshape(-1, 3)
+    say("loss at 8, 16, 24, 32 labels", at.mean(0).round(4).tolist(), "; foreseen worth of a lot, mean", G.mean(0).round(4).tolist(), "; its correlation with the real fall", [round(float(np.corrcoef(G[:, t], at[:, t] - at[:, t + 1])[0, 1]), 3) for t in range(3)])
+    grid = np.arange(.0005, .02, .0005)
+    if price is None:
+        gap = [np.diff(np.sort((at + c * N).mean(0))[:3]).sum() for c in grid]               # three horizons nearly tie
+        price = float(grid[int(np.argmin(gap))])
+    net = at + price * N
+
+    def horizon(on):
+        """[problems, 3] goes on -> index of the horizon"""
+        return np.where(~on[:, 0], 0, np.where(~on[:, 1], 1, np.where(~on[:, 2], 2, 3)))
+    fixed = net.mean(0)
+    cuts = np.quantile(G, np.linspace(0, 1, 41))
+    live = [net[np.arange(len(net)), horizon(G > c)].mean() for c in cuts]
+    e = np.quantile(early, np.linspace(0, 1, 21))
+    blind = [(net[np.arange(len(net)), np.where(early > c, hi, lo)].mean(), c, lo, hi) for c in e for lo in range(4) for hi in range(lo, 4)]
+    b = min(blind)
+    say("price of a label", price, "; fixed", dict(zip(N.tolist(), fixed.round(4).tolist())), "; live", round(min(live), 4), "at", round(float(cuts[int(np.argmin(live))]), 4), "; prefix rule", round(b[0], 4), "threshold", round(float(b[1]), 4), "horizons", N[b[2]], N[b[3]],
+        "; best horizon known", round(float(net.min(1).mean()), 4))
+    c, big = float(cuts[int(np.argmin(live))]), 9.
+    lo, hi = b[2], b[3]
+    say(f"locks: stop={c:.4f},{c:.4f},{c:.4f} blind=" + ",".join(f"{-big if t < lo else float(b[1]) if t < hi else big:.4f}" for t in range(3)), f"price={price} fixed={N[int(fixed.argmin())]}")
+
+
+def reading(pub, prv, z, say, price=0.):
+    """Losses beyond the border, by history; intervals over histories"""
+    H, lost = sorted(set(pub["history"].tolist())), losses(prv, z)
     odd = prv["strange"].astype(bool)[:, None]
     G = {"recurring": ~odd & (prv["unseen"] == 0), "novel": ~odd & (prv["unseen"] == 1), "strange": np.repeat(odd, 2, 1)}
     by = {(a, w): torch.tensor([v[pub["history"] == h][m[pub["history"] == h]].mean() for h in H]) for a, v in lost.items() for w, m in G.items()}
@@ -674,7 +710,15 @@ def reading(pub, prv, z, say):
     for a, b in ask:
         if a in lost and b in lost:
             say(f"{a} better than {b}:", *(f"{w} {evidence.pair(by[b, w], by[a, w], len(H))}" for w in G))
-    if "arm:live" in z.files:
+    F_ = "forced"
+    for b in ("forced, stale", "forced, stale panel", "forced, crossed panel", "forced, repeated panel", "restart32, same memory, after@32", "restart32 at 32, after@32", "maker own, after@32"):
+        if b in lost:
+            say(f"last lot: {F_} better than {b}:", *(f"{w} {evidence.pair(by[b, w], by[F_, w], len(H))}" for w in G))
+    if "arm:live" in z.files and price:
+        paid = {a: v + price * (z["cost:" + a] if "cost:" + a in z.files else 0) for a, v in lost.items()}
+        net = {(a, w): torch.tensor([v[pub["history"] == h][m[pub["history"] == h]].mean() for h in H]) for a, v in paid.items() for w, m in G.items()}
+        for b in ("live, twin's signal", "live, blind rule", "stop at 8", "maker own, after@16", "maker own at 24, after@24", "maker own at 32, after@32"):
+            say(f"at {price} a label: live better than {b}:", *(f"{w} {evidence.pair(net[b, w], net['live', w], len(H))}" for w in G))
         say("live, labels", {w: round(float(z["cost:live"][m].mean()), 1) for w, m in G.items()})
     return by
 
@@ -683,8 +727,11 @@ if __name__ == "__main__":
     contract.check()
     kw, a, t0 = dict(q.split("=", 1) for q in sys.argv[1:] if "=" in q), [q for q in sys.argv[1:] if "=" not in q], time.time()
     say = lambda *q: print(*q, flush=True)
+    if a[0] == "lock":                                                                       # twins.py lock PUBLIC PRIVATE OUT [price=]
+        lock(dict(np.load(a[1])), dict(np.load(a[2])), np.load(a[3]), say, float(kw["price"]) if "price" in kw else None)
+        raise SystemExit
     if a[0] == "read":
-        reading(dict(np.load(a[1])), dict(np.load(a[2])), np.load(a[3]), say)
+        reading(dict(np.load(a[1])), dict(np.load(a[2])), np.load(a[3]), say, float(kw.get("price", 0)))
         raise SystemExit
     say("card", RD.cap(float(kw.get("gb", 8))), "GB")
     if a[0] == "make":
