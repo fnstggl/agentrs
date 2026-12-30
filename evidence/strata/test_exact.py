@@ -114,6 +114,21 @@ class TestInversion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 e.solve(invalid)
 
+    def test_unobserved_site(self):
+        for i,j in product(range(16),range(12)):
+            k = j if j<=8 else 11-j
+            lo,hi = k+1,k+3
+            reflect = lambda u: u if j<=8 else 11-u
+            first = [[reflect(lo)]*16,[reflect(hi)]*16,0]
+            other = [first[0].copy(),first[1].copy(),0]
+            other[0][i] = reflect(lo+1)
+            delta = [a^b for a,b in zip(e.masks(first),e.masks(other))]
+            self.assertEqual(delta,[1<<j if x==i else 0 for x in range(16)])
+            for mode in (0,1):
+                first[2] = other[2] = mode
+                q = [12*i+j]*48
+                self.assertNotEqual(score(first,q),score(other,q))
+
     def test_counts(self):
         for m,n in product((0,1),repeat=2):
             params = (72,81,27,m,n)
