@@ -1,0 +1,45 @@
+Traceback (most recent call last):
+  File "lab/junction_vm.py", line 35, in emit
+    root,_=build(t)
+           ^^^^^^^^
+  File "lab/junction_vm.py", line 33, in build
+    return expr(laws[op],build(l),build(r))
+                         ^^^^^^^^
+  File "lab/junction_vm.py", line 33, in build
+    return expr(laws[op],build(l),build(r))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/junction_vm.py", line 20, in expr
+    i,u=expr(e[1],a,b)
+        ^^^^^^^^^^^^^^
+  File "lab/junction_vm.py", line 20, in expr
+    i,u=expr(e[1],a,b)
+        ^^^^^^^^^^^^^^
+  File "lab/junction_vm.py", line 22, in expr
+    if u.min()<=0 or u.max()>=16384:raise OverflowError()
+                                    ^^^^^^^^^^^^^^^^^^^^^
+OverflowError
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "junction/audit.py", line 125, in <module>
+    print(json.dumps(verify(json.loads(line),laws)),flush=True)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "junction/audit.py", line 100, in verify
+    vm,edge=emit(src['model'],src['plan'],laws,G,name=='cut')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/junction_vm.py", line 41, in emit
+    return partial(model,plan,laws,G)[0],False
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/junction_episode.py", line 120, in emit
+    parts,_=forecasts(laws,t[1:],x)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/junction.py", line 86, in forecasts
+    return np.stack([one(t) for t in programs]),len(cached)*len(x)
+                     ^^^^^^
+  File "lab/junction.py", line 82, in one
+    if t not in cached:
+       ^^^^^^^^^^^^^^^
+TypeError: unhashable type: 'list'
