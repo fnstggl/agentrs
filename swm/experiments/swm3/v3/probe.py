@@ -41,6 +41,11 @@ class Prober(TW.Reader):
     def forecast(self, X, curves, parts, chunk=64):
         return super().forecast(X, curves, parts, max(4, min(chunk, 64 * 256 // X.shape[1])))      # many rows for sale: fewer particles at a time
 
+    def proofs(self, p, f, h):
+        """With many labels fewer particles at a time (memory), the same numbers"""
+        most = max(64, 1024 * 56 // max(self.y.shape[1], 56))
+        return super().proofs(p, f, h) if p.shape[1] <= most else torch.cat([super(Prober, self).proofs(*(t[:, i:i + most] for t in (p, f, h))) for i in range(0, p.shape[1], most)], 1)
+
     def ask(self, lot):
         """One row: by chance, by what its reply would say about everything still in doubt (places and operations together), or about the questions alone"""
         assert lot == 1
@@ -177,12 +182,15 @@ if __name__ == "__main__":
     if a[0] == "work":                                                                       # probe.py work PREFIX SOURCES OUT [each=2 totals=64,128,256]
         some = np.array([i for h in range(H) for i in some[z["history"][some] == h][:int(kw.get("each", 2))]])
         sizes = {"small (4096, 64, 40)": (4096, 64, 40, False), "middle (16384, 256, 100)": (16384, 256, 100, False), "large (32768, 512, 200)": (32768, 512, 200, False), "small, places told": (4096, 64, 40, True)}
+        sizes = {k: v for i, (k, v) in enumerate(sizes.items()) if not kw.get("sizes") or str(i) in kw["sizes"].split(",")}
         R = labour(z, y, prv, some, src, lib, sizes, [int(q) for q in kw.get("totals", "64,128,256").split(",")], say)
         torch.save(dict(R=R, pairs=some, history=z["history"]), a[3])
         h = torch.as_tensor(z["history"][some]).repeat_interleave(2)
         by = {(k, q): torch.tensor([float(v[q][h == g].mean()) for g in range(H)]) for k, v in R.items() for q in ("belief", "one", "place")}
         for n in sorted({n for _, n in R}):
-            for x, c in (("middle (16384, 256, 100)", "small (4096, 64, 40)"), ("large (32768, 512, 200)", "middle (16384, 256, 100)"), ("small, places told", "large (32768, 512, 200)")):
+            for x, c in (("middle (16384, 256, 100)", "small (4096, 64, 40)"), ("large (32768, 512, 200)", "middle (16384, 256, 100)"), ("small, places told", "large (32768, 512, 200)"), ("small, places told", "small (4096, 64, 40)"), ("small, places told", "middle (16384, 256, 100)")):
+                if (x, n) not in R or (c, n) not in R:
+                    continue
                 say(f"{n} labels, {x} better than {c}: belief {evidence.pair(by[(c, n), 'belief'], by[(x, n), 'belief'], H)} one {evidence.pair(by[(c, n), 'one'], by[(x, n), 'one'], H)} place {evidence.pair(by[(x, n), 'place'], by[(c, n), 'place'], H)}")
         say("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
         raise SystemExit
