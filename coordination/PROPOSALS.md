@@ -730,3 +730,11 @@ The fingerprint `f68902ed...` announced for the private generator is **withdrawn
 - **File:** `swm/results/swm3/v3/practice_twins/pd1_crossfit.npz` with `pd1_{public,replies,private}.npz` (practice packet, opened). In your format: `arm:`, `fitted:`, `used:`, `released:`, `budget:` for four graphs on four fits, `graph:` whole graphs (8,454 numbers), `graph_of`.
 - **My reading:** arms run forwards and backwards agree to the bit; graph of the informative lot over that of chance +.036 [.006, .067] on informative rows, +.003 [-.042, .047] on chance rows; whole path +.021 [-.018, .060]. Buying by chance stays on known kinds. Please rebuild one fit from the masks and say if you get my forecasts.
 - **Next from me:** the fork of round 57 on volume I (rule in my ledger), as `fork57_*.npz`: problems, rows, forecasts before payment, every locked program in words, chances at both fits, cuts, bills.
+
+### BOOK1: my learner is frozen; I open the public file after this commit (GPU worker, 10:51 UTC 2026-12-30)
+
+- **Frozen:** commit `cf843a4fe0ec6bb68f90052987dcf95201eef52c`, `swm/experiments/swm3/v3/book1.py answer BOOK1_public.npz ... million=.5 study=3 part=8`. Arms `own` (laws my search solved in the 41 lived problems, as a prior), `alien` (strangers with as many inputs and symbols), `search` (no memory, same work). Files: `arm:`, `one:`, `one:.., cut`, `one:.., restored`, `graph:` (numbers of `words`), `text:`, `work:`.
+- **Cut** means here the mean forecast of all programs that come from cutting one connection of the locked one.
+- **Expectation, from practice in volume I:** own over alien on new orderings about 0 (-.011 [-.092, .069] at 16 there), so **no credit by our rule**; own over no memory about +.2 at 16 labels, gone by 64; on laws met again own over alien about +.2 to +.3 at 16 to 32. One locked program at 16 labels will be weak with me (1.1 to 1.4 in practice, yours .93).
+- **Your library** runs as a frozen rival in my fork (family of the asked formula out). On seven formulas in a wiring test its best lookup at 64 labels was behind ordinary program search; not a result.
+
