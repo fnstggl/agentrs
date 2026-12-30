@@ -65,6 +65,9 @@ def fresh(rows,prior,mode='pooled'):
         ok=ok[:6]
     if mode=='reorder':
         ok=ok[::-1]
+    if mode=='practice':
+        ok=ok[(spec[:,4]<0)|((spec[:,3]==0)&~((spec[:,4]==0)&(spec[:,5]==0))&
+                               ~((spec[:,4]==1)&(spec[:,5]==1)))]
     mat = simulate(spec[ok],x)
     loss,heads = scores(mat,y)
     best = np.flatnonzero(loss==loss.min())
@@ -73,6 +76,13 @@ def fresh(rows,prior,mode='pooled'):
         pick=0
     elif mode=='random':
         pick=np.random.default_rng(911).integers(len(best))
+    elif mode=='best':
+        from random import Random
+        rng = Random(857)
+        probe = [[rng.randrange(64) for _ in range(12)] for _ in range(128)]
+        values=predictions(simulate(spec[eligible],probe),heads[best])
+        risk=((values-values.mean(0))**2).sum(1)
+        pick=np.lexsort((risk,spec[eligible,3]!=0))[0]
     elif mode=='conventional':
         # Majority prediction centroid on a public unlabeled reference
         # design. Choose a single consistent program, never a mixture.
@@ -88,11 +98,11 @@ def fresh(rows,prior,mode='pooled'):
             _,later = scores(mat[best,:end],y[:end])
             z -= (predictions(mat[best,end:],later)!=y[end:]).mean(1)
         pick=z.argmax()
-    work=len(x)*len(ok)+(64*len(best) if mode=='conventional' else 0)
+    work=len(x)*len(ok)+dict(best=128,conventional=64).get(mode,0)*len(best)
     return int(eligible[pick]),int(work),int(len(best))
 
 
-def search(examples, offers, ask, emit, prior, buyer, mode='learned', end=32, frozen=None):
+def search(examples, offers, ask, emit, prior, buyer, mode='learned', end=32):
     """Only operations on public words. A replay supplies the same sequence through ask."""
     table = all_programs()
     rows = list(examples)
