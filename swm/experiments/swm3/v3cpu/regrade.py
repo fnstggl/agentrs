@@ -1,7 +1,8 @@
 """Independent replay of locked graphs from their text (reviews R000104 to R000107): own interpreter of the GPU worker's postfix programs and own lines for their published readout, nothing of theirs is imported
-  regrade.py fork EXPORT.npz [arms, comma separated]      every locked program of a fork57 export, fitted afresh on the rows it names -> largest differences, and what plants do
+  regrade.py fork EXPORT.npz [arms=a,b,..] [bank=LIBRARY1.npz]      every lock of a fork57 export (programs and items of the library) fitted afresh on the rows it names, against its published chances; refuses with the reasons (R000108/F161)
 A program is a list of numbers of ``words`` (0 nothing); the readout: rank of the value among the questions as a normal score, every order of the names, borders at any place between labelled rows or on a grid of 33, noise .02, .1 or .3, one percent of doubt.
 Forecasts cannot prove a tape: for a program that is the law, a row well inside its class says almost nothing, and exchanged for another one it is seen in part of the cases only (the plant counts how many). Rows have to be compared with the purchases themselves"""
+import hashlib
 import json
 import os
 import sys
@@ -73,42 +74,109 @@ def readout(t, y, k, new):
     return P / P.sum(1, keepdims=True)
 
 
-def refit(program, words, X, y, k, Z, rows):
-    """The program fitted on these rows only -> chances at the questions Z (all names alike where it has no value)"""
-    v = value(program, words, np.concatenate([X[rows], Z, X[-256:]]))
-    if v is None:
-        return np.full((len(Z), k), 1 / k)
+def item(bank, i, columns, X, pool):
+    """A computation of the frozen bank (LIBRARY1.npz) at these columns, in the order of its inputs -> its number on rows X; a column is counted from the mean of the pool in its deviations"""
+    n = int(bank["n"][i])
+    at = [int(c) for c in columns if int(c) >= 0]
+    if len(at) != n or len(set(at)) != n:
+        raise ValueError(f"item {i} takes {n} different columns, not {at}")
+    u = (X[:, at] - pool[:, at].mean(0)) / pool[:, at].std(0, ddof=1)
+    return (np.tanh(np.tanh(u @ bank["A"][i, :n] + bank["a"][i]) @ bank["B"][i] + bank["b"][i]) @ bank["c"][i])[..., 0]
+
+
+def refit(lock, words, X, y, k, Z, rows, bank=None, against="questions", kind=np.float64):
+    """A lock fitted on these rows only -> chances at the questions Z (all names alike where a program has no value). lock: a list of words, or (item, columns) of the bank. ``against``: the rows among which a value is ranked"""
     n, m = len(rows), len(Z)
-    return readout(place(v[:n], v[n:n + m]), y[rows], k, place(v[n:n + m], v[n:n + m]))
+    if isinstance(lock, tuple):
+        v = item(bank, *lock, np.concatenate([X[rows], Z, X]), X)
+    else:
+        if not any(int(w) > 0 for w in lock):
+            raise ValueError("an empty program is no lock")
+        v = value(lock, words, np.concatenate([X[rows], Z, X]) if against == "pool" else np.concatenate([X[rows], Z, X[-256:]]), kind)
+    if v is None:
+        return np.full((m, k), 1 / k)
+    ref = v[n + m:] if against == "pool" else v[n:n + m]
+    return readout(place(v[:n], ref), y[rows], k, place(v[n:n + m], ref))
 
 
-def fork(path, arms=None):
-    """Every locked program of the export, on 16 (or 32 ..) and on the larger number of rows it names -> per arm the largest difference to the published chances and losses; plants: the first late row exchanged, one word changed"""
-    E = dict(np.load(path, allow_pickle=False))
-    words, out = E["words"].tolist(), {}
-    have = list(dict.fromkeys(q.split("/")[1] for q in E if q.endswith("/program")))
+BASE = ("formulas", "words", "locks", "k", "X", "y", "Z", "yq")
+ARMS = ("investigator", "failures swapped", "trained blind", "ordinary search", "pooled restart", "graph from before", "library lookup", "common state")
+LOOK = "library lookup"
+
+
+def fork(path, arms=ARMS, bank=None, digest=None):
+    """Every lock of the export against its own published chances, both fits. Faults (any one refuses the export): an arm, a formula or a field is missing; an empty program; a loss that is not a number; the library lock without item and columns, or
+    with a bank other than ``digest``; rows that are not the paid receipts in their order; two arms ranked against different rows; a chance off by more than CLOSE. Plants: how often one exchanged row, one exchanged pair of columns is seen"""
+    E, fault, out = dict(np.load(path, allow_pickle=False)), [], {}
+    miss = [q for q in BASE if q not in E]
+    if miss:
+        return {"accepted": False, "faults": [f"missing {q}" for q in miss]}
+    words, names, B = E["words"].tolist(), E["formulas"].tolist(), len(E["formulas"])
+    if len(set(names)) != B:
+        fault.append("a formula stands twice")
+    held = None if bank is None else dict(np.load(bank, allow_pickle=False))
+    have = lambda q, shape: q in E and E[q].shape[:len(shape)] == shape
     for n in E["locks"].tolist():
-        rows, more = E[f"{n}/rows"].astype(int), E[f"{n}/more"].astype(int)
-        bad = [i for i in range(len(rows)) if len(set(more[i].tolist())) != more.shape[1] or more[i, :rows.shape[1]].tolist() != rows[i].tolist()]
-        for a in arms or have:
-            b, gap, off, sees = f"{n}/{a}/", [], [], []
-            if b + "program" not in E:
+        if not all(have(f"{n}/{q}", (B,)) for q in ("rows", "more")):
+            fault.append(f"{n}: rows missing")
+            continue
+        rows, more, paid = E[f"{n}/rows"].astype(int), E[f"{n}/more"].astype(int), E.get(f"{n}/receipts")
+        for i in range(B):
+            if len(set(more[i].tolist())) != more.shape[1] or more[i, :rows.shape[1]].tolist() != rows[i].tolist() or more[i].min() < 0 or more[i].max() >= E["X"].shape[1]:
+                fault.append(f"{n} {names[i]}: the later rows do not go on from the earlier ones, each once")
+        if paid is None:
+            fault.append(f"{n}: no receipts")
+        elif paid.shape != more.shape or (paid.astype(int) != more).any():
+            fault.append(f"{n}: rows fitted are not the rows paid")
+        against = {a: str(E.get(f"{n}/{a}/against", "pool" if a == LOOK else "questions")) for a in arms if f"{n}/{a}/loss" in E}
+        if len(set(against.values())) > 1:
+            fault.append(f"{n}: arms ranked against different rows {against}")
+        for a in arms:
+            b, C, off, sees, turned, ties = f"{n}/{a}/", [], [], [], [], 0
+            need = [q for q in ("loss", "chances0", "chances1", "bill", *(("item", "columns", "bank") if a == LOOK else ("program",))) if q not in ("bill",) * (a == "common state") and b + q not in E]
+            if need:
+                fault.append(f"{b} missing {need}")
+                continue
+            if not (np.isfinite(E[b + "loss"]).all() and np.isfinite(E[b + "chances0"]).all() and np.isfinite(E[b + "chances1"]).all() and have(b + "loss", (B, 2)) and np.isfinite(E.get(b + "bill", np.zeros(1))).all() and (E.get(b + "bill", np.zeros(1)) >= 0).all()):
+                fault.append(f"{b} losses, chances or bills missing or no numbers")
+                continue
+            if a == LOOK and (held is None or str(E[b + "bank"]) != digest):
+                fault.append(f"{b} bank {str(E[b + 'bank'])[:16]} is not the frozen one")
                 continue
             for i, k in enumerate(E["k"].astype(int).tolist()):
-                X, y, Z, yq, p = E["X"][i].astype(np.float64), E["y"][i].astype(int), E["Z"][i].astype(np.float64), E["yq"][i].astype(int), E[b + "program"][i]
-                for f, r in ((0, rows[i]), (1, more[i])):
-                    P = refit(p, words, X, y, k, Z, r)
-                    gap.append(np.abs(P - E[f"{b}chances{f}"][i, :, :k].astype(float)).max())
-                    off.append(abs(-np.log(P[np.arange(len(yq)), yq]).mean() - float(E[b + "loss"][i, f])))
+                X, y, Z, yq = E["X"][i].astype(np.float64), E["y"][i].astype(int), E["Z"][i].astype(np.float64), E["yq"][i].astype(int)
+                go = lambda lock, r, kind=np.float64: refit(lock, words, X, y, k, Z, r, held, against[a], kind)
+                try:
+                    lock = (int(E[b + "item"][i]), E[b + "columns"][i].tolist()) if a == LOOK else E[b + "program"][i].tolist()
+                    if a == LOOK and "family" in E and str(held["family"][lock[0]]) == str(E["family"][i]):
+                        fault.append(f"{b} {names[i]}: an item of the asked family")
+                    P = [go(lock, r) for r in (rows[i], more[i])]
+                except (ValueError, IndexError) as e:
+                    fault.append(f"{b} {names[i]}: {e}")
+                    continue
+                far = []
+                for f, r in ((0, rows[i]), (1, more[i])):                                    # two rows whose values differ in the eighth digit stand in another order in their single precision: a question may agree in either
+                    d = [np.abs(q - E[f"{b}chances{f}"][i, :, :k].astype(float)).max(1) for q in (P[f], *([go(lock, r, np.float32)] if a != LOOK else []))]
+                    far.append(np.min(d, 0).max())
+                    ties += int((d[0] > CLOSE).sum()) if far[-1] <= CLOSE else 0
+                C, off = C + far, off + [abs(-np.log(np.maximum(P[f][np.arange(len(yq)), yq], 1e-4)).mean() - float(E[b + "loss"][i, f])) for f in (0, 1)]
+                fault += [f"{b} {names[i]}: fit {f} off by {far[f]:.4f} in a chance, {off[f - 2]:.4f} in the loss" for f in (0, 1) if max(far[f], off[f - 2]) > CLOSE]
                 other = rows[i].copy()                                                       # plant: another row stands where the last paid one stood
                 other[-1] = next(j for j in range(len(X)) if j not in other and y[j] != y[other[-1]])
-                sees.append(np.abs(refit(p, words, X, y, k, Z, other) - E[f"{b}chances0"][i, :, :k].astype(float)).max())
-            out[f"{n}/{a}"] = {"largest difference of a chance": float(np.max(gap)), "of a loss": float(np.max(off)), "fits that do not follow": int((np.array(gap) > CLOSE).sum()), "fits": len(gap), "a row exchanged is seen in": f"{int((np.array(sees) > CLOSE).sum())} of {len(sees)}"}
-        out[f"{n}: tapes that are not one row each, or not continued"] = len(bad)
-    return out
+                sees.append(np.abs(go(lock, other) - P[0]).max() > CLOSE)
+                if a == LOOK and len([c for c in lock[1] if c >= 0]) > 1:                    # plant: two inputs of the item exchanged
+                    turned.append(max(np.abs(go((lock[0], [lock[1][q[0]], lock[1][q[1]], *lock[1][2:]]), rows[i]) - P[0]).max() for q in ((1, 0),)) > CLOSE)
+            if C:
+                out[b[:-1]] = {"largest difference of a chance": float(np.max(C)), "of a loss": float(np.max(off)), "fits": len(C), "questions that agree in single precision only": ties, "a row exchanged is seen in": f"{int(sum(sees))} of {len(sees)}"} | ({"two inputs exchanged are seen in": f"{int(sum(turned))} of {len(turned)}"} if turned else {})
+                if len(C) != 2 * B:
+                    fault.append(f"{b}: {len(C)} fits of {2 * B}")
+    return {"accepted": not fault, "faults": fault, **out}
 
 
 if __name__ == "__main__":
     receipt = pins.preflight()
-    a = sys.argv[1:]
-    print(json.dumps({"checked_with": receipt, **fork(a[1], a[2].split(",") if len(a) > 2 else None)}, indent=1))
+    a, kw = [q for q in sys.argv[1:] if "=" not in q], dict(q.split("=", 1) for q in sys.argv[1:] if "=" in q)
+    bank = kw.get("bank", os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu", "LIBRARY1.npz"))
+    r = fork(a[1], kw["arms"].split(",") if "arms" in kw else ARMS, bank, hashlib.sha256(open(bank, "rb").read()).hexdigest())
+    print(json.dumps({"checked_with": receipt, "bank": hashlib.sha256(open(bank, "rb").read()).hexdigest(), **r}, indent=1))
+    sys.exit(not r["accepted"])

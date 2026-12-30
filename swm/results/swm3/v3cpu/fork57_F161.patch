@@ -1,0 +1,99 @@
+--- a/swm/experiments/swm3/v3/fork57.py
++++ b/swm/experiments/swm3/v3/fork57.py
+@@ -3,6 +3,7 @@
+     fork57.py read OUT          fork57.py export OUT FILE.npz
+ Common to all arms: the first labels, one ordinary search on them, its forecasts for every open row (written down before a row is paid), the rows bought where its rival programs disagree, the programs it holds. Then the paths part, equal
+ seconds each. ONE program is locked at the middle label count; it is fitted afresh (borders, order of names, noise; nothing else is ever fitted) at the middle and at the large count, rows the same for every arm."""
++import hashlib
+ import itertools
+ import math
+ import os
+@@ -27,9 +28,9 @@
+     q = torch.tensor([list(z) + [0] * (L - len(z)) for z in programs], device="cuda")
+     n, out = len(rows), []
+     for i in q.split(8):
+-        v, fine = FM.run(i, torch.cat([p["X"][rows], p["Z"], p["X"][-256:]])[None], torch.zeros(len(i), dtype=torch.long, device="cuda"))
+-        ref = v[:, n:n + len(p["Z"])]
+-        _, P = FM.whole(FM.scores(v[:, :n], ref), y, p["k"], FM.scores(ref, ref))
++        v, fine = FM.run(i, torch.cat([p["X"][rows], p["Z"], p["X"]])[None], torch.zeros(len(i), dtype=torch.long, device="cuda"))
++        ref = v[:, n + len(p["Z"]):]                                                         # ranked among the pool, like the library's items: a question does not move the answer to another
++        _, P = FM.whole(FM.scores(v[:, :n], ref), y, p["k"], FM.scores(v[:, n:n + len(p["Z"])], ref))
+         out.append(torch.where(fine[:, None, None], P, torch.ones_like(P) / p["k"]))
+     P = torch.cat(out)
+     return [float(PH.lost(P[i], p["yq"])) for i in range(len(P))], P
+@@ -58,6 +59,7 @@
+ 
+     def __init__(self, path):
+         z = np.load(path, allow_pickle=False)
++        self.digest = hashlib.sha256(open(path, "rb").read()).hexdigest()
+         self.source, self.family, self.n = z["source"].tolist(), z["family"].tolist(), z["n"].tolist()
+         self.w = {q: torch.tensor(z[q], device="cuda") for q in ("A", "a", "B", "b", "c")}
+ 
+@@ -104,7 +106,7 @@
+         top = int(FM.locked(P[None, :, :256], l[None])[0])
+         near, wide = R(rows, y, Q, V[[top]])[1][0], R(more, y_more, Q, V[[top]])[1][0]
+         return dict(one=(float(PH.lost(near, p["yq"])), float(PH.lost(wide, p["yq"]))), cut=([], []), restored=[float(PH.lost(R(rows, y, Q, V[[top]])[1][0], p["yq"])), float(PH.lost(R(more, y_more, Q, V[[top]])[1][0], p["yq"]))],
+-                    chances=(near.half().cpu(), wide.half().cpu()), mixture=float(PH.lost(torch.einsum("n,nmk->mk", l.exp(), P[:, 256:]), p["yq"])), program=[], text=f"{self.source[int(row[top][0])]} at {row[top][1:].tolist()}",
++                    chances=(near.half().cpu(), wide.half().cpu()), mixture=float(PH.lost(torch.einsum("n,nmk->mk", l.exp(), P[:, 256:]), p["yq"])), program=[], item=int(row[top][0]), columns=row[top][1:].tolist(), bank=self.digest, text=f"{self.source[int(row[top][0])]} at {row[top][1:].tolist()}",
+                     alike=float(PH.alike(V[[top]][:, Q], p["value"][PH.ROWS:])[0]), was_held=False, run=tried, written=0, taken=0., spent=clock() - t0, wrote=0.)
+ 
+ 
+@@ -187,7 +189,8 @@
+         spent, wrote = spend(A, G, sec * B / 12 - lost_, share)
+         F, v, prog, top = deployed(A)
+         forks[a] = F, v, prog, top, A.worked - run, (G.written, G.taken) if G else (0, 0.), spent + lost_, wrote
+-    y_more = meter.pay(more)                                                                 # the further labels are opened when every program is locked
++    meter.pay(more[:, lock:])
++    y_more = meter.paid(more)                                                                 # the further labels are opened when every program is locked
+     for a, (F, v, prog, top, run, (written, taken_), spent, wrote) in forks.items():
+         for i, p in enumerate(some):
+             q = [w for w in prog[i, int(top[i])].tolist() if w > 0]
+@@ -201,7 +204,8 @@
+             out[p["name"], lock, "library lookup"] = library.lookup(p, j[i], y_near[i], more[i], y_more[i], seconds / 12, torch.Generator("cuda").manual_seed(key))
+     for i, p in enumerate(some):
+         q = [w for w in base[2][i, int(base[3][i])].tolist() if w > 0]
+-        out[p["name"], lock, "common state"] = dict(one=tuple(fitted([q], p, r[i], lab[i])[0][0] for r, lab in ((j, y_near), (more, y_more))), program=q, text=FM.text(q), rows=j[i].cpu(), more=more[i].cpu(), said=torch.cat(said, 1)[i].cpu(), worth=torch.cat(worth, 1)[i].cpu(), run=S.worked, receipts=torch.cat([q[i] for q in meter.log]), held=shown[0][i].cpu(),
++        near, wide_ = (fitted([q] + FM.severed(q), p, r[i], lab[i]) for r, lab in ((j, y_near), (more, y_more)))
++        out[p["name"], lock, "common state"] = dict(one=(near[0][0], wide_[0][0]), cut=(near[0][1:], wide_[0][1:]), restored=[near[0][0], wide_[0][0]], chances=(near[1][0].half().cpu(), wide_[1][0].half().cpu()), mixture=float(PH.lost(base[0][i], p["yq"])), written=0, spent=common, wrote=0., program=q, text=FM.text(q), rows=j[i].cpu(), more=more[i].cpu(), said=torch.cat(said, 1)[i].cpu(), worth=torch.cat(worth, 1)[i].cpu(), run=S.worked, receipts=torch.cat([q[i] for q in meter.log]), held=shown[0][i].cpu(),
+                                                     on=shown[-1][i].cpu(), seconds=common, told=tuple(float(PH.lost(FM.whole(p["t"][None, r[i]], lab[i], k, p["t"][None, PH.ROWS:])[1][0], p["yq"])) for r, lab in ((j, y_near), (more, y_more))), k=k, noise=p["noise"], d=p["d"])
+     return out
+ 
+@@ -252,12 +256,16 @@
+                **{q: torch.stack([p[q] for p in P]).cpu().numpy() for q in ("X", "y", "Z", "yq")})
+     for n in locks:
+         C = [R[z, n, "common state"] for z in names]
+-        out |= {f"{n}/rows": torch.stack([c["rows"] for c in C]).numpy(), f"{n}/more": torch.stack([c["more"] for c in C]).numpy(), f"{n}/foretold": torch.stack([c["said"] for c in C]).numpy(), f"{n}/worth": torch.stack([c["worth"] for c in C]).numpy(), f"{n}/common_run": np.array([c["run"] for c in C]),
++        out |= {f"{n}/rows": torch.stack([c["rows"] for c in C]).numpy(), f"{n}/more": torch.stack([c["more"] for c in C]).numpy(), f"{n}/foretold": torch.stack([c["said"] for c in C]).numpy(), f"{n}/worth": torch.stack([c["worth"] for c in C]).numpy(), f"{n}/common_run": np.array([c["run"] for c in C]), f"{n}/receipts": torch.stack([c["receipts"] for c in C]).numpy(),
+                 f"{n}/held": torch.stack([c["held"] for c in C]).numpy(), f"{n}/held_on": torch.stack([c["on"] for c in C]).numpy(), f"{n}/common_seconds": np.array([c["seconds"] for c in C])}
+-        for a in [q for q in ARMS if (names[0], n, q) in R]:
++        for a in list(dict.fromkeys([*d["arms"], "common state"])):                                # an arm that was asked for and is missing stops the export
+             r, b = [R[z, n, a] for z in names], f"{n}/{a}/"
+             out |= {b + "program": np.array([pad(q["program"]) for q in r]), b + "loss": np.array([q["one"] for q in r]), b + "restored": np.array([q["restored"] for q in r]), b + "text": np.array([q["text"] for q in r]), b + "mixture_loss": np.array([q["mixture"] for q in r]),
+                     b + "cut": np.array([[np.mean(v) if v else np.nan for v in q["cut"]] for q in r]), b + "bill": np.array([[q["run"], q["written"], q["spent"], q["wrote"]] for q in r])}
++            if a == "library lookup":
++                assert len({q["bank"] for q in r}) == 1
++                out |= {b + "item": np.array([q["item"] for q in r]), b + "columns": np.array([q["columns"] for q in r]), b + "bank": np.array(r[0]["bank"])}
++            out[b + "against"] = np.array("pool")
+             for f in (0, 1):
+                 c = np.zeros((len(names), PH.ASKED, 5), np.float16)
+                 for i, q in enumerate(r):
+@@ -280,16 +288,17 @@
+         say("writer at step", i, " blind at step", i2)
+         P = [PH.problem(z, int(kw.get("key", 5))) for z in names]
+         R = torch.load(dest, weights_only=False)["R"] if os.path.exists(dest) else {}
++        asked = [a for a in ARMS if a != "library lookup" or library is not None]
+         for h in kw.get("horizons", "8:16:32,32:64:128").split(","):
+             h = tuple(int(q) for q in h.split(":"))
+             for k in range(2, 6):
+                 ps = [p for p in P if p["k"] == k]
+                 for g in range(0, len(ps), part):
+                     some = ps[g:g + part]
+-                    if all((p["name"], h[1], "common state") in R for p in some):
++                    if all((p["name"], h[1], a) in R for p in some for a in (*asked, "common state")):
+                         continue
+                     R |= group(some, int(kw.get("key", 5)), h, (w, bl), float(kw.get("seconds", 60)), float(kw.get("share", .5)), float(kw.get("million", 1)), library)
+-                    torch.save(dict(R=R, set=kw, steps=(i, i2)), dest)
++                    torch.save(dict(R=R, set=kw, arms=asked, steps=(i, i2)), dest)
+                     say(f"  {h} k {k}", {a: round(float(np.mean([R[p['name'], h[1], a]['one'][0] for p in some])), 3) for a in ARMS if (some[0]["name"], h[1], a) in R}, round(time.time() - t0), "s")
+         read(R, say)
+         say("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
