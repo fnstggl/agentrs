@@ -38,7 +38,16 @@ def test_pack_and_judge(tmp_path):
     def arm(recurring, novel, strange):
         q = np.where(own, np.where(un, novel, recurring), strange)[:, :, None, None]
         return q * np.eye(4)[prv["yq"]] + (1 - q) / 4
-    r = DE.judge(pub, prv, {"arm:memory": arm(.6, .4, .2), "arm:scratch": arm(.4, .4, .3), "cost:memory": np.where(own, 24, 40) * np.ones((P, 2))}, ["memory:OVER:scratch"])
+    used = np.zeros((P, 2, 64), bool)
+    used[:, :, :8] = True
+    z = {"arm:memory": arm(.6, .4, .2), "arm:scratch": arm(.4, .4, .3), "cost:memory": np.where(own, 24, 40) * np.ones((P, 2)), "used:memory": used, "used:scratch": used, "budget:memory": 16, "budget:scratch": 16}
+    r = DE.judge(pub, prv, z, ["memory:OVER:scratch"])
+    assert r["refused"] == [] and r["labels"]["memory"]["labels, mean and most"] == [16, 16]
+    ninth = used.copy()
+    ninth[4, 1, 40] = True                                                                   # one more label in one twin of one pair, and the arm is out
+    bad = DE.judge(pub, prv, {**z, "used:memory": ninth}, ["memory:OVER:scratch"])
+    assert bad["refused"] == ["memory:OVER:scratch"] and "memory over scratch" not in bad["recurring"] and bad["labels"]["memory"]["labels, mean and most"][1] == 17
+    assert DE.judge(pub, prv, {q: v for q, v in z.items() if q != "used:scratch"}, ["memory:OVER:scratch"])["refused"]
     m, g = arm(.6, .4, .2), np.arange(P * 2 * 5).reshape(P, 2, 5)
     h = g.copy()
     h[0, 1, 3] += 1                                                                          # one place of one graph is another one: seen, and named

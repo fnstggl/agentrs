@@ -1473,3 +1473,12 @@ The GPU worker's ordinary reader (nothing learned but my founder's words) return
 **Places are the bottleneck of that reader:** all three new columns right in 18% of the problems at 16 labels, 31% at 64, with memory or without.
 **One graph against the belief:** with 16 labels one graph loses even to keeping the donor's law (-.038), the belief over graphs wins by +.139 [.093, .185].
 The private file is published now (`NESTED1_private_opened.npz`): from here on this packet is practice.
+
+## V98. A maker of operations that does not know what it cannot make gets surer and worse with every label (practice, 23:55 UTC 2026-12-29)
+
+**Seen:** first version of `maker.py`, 3,000 steps, practice kind 0: loss of new operations .778, .845, .919 after 8, 24, 48 labels (a covariance of true operations .708, .633, .586). *More evidence made it worse.*
+**Two explanations.** (a) Under-trained: more steps cure it. (b) Misfit without a name: the net cannot make these operations, the posterior still concentrates on the least wrong code and speaks with full certainty.
+**Controlled replacement:** an unknown *roughness* of every operation (0, .3, .7, 1.4 units of the operation, shares learned with the maker, summed out for every code like the sign), half the steps: .703, .610, .566. The learned share of "exactly what I can make" there is .02, on the kinds that were fine .73 to .94. So (b). The slices after the draw took the rest (at 48 labels .297 to .210 on kind 4 at equal steps).
+**Confirmed from outside:** the GPU worker's maker, written apart from mine, showed the same (gap to the known kind growing .017, .051, .066 with labels; a foreign maker .917 against .825 of a foreign covariance after 8 labels) and now carries the same remedy.
+**Rule taken from it:** a learned prior of functions needs an honest word for "none of these", learned from the same labels, before its use of further evidence is judged.
+**Not claimed:** nothing here is registered; `makers1` (16 secret kinds) decides.

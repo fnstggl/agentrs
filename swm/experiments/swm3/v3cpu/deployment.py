@@ -4,6 +4,8 @@ g(f(a, b), c) with g new and f lived (*recurring*) or new (*novel*), else equal 
 deployment.py live SECRET KINDS PRIVATE_FOLDER HISTORY ...
 deployment.py pack SECRET KINDS PRIVATE_FOLDER EACH PAST PUBLIC REPLIES PRIVATE
 deployment.py judge PUBLIC PRIVATE FILE.npz [ARM:OVER:ARM | ARM:SAME:ARM ...]     FILE: ``arm:NAME`` [pairs, 2 twins, 256 questions, 4]; ``cost:NAME`` [pairs, 2] and ``graph:NAME`` [pairs, 2, fields] if any; intervals over histories.
+    ``used:NAME`` [pairs, 2, 64 lot rows]: every row whose label reached this arm on any way (selection, ranking, fit), and ``budget:NAME``: the labels it may have seen in all. The eight prefix labels always count (F136): an arm of 16 has eight purchases.
+    An arm over its budget in a single twin, or without these two, is refused in contrasts.
     A:SAME:B compares every field of the graph and every forecast (restored runs, permuted labels that must not matter: F135)"""
 import functools
 import json
@@ -72,10 +74,26 @@ def pack(secret, count, folder, each, fams=E.HELD_FAM, **sizes):
     return past, pub, rep, {**prv, "salt": np.array(secret), "kinds": asked["kinds"]}
 
 
+def seen(z, first=NE.FIRST):
+    """Distinct labels of every arm with the prefix -> {arm: facts}"""
+    out = {}
+    for a in (q[4:] for q in z if q.startswith("arm:")):
+        if f"used:{a}" not in z or f"budget:{a}" not in z:
+            out[a] = {"allowed": False, "why": "no list of labels"}
+            continue
+        n, b = first + np.asarray(z[f"used:{a}"]).astype(bool).sum(-1), int(z[f"budget:{a}"])
+        out[a] = {"allowed": bool(n.max() <= b), "budget": b, "labels, mean and most": [round(float(n.mean()), 2), int(n.max())]}
+    return out
+
+
 def judge(pub, prv, z, ask=()):
+    S = seen(z)
+    over = [q for q in ask if ":OVER:" in q]
+    refused = [q for q in over if not all(S[a]["allowed"] for a in q.split(":OVER:"))]
     own = prv["part"][:, None] == 0
     G = {"recurring": own & (prv["unseen"] == 0), "novel": own & (prv["unseen"] == 1), "strange": np.repeat(~own, 2, 1)}
-    out = NS.judge(pub, prv, z, [q for q in ask if ":OVER:" in q], G)
+    out = NS.judge(pub, prv, z, [q for q in over if q not in refused], G)
+    out["labels"], out["refused"] = S, refused
     for a, b in (q.split(":SAME:") for q in ask if ":SAME:" in q):
         g = [np.asarray(z[f"graph:{n}"]) for n in (a, b)]
         out.setdefault("same", {})[f"{a} and {b}"] = {"graphs alike in every field": round(float((g[0] == g[1]).reshape(*g[0].shape[:2], -1).all(-1).mean()), 4), "fields that ever differ": np.flatnonzero((g[0] != g[1]).reshape(-1, g[0].shape[-1]).any(0)).tolist(),

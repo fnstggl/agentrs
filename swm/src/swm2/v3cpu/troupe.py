@@ -44,32 +44,40 @@ def orders(where):
 class Troupe:
     """``P``: [(inputs, labels, classes, [(pair, pair), ...] likely places)]"""
 
-    def __init__(self, P, M=None, seed=0, rows=256, voices=6, **how):
-        self.M, self.g, self.rows, self.V = M or Maker(seed=seed, **how), torch.Generator().manual_seed(seed), rows, voices
+    def __init__(self, P, M=None, seed=0, rows=128, voices=4, tries=3, **how):
+        self.M, self.g, self.rows, self.V, self.tries = M or Maker(seed=seed, **how), torch.Generator().manual_seed(seed), rows, voices, tries
         self.N = min(len(y) for _, y, _, _ in P)
         self.X = [torch.as_tensor(np.asarray(x[:self.N]), dtype=torch.float32) for x, _, _, _ in P]
         self.y = torch.stack([torch.as_tensor(np.asarray(y[:self.N])).long() for _, y, _, _ in P])
         self.k = torch.tensor([k for _, _, k, _ in P])
         self.where = [orders(w) for *_, w in P]
         self.at, self.z = [None] * len(P), [None] * len(P)
+        self.like = [torch.full((len(w),), float("nan")) for w in self.where]                # how well every place and order did lately, a row
 
     @torch.no_grad()
-    def look(self, j, codes=192, rows=None, sure=1.):
-        """Problem j hears many codes of the maker at every place and order on some of its rows and draws its voices by what the labels say; the voices it had stay in the draw"""
+    def look(self, j, codes=64, rows=None, sure=1., every=False):
+        """Problem j hears new codes of the maker at some places and orders (likelier ones more often, never tried ones first) on some of its rows and draws its voices by what the labels say; the voices it had stay in the draw"""
         ix = torch.randperm(self.N, generator=self.g)[:rows or self.rows]
-        W, S, L = self.where[j], [], []
-        z = torch.randn(codes, self.M.z, generator=self.g)
-        for a, (p, q) in enumerate(W):
-            s = z if self.at[j] is None else torch.cat([z, self.z[j][self.at[j] == a]])
-            Z = torch.stack([self.M(self.X[j][ix][:, list(v)][None], s[None])[0] for v in (p, q)], -1)
-            for b in range(0, len(s), 96):
-                n = len(Z[b:b + 96])
-                L.append(-len(ix) * quick(Z[b:b + 96], self.y[j, ix].expand(n, -1), self.k[j].expand(n)))
-            S.append(s)
-        l, at, s = torch.cat(L), torch.cat([torch.full((len(s),), a) for a, s in enumerate(S)]), torch.cat(S)
+        W, S, L, A, e = self.where[j], [], [], [], self.like[j]
+        if every or len(W) <= self.tries:
+            T = range(len(W))
+        else:
+            q = torch.where(e.isnan(), 1e3, sure * len(ix) * e)
+            q = q + 1 - torch.log(-torch.log(torch.rand(len(W), generator=self.g)))
+            T = sorted({*q.topk(self.tries).indices.tolist(), *(self.at[j].tolist() if self.at[j] is not None else ())})
+        for a in T:
+            s = torch.randn(codes, self.M.z, generator=self.g)
+            if self.at[j] is not None:
+                s = torch.cat([s, self.z[j][self.at[j] == a]])
+            Z = torch.stack([self.M(self.X[j][ix][:, list(v)][None], s[None])[0] for v in W[a]], -1)
+            l = -len(ix) * quick(Z, self.y[j, ix].expand(len(s), -1), self.k[j].expand(len(s)))
+            now = l.max() / len(ix)
+            e[a] = now if e[a].isnan() else .7 * e[a] + .3 * now
+            S.append(s), L.append(l), A.append(torch.full((len(s),), a))
+        l, at, s = torch.cat(L), torch.cat(A), torch.cat(S)
         i = torch.multinomial(torch.softmax(sure * (l - l.max()), 0).clamp(min=1e-12), self.V, replacement=True, generator=self.g)
         self.at[j], self.z[j] = at[i], s[i]
-        return float(torch.logsumexp(l, 0) - np.log(len(l))) / len(ix)
+        return float(l.max()) / len(ix)
 
     def said(self, J, ix, z):
         """Log probability of the rows of problems J under their voices: z [J, V, code] -> [J, V]"""
@@ -79,7 +87,7 @@ class Troupe:
         Z = torch.stack([self.M(v.reshape(-1, len(ix), 2), flat)[:, 0] for v in x], -1)
         return -len(ix) * quick(Z, self.y[J][:, ix].repeat_interleave(V, 0), self.k[J].repeat_interleave(V)).reshape(len(J), V)
 
-    def learn(self, steps, lr=5e-3, batch=12, hold=.5, codes=192, tell=None):
+    def learn(self, steps, lr=5e-3, batch=8, hold=.5, codes=64, moves=3, tell=None):
         """Every step some problems look for voices, then maker and codes follow the gradient. ``hold``: how much a code that is moved is drawn to the prior"""
         o, run = torch.optim.AdamW(self.M.parameters(), lr=lr, weight_decay=1e-4), []
         for t in range(steps):
@@ -88,7 +96,7 @@ class Troupe:
             J = torch.randperm(len(self.X), generator=self.g)[:batch]
             run.append(np.mean([self.look(int(j), codes, sure=min(1., .1 + 1.5 * t / steps)) for j in J]))
             z = torch.stack([self.z[int(j)] for j in J])
-            for _ in range(3):
+            for _ in range(moves):
                 z.requires_grad_(True)
                 l = self.said(J, torch.randperm(self.N, generator=self.g)[:self.rows], z)
                 e = l - hold * (z ** 2).sum(-1)
@@ -107,7 +115,7 @@ class Troupe:
     @torch.no_grad()
     def best(self, j, codes=768):
         """-> places and word of problem j now"""
-        self.look(j, codes)
+        self.look(j, codes, every=True)
         ix = torch.arange(self.N)[::max(1, self.N // 256)]
         l = self.said(torch.tensor([j]), ix, self.z[j][None])[0]
         i = int(l.argmax())
