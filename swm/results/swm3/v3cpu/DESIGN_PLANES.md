@@ -13,3 +13,19 @@
 **Seen before this was written:** four of the 41 laws (I.44.4, I.13.12, I.18.12, I.6.2b), on which the evidence of a group and the cut were repaired: at 128 labels both .43, .22, .19, .60 against .67, .23, .39, .75; at 32 nothing sure. The run therefore also reports the other 37 alone.
 
 **My expectation:** both over sums 0 at 16 and 32, +.01 at 64, +.04 at 128, without the four +.02; holds at 128 with 8 in 10.
+
+# Act two: operations found once and kept (`joins.py`, `join_life.py`; written 20:10 UTC 2026-12-30, while the first of four lives was at its eighth problem and no later law had been asked)
+
+**Seen before this was written:** from *one* lived law (I.13.12, 256 labels) the fit on the plane the learner found itself gives an operation that orders rows like `exp(p) q` (rank likeness .991; a sum .71). Handed to I.44.4 at 64 labels: .40, against .78 for corrected sums and .76 for a free function there.
+
+**A life.** 28 problems of volume I in random order, 256 labels each. Every problem is first forecast with what is held; then
+1. *propose:* the two best planes of the quick search, one operation J(p, q) = a_1(p) b_1(q) + a_2(p) b_2(q) fitted to 192 labels on the exact chance;
+2. *validate:* 64 labels nothing has seen; the operation is **kept** if it foretells them better by .05 a label than the corrected sums *and* than every operation held;
+3. *retrieve, apply:* if one held already does better than the sums by .05, it is counted once more and
+4. *revised* on all problems it served (at most eight).
+
+**The later laws:** 33 of volumes II and III under a new salt, 16 to 128 labels. Arms: *sums* (corrected), *free* (and free functions on planes), **kept** (and the operations of the own life), *alien* (operations of a life among functions no book holds, same rules), *cut* (own life without the operation used most), *signed* (the signed product, told by me: a bound). Groups weigh alike before any label; the evidence decides.
+
+**Two explanations.** (a) Joining is something laws share: what one law taught is worth labels in others. Then kept over free is above 0 at 32 and 64 labels, over alien too, the cut takes it away, and at 128 it shrinks because the free function catches up. (b) Operations are peculiar to their laws: kept = free, alien = kept.
+
+**Falsifier:** kept over free, mean of 32 and 64 labels, lower bound not above 0. **My expectation:** 1 to 4 operations a life, one of them like the signed product in three of four lives; kept over free +.02 at 32, +.03 at 64, +.01 at 128; holds with 5 in 10 (33 laws, perhaps six of them need the operation).
