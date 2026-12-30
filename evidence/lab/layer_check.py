@@ -65,6 +65,10 @@ def grade(t,z,rows,y):
     votes=np.zeros(ids.max()+1,int)
     for x,b in rows:
         votes[ids[x]]+=2*b-1
+    if 'extra' in z:
+        for child,parent in enumerate(z['extra'],len(votes)-len(z['extra'])):
+            if not votes[child] or not votes[parent]:
+                votes[child]=votes[parent]=votes[child]+votes[parent]
     labels=(votes>0).astype(int)
     check(z['weights']==labels.tolist())
     p=compile_rule(t,z['weights'])
