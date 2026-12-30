@@ -112,23 +112,37 @@ def run(z, y, prv, some, source, lib, arms, part, say, pool, sizes, seed=300):
     return {k: {q: torch.cat([d[q] for d in v]) for q in v[0]} for k, v in out.items()}
 
 
+def reading(R, history, say):
+    """By history: losses and what the belief knows of the places; every arm against natural rows by chance, and designed against natural rows chosen by the same rule"""
+    h, H = torch.as_tensor(history), int(max(history)) + 1
+    what = ("belief", "one", "quantity", "columns", "place")
+    by = {(k, q): torch.tensor([float(v[q][h[v["pairs"]] == g].mean()) for g in range(H)]) for k, v in R.items() for q in what}
+    arms = [w for w in ARMS if any(k[0] == w for k in R)]
+    for n in (q + FIRST for q in LOOKS):
+        for w in arms:
+            say(f"{n} labels, {w:44s}", *(f"{q} {float(by[(w, n), q].mean()):.3f}" for q in what))
+        for w, base in [(w, "natural, chance") for w in arms if w != "natural, chance"] + [("designed, tells most", "natural, tells most"), ("designed, tells most", "designed, chance")]:
+            if w in arms and base in arms:
+                say(f"   {n} labels, {w} better than {base}: belief {evidence.pair(by[(base, n), 'belief'], by[(w, n), 'belief'], H)} one {evidence.pair(by[(base, n), 'one'], by[(w, n), 'one'], H)}")
+
+
 if __name__ == "__main__":
     contract.check()
     kw, a, t0 = dict(q.split("=", 1) for q in sys.argv[1:] if "=" in q), [q for q in sys.argv[1:] if "=" not in q], time.time()
     say = lambda *q: print(*q, flush=True)
+    if a[0] == "read":                                                                       # probe.py read OUT [OUT ..]: arms made side by side, together
+        parts = [torch.load(q, weights_only=False) for q in a[1:]]
+        assert all((q["history"] == parts[0]["history"]).all() for q in parts)
+        reading({k: v for q in parts for k, v in q["R"].items()}, parts[0]["history"], say)
+        raise SystemExit
     say("card", RD.cap(float(kw.get("gb", 8))), "GB")
     z, y, prv = dict(np.load(a[1] + "_public.npz")), np.load(a[1] + "_replies.npz")["replies"], dict(np.load(a[1] + "_private.npz"))
     H, pool = len(z["banks"]), int(kw.get("pool", 448))
     assert os.path.exists(a[2]), "the makers of these kinds are not there"
     src, lib = TW.sources_of(a[1] + "_past.npz", H, kw, say, a[2])["maker own"], O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
     some = np.where(~prv["strange"].astype(bool))[0][:int(kw.get("pairs", 1000))]
-    arms = [q for q in ARMS if not kw.get("arms") or any(q == k for k in kw["arms"].split("+"))]
+    arms = [q for q in ARMS if not kw.get("arms") or str(list(ARMS).index(q)) in kw["arms"].split(",")]
     R = run(z, y, prv, some, src, lib, arms, int(kw.get("part", 16)), say, pool, (int(kw.get("guesses", 8192)), int(kw.get("chains", 128)), int(kw.get("moves", 50))))
     torch.save(dict(R=R, history=z["history"]), a[3])
-    h = torch.as_tensor(z["history"])
-    by = {(k, q): torch.tensor([float(v[q][h[v["pairs"]] == g].mean()) for g in range(H)]) for k, v in R.items() for q in ("belief", "one", "columns", "place")}
-    base = "natural, chance"
-    for n in (q + FIRST for q in LOOKS):
-        for w in arms:
-            say(f"{n} labels, {w:44s}", *(f"{q} {float(by[(w, n), q].mean()):.3f}" for q in ("belief", "one", "columns", "place")), "" if w == base else f"better than {base}: belief {evidence.pair(by[(base, n), 'belief'], by[(w, n), 'belief'], H)} one {evidence.pair(by[(base, n), 'one'], by[(w, n), 'one'], H)}")
+    reading(R, z["history"], say)
     say("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")

@@ -1811,6 +1811,23 @@ D = loss after the twin's replies minus loss after true ones, one graph chosen o
 **If it holds:** four lives with 32,768 problems each, of 8, 32, 128 and 512 kinds, the same net and steps, then new kinds nobody has met (the CPU worker's sealed LIFE1). (L) predicts a rising curve, (C) a flat one.
 **Said beforehand:** which past problems belong to one kind is told; places and readouts are known. It is a test of learning to learn, not of the whole investigator.
 
+*Round 52, outcome (`nw2`, six new kinds of salt 3, 48 problems each, read 05:03 UTC 2026-12-30; two of the eight kinds were left out when the run was restarted with learned doubt, before any of these six was read):* **the idea is dropped by its own falsifier.** Loss after 0, 8, 24, 48 labels, mean over the kinds:
+
+| Prior for a new kind | 0 | 8 | 24 | 48 |
+| --- | --- | --- | --- | --- |
+| The kind known (ceiling) | .847 | .684 | .575 | .536 |
+| Covariance of the stream, nothing learned | .884 | .795 | .698 | .645 |
+| Covariance learned on 32 past problems | .883 | .802 | .717 | .664 |
+| Life of 512 kinds, eight guesses, 32 problems | .865 | .777 | .723 | .703 |
+| Life of 512 kinds, own doubt, 32 problems | .865 | .774 | .742 | .716 |
+| Covariance learned on 128 | .867 | .769 | .688 | .640 |
+| Life of 512 kinds, code and net moved, 128 | .855 | .745 | .696 | .680 |
+| A maker from nothing, 128 | .857 | .748 | .691 | .668 |
+
+- After 32 problems the life beats the learned covariance by .024 [-.004, .053] with 8 labels, by nothing with 24 (-.006 [-.033, .022]) and **loses .039 [.009, .069] with 48**. With 128 problems it is no better than a maker from nothing (.002 [-.016, .021]).
+- **Why:** the guesses are too sure of the wrong kind: they win while labels are few and cannot be talked out of it later. Giving every guess its own roughness and free field did not repair it.
+- **Not run:** the four lives of 8 to 512 kinds; LIFE1 is not asked for. A new kind costs hundreds of past problems, as before. Experience here improves answers of a kind already met, not the learning of the next kind.
+
 ## Round 53: NESTED2, one answer to 120 pairs of twins (rule written 04:10 UTC 2026-12-30, before the practice packet `tw1` is read and before NESTED2 exists here)
 
 **Limitation.** A maker helps when places and readouts are told (round 51). In a whole problem the learner also has to find where the operation sits, fit its own readout without the donor's rows, and decide when to stop paying.

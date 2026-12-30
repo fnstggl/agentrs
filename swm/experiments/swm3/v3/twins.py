@@ -897,6 +897,11 @@ if __name__ == "__main__":
     if a[0] == "make":
         packet(a[1], int(kw.get("salt", 1)), int(kw.get("histories", 8)), int(kw.get("each", 2)), int(kw.get("seed", 9400)), say, int(kw.get("pool", 0)))
         raise SystemExit
+    if a[0] == "learn":                                                                      # twins.py learn PAST OUT: only the past is opened, the makers and covariances of its histories are kept for ``answer``
+        past = np.load(a[1], allow_pickle=False)
+        sources_of(a[1], int(past["histories"]) if "histories" in past.files else int(kw["histories"]), kw, say, a[2].replace(".npz", "") + ".sources.pt")
+        say("done", round(time.time() - t0), "s")
+        raise SystemExit
     z, y = dict(np.load(a[2], allow_pickle=False)), np.load(a[3], allow_pickle=False)["replies"]
     H, store = len(z["banks"]), a[4].replace(".npz", "")
     src, lib = sources_of(a[1], H, kw, say, store + ".sources.pt"), O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
