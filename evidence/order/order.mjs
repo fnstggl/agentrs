@@ -366,7 +366,7 @@ function reduceStudies(series){
 }
 
 // Reproduce with node order.mjs H or node order.mjs summary H1.json H2.json ...
-if(typeof process!=="undefined" && process.argv[2]){
+if(import.meta.main && process.argv[2]){
   if(process.argv[2]==="summary"){
     const {readFileSync}=await import("node:fs")
     console.log(JSON.stringify(reduceStudies(process.argv.slice(3).map(f=>JSON.parse(readFileSync(f,"utf8"))))))
