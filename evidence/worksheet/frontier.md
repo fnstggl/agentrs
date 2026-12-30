@@ -105,6 +105,6 @@ Run from the evidence directory, adjusting the package prefix if
 installed elsewhere.
 
 ```sh
-python -m unittest worksheet.review.test_frontier
-python -m worksheet.review.frontier_check | cmp - worksheet/review/frontier_check.json
+python -m unittest worksheet.test_frontier
+python -m worksheet.frontier_check | cmp - worksheet/frontier_check.json
 ```
