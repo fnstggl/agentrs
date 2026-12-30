@@ -1876,3 +1876,19 @@ The CPU worker's own maker (another program and training rule) is level with it 
 **Falsifier.** After 32 labels designed rows chosen by the reader do not lower the belief's loss by .05 against natural rows by chance, or not by .03 against natural rows chosen from as many: (D) is dropped, and the problem family itself is what has to change.
 **If it holds:** choosing observations is where something can be *learned*: what a row tells is worth nothing alone when it needs its partner (contrasts), so the rule of the next best row is not the best plan, and looking ahead is what a trained investigator can add over it at equal labels and work. Then round 55 trains one and compares it with this greedy rule, chance, and a fixed design.
 **Said beforehand:** (D) holds for places (columns after 32 labels from about .1 to above .4) and by .05 to .10 in the belief's loss after 32; natural rows chosen by the reader gain less than .03, as in round 48 (F128).
+
+*Round 54, outcome (`probe.py`, practice, 32 pairs of eight kinds, read 05:50 UTC 2026-12-30):* **(D) is dropped by its own falsifier; what I had said beforehand was wrong.** Labels in all; belief's loss / loss of one graph after its own fit / belief in the true places:
+
+| Rows bought | 16 | 32 | 64 |
+| --- | --- | --- | --- |
+| natural, by chance | .844 / .932 / .03 | .759 / .837 / .07 | .677 / .737 / .14 |
+| natural, those that tell most | .897 / 1.007 / .04 | .744 / .891 / .17 | .677 / .796 / .31 |
+| own design, by chance | .833 / .941 / .04 | .751 / .837 / .06 | .687 / .765 / .17 |
+| own design, those that tell most | .858 / 1.002 / .04 | .751 / .857 / .16 | .677 / .786 / .24 |
+| natural, by chance, **places told** | .783 / .881 / 1 | .674 / .773 / 1 | .597 / .650 / 1 |
+
+- Designed rows that tell most, against natural rows by chance: +.008 [-.023, .039] after 32 labels (asked: .05), against natural rows that tell most -.007 (asked: .03).
+- Choosing doubles what is known of the places and gains nothing in the loss: those labels say less about the shape of the operation, and the one graph fitted on such a crooked sample is *worse* (-.049 [-.092, -.006] after 64).
+- **The ceiling:** being told the places is worth .061, .085, .080. In this family at 16 to 64 labels that is all a perfect finder of places could add. No buyer, designer or proposer is worth training here.
+- Left out, because the rule was already decided: designed and natural rows chosen by the questions, both pools together.
+**Decision:** the family changes. Next question (round 55): where labels are plenty, is ordinary search short of *work*? Only there can something learned pay.

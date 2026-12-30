@@ -114,6 +114,37 @@ def run(z, y, prv, some, source, lib, arms, part, say, pool, sizes, seed=300):
     return {k: {q: torch.cat([d[q] for d in v]) for q in v[0]} for k, v in out.items()}
 
 
+@torch.no_grad()
+def labour(z, y, prv, some, source, lib, sizes, totals, say, seed=700):
+    """Round 55, first question: with MANY labels, is the search short of work? Natural rows in their order, one cold reading at every total and size of the search: loss of the belief, of one graph after its own fit, belief in the true places, and the
+    evidence the search itself claims (when a larger search finds much better evidence, the smaller one has missed the answer)"""
+    W, columns, count, memory, _ = NS.problems(z, y, some)
+    B = 2 * len(some)
+    source.serve(torch.as_tensor(z["history"][some]).cuda().repeat_interleave(2) % (source.S if isinstance(source, TW.Makers) else source.m).shape[0])
+    yq, away = torch.as_tensor(prv["yq"][some]).cuda().long().flatten(0, 1), torch.as_tensor(prv["away"][some]).cuda().repeat_interleave(2, 0).float()
+    place = torch.cat([torch.as_tensor(prv["node"][some])[:, None], torch.as_tensor(prv["place"][some])], 1).cuda().repeat_interleave(2, 0)
+    lost = lambda lp: (-(lp.gather(2, yq[..., None])[..., 0].clamp(min=math.log(1e-4)) * away).sum(1) / away.sum(1)).cpu()
+    b, out, view = torch.arange(B, device="cuda")[:, None], {}, None
+    for n in totals:
+        rows = torch.arange(n - FIRST, device="cuda").expand(B, -1)
+        for name, (pool, wide, steps, told) in sizes.items():
+            s, t0 = CO.Shop(**W), time.time()
+            s.columns, s.count, s._view = columns, count, view
+            p = Prober(lib, source, memory["after 16"], steps, rows, TW.WITH, pool, wide).setting(None, "given", place if told else None)
+            p.begin(s, torch.Generator("cuda").manual_seed(seed + n))
+            view = s._view
+            TW.Reader.listen(p, rows, s.buy(rows))
+            (q, _, _, _), w = p.believe()
+            r = p.part(p.kinds, seed + n)
+            r.artifact(s)
+            f = s.fitted(s.open[b, rows], W["labels"][b, rows], donor_rows=512)
+            g, _ = TW.after_fit(r, s, f)
+            right = (((q == place[:, None]).all(2) | (q == place[:, None, [0, 2, 1, 3]]).all(2)).float() * w.exp()).sum(1).cpu()
+            out[name, n] = dict(belief=lost(r.said), one=lost(E.deploy(g, f, None, None, None, donor=False)), place=right, evidence=torch.logsumexp(torch.stack([e for _, e in p.halves], 1), 1).cpu(), work=p.meter.cpu().clone())
+            say(f"  {n} labels, {name:34s} {time.time() - t0:.0f} s", {k: round(float(v.mean()), 3) for k, v in out[name, n].items()}, "problems solved", round(float((right > .5).float().mean()), 3))
+    return out
+
+
 def reading(R, history, say):
     """By history: losses and what the belief knows of the places; every arm against natural rows by chance, and designed against natural rows chosen by the same rule"""
     h, H = torch.as_tensor(history), int(max(history)) + 1
@@ -143,6 +174,18 @@ if __name__ == "__main__":
     assert os.path.exists(a[2]), "the makers of these kinds are not there"
     src, lib = TW.sources_of(a[1] + "_past.npz", H, kw, say, a[2])["maker own"], O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
     some = np.where(~prv["strange"].astype(bool))[0][:int(kw.get("pairs", 1000))]
+    if a[0] == "work":                                                                       # probe.py work PREFIX SOURCES OUT [each=2 totals=64,128,256]
+        some = np.array([i for h in range(H) for i in some[z["history"][some] == h][:int(kw.get("each", 2))]])
+        sizes = {"small (4096, 64, 40)": (4096, 64, 40, False), "middle (16384, 256, 100)": (16384, 256, 100, False), "large (32768, 512, 200)": (32768, 512, 200, False), "small, places told": (4096, 64, 40, True)}
+        R = labour(z, y, prv, some, src, lib, sizes, [int(q) for q in kw.get("totals", "64,128,256").split(",")], say)
+        torch.save(dict(R=R, pairs=some, history=z["history"]), a[3])
+        h = torch.as_tensor(z["history"][some]).repeat_interleave(2)
+        by = {(k, q): torch.tensor([float(v[q][h == g].mean()) for g in range(H)]) for k, v in R.items() for q in ("belief", "one", "place")}
+        for n in sorted({n for _, n in R}):
+            for x, c in (("middle (16384, 256, 100)", "small (4096, 64, 40)"), ("large (32768, 512, 200)", "middle (16384, 256, 100)"), ("small, places told", "large (32768, 512, 200)")):
+                say(f"{n} labels, {x} better than {c}: belief {evidence.pair(by[(c, n), 'belief'], by[(x, n), 'belief'], H)} one {evidence.pair(by[(c, n), 'one'], by[(x, n), 'one'], H)} place {evidence.pair(by[(x, n), 'place'], by[(c, n), 'place'], H)}")
+        say("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
+        raise SystemExit
     arms = [q for q in ARMS if not kw.get("arms") or str(list(ARMS).index(q)) in kw["arms"].split(",")]
     R = run(z, y, prv, some, src, lib, arms, int(kw.get("part", 16)), say, pool, (int(kw.get("guesses", 8192)), int(kw.get("chains", 128)), int(kw.get("moves", 50))))
     torch.save(dict(R=R, history=z["history"]), a[3])
