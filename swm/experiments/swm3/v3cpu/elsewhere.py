@@ -9,6 +9,7 @@ import sys
 
 import numpy as np
 import torch
+from scipy.stats import ttest_1samp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "src"), HERE]
@@ -39,7 +40,7 @@ def spoken(d, kind, t, i):
     return CH.Grammar(G.scales, G.bends) if kind == "flat" else G
 
 
-ALL = [a for a in GR.ALL if a[0] != "untaught"]                                              # random curves do harm and measure nothing (V108)
+ALL = [("line", 0), ("person", 0), *[("own", t) for t in GR.SIZES], *[(k, max(GR.SIZES)) for k in ("alien", "again", "counted", "flat")]]      # no random curves: they do harm and measure nothing (V108)
 
 
 def grow(pub, languages, d, part, parts):
@@ -76,17 +77,32 @@ def judge(pub, prv, d, files=()):
     M = {q: np.stack([v[[j for j in range(N) if law[j] == u]].mean(0) for u in U]) for q, v in L.items()}
     say = lambda v: {str(n): [round(float(x), 4) for x in RV.interval(v[:, j])] for j, n in enumerate(AT)}
     top, few = max(GR.SIZES), GR.FEW
-    over = {f"{w}{a} over {w}{b}": say(M[w + b] - M[w + a]) for w in ("", "one ") for a, b in [(f"own {top}", f"{k} {t}") for k, t in ALL if (k, t) != ("own", top)] + [(f"own {t}", f"{k} {t}") for t in GR.SIZES[:-1] for k in ("alien", "again", "counted") if (k, t) in ALL] + [(f"counted {top}", "person 0")] if w + a in M and w + b in M}
-    over |= {f"{w}growth {few} to {top}, own over {k}": say((M[f"{w}own {few}"] - M[f"{w}own {top}"]) - (M[f"{w}{k} {few}" if k != "again" else f"{w}own {few}"] - M[f"{w}{k} {top}"])) for w in ("", "one ") for k in ("alien", "again", "counted")}
+    pairs = [(f"own {top}", f"{k} {t}") for k, t in ALL if (k, t) != ("own", top)] + [(f"counted {top}", "person 0"), (f"alien {top}", "line 0"), (f"again {top}", f"own {few}")]
+    over = {f"{w}{a} over {w}{b}": say(M[w + b] - M[w + a]) for w in ("", "one ") for a, b in pairs if w + a in M and w + b in M}
+    grown = lambda v, a, b: [round(float(x), 4) for x in RV.interval(v[:, AT.index(b)] - v[:, AT.index(a)])]
+    over |= {f"{w}own {top} over {w}{b}, change with labels": {f"{i} to {j}": grown(M[w + b] - M[f"{w}own {top}"], i, j) for i, j in ((16, 64), (64, 128), (16, 128))} for w in ("", "one ") for b in ("line 0", f"alien {top}", f"own {few}", f"again {top}") if w + b in M}
     F = [q for q in M if q.startswith("frozen ")]
     over |= {f"{a} over {b}": say(M[b] - M[a]) for a in F if a in ("frozen own", "frozen own, words") for b in F if a != b and "alone" not in b}
-    grown = lambda v, a, b: [round(float(x), 4) for x in RV.interval(v[:, AT.index(b)] - v[:, AT.index(a)])]
     if "frozen own" in M:
         g = M["frozen conventional"] - M["frozen own"]
         over["frozen lead over conventional grows"] = {f"{a} to {b}": grown(g, a, b) for a, b in ((16, 32), (32, 64), (64, 128), (16, 64), (16, 128))}
+    def odds(v):
+        """Two sided chance of a mean this far from 0 (t, laws as units), for Holm's correction over the registered contrasts"""
+        return float(ttest_1samp(v, 0).pvalue)
+    j64 = AT.index(64)
+    reg = {"P1 frozen own over conventional at 64": lambda: M["frozen conventional"][:, j64] - M["frozen own"][:, j64], "P2 this lead grows 16 to 64": lambda: (M["frozen conventional"] - M["frozen own"])[:, j64] - (M["frozen conventional"] - M["frozen own"])[:, 0], "P3 frozen own over alien at 64": lambda: M["frozen alien"][:, j64] - M["frozen own"][:, j64],
+           "B1 own over line at 64": lambda: M["line 0"][:, j64] - M[f"own {top}"][:, j64], "B1 this lead grows 16 to 128": lambda: (M["line 0"] - M[f"own {top}"])[:, -1] - (M["line 0"] - M[f"own {top}"])[:, 0], "B2 own over alien at 64": lambda: M[f"alien {top}"][:, j64] - M[f"own {top}"][:, j64],
+           "B3 28 finds over 4 at 64": lambda: M[f"own {few}"][:, j64] - M[f"own {top}"][:, j64], "B3 28 laws over 28 finds of 4 laws at 64": lambda: M[f"again {top}"][:, j64] - M[f"own {top}"][:, j64], "B4 one graph of 64, own over line": lambda: M["one line 0"][:, j64] - M[f"one own {top}"][:, j64], "B4 one graph of 64, own over alien": lambda: M[f"one alien {top}"][:, j64] - M[f"one own {top}"][:, j64]}
+    if 64 in AT:
+        reg = {q: f() for q, f in reg.items() if q[0] == "B" or "frozen own" in M}
+        order, worst = sorted(reg, key=lambda q: odds(reg[q])), 0.
+        for i, q in enumerate(order):
+            worst = max(worst, min(1., odds(reg[q]) * (len(order) - i)))
+            v = [round(float(x), 4) for x in RV.interval(reg[q])]
+            reg[q] = {"interval": v, "holds": v[1] > 0, "chance after Holm": round(worst, 4), "median": round(float(np.median(reg[q])), 4), "laws ahead": f"{int((reg[q] > 0).sum())} of {len(U)}"}
     source = [u.split("/")[0] for u in U]
     lead = {s_: {q: np.round((M[b] - M[a])[[i for i, z in enumerate(source) if z == s_]].mean(0), 3).tolist() for q, a, b in (("own over alien", f"own {top}", f"alien {top}"), ("own over line", f"own {top}", "line 0"), ("frozen own over conventional", "frozen own", "frozen conventional")) if a in M and b in M} for s_ in dict.fromkeys(source)}
-    return {"laws": len(U), "problems": N, "labels": AT, "loss": {q: np.round(v.mean(0), 4).tolist() for q, v in M.items()}, "over": over, "by source, means only": lead}
+    return {"registered": reg if 64 in AT else None, "laws": len(U), "problems": N, "labels": AT, "loss": {q: np.round(v.mean(0), 4).tolist() for q, v in M.items()}, "over": over, "by source, means only": lead}
 
 
 if __name__ == "__main__":

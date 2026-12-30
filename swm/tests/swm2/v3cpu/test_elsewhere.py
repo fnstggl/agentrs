@@ -13,12 +13,12 @@ from swm2.v3cpu import chains as CH                                             
 
 def test_drawn_answered_and_judged(tmp_path, monkeypatch):
     torch.set_num_threads(1)
+    real = list(EL.ALL)
     monkeypatch.setattr(EL.LA, "fresh", lambda: ["I.12.1", "I.25.13"])
     monkeypatch.setattr(EL.LA, "L", {n: EL.FM.F[n] for n in ("I.12.1", "I.25.13")})
-    monkeypatch.setattr(EL, "ALL", [("line", 0), ("person", 0), ("own", 4), ("own", 28), ("alien", 4), ("alien", 28), ("flat", 28)])
+    monkeypatch.setattr(EL, "ALL", [("line", 0), ("person", 0), ("own", 4), ("own", 28), ("alien", 28), ("flat", 28)])
     monkeypatch.setattr(EL, "AT", (16, 32))
     monkeypatch.setattr(EL.GR, "SIZES", (4, 28))
-    monkeypatch.setattr(EL, "judge", EL.judge)
     langs, d = str(tmp_path / "l"), str(tmp_path / "d")
     os.makedirs(langs), os.makedirs(d)
     for k in ("own", "alien"):
@@ -37,15 +37,17 @@ def test_drawn_answered_and_judged(tmp_path, monkeypatch):
     EL.grow({q: v[:1] for q, v in late.items()}, langs, str(tmp_path), 0, 1)
     again = torch.load(EL.GR.file(str(tmp_path), "grow", 0), weights_only=False)
     assert all(np.array_equal(R[q], again[q]) if isinstance(R[q], np.ndarray) else R[q] == again[q] for q in R)
-    monkeypatch.setattr(EL.GR, "ALL", EL.ALL)
-    keep = {("own", 28), ("alien", 28), ("own", 4), ("alien", 4)}
-    monkeypatch.setattr(EL, "ALL", [a for a in EL.ALL if a in keep or a[0] in ("line", "person", "flat")])
-    for i in range(4):                                                                       # arms the judge asks for although this small run has none
+    for i in range(4):                                                                       # arms the judge asks for although this small run has none; more labels of a small run are its 32
         r = torch.load(EL.GR.file(d, "grow", i), weights_only=False)
         for w in ("", "one "):
-            for q in ("again 28", "counted 28", "counted 4"):
-                for n in EL.AT:
-                    r[w + q, n] = r[w + "own 28", n]
+            for q in ("own 4", "own 28", "alien 28", "again 28", "counted 28", "flat 28", "line 0", "person 0"):
+                for n in (16, 32, 64, 128):
+                    r[w + q, n] = r.get((w + q, n), r[w + ("own 28" if q in ("again 28", "counted 28") else q), 32])
         torch.save(r, EL.GR.file(d, "grow", i))
+    monkeypatch.setattr(EL, "AT", (16, 32, 64, 128))
+    monkeypatch.setattr(EL, "ALL", [a for a in real if a[1] in (0, 4, 28)])
     J = EL.judge(pub, prv, d)
-    assert J["laws"] == 2 and J["over"]["own 28 over own 4"]["32"] == [0, 0, 0] and J["over"]["growth 4 to 28, own over alien"]["16"][0] == 0
+    assert J["laws"] == 2 and J["over"]["own 28 over own 4"]["32"] == [0, 0, 0] and J["registered"]["B3 28 finds over 4 at 64"]["holds"] is False
+    assert J["over"]["own 28 over again 28"]["64"] == [0, 0, 0] and set(J["registered"]) == {q for q in J["registered"] if q[0] == "B"}
+    lead = np.array(J["loss"]["line 0"]) - np.array(J["loss"]["own 28"])
+    assert abs(J["registered"]["B1 own over line at 64"]["interval"][0] - lead[2]) < 2e-4

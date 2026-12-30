@@ -13,6 +13,18 @@
 All three: *what was found in physics helps with laws of other sources, and the more so the more evidence there is* (up to 64) is SUPPORTED. P1 without P3: only the form transfers, not the experience. P1 fails: the gain was the book's.
 **No statement, only reported:** 16, 32, 128; over a person's language (expected level); one graph locked at 16 (expected: no better than plain columns).
 
-**Part B: the languages of `growth.py`**, 4 to 28 finds of volume I, against equal practice, counts only, plain columns, on the same problems. **Registered below after the practice run `growth_p1` is read, before Part A is judged and before any fresh law is answered by these languages.**
+**Part B: the languages of `growth.py`** (registered 17:11 UTC 2026-12-30; the practice run `growth_p1` is under way and nothing of it was read; no fresh law was asked of these languages). Same problems. 28 language files made from finds of volume I, digests in `else1_languages.sha256`; four lives, the two problems of a law go to two of them. Every language alone, same search, same reader; 16, 32, 64, 128 labels; the mixture of its expressions and **one graph locked and read at every one of these numbers of labels** (V108: at 16 a language has nothing to say).
+
+| Statement (lower bound above 0, intervals over 50 laws) | My expectation |
+| --- | --- |
+| **B1** own (28 finds) over plain straight columns at 64; and the lead grows from 16 to 128 | +.08; +.10; holds, 8 in 10 |
+| **B2** own over alien (28 finds of computations no book holds) at 64 | +.06; 8 in 10 |
+| **B3** *each discovery makes the next cheaper:* 28 finds over 4 finds at 64, and 28 different laws over 28 finds of four laws at 64 | +.03 and +.03; both together 4 in 10 |
+| **B4** in **one graph** of 64 labels: own over plain columns and over alien | +.05 and +.05; both 6 in 10 |
+
+Ten contrasts with P1 to P3; the chance after Holm's correction is given beside each. A statement with two contrasts holds only if both do. **B3 fails:** a few examples are enough, more discoveries of this kind are not worth their labels, and the next mechanism has to change *what* is kept. **B1 or B2 fail:** experience of physics does not reach other sources; that ends the claim of a transferable language.
+**Only reported:** a person's language, counts only (*counted*), curves only (*flat*), 8 and 16 finds, other numbers of labels, means by source.
+
+**Order:** both parts run to the end, then one reading.
 
 **What this cannot say:** I wrote the list; its laws are smooth, of 2 to 6 inputs, one value, no memory in time. One own language, one alien memory. Two workers, one author of the learner and of the list: another person's list would be better evidence.
