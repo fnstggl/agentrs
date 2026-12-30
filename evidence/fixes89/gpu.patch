@@ -1,0 +1,122 @@
+--- a/swm/experiments/swm3/v3/twins.py
++++ b/swm/experiments/swm3/v3/twins.py
+@@ -178,6 +178,22 @@
+ class Live(Reader):
+     """Ends by itself. ``rule``: (lot, worth [B], numbers of the problems) -> goes on [B]"""
+ 
++    def begin(self, shop, rng):
++        super().begin(shop, rng)
++        # As in fork(0), construct before the first ask reseeds the generator.
++        self.believe()
++
++    def listen(self, j, y):
++        super().listen(j, y)
++        # Finish on the same RNG stream as the fixed reader's next fork.
++        # A final purchase has no subsequent ask to refresh the population.
++        self.believe()
++
++    def part(self, kinds, seed):
++        if self.now is None:
++            raise RuntimeError("stale candidate population")
++        return super().part(kinds, seed)
++
+     def goes_on(self, rows, lot):
+         self.believe()
+         q = copy.copy(self)
+@@ -240,20 +256,21 @@
+         s.given = none.scatter(1, j.long(), True) if j.shape[1] else none
+         return s
+ 
+-    def put(name, total, lp, released, read=none, work=None):
++    def put(name, total, lp, released, read=none, work=None, selected=none, ranked=none):
+         """``released``: rows whose labels had left the shop when the forecast or its graph was written down; ``read``: rows of its fit. With the 8 of the prefix their union is the cost"""
+-        key, used = f"{name}@{total}" if total else name, released | read
++        key, used = f"{name}@{total}" if total else name, released | read | selected | ranked
++        out["selected:" + key], out["ranked:" + key] = selected.clone(), ranked.clone()
+         out["arm:" + key], out["released:" + key], out["fitted:" + key], out["used:" + key], out["cost:" + key] = lp.exp().half(), released, read, used, PREFIX + used.sum(1).float()
+         if work is not None:
+             out["work:" + key] = work.clone()
+         assert total is None or bool((out["cost:" + key] <= total).all()), "a label too many"      # the ninth purchase of a graph of 16
+ 
+-    def send(name, g, released, totals=TOTALS, donor=False, full=False, work=None):
++    def send(name, g, released, totals=TOTALS, donor=False, full=False, work=None, selected=none, ranked=none):
+         """One frozen graph, fitted at every total"""
+         for n in totals:
+             f = fit(rows[:, :n - PREFIX])
+             for on in (False, True)[:1 + donor]:
+-                put(name + ", donor's rows" * on, n, E.deploy(g, f, None, None, None, donor=on), released, f.given, work)
++                put(name + ", donor's rows" * on, n, E.deploy(g, f, None, None, None, donor=on), released, f.given, work, selected, ranked)
+         out["graph:" + name] = fields(g) if full else torch.cat([g.place.float(), g.inner[:, ::16, ::16].flatten(1), g.outer[:, ::16, ::16].flatten(1)], 1)
+ 
+     def run(name, source, kinds, heard=true_, labels=true_, rank=True, full=False, stops=TOTALS):
+@@ -282,8 +299,9 @@
+             q, j, had, at, later = p.part(p.kinds, seed * 31 + n), s.rows, s.taken.clone(), "" if n == 16 else f" at {n}", [m for m in TOTALS if m >= n]
+             q.artifact(s)
+             work, f = p.meter, fit(j)
+-            put(f"{name}{at}, belief", n, q.said, had, work=work)
+-            put(f"{name}{at}, bundle", n, E.deploy(q.both["bundle"], f, None, None, None, donor=False), had, f.given, work)
++            selection = none.scatter(1, j.long(), True)
++            put(f"{name}{at}, belief", n, q.said, had, work=work, selected=selection)
++            put(f"{name}{at}, bundle", n, E.deploy(q.both["bundle"], f, None, None, None, donor=False), had, f.given, work, selected=selection)
+             some = {"before": q.both["one"]}
+             if rank:
+                 some["after"], best = after_fit(q, s, fit(j, heard))
+@@ -291,11 +309,12 @@
+                 if full and n == 16 and heard is true_ and labels is true_:
+                     some["after, ranking crossed"] = after_fit(q, s, fit(j, other))[0]
+             for how, g in some.items():
+-                send(f"{name}{at}, {how}", g, had, later, donor=full and n == 16, full=full, work=work)
++                ranking = selection if how.startswith("after") else none
++                send(f"{name}{at}, {how}", g, had, later, donor=full and n == 16, full=full, work=work, selected=selection, ranked=ranking)
+                 if full and n == 16:                                                         # diagnosis: eight rows chose, others fit; those never touched belief or panel
+                     for m in TOTALS[1:]:
+                         f = fit(rows[:, 8:m - PREFIX])
+-                        put(f"{name}, {how}, split", m, E.deploy(g, f, None, None, None, donor=False), had, f.given, work)
++                        put(f"{name}, {how}, split", m, E.deploy(g, f, None, None, None, donor=False), had, f.given, work, selected=selection, ranked=ranking)
+         art, trace, p = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(seed), fork, policy=p0)
+         fork(sum(LOTS), p)
+         note[name] = note.get(name, 0) + time.time() - t1
+@@ -306,13 +325,15 @@
+         s._view, p0.rule, p0.key, p0.meter = view, rule, seed, torch.zeros(B, device="cuda")
+         done, trace, _ = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(seed), policy=p0)
+         lp, bought, G = torch.zeros(B, 256, I.C, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), torch.zeros(B, 4 + 2 * 65 * 65, device="cuda")
++        selected = none.clone()
+         for i, p, own in done:
++            selected[i] = none[i].scatter(1, p.j.long(), True)
+             q = p.part(p.kinds, seed * 31 + PREFIX + p.j.shape[1])
+             q.artifact(own)
+             f = own.paid(p.j)
+             g, _ = after_fit(q, own, f)
+             lp[i], bought[i], G[i] = E.deploy(g, f, None, None, None, donor=False), p.j.shape[1], fields(g)
+-        put(name, None, lp, s.book.released > 0, s.book.read, p0.meter)
++        put(name, None, lp, s.book.released > 0, s.book.read, p0.meter, selected, selected)
+         out["graph:" + name], out["bought:" + name] = G, bought.float()
+         assert bool(s.book.closed.all()) and bool(((s.book.released > 0).sum(1) == bought).all()), "the book and the stop differ"
+         for t in trace:                                                                      # what was foreseen, by lot; problems that had stopped have none
+@@ -337,7 +358,17 @@
+     # the episode that ends by itself, and its controls
+     G, bar, blind = torch.stack([out[f"gain:maker own@{n}"] for n in (8, 16, 24)], 1), torch.tensor(locks["stop"], device="cuda"), torch.tensor(locks["blind"], device="cuda")
+     early = (G[:, 0] + G[twin, 0]) / 2                                                       # known before any reply, the same for both twins
++    # Refuse to score a forced full run that silently diverges.
++    ends("forced32", lambda t, w, i: torch.ones_like(w, dtype=torch.bool))
++    if not (torch.equal(out["graph:forced32"], out["graph:maker own at 32, after"])
++            and torch.equal(out["arm:forced32"], out["arm:maker own at 32, after@32"])):
++        raise RuntimeError("forced and fixed deployment disagree")
+     bought = ends("live", lambda t, w, i: w > bar[t])
++    own = out["worth:live"]
++    replayed = ends("live, own signal", lambda t, w, i: own[i, t] > bar[t])
++    if not (torch.equal(bought, replayed) and torch.equal(out["graph:live"], out["graph:live, own signal"])
++            and torch.equal(out["arm:live"], out["arm:live, own signal"])):
++        raise RuntimeError("own signal replay disagrees")
+     late = torch.arange(64, device="cuda")[None] >= bought[:, None]
+     again = ends("live, poisoned", lambda t, w, i: w > bar[t], torch.where(late, (true_ + 1) % W["k"][:, None], true_))
+     assert torch.equal(bought, again) and torch.equal(out["arm:live"], out["arm:live, poisoned"]) and torch.equal(out["graph:live"], out["graph:live, poisoned"]), "a label nobody bought has spoken"
+@@ -345,6 +376,8 @@
+     ends("live, blind rule", lambda t, w, i: early[i] > blind[t])
+     assert int(ends("stop at 8", lambda t, w, i: torch.zeros_like(w, dtype=torch.bool)).sum()) == 0 and not bool(out["released:stop at 8"].any()), "a forced stop has bought"
+     out["arm:planted@16"], out["used:planted@16"], out["released:planted@16"] = out["arm:maker own, after@16"], out["used:maker own, after@16"], out["released:maker own, after@16"].clone()
++    for field in ("fitted", "selected", "ranked", "cost"):
++        out[field + ":planted@16"] = out[field + ":maker own, after@16"].clone()
+     out["released:planted@16"][0, 8] = True
+     say("    live", round(time.time() - t0), "s; labels bought", {n: int((bought == n).sum()) for n in (0, 8, 16, 24)})
+     # nothing heard: chosen by the trained reader without a reply; after the same work as the reader that hears; and the prefix three times
