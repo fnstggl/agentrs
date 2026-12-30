@@ -25,7 +25,7 @@ Still falling at the last step: training-limited. No claim before fresh kinds.
 **Learners, frozen:** `maker.py` (settings above) from 1,024, 256 and 64 past problems of the kind, from the mixed past, from the past of the next kind; covariance (`manner.py`, 1,200 rounds, best round by held-out problems, about the maker's time) from the same 1,024 and from the mixed past. Privileged: covariance of 3,000 true operations; 20,000 true operations as hypotheses (*exact*). Every problem is answered by itself; twins and `crossed_y` are used by the crossed control only.
 **Statements** (16 kinds, 95% t, loss of the questions, every lower bound above zero):
 1. *Better form:* own maker over own covariance at 8, 24, 48 labels.
-2. *Better than any covariance could be:* over the covariance of 3,000 true operations at 8, 24, 48.
+2. *Better than any covariance could be:* over the covariance of 3,000 true operations at 8, 24, 48. [Wording withdrawn 06:56 UTC 2026-12-30 after the verification: that reference is no bound for covariances. Read: "than the covariance matched to 3,000 true operations". The likeness above is .975, not .99.]
 3. *Experience with the kind, not capacity:* over the maker of the mixed past and over that of a foreign kind at 8, 24, 48.
 4. *It grows:* 1,024 over 256 past problems and 256 over 64, at 8 and 24.
 5. *It goes on using labels:* after 8 labels 24 more over none, and over the twin's replies.

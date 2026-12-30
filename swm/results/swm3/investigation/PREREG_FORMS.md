@@ -56,6 +56,12 @@ Unit: world (6). Code: `evidence.claim_forms`, `claim_silence`. UNSUPPORTED if t
 9. Stored computations are tried with either sign: a sign is an accident of how an operation was found.
 10. The check "equal results under two names" refused honest twins (a memory that neither helps nor hurts); it now compares only arms that must differ, and digests of their memories.
 
+## Change after all records existed (06:44 UTC 2026-12-30)
+
+11. **A check was wrong, no rule of a claim changed.** The check "one learner under two names" compared the digests of all stored memories. `forming.py` stores the last evening of the life (`day 3`) and the finished learner (`build`) from the same snapshot, so every honest record was refused as contaminated; the test did not notice because its made-up records gave the two different digests. Now the last evening *must* equal `build`, and all others must differ. Found when the audit refused all twelve claims in all six worlds alike. The per-arm means of the records had been printed while looking for the reason, before the repair; margins, units, contrasts and seeds are untouched.
+
+12. **The same check in the world without reuse** (07:17 UTC 2026-12-30, after change 11, all records existed). In four of six such worlds the builder finds nothing it could build with, holds as many computations as `keep` every evening and answers every question alike; that is what the claim "nothing to gain without reusable functions" is about, and the check refused it. Now `build` and `keep` may answer alike there, only if their lives show equal numbers of computations every evening. Everywhere else equal answers are refused as before. Seen on the way: the digests contain the names a life gave its operations, so one learner under two *lives* is caught by its answers, not by its digest. The two claims concerned (*nothing to gain without reusable functions*, *leaves tasks alone that it cannot solve*) are to be read as results after a repair made with the records known.
+
 ## Changes after the architecture challenge (20:06 UTC, before any confirmatory world was generated; `VERIFICATION.md`, V7)
 
 1. **Found operations were judged by the tasks they were shaped from.** In the world without reuse three operations "explained" 4 of 8 tasks whose functions occur once: two unrelated tasks fitted together by 121 coefficients. Now every operation is judged by tasks it was shaped without. In development: 0 of 8 instead of 4 and 1.

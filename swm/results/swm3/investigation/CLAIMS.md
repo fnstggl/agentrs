@@ -1,8 +1,8 @@
 # Claims
 
-Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-28 07:48 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
+Rebuilt from saved records by `experiments/swm3/handoff/claims.py`, 2026-12-30 07:18 UTC. The decision rules are in `swm2.investigation.evidence` and in the `PREREG_*.md`.
 
-12 INCONCLUSIVE, 41 NOT TESTED, 57 SUPPORTED, 19 UNSUPPORTED.
+18 INCONCLUSIVE, 11 NOT TESTED, 79 SUPPORTED, 21 UNSUPPORTED.
 
 ## Learned researcher of ordinary training (WS5, 6)
 
@@ -122,8 +122,8 @@ All six networks take the safe small reading; such a learner also passes 'does n
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
 | learned judge beats tuned greedy search | NOT TESTED | building_second_all_1 does not exist |  |
-| needs true outcomes | NOT TESTED | building_second_all_1 does not exist |  |
-| needs the rows | NOT TESTED | building_second_all_1 does not exist |  |
+| needs true outcomes | NOT TESTED | building_second_wrong_1 does not exist |  |
+| needs the rows | NOT TESTED | building_second_summary_1 does not exist |  |
 
 ## Memory of discovered computations (WS7)
 
@@ -146,18 +146,18 @@ How operations are found, pooled, merged and revised was written by Claude; the 
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| later levels need them | NOT TESTED | forming_pool_1004 does not exist |  |
-| serve combinations never practised | NOT TESTED | forming_pool_1004 does not exist |  |
-| solves more every day | NOT TESTED | forming_pool_1004 does not exist |  |
-| each day opens functions the learner of the day before cannot learn | NOT TESTED | forming_pool_1004 does not exist |  |
-| later experience still improves how new functions are learned | NOT TESTED | forming_pool_1004 does not exist |  |
-| learns on as well as by living through everything again, five times cheaper | NOT TESTED | forming_pool_1004 does not exist |  |
-| the operations matter, not only the stored quantities | NOT TESTED | forming_pool_1004 does not exist |  |
-| leaves tasks alone that it cannot solve | NOT TESTED | forming_pool_1004 does not exist |  |
-| no harm where nothing earlier helps | NOT TESTED | forming_pool_1004 does not exist |  |
-| nothing to gain without reusable functions | NOT TESTED | forming_pool_1004 does not exist |  |
-| revising old ones by later evidence helps | NOT TESTED | forming_pool_1004 does not exist |  |
-| nothing is made of nothing | NOT TESTED | forming_pool_1004 does not exist |  |
+| later levels need them | SUPPORTED | +1.940 [+1.414, +2.466] | 6 |
+| serve combinations never practised | SUPPORTED | +1.992 [+1.522, +2.463] | 6 |
+| solves more every day | SUPPORTED | +1.009 [+0.665, +1.354] | 6 |
+| each day opens functions the learner of the day before cannot learn | SUPPORTED | +1.210 [+1.073, +1.346] | 6 |
+| later experience still improves how new functions are learned | SUPPORTED | +0.256 [+0.122, +0.390] | 6 |
+| learns on as well as by living through everything again, five times cheaper | SUPPORTED | +0.086 [-0.119, +0.290] | 6 |
+| the operations matter, not only the stored quantities | SUPPORTED | +0.779 [+0.560, +0.998] | 6 |
+| leaves tasks alone that it cannot solve | SUPPORTED | -0.010 [-0.091, +0.071] | 6 |
+| no harm where nothing earlier helps | SUPPORTED | -0.009 [-0.042, +0.023] | 6 |
+| nothing to gain without reusable functions | SUPPORTED | +0.027 [-0.055, +0.110] | 6 |
+| revising old ones by later evidence helps | SUPPORTED | +0.577 [+0.358, +0.796] | 6 |
+| nothing is made of nothing | SUPPORTED |  | 6 |
 
 ## Real purchases of information (WS1, 5)
 
@@ -197,13 +197,13 @@ Functions of two inputs; five kinds of domains, their form, the mixture and its 
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| experience with other kinds of domains makes a new kind cheaper to learn | NOT TESTED | families_waves_1003 does not exist |  |
-| two tasks are worth more than sixteen without that experience | NOT TESTED | families_waves_1003 does not exist |  |
-| finding the mixture beats expecting the average | NOT TESTED | families_waves_1003 does not exist |  |
-| the old answers must be true | NOT TESTED | families_waves_1003 does not exist |  |
-| more old domains, better learner of new ones | NOT TESTED | families_waves_1003 does not exist |  |
-| no harm after 64 tasks | NOT TESTED | families_waves_1003 does not exist |  |
-| as good as a person's 99 kernels | NOT TESTED | families_waves_1003 does not exist |  |
+| experience with other kinds of domains makes a new kind cheaper to learn | SUPPORTED | +0.419 [+0.303, +0.535] | 8 |
+| two tasks are worth more than sixteen without that experience | SUPPORTED | +0.126 [+0.062, +0.189] | 8 |
+| finding the mixture beats expecting the average | SUPPORTED | +0.104 [+0.083, +0.124] | 8 |
+| the old answers must be true | SUPPORTED | +0.308 [+0.240, +0.377] | 8 |
+| more old domains, better learner of new ones | SUPPORTED | +0.309 [+0.212, +0.406] | 8 |
+| no harm after 64 tasks | SUPPORTED | -0.097 [-0.124, -0.070] | 8 |
+| as good as a person's 99 kernels | UNSUPPORTED | +0.303 [+0.204, +0.403] | 8 |
 
 ## Discoveries made possible by learned expectations (WS4, 6, 7, 9)
 
@@ -211,11 +211,11 @@ Same given form of functions as above; how operations are found and stored was w
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| experience without any returning function lets it find what its ancestor cannot | NOT TESTED | growing_plaids_1003 does not exist |  |
-| and solve new tasks its ancestor cannot | NOT TESTED | growing_plaids_1003 does not exist |  |
-| experience in another domain does not | NOT TESTED | growing_plaids_1003 does not exist |  |
-| experience with false answers does not | NOT TESTED | growing_plaids_1003 does not exist |  |
-| it finds more than with the best usual kernel | NOT TESTED | growing_plaids_1003 does not exist |  |
+| experience without any returning function lets it find what its ancestor cannot | SUPPORTED | +0.156 [+0.098, +0.215] | 6 |
+| and solve new tasks its ancestor cannot | SUPPORTED | +0.354 [+0.230, +0.479] | 6 |
+| experience in another domain does not | SUPPORTED | +0.212 [+0.131, +0.293] | 6 |
+| experience with false answers does not | INCONCLUSIVE | +0.135 [+0.072, +0.198] | 6 |
+| it finds more than with the best usual kernel | INCONCLUSIVE | -0.007 [-0.085, +0.071] | 6 |
 
 ## Investigations of real network training (WS1, 5, 8, 9)
 
@@ -262,10 +262,10 @@ The repair was found on development seeds after the family above had failed (V30
 
 | Claim | Result | Mean difference, 95% interval | Units |
 |---|---|---|---|
-| learned plan beats the best one-step plan | NOT TESTED | twins_bound7_16 does not exist |  |
-| products of action and situation are what it took | NOT TESTED | twins_bound7_16 does not exist |  |
-| as many weights with sums do not do it | NOT TESTED | twins_bound7_16 does not exist |  |
-| needs complete returns | NOT TESTED | twins_bound7_16 does not exist |  |
-| needs true outcomes | NOT TESTED | twins_bound7_16 does not exist |  |
-| does not gamble when the sign is missing | NOT TESTED | twins_nocluebound7_15 does not exist |  |
+| learned plan beats the best one-step plan | INCONCLUSIVE | +0.232 [-0.060, +0.523] | 8 |
+| products of action and situation are what it took | INCONCLUSIVE | +0.164 [-0.240, +0.569] | 8 |
+| as many weights with sums do not do it | UNSUPPORTED | -0.415 [-0.695, -0.136] | 8 |
+| needs complete returns | INCONCLUSIVE | +0.248 [-0.049, +0.545] | 8 |
+| needs true outcomes | SUPPORTED | +0.622 [+0.333, +0.912] | 8 |
+| does not gamble when the sign is missing | INCONCLUSIVE | +0.080 [-0.108, +0.268] | 8 |
 

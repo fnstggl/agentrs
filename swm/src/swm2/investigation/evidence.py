@@ -834,8 +834,15 @@ def forms(runs, seeds, flat=False):
         if d["seed"] != s or d["flat"] != flat or d["count"] != 36 or d["tasks"] != 140:
             raise Contaminated(f"forms {s}: record of world {d['seed']}, flat {d['flat']}, {d['tasks']} tasks")
         # results or memories of one learner under two names (R000013/F38). Honest twins exist among frozen learners that learned nothing, so only arms that must differ are compared.
-        arms = [json.dumps(e, sort_keys=True) for a, e in d["exam"].items() if a in FORMS_ALL and np.any(list(e.values()))]
-        if len(set(arms)) != len(arms) or len(set(d["memories"].values())) != len(d["memories"]):
+        # Where nothing is reused, a learner that may build finds nothing to build with and lives the life of ``keep`` step by step: there, and only if both lives held as many computations every evening, the two may answer alike (PREREG_FORMS, change 12)
+        idle = flat and [x["programs"] for x in d["lives"]["build"]] == [x["programs"] for x in d["lives"]["keep"]]
+        arms = [json.dumps(e, sort_keys=True) for a, e in d["exam"].items() if a in FORMS_ALL and np.any(list(e.values())) and not (idle and a == "keep")]
+        # the last evening IS the finished learner (``forming.py`` stores the same snapshot twice), so there equality is required; until 2026-12-30 06:35 this honest identity was refused in every real record (PREREG_FORMS, change 11)
+        kept = dict(d["memories"])
+        evenings = sorted((a for a in kept if a.startswith("day ")), key=lambda a: int(a[4:]))
+        if evenings and kept.pop(evenings[-1]) != kept["build"]:
+            raise Contaminated(f"forms {s}: the learner examined is not the one of its last evening")
+        if len(set(arms)) != len(arms) or len(set(kept.values())) != len(kept):
             raise Contaminated(f"forms {s}: one learner under two names")
         if set(replayed(runs, f"forming_pool_{'flat_' if flat else ''}{s}")["arms"]) != set(d["memories"]):
             raise Contaminated(f"forms {s}: not every memory was examined again")

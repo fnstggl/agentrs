@@ -141,8 +141,8 @@ def invent(d, gain=0.03, seed=0, better=("live", "live_nomem")):
         far = {f"{w}, level {g}, {z} tasks": {"gain": n(v[g - 1], 24)} for w, v in {"nothing": (-2.5, 0.1, 0.1), "day 0": (-2.5, -1.4, 0.1), "day 1": (-2.5, -1.8, -1.5), "last": (-2.5, -2.0, -1.8), "foreign": (-2.4, 0.1, 0.2)}.items()
                for g in (1, 2, 3) for z in (8, 16)}
         far["last, level 3, 16 tasks"]["cpu_s"], far["again, level 3, 16 tasks"] = 50.0, {"gain": n(-1.85, 24), "cpu_s": 700.0}
-        life = {"build": [{"explained_by_kind": {"-2": 0, "-1": 0, "0": 0}}] * 4}
-        head = lambda flat, X: {"made_by": "v1", "seed": s, "flat": flat, "count": 36, "tasks": 140, "lives": life, "exam": X, "memories": {a: f"{a}{s}{flat}" for a in X if a not in ("true", "surface", "conventional", "network", "flat", "parts")}}
+        life = {"build": [{"explained_by_kind": {"-2": 0, "-1": 0, "0": 0}, "programs": 4 + q} for q in range(4)], "keep": [{"programs": 4}] * 4}
+        head = lambda flat, X: {"made_by": "v1", "seed": s, "flat": flat, "count": 36, "tasks": 140, "lives": life, "exam": X, "memories": {a: f"{'build' if a == 'day 3' else a}{s}{flat}" for a in X if a not in ("true", "surface", "conventional", "network", "flat", "parts")}}
         json.dump(head(False, X) | {"further": far}, open(d / f"forming_pool_{s}.json", "w"))
         json.dump(head(True, {a: e(lv(-2.6, 0.0, 0.0)) for a in ("build", "keep", "true", *[f"day {q}" for q in range(4)])}), open(d / f"forming_pool_flat_{s}.json", "w"))
     for s in V.BUY_SEEDS:
@@ -462,6 +462,16 @@ def test_claims_on_own_operations_catch_learners_that_only_seem_to_build(runs):
     far = lambda d, a, b: d["further"].update({q.replace(b, a, 1): d["further"][q.replace(b, a, 1)] | {"gain": [round(v + 1e-3, 4) for v in g["gain"]]} for q, g in list(d["further"].items()) if q.startswith(b + ",")})
     lvl, day, learn, last = "later levels need them", "solves more every day", "each day opens functions the learner of the day before cannot learn", "later experience still improves how new functions are learned"
     r = after(lambda d: d["exam"].update(build=d["exam"]["keep"]), worlds=(1002,))           # one learner under two names
+    assert r[lvl] == "Contaminated"
+    r = after(lambda d: d["memories"].update(keep=d["memories"]["build"]), worlds=(1002,))   # one memory under two names, other results
+    assert r[lvl] == "Contaminated"
+    def idle(d):                                                                             # nothing to build with: the builder lives the life of ``keep``
+        d["exam"].update(build=d["exam"]["keep"])
+        d["lives"]["build"] = [{**x, "programs": 4} for x in d["lives"]["build"]]
+        d["lives"]["keep"] = [{**x, "programs": 4} for x in d["lives"]["build"]]
+    assert after(idle, flat=True, worlds=(1002,))["nothing to gain without reusable functions"] == "SUPPORTED"
+    assert after(lambda d: (idle(d), d["lives"]["build"][-1].update(programs=5)), flat=True, worlds=(1002,))["nothing to gain without reusable functions"] == "Contaminated"
+    r = after(lambda d: d["memories"].update({"day 3": "another"}), worlds=(1002,))          # the last evening must be the learner that was examined
     assert r[lvl] == "Contaminated"
     r = after(lambda d: d["exam"].update(build=alike(d["exam"]["keep"])))                    # keeps what it finds but never builds on it
     assert r[lvl] == r["serve combinations never practised"] == "UNSUPPORTED"

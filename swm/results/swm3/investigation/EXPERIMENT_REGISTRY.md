@@ -2,7 +2,7 @@
 
 Written by `experiments/swm3/handoff/registry.py` from `runs/`. Do not edit by hand.
 
-719 finished jobs, 5 failed attempts, 101 versions of the code.
+810 finished jobs, 5 failed attempts, 104 versions of the code.
 
 ## priors
 
@@ -139,6 +139,9 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.bound7.13 | 857 | e38d1f5f |
 | twins.bound7.14 | 994 | e38d1f5f |
 | twins.bound7.15 | 1799 | e38d1f5f |
+| twins.bound7.16 | 1297 | e38d1f5f |
+| twins.bound7.17 | 7817 | e38d1f5f |
+| twins.bound7.18 | 8307 | e38d1f5f |
 | twins.bound7.3.long | 2636 | 0b02fcb4 |
 | twins.fourfold7.0 | 1424 | 1bfcd029 |
 | twins.fourfold7.1 | 1668 | 1bfcd029 |
@@ -156,6 +159,9 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.full7.13 | 677 | e38d1f5f |
 | twins.full7.14 | 949 | e38d1f5f |
 | twins.full7.15 | 1049 | e38d1f5f |
+| twins.full7.16 | 1061 | e38d1f5f |
+| twins.full7.17 | 12799 | e38d1f5f |
+| twins.full7.18 | 11189 | e38d1f5f |
 | twins.full7.2 | 504 | 1bfcd029 |
 | twins.full7.3 | 608 | 1bfcd029 |
 | twins.full7.4 | 903 | 1bfcd029 |
@@ -172,6 +178,10 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.myopicbound7.12 | 667 | e38d1f5f |
 | twins.myopicbound7.13 | 759 | e38d1f5f |
 | twins.myopicbound7.14 | 947 | e38d1f5f |
+| twins.myopicbound7.15 | 1304 | e38d1f5f |
+| twins.myopicbound7.16 | 11454 | e38d1f5f |
+| twins.myopicbound7.17 | 6236 | e38d1f5f |
+| twins.myopicbound7.18 | 23095 | e38d1f5f |
 | twins.noclue.0 | 417 | 625acf8b |
 | twins.noclue.1 | 515 | 1bfcd029 |
 | twins.noclue.2 | 610 | 1bfcd029 |
@@ -193,6 +203,10 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.nocluebound7.12 | 600 | e38d1f5f |
 | twins.nocluebound7.13 | 1141 | e38d1f5f |
 | twins.nocluebound7.14 | 1102 | e38d1f5f |
+| twins.nocluebound7.15 | 1645 | e38d1f5f |
+| twins.nocluebound7.16 | 12890 | e38d1f5f |
+| twins.nocluebound7.17 | 5894 | e38d1f5f |
+| twins.nocluebound7.18 | 1652 | e38d1f5f |
 | twins.once7.0 | 547 | 1bfcd029 |
 | twins.once7.1 | 592 | 1bfcd029 |
 | twins.once7.2 | 629 | 1bfcd029 |
@@ -208,11 +222,18 @@ delayed value of an experiment; credit rules and their falsifier (WS5)
 | twins.shuffledbound7.12 | 886 | e38d1f5f |
 | twins.shuffledbound7.13 | 941 | e38d1f5f |
 | twins.shuffledbound7.14 | 1106 | e38d1f5f |
+| twins.shuffledbound7.15 | 1754 | e38d1f5f |
+| twins.shuffledbound7.16 | 6136 | e38d1f5f |
+| twins.shuffledbound7.17 | 8116 | e38d1f5f |
+| twins.shuffledbound7.18 | 442 | e38d1f5f |
 | twins.summed7.11 | 894 | e38d1f5f |
 | twins.summed7.12 | 1117 | e38d1f5f |
 | twins.summed7.13 | 1028 | e38d1f5f |
 | twins.summed7.14 | 757 | e38d1f5f |
 | twins.summed7.15 | 1094 | e38d1f5f |
+| twins.summed7.16 | 3145 | e38d1f5f |
+| twins.summed7.17 | 5530 | e38d1f5f |
+| twins.summed7.18 | 22667 | e38d1f5f |
 | twins.untied7.0 | 659 | 1bfcd029 |
 | twins.untied7.1 | 767 | 1bfcd029 |
 | twins.untied7.2 | 929 | 1bfcd029 |
@@ -357,6 +378,69 @@ no purpose recorded
 | cmp.tables.8.1003 | 27 | 248557a0 |
 | cmp.tables.8 | 24 | e38d1f5f |
 
+## families
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| families.false.1001 | 141 | 2cb0c080 |
+| families.false.1002 | 136 | 2cb0c080 |
+| families.false.1003 | 116 | 2cb0c080 |
+| families.false.1004 | 159 | 2cb0c080 |
+| families.false.1005 | 1232 | 2cb0c080 |
+| families.false.1006 | 1467 | 2cb0c080 |
+| families.false.1007 | 951 | 2cb0c080 |
+| families.false.1008 | 900 | 2cb0c080 |
+| families.life.1001 | 432 | 2cb0c080 |
+| families.life.1002 | 483 | 2cb0c080 |
+| families.life.1003 | 361 | 2cb0c080 |
+| families.life.1004 | 443 | 2cb0c080 |
+| families.life.1005 | 4593 | 2cb0c080 |
+| families.life.1006 | 2018 | 2cb0c080 |
+| families.life.1007 | 2453 | 2cb0c080 |
+| families.life.1008 | 4036 | 2cb0c080 |
+| families.run.plaids.0 | 1521 | 775d09e7 |
+| families.run.plaids.1001 | 637 | 2cb0c080 |
+| families.run.plaids.1002 | 601 | 2cb0c080 |
+| families.run.plaids.1003 | 788 | 2cb0c080 |
+| families.run.plaids.1004 | 510 | 2cb0c080 |
+| families.run.plaids.1005 | 5660 | 2cb0c080 |
+| families.run.plaids.1006 | 4071 | 2cb0c080 |
+| families.run.plaids.1007 | 3495 | 2cb0c080 |
+| families.run.plaids.1008 | 3022 | 2cb0c080 |
+| families.run.rings.0 | 1098 | 130e9dc3 |
+| families.run.rings.1001 | 651 | 2cb0c080 |
+| families.run.rings.1002 | 716 | 2cb0c080 |
+| families.run.rings.1003 | 884 | 2cb0c080 |
+| families.run.rings.1004 | 738 | 2cb0c080 |
+| families.run.rings.1005 | 7926 | 2cb0c080 |
+| families.run.rings.1006 | 7360 | 2cb0c080 |
+| families.run.rings.1007 | 4501 | 2cb0c080 |
+| families.run.rings.1008 | 5946 | 2cb0c080 |
+| families.run.stripes.0 | 1824 | 775d09e7 |
+| families.run.stripes.1001 | 767 | 2cb0c080 |
+| families.run.stripes.1002 | 671 | 2cb0c080 |
+| families.run.stripes.1003 | 623 | 2cb0c080 |
+| families.run.stripes.1004 | 5316 | 2cb0c080 |
+| families.run.stripes.1005 | 1320 | 2cb0c080 |
+| families.run.stripes.1006 | 958 | 2cb0c080 |
+| families.run.stripes.1007 | 6893 | 2cb0c080 |
+| families.run.stripes.1008 | 4131 | 2cb0c080 |
+| families.run.waves.0 | 1256 | 130e9dc3 |
+| families.run.waves.1001 | 712 | 2cb0c080 |
+| families.run.waves.1002 | 703 | 2cb0c080 |
+| families.run.waves.1003 | 823 | 2cb0c080 |
+| families.run.waves.1004 | 824 | 2cb0c080 |
+| families.run.waves.1005 | 6034 | 2cb0c080 |
+| families.run.waves.1006 | 7912 | 2cb0c080 |
+| families.run.waves.1007 | 4046 | 2cb0c080 |
+| families.run.waves.1008 | 1133 | 2cb0c080 |
+| families.thin.plaids.0 | 610 | 7fb24aa4 |
+| families.thin.rings.0 | 545 | 7fb24aa4 |
+| families.thin.stripes.0 | 457 | 7fb24aa4 |
+| families.thin.waves.0 | 484 | 7fb24aa4 |
+
 ## buy
 
 policies for real purchases with delayed value (WS5)
@@ -488,6 +572,79 @@ no purpose recorded
 | tryouts.youth.1011 | 457 | f8292bc1 |
 | tryouts.youth.1012 | 448 | f8292bc1 |
 
+## forming
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| forming.flat.0 | 697 | b5b36a6c |
+| forming.pool.0 | 9361 | a616a0e6 |
+| forming.pool.1001 | 10219 | 08aa8b3f |
+| forming.pool.1002 | 8110 | 08aa8b3f |
+| forming.pool.1003 | 10462 | 08aa8b3f |
+| forming.pool.1004 | 9383 | 08aa8b3f |
+| forming.pool.1005 | 23389 | 08aa8b3f |
+| forming.pool.1006 | 34294 | 08aa8b3f |
+| forming.poolflat.0 | 388 | 5bfbabec |
+| forming.poolflat.1001 | 779 | 08aa8b3f |
+| forming.poolflat.1002 | 434 | 08aa8b3f |
+| forming.poolflat.1003 | 788 | 08aa8b3f |
+| forming.poolflat.1004 | 1246 | 08aa8b3f |
+| forming.poolflat.1005 | 529 | 08aa8b3f |
+| forming.poolflat.1006 | 2843 | 08aa8b3f |
+| forming.replay.0 | 727 | f8292bc1 |
+| forming.replay.1001 | 623 | 08aa8b3f |
+| forming.replay.1002 | 570 | 08aa8b3f |
+| forming.replay.1003 | 7908 | 08aa8b3f |
+| forming.replay.1004 | 5494 | 08aa8b3f |
+| forming.replay.1005 | 4132 | 08aa8b3f |
+| forming.replay.1006 | 1159 | 08aa8b3f |
+| forming.replayflat.0 | 30 | 8f93a054 |
+| forming.replayflat.1001 | 57 | 08aa8b3f |
+| forming.replayflat.1002 | 23 | 08aa8b3f |
+| forming.replayflat.1003 | 265 | 08aa8b3f |
+| forming.replayflat.1004 | 1315 | 08aa8b3f |
+| forming.replayflat.1005 | 72 | 08aa8b3f |
+| forming.replayflat.1006 | 48 | 08aa8b3f |
+| forming.run.0 | 2968 | b5b36a6c |
+| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
+
+## growing
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| growing.plaids.0 | 2330 | 5bfbabec |
+| growing.plaids.1001 | 1566 | e38d1f5f |
+| growing.plaids.1002 | 2541 | e38d1f5f |
+| growing.plaids.1003 | 1722 | e38d1f5f |
+| growing.plaids.1004 | 15246 | e38d1f5f |
+| growing.plaids.1005 | 2877 | e38d1f5f |
+| growing.plaids.1006 | 2274 | e38d1f5f |
+| growing.rings.0 | 2649 | 08aa8b3f |
+| growing.rings.1001 | 2040 | e38d1f5f |
+| growing.rings.1002 | 1310 | e38d1f5f |
+| growing.rings.1003 | 1554 | e38d1f5f |
+| growing.rings.1004 | 19571 | e38d1f5f |
+| growing.rings.1005 | 15587 | e38d1f5f |
+| growing.rings.1006 | 3193 | e38d1f5f |
+| growing.stripes.0 | 1702 | 7c06b953 |
+| growing.stripes.1001 | 1453 | e38d1f5f |
+| growing.stripes.1002 | 2763 | e38d1f5f |
+| growing.stripes.1003 | 1285 | e38d1f5f |
+| growing.stripes.1004 | 21766 | e38d1f5f |
+| growing.stripes.1005 | 16072 | e38d1f5f |
+| growing.stripes.1006 | 2821 | e38d1f5f |
+| growing.waves.0 | 2397 | a62f1698 |
+| growing.waves.1001 | 2641 | e38d1f5f |
+| growing.waves.1002 | 2608 | e38d1f5f |
+| growing.waves.1003 | 1630 | e38d1f5f |
+| growing.waves.1004 | 3547 | e38d1f5f |
+| growing.waves.1005 | 15393 | e38d1f5f |
+| growing.waves.1006 | 10791 | e38d1f5f |
+
 ## inventor
 
 writes programs of new computations conditioned on its own failure; random, target-only, no-failure, shuffled and screening opponents (WS4, 6)
@@ -586,35 +743,6 @@ generated specialists against ordinary training (WS3)
 | spec.main.hrm.0 | 94 | e38d1f5f |
 | spec.main.untied.0 | 96 | e38d1f5f |
 
-## families
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| families.false.1001 | 141 | 2cb0c080 |
-| families.false.1002 | 136 | 2cb0c080 |
-| families.false.1003 | 116 | 2cb0c080 |
-| families.life.1001 | 432 | 2cb0c080 |
-| families.life.1002 | 483 | 2cb0c080 |
-| families.life.1003 | 361 | 2cb0c080 |
-| families.run.plaids.0 | 1521 | 775d09e7 |
-| families.run.plaids.1001 | 637 | 2cb0c080 |
-| families.run.plaids.1002 | 601 | 2cb0c080 |
-| families.run.rings.0 | 1098 | 130e9dc3 |
-| families.run.rings.1001 | 651 | 2cb0c080 |
-| families.run.rings.1002 | 716 | 2cb0c080 |
-| families.run.stripes.0 | 1824 | 775d09e7 |
-| families.run.stripes.1001 | 767 | 2cb0c080 |
-| families.run.stripes.1002 | 671 | 2cb0c080 |
-| families.run.waves.0 | 1256 | 130e9dc3 |
-| families.run.waves.1001 | 712 | 2cb0c080 |
-| families.run.waves.1002 | 703 | 2cb0c080 |
-| families.thin.plaids.0 | 610 | 7fb24aa4 |
-| families.thin.rings.0 | 545 | 7fb24aa4 |
-| families.thin.stripes.0 | 457 | 7fb24aa4 |
-| families.thin.waves.0 | 484 | 7fb24aa4 |
-
 ## researcher
 
 constructs a learning algorithm for a fresh network; blind, chance and no-trial controls (WS1, 5, 6)
@@ -669,32 +797,6 @@ improvers whose discoveries are the next improver's tools (WS7, 9)
 | climbing.matched.1007 | 1859 | f3b39107 |
 | climbing.matched.1008 | 1120 | 9cf307e5 |
 
-## forming
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| forming.flat.0 | 697 | b5b36a6c |
-| forming.pool.0 | 9361 | a616a0e6 |
-| forming.pool.1001 | 10219 | 08aa8b3f |
-| forming.pool.1002 | 8110 | 08aa8b3f |
-| forming.pool.1003 | 10462 | 08aa8b3f |
-| forming.pool.1004 | 9383 | 08aa8b3f |
-| forming.poolflat.0 | 388 | 5bfbabec |
-| forming.poolflat.1001 | 779 | 08aa8b3f |
-| forming.poolflat.1002 | 434 | 08aa8b3f |
-| forming.poolflat.1003 | 788 | 08aa8b3f |
-| forming.poolflat.1004 | 1246 | 08aa8b3f |
-| forming.replay.0 | 727 | f8292bc1 |
-| forming.replay.1001 | 623 | 08aa8b3f |
-| forming.replay.1002 | 570 | 08aa8b3f |
-| forming.replayflat.0 | 30 | 8f93a054 |
-| forming.replayflat.1001 | 57 | 08aa8b3f |
-| forming.replayflat.1002 | 23 | 08aa8b3f |
-| forming.run.0 | 2968 | b5b36a6c |
-| forming.pool.0 **failed** | 6543+ | log_forming1.txt |
-
 ## crossing
 
 judge trained in one domain, used in another (WS8)
@@ -716,27 +818,6 @@ judge trained in one domain, used in another (WS8)
 | crossing.transplants.4 | 334 | facd3357 |
 | crossing.transplants.5 | 418 | facd3357 |
 | crossing.transplants.6 | 353 | 6b1e6583 |
-
-## growing
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| growing.plaids.0 | 2330 | 5bfbabec |
-| growing.plaids.1001 | 1566 | e38d1f5f |
-| growing.plaids.1002 | 2541 | e38d1f5f |
-| growing.rings.0 | 2649 | 08aa8b3f |
-| growing.rings.1001 | 2040 | e38d1f5f |
-| growing.rings.1002 | 1310 | e38d1f5f |
-| growing.rings.1003 | 1554 | e38d1f5f |
-| growing.stripes.0 | 1702 | 7c06b953 |
-| growing.stripes.1001 | 1453 | e38d1f5f |
-| growing.stripes.1002 | 2763 | e38d1f5f |
-| growing.waves.0 | 2397 | a62f1698 |
-| growing.waves.1001 | 2641 | e38d1f5f |
-| growing.waves.1002 | 2608 | e38d1f5f |
-| growing.waves.1003 | 1630 | e38d1f5f |
 
 ## remembering
 
@@ -832,6 +913,20 @@ delayed value of inner computations (WS5)
 | scouting.stock.2 | 88 | 554c2df7 |
 | scouting.full.0 **failed** | 505+ | log_g5.txt |
 
+## building
+
+judge of new computations from few rows (WS4, 6)
+
+| job | seconds | code |
+|---|---|---|
+| building.all.0 | 1035 | 4939b461 |
+| building.conventional.0 | 81 | 4939b461 |
+| building.second.all.0 | 220 | 2f649926 |
+| building.second.summary.0 | 239 | 2f649926 |
+| building.second.wrong.0 | 273 | 2f649926 |
+| building.store.0 | 1789 | 077047f3 |
+| building.strong.0 | 346 | 106da934 |
+
 ## crowd
 
 no purpose recorded
@@ -845,6 +940,19 @@ no purpose recorded
 | crowd.tables.128 | 762 | 4fab789d |
 | crowd.tables.32 | 480 | f7a0a997 |
 | crowd.tables.8 | 329 | f8f04ce4 |
+
+## moving
+
+no purpose recorded
+
+| job | seconds | code |
+|---|---|---|
+| moving.again.plaids.0 | 1432 | 2f649926 |
+| moving.again.stripes.0 | 607 | 2f649926 |
+| moving.life.0 | 460 | 6b1e6583 |
+| moving.lifebent.0 | 1204 | 75a7eddd |
+| moving.run.petals.0 | 972 | 2f649926 |
+| moving.run.stripes.0 | 1095 | 2f649926 |
 
 ## tune
 
@@ -883,17 +991,6 @@ the same on wider targets with hidden, dark and trial arms (V8)
 | researcher2.seen.0 | 99 | 59ef450a |
 | researcher2.trials.0 | 104 | 59ef450a |
 
-## building
-
-judge of new computations from few rows (WS4, 6)
-
-| job | seconds | code |
-|---|---|---|
-| building.all.0 | 1035 | 4939b461 |
-| building.conventional.0 | 81 | 4939b461 |
-| building.store.0 | 1789 | 077047f3 |
-| building.strong.0 | 346 | 106da934 |
-
 ## lr
 
 learning rates of the investigator
@@ -925,6 +1022,15 @@ depth of recurrent passes (WS2)
 | think.main.gated.0 | 97 | 60ffe94f |
 | think.main.hrm.0 | 191 | e38d1f5f |
 
+## published
+
+ICPE by its authors' code on the delayed-value problems (WS2, 5)
+
+| job | seconds | code |
+|---|---|---|
+| published.icpe.0.0001.0 | 3302 | 2f649926 |
+| published.icpe.0.0003.0 | 2343 | 54427da2 |
+
 ## selfset
 
 no purpose recorded
@@ -941,14 +1047,6 @@ which task to attempt next without a given order (WS5)
 | job | seconds | code |
 |---|---|---|
 | choosing.headroom.0 | 5217 | 7595bfd0 |
-
-## moving
-
-no purpose recorded
-
-| job | seconds | code |
-|---|---|---|
-| moving.life.0 | 460 | 6b1e6583 |
 
 ## school
 
