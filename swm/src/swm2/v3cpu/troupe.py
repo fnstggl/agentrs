@@ -134,9 +134,9 @@ def word(M, z):
     return f
 
 
-def birth(M, X, y, k, where, ask, seed=0, codes=384, judge=384, keep=24, moves=25, speak=6, olds=(), hold=1.):
+def birth(M, X, y, k, where, ask, seed=0, codes=384, judge=384, keep=24, moves=25, speak=4, olds=(), hold=1.):
     """A new problem with labels on its first len(y) rows, X in units of these rows. Hypotheses: codes of the maker and old words at every likely place in every order; the likeliest codes are moved by the labels; the best few speak, weighed by the
-    left-out loss of the rows heard -> probabilities at the rows ``ask``, {places: weight}, (place, order), word of the best"""
+    left-out loss of the rows heard. -> probabilities at the rows ``ask``, {places: weight}, (place, order), word of the best"""
     from . import chorus as CH
     g, x, n = torch.Generator().manual_seed(seed), torch.as_tensor(np.asarray(X), dtype=torch.float32), len(y)
     ix = torch.randperm(n, generator=g)[:judge]

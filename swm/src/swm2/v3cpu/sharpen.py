@@ -119,12 +119,14 @@ def _foretell(Z, y, A, a, k):
     return best[1]
 
 
-def readout(X, y, k, A, seed=0, trees=150):
-    """The same ordinary learner for every arm: a forest and a kernel classifier whose width, noise and sharpness are chosen by leaving one row out, mixed evenly, with even odds the more the fewer the rows -> probabilities [rows of A, k]"""
+def readout(X, y, k, A, seed=0, trees=150, told=False):
+    """The same ordinary learner for every arm: a forest and a kernel classifier whose width, noise and sharpness are chosen by leaving one row out, mixed evenly, with even odds the more the fewer the rows -> probabilities [rows of A, k]
+    ``told``: with the leave-one-out loss of the kernel part"""
     from sklearn.ensemble import ExtraTreesClassifier
     n, have, e = len(y), np.unique(y), 1 / (1 + len(y) / 8)
     if len(have) < 2:
-        return np.repeat(((np.bincount(y, minlength=k) + 1) / (n + k))[None], len(A), 0)
+        p = np.repeat(((np.bincount(y, minlength=k) + 1) / (n + k))[None], len(A), 0)
+        return (p, float(np.log(k))) if told else p
     m, s = X.mean(0), X.std(0) + 1e-4
     X, A, Y = np.clip((X - m) / s, -8, 8).astype(float), np.clip((A - m) / s, -8, 8).astype(float), np.eye(k)[y] - 1 / k
     dist = lambda U: np.maximum((U ** 2).sum(1)[:, None] + (X ** 2).sum(1)[None] - 2 * U @ X.T, 0) / X.shape[1]
@@ -144,7 +146,8 @@ def readout(X, y, k, A, seed=0, trees=150):
     q = np.exp(q - q.max(1, keepdims=True))
     p = np.zeros((len(A), k))
     p[:, have] = ExtraTreesClassifier(trees, min_samples_leaf=1 if n > 60 else 2, max_features=None if n > 60 else "sqrt", random_state=seed, n_jobs=1).fit(X, y).predict_proba(A)
-    return (1 - e) * (.5 * p + .5 * q / q.sum(1, keepdims=True)) + e / k
+    p = (1 - e) * (.5 * p + .5 * q / q.sum(1, keepdims=True)) + e / k
+    return (p, best[0]) if told else p
 
 
 def flip(space, z, origins):

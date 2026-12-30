@@ -86,9 +86,10 @@ def near(a, b):
 
 def test(salt, lives, out, s):
     L = {q: torch.load(os.path.join(out, f"life.{q}.pt"), weights_only=False) for q in (s, (s + 1) % lives)}
-    words = [functools.partial(KE.swap.read, t) for t in L[s]["all"]["words"]]
+    read = lambda q, part: [functools.partial(KE.swap.read, t) for t in L[q][part]["words"]]
+    words = {"own, all": read(s, "all"), "own, quarter": read(s, "quarter"), "foreign": read((s + 1) % lives, "all"), "untaught": []}
     M = {"own, all": L[s]["all"]["M"], "own, quarter": L[s]["quarter"]["M"], "foreign": L[(s + 1) % lives]["all"]["M"], "untaught": MK.Maker(seed=s)}
-    bed, R = KN.Bed(words), []
+    bed, R = KN.Bed(words["own, all"]), []
     for far in (False, True):
         for kind in of(salt, lives, s, far):
             for j in range(FAR if far else NEW):
@@ -112,16 +113,18 @@ def one(p, M, words, bed, seed):
             if r is not None:
                 right.setdefault(name, {})[str(m)] = round(float(r), 3)
             t = time.process_time()
-        read = lambda U: SH.readout(np.c_[U, Z][:m].astype(np.float32), y[:m], k, np.c_[U, Z][ask].astype(np.float32))
+        read = lambda U: SH.readout(np.c_[U, Z][:m].astype(np.float32), y[:m], k, np.c_[U, Z][ask].astype(np.float32))      # quantities and all inputs for every arm: words fitted to these labels must not judge themselves (V99)
         put("true", read(np.stack([f(Z[:, q], Z[:, r]) for q, r in made], 1)))
         put("raw, strong", KE.FO.strong(Z[:m], y[:m], k, Z[ask]))
-        where = KN.places(Z[:m], y[:m], k, most=3)
+        free = KN.places(Z[:m], y[:m], k, most=3)
         for n, q in M.items():
+            where = free + [p for p in KN.places(Z[:m], y[:m], k, words[n], most=3)[3:] if p not in free] if len(words[n]) else free        # and where its own words fit
             P, say, _, _ = TR.birth(q, Z, y[:m], k, where, ask, seed=seed)
             put(n, P, say.get(true, 0))
-        P, say, _, _ = TR.birth(M["own, all"], Z, y[:m], k, where, ask, seed=seed, codes=8, moves=0, olds=words)
+        where = free + [p for p in KN.places(Z[:m], y[:m], k, words["own, all"], most=3)[3:] if p not in free]
+        P, say, _, _ = TR.birth(M["own, all"], Z, y[:m], k, where, ask, seed=seed, codes=8, moves=0, olds=words["own, all"])
         put("recall", P, say.get(true, 0))
-        w, q, _, _ = KN.birth(Z[:m], y[:m], k, bed, (), seed=seed)
+        w, q, _, _ = KN.birth(Z[:m], y[:m], k, bed, words["own, all"], seed=seed)
         put("bed of the same words", read(np.stack([w(Z[:, u], Z[:, v]) for u, v in q], 1)), frozenset(map(frozenset, q)) == true)
     return dict(d=int(X.shape[1]), k=k, loss=loss, right=right, seconds=sec)
 
