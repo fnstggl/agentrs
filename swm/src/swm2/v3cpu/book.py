@@ -2,6 +2,7 @@
 (``Trust``: how far to believe the memory and each ordinary learner, by number of labels; ``edits.Habit``: how computations are reused), finds the number behind the answers (``values.find``) and stores it. Nothing says that anything returns.
 Several memories and parts of a memory are lived with side by side, each with a trust and a habit of its own"""
 import time
+import zlib
 
 import numpy as np
 import torch
@@ -47,23 +48,30 @@ class Trust:
 
 
 class Belief:
-    """What one memory says about one problem as labels come. ``reader`` "sharp": the exact chance of the labels (``sharp.py``); "smooth": a smooth surface over the number (``edits.py``)"""
+    """What one memory says about one problem as labels come. ``reader`` "sharp": the exact chance of the labels (``sharp.py``); "smooth": a smooth surface over the number (``edits.py``).
+    Every part of the memory (an arm) has its own shortlist, starts and bill: what else is asked in the same run changes nothing (R000099/F150). A computation dropped earlier ranks behind all that were looked at with more labels: a score from fewer
+    labels is always higher and says nothing against them"""
 
     def __init__(self, items, U, y, k, habit, seed, ask, reader="sharp", blur=None):
-        self.items, self.U, self.y, self.k, self.habit, self.seed, self.ask, self.reader, self.blur, self.found, self.blurs = items, U, y, k, habit, seed, ask, reader, blur, None, {}
+        self.items, self.U, self.y, self.k, self.habit, self.seed, self.ask, self.reader, self.blur, self.found, self.blurs, self.tried = items, U, y, k, habit, seed, ask, reader, blur, {}, {}, {}
 
     def forecast(self, n, parts):
         """parts {name: items it may use} -> {part: (probabilities at the rows asked, hypotheses)}; None where a part is empty"""
         R = SP.Sharp(self.items, self.U[:n], self.y[:n], self.k, seed=self.seed, habit=self.habit, blur=self.blur) if self.reader == "sharp" else ED.Recall(self.items, self.U[:n], self.y[:n], self.k, seed=self.seed, habit=self.habit)
-        only, seeds = list(self.items), None
-        if self.found is not None:
-            seeds, best = {q: [*dict.fromkeys(h[2] for h in H)][:4] for q, H in self.found.items()}, sorted(self.found, key=lambda q: -self.found[q][0][0])
-            only = [*dict.fromkeys(q for p in parts.values() for q in [q for q in best if q in p][:MOST[n]])]
-        new = R.search(only, seeds)
-        self.found = {**(self.found or {}), **new}
-        out = {}
+        done, out = {}, {}
+
+        def look(q, seeds):                                                                  # the same question asked by two parts is answered once; its random draws belong to the item alone
+            if (q, seeds) not in done:
+                R.r = np.random.default_rng([self.seed, zlib.crc32(q.encode())])
+                done[q, seeds] = R.search([q], {q: list(seeds)} if seeds else None)[q]
+            return done[q, seeds]
         for name, p in parts.items():
-            H = ED.merged({q: h for q, h in new.items() if q in p})
+            old = self.found.setdefault(name, {})
+            short = sorted((q for q in old if q in p), key=lambda q: (-old[q][0], -old[q][1][0][0]))[:MOST[n]] if old else sorted(p)
+            new = {q: look(q, tuple(dict.fromkeys(h[2] for h in old[q][1]))[:4] if old else ()) for q in short}
+            old.update({q: (n, H) for q, H in new.items()})
+            H = ED.merged(new) if new else None
+            self.tried[name, n] = len(short)
             out[name] = (R.answer(H, self.ask), H) if H else None
             if H and self.reader == "sharp":
                 self.blurs[name] = R.blurs

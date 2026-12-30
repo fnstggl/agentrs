@@ -73,6 +73,16 @@ def alike(a, b, rows=400, seed=5, starts=24):
     return max(seen.values())
 
 
+def families(same=.99):
+    """Formula -> the first formula of the list with the same ordering of rows, up to the order of the inputs and reversal (likeness above ``same``, chains joined). For the judge only (review R000098): a learner is never told"""
+    top, at = {n: n for n in F}, {n: i for i, n in enumerate(F)}
+    for a, b in itertools.combinations(F, 2):
+        if top[a] != top[b] and F[a][0] == F[b][0] and alike(a, b) > same:
+            new, old = sorted((top[a], top[b]), key=at.get)
+            top = {n: new if q == old else q for n, q in top.items()}
+    return top
+
+
 def problem(name, key, rows=1536, noises=(0., .1, .3), law=None, cuts="even", ranges="same"):
     """-> X [rows, d] in units of their own, y, k, the hidden value (judge only), columns that matter in the formula's order. ``law`` (inputs, function): instead of a formula. ``cuts`` "even": classes of equal size;
     "varied": sizes drawn anew for every problem, none under a twelfth. ``ranges`` "same": every input between 1 and 5 as in the public list; "moved": every input of every problem on a range of its own inside it"""

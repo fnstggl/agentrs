@@ -143,3 +143,45 @@ def test_the_conventional_rival_may_use_one_ordered_number_too():
     y = np.array([2, 0, 1])[np.searchsorted([-.5, .6], X[:, 0] + X[:, 1])]
     p = BK.bottleneck(X[:128], y[:128], 3, X[400:])
     assert np.allclose(p.sum(1), 1) and -np.log(p[np.arange(500), y[400:]]).mean() < .35
+
+
+def scripted(monkeypatch, score):
+    """Recall whose scores are written down: score[item](labels)"""
+    monkeypatch.setattr(BK, "MOST", {16: 99, 32: 99, 64: 3, 128: 2})
+    seen = []
+
+    class Script:
+        def __init__(self, items, U, y, k, **_):
+            self.n, self.k, self.blurs = len(y), k, None
+
+        def search(self, only, seeds=None, top=8):
+            seen.append((self.n, only[0]))
+            return {q: [(score[q](self.n), q, (0,), 0.)] for q in only}
+
+        def answer(self, H, A):
+            return np.tile(np.arange(1, self.k + 1) * abs(H[0][0]), (len(A), 1))
+    monkeypatch.setattr(BK.SP, "Sharp", Script)
+    return seen
+
+
+def test_what_other_arms_ask_changes_nothing(monkeypatch):
+    """R000099/F150: the item just below the shortlist would win at 64 labels; taking the best one out of ANOTHER arm lets that arm look at it, the full memory must not see it"""
+    score = {q: (lambda n, v=v: -n / 2 - v) for v, q in enumerate("abcdef")}
+    score["d"] = lambda n: -n / 2 - 3 if n < 64 else 0.                                       # fourth of six; three are looked at with 64 labels
+    scripted(monkeypatch, score)
+    out = []
+    for parts in ({"own": set(score)}, {"own": set(score), "no equal": set(score) - {"a"}}, {"no equal": set(score) - {"a"}, "own": set(score)}):
+        B = BK.Belief(dict.fromkeys(score), np.zeros((128, 2)), np.zeros(128, int), 2, None, 0, np.zeros((3, 2)))
+        r = [B.forecast(n, parts) for n in (16, 32, 64, 128)]
+        out.append(([v["own"][1] for v in r], [v["own"][0].tolist() for v in r], [B.tried["own", n] for n in (16, 32, 64, 128)]))
+        if len(parts) > 1:
+            assert r[2]["no equal"][1][0][1] == "d"
+    assert out[0] == out[1] == out[2] and "d" not in {h[1] for h in out[0][0][2]}
+
+
+def test_a_dropped_computation_does_not_come_back_on_an_old_score(monkeypatch):
+    score = {q: (lambda n, v=v: -n / 2 - v) for v, q in enumerate("abcdefgh")}
+    seen = scripted(monkeypatch, score)
+    B = BK.Belief(dict.fromkeys(score), np.zeros((128, 2)), np.zeros(128, int), 2, None, 0, np.zeros((3, 2)))
+    H = [B.forecast(n, {"own": set(score)})["own"][1] for n in (16, 32, 64, 128)]
+    assert {q for n, q in seen if n == 64} == set("abc") and {q for n, q in seen if n == 128} == set("ab") and H[-1][0][1] == "a"

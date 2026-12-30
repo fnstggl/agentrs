@@ -1,8 +1,8 @@
 # Research state
 
-**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V102 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
+**Current track (v3, since 2026-12-28 09:09 UTC): read `v3/CONTRACT.md`, `coordination/V3_CPU.md` (checkpoint, one page), then ledger entries V48 to V105 in `swm/results/swm3/investigation/FAILURE_LEDGER.md`.** Below the line is the finished discovery track.
 
-| v3, last update 2026-12-30 07:22 UTC | |
+| v3, last update 2026-12-30 09:46 UTC | |
 |---|---|
 | Question | Why does the learner gain less than conventional learners from further evidence, and which mechanism removes that? |
 | Strongest learner | **Over problems: words from nothing (`born.py`, class `Founder`, V91): places first, then a small network from random weights, kept and revised by all past problems; no trained space, no names, no labels saying what belongs together.** Within a problem: competing similarities, solved exactly, revised by their own leave-one-out failures (`swm2/v3cpu/relations.py`); a library of quantities written from the problems of an origin (`programs.py`); operations invented in a learned space by a long search over all origins of a word (`space.py`); a memory that sorts an unlabelled stream of origins by prediction (`stream.py`) |
@@ -19,8 +19,11 @@
 | Whole problems (V101, practice) | with the readout summed out exactly a taught maker pays, +.026, +.032, +.057 over the strongest conventional learner at 16, 32, 64 labels, growing; rows of one's own design find the places in half the labels but do not lower the loss |
 | Older registered families, read now (V102) | operations made by the learner itself: all twelve claims SUPPORTED after two faulty checks were repaired openly; experience with other kinds of domains makes a new kind cheaper +.419 [.303, .535] |
 | Binding limitation before V101 (V99, practice) | in whole problems the form of the kind does not matter yet: the room is finding places and *reading* the quantities from few labels (.14 to .25 at 8 to 32 labels with the true quantities given); a learned reader that averages takes part of it |
-| In the hands of the GPU worker | NESTED2 (the shared deployment test, 24 histories, 120 pairs of twins), KINDS1; its live path checked independently on practice traces (`livepath.py`) |
-| Next | **a world nobody here made: 74 formulas of physics** (`DESIGN_FORMULAS.md`, `formulas.py`, `values.py`): computations found by the learner itself, stored and recalled; practice on volume I, then one registered reading on volumes II and III; judge NESTED2, KINDS1 and the crossed panels of the GPU worker |
+| Formulas of physics (V105, practice on volume I) | the learner's own memory over the strongest conventional learner **+.181, +.234, +.194, +.104** at 16, 32, 64, 128 labels once evidence is judged by the exact chance of the labels (`readers.py`), with a smooth surface +.033, +.046, +.109, +.098; **lead declines after 32 labels**. Over an alien memory only +.013, +.050, +.046, +.041; a person's sixteen primitives are better by .034 at 32 |
+| KINDS1 judged (V103) | the GPU worker's own maker over its covariance +.142, +.144, +.126 at 8, 24, 48 labels, 24 of 24 kinds; forecasts with places and readout told, no gain in deployed graphs shown |
+| Binding limitation now | what the learner *finds* is worth .05, less than what a person writes down; found computations are not exact enough (true formulas .03 to .05 better) and one locked graph at 16 labels is far worse than the mixture (first look) |
+| In the hands of the GPU worker | NESTED2, BOOK1 (joint reading of volumes II and III, rules proposed), repaired replay of F144/F146, F149 |
+| Next | `one_graph.py` on volume I; freeze and answer BOOK1 with the repaired learner; then read the registered `book1` (faults at 64 and 128 labels named beforehand, `DESIGN_READERS.md`); independent verifier |
 | Launch / read | `experiments/swm3/v3cpu/launch.py show`, `frozen.sh DIR run NAME`, `read.py NAME`, always from `swm/` with `PYTHONPATH=src OMP_NUM_THREADS=1` |
 
 ---

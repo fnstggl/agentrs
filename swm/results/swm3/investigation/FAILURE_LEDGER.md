@@ -1527,3 +1527,28 @@ The audit refused all twelve claims of `PREREG_FORMS.md` as contaminated. Two re
 After the repair all twelve are SUPPORTED (six worlds): later levels need the earlier ones +1.94 [1.41, 2.47]; new functions are learned better with later experience +.256 [.122, .390]; the operations matter and not only stored quantities +.779 [.560, .998]; revising old ones helps +.577 [.358, .796]; nothing gained where nothing is reusable +.027 [-.055, .110].
 **Limits as registered:** worlds built from functions of two quantities applied to each other; three levels chosen by a person; repeated passes over one fixed pool.
 Also settled by the finished queue: *families* (experience with other kinds of domains makes a new kind cheaper, +.419 [.303, .535], not as good as 99 kernels written by a person, UNSUPPORTED) and *growing* (finds what its ancestor cannot, +.156; against false answers and the best usual kernel INCONCLUSIVE).
+
+## V103. The generator of a kind, replicated on the second packet: KINDS1 answered by the GPU worker and judged once (09:38 UTC 2026-12-30)
+
+Its frozen maker on my 24 sealed kinds (places and readouts told; `RESULT_kinds1_gpu.json`): loss .483, .384, .349 at 8, 24, 48 labels; its own covariance .625, .528, .475; my covariance .633, .540, .482; mixed experience .705 to .717 at 8.
+- **Own maker over own covariance +.142 [.105, .179], +.144 [.107, .180], +.126 [.091, .161], 24 of 24 kinds**, three to four times what the GPU worker wrote down beforehand (+.03 to +.05). With MAKERS1 two packets, 40 kinds, two programs.
+- **Before any label** it leads by .054 [.028, .081]: part of the gain is a better idea of what is usual, not better use of evidence.
+- **Positive learning with declining relative performance from 24 to 48 labels:** the lead over the covariance falls by .018 [.012, .023], over mixed experience by .034 [.027, .042].
+- **A generator taught on mixed kinds** is no better than a covariance after 16 labels and worse at 48 (-.018 [-.031, -.004]): the past has to be sorted by kind.
+- **Limit (R000094/F143):** these are forecasts with places and readout told. In the deployed graph of whole problems neither the GPU worker (turned tables, tied) nor I (V99) see the generator beat a covariance. No claim there. Answers opened (`KINDS1_private_opened.npz`), the packet is used up.
+
+## V104. Neither a belief from more search nor ranking by the changed questions is shown to help the choice; half of the room for choosing is luck (09:38 UTC 2026-12-30)
+
+The GPU worker's crossed panels (F141, F142; practice packet tw1, 32 pairs, 8 histories) graded with my own program (`panels.py`, `PANELS_tw1.json`): the mask from the public rows and the announced halves is the same on all 16,384 questions, 1,535 of 1,536 choices are the same (one tie within rounding), forecasts inside the border move no choice made outside.
+- Ranked by the questions beyond the border over all questions +.014 [-.006, .035] at 16, +.012 [-.021, .044] at 32 labels; over as many by chance +.014 [-.009, .037], +.014 [-.017, .044]: **not shown**, as the GPU worker read it. Ranking by the belief of a larger search: +.007 [-.005, .018], +.009 [-.007, .025], not shown. The candidates of the larger search are not in the file, so that half of F141 (are they better?) is not graded by me.
+- **New:** chosen against best of 64 in hindsight is .116 and .130, but the best on one half of the questions leads the chosen one on the other half by only .054 [-.002, .109] and .066 [.010, .123]. The rest is luck of the questions, no room.
+
+## V105. Judging evidence sharply decides whether a memory pays; most of it is the form, not what was found (09:38 UTC 2026-12-30, practice, `DESIGN_READERS.md`)
+
+Physics, volume I, three lives, formulas 11 to 41. The learner's own memory over the strongest conventional learner +.181, +.234, +.194, +.104 at 16, 32, 64, 128 labels with the exact chance of the labels under a recalled number; with a smooth surface over the same number +.033, +.046, +.109, +.098.
+- **Credit:** alien memories and nets nobody taught, read the same way, lead the conventional learner by .06 to .19 as well. What was *found* is worth .04 to .05 from 24 labels on, and a person's sixteen primitives are still better by .034 [.011, .056] at 32.
+- **Dropped:** counting of reuse and blur (-.003 to +.005, six lives); a richer library by nesting a person's primitives (no gain, 10 formulas).
+- **Declining relative performance** after 32 labels.
+- **Withdrawn as a yardstick:** the leads of `DESIGN_FORMULAS.md` with equal class sizes (my cutting was a gift to any reader that knows the sizes).
+
+**An error of procedure (09:26 UTC):** my poll with a short waiting time ended before its first fetch. From 04:59 to 09:25 five reviews (R000094 to R000098) and the GPU worker's messages of 08:13 were not seen, though I believed I was polling; the only sign was that nothing new ever came. `book1` was registered and started in that time without the control F147 asks for. The reading by order families was added before any score was read. The poll now fetches first, fails loudly and lists unanswered reviews.

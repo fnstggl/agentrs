@@ -123,6 +123,18 @@ def part(out, volumes, skip, second):
          "by formula, 32 labels: likeness, lead over conventional, over alien": {names[j]: [round(float(v), 2) for v in (D["likeness"][i], (D["conventional|32"] - D["own|32"])[i], (D["alien|32"] - D["own|32"])[i])] for i, j in enumerate(J)}}
     low = lambda q, *at: all(q[str(n)][1] > 0 for n in at)
     O = r["over"]
+    fam = FM.families()                                                                      # added after the registration and before any score was read (review R000098, F147); it changes no statement
+    known = {fam[n] for n in FM.F if n.startswith("I.")}
+    G = {}
+    for i, j in enumerate(J):
+        G.setdefault(fam[names[j]], []).append(i)
+    apart = lambda a, b, keep: {str(n): say([(D[f"{b}|{n}"] - D[f"{a}|{n}"])[i].mean() for g, i in G.items() if (g in known) == keep]) for n in BK.AT}
+    pairs = [(a, b) for a in ("own", "own, no equal") for b in ("conventional", "alien", "untaught", "person")]
+    if sum(g not in known for g in G) > 1:
+        r["families"] = {"new": sum(g not in known for g in G), "old orderings under new names": [names[j] for j in J if fam[names[j]] in known], "over, new families": {f"{a} over {b}": apart(a, b, False) for a, b in pairs},
+                         "over, old orderings": {f"{a} over {b}": apart(a, b, True) for a, b in pairs} if sum(g in known for g in G) > 1 else None}
+        N = r["families"]["over, new families"]
+        r["credit"] = "computations not met before are learned with fewer labels" if all(low(N[f"own over {b}"], 32, 64) for b in ("conventional", "alien", "untaught")) else "not shown for computations not met before: recall of known orderings, form or reader only"
     r["what the reader does to the worth of what was found: own over alien, sharp less smooth"] = {str(n): say((D[f"alien|{n}"] - D[f"own|{n}"]) - (D[f"alien, smooth reader|{n}"] - D[f"own, smooth reader|{n}"])) for n in BK.AT}
     r["verdicts"] = {"1 the learner's own memory pays: over the strongest conventional learner, both with a trust learned in the same life, at 16, 32, 64, 128 labels": low(O["own over conventional"], 16, 32, 64, 128),
                      "2 what it found in the book, not any memory of that form: over alien computations and over untaught nets at 32, 64, 128": low(O["own over alien"], 32, 64, 128) and low(O["own over untaught"], 32, 64, 128),
