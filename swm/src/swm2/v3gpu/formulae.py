@@ -302,6 +302,11 @@ def grown(Q, L, columns, table, g):
     return torch.where((whole & ~deep)[:, None], p, 0), whole & ~deep
 
 
+def locked(P, l):
+    """Chances [B, n, m, k] of n programs at rows without labels, log weights [B, n] -> the one program of every problem that loses least if the whole belief is right (the CPU worker's rule, single.py)"""
+    return torch.einsum("bmk,bnmk->bn", torch.einsum("bn,bnmk->bmk", l.exp(), P), P.clamp(min=1e-4).log()).argmax(1)
+
+
 def severed(p):
     """Every program that comes from cutting ONE connection of p (a list of words): a two-place operation loses one argument and passes the other on"""
     p, st, out = [w for w in p if w > 0], [], []
@@ -516,7 +521,7 @@ class Search:
                     e.append(e_), P.append(P_)
             e, P = torch.cat(e), torch.cat(P)
         e = torch.where(fine, e + self.prior(q, self.columns[which], which), -1e9).view(self.B, n)
-        l = torch.log_softmax(e, 1)
+        l, self.values, self.programs = torch.log_softmax(e, 1), both[:, a:a + m].view(self.B, n, m), p
         self.single = P.view(self.B, n, m, self.k)[torch.arange(self.B, device="cuda"), l.argmax(1)]      # the forecast of the one best program: what is deployed as a single artifact
         if apart:                                                                            # what every program foretells, [B, n, m, k], and its log weight
             return P.view(self.B, n, m, self.k), l

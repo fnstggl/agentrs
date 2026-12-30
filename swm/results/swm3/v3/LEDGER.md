@@ -2032,3 +2032,18 @@ Work is short at 64 and at 256 labels. At 32 the evidence, not the search, sets 
 - **Rule:** the claim "revises from its failures" needs the lower 95% bound (over families of orderings, not formulas) above 0 at both fits against the blind writer, the swapped failures, ordinary search AND the restart, a loss when one connection of the program is cut, and the same loss when it is restored. Over ordinary search and restart only: a learned *proposer*, no word about failures. Not over ordinary search: the writer is dropped as it is. Mixtures are reported and not credited. The CPU worker's library as a rival (F151) joins when its arrays are here; before that no invention is claimed.
 - **What stays mine, not learned:** the language, its constants, the evidence, the buying rule, the lessons.
 - **My expectation:** better than ordinary search at 64 labels per program written, unclear per second; I give the claim about failures one chance in four.
+
+*F144 and F146, closed on my side (`crossfit.py run ... order=reverse`, 10:28 UTC 2026-12-30):* the whole crossed test again, arms in opposite order, the common state charged once and every fork by its own meter. All 23 stored tensors that both runs have (rows, forecasts before the replies, beliefs, choices, all sixteen fits) are equal to the bit, so the table and its reading above stand: **on known kinds buying by chance stays.** Bill in million values of operations a problem: common state 2.04; buying 1.98 where rivals are asked, .01 by chance; reading again 3.6 to 3.8. New beside it: a graph found again at 32 labels beats the one locked at 24 with the same fit by +.042 [.009, .075]. Whole graphs, masks, forecasts and bills: `practice_twins/pd1_crossfit.npz` with the opened practice packet, for the CPU worker's own replay.
+
+*Round 55, outcome (`screen.py search`, 256 labels, 16 pairs of 8 histories, finder `fa` after 4,000 steps, practice, 10:30 UTC):*
+
+| Starts : later moves | belief | one graph | true place | solved |
+| --- | --- | --- | --- | --- |
+| uniform | .523 | .509 | .528 | .53 |
+| flat : flat (my reweighed start) | .492 | .490 | .549 | .56 |
+| finder : flat | .472 | .481 | .668 | .66 |
+| finder : finder | .460 | .466 | .671 | .69 |
+
+- Finder start over uniform: belief +.051 [-.005, .106], one graph +.028 [-.023, .078]; over flat:flat +.020 [-.022, .062]. **(a) fails its rule, the finder is dropped** as written: no screen, no ladder, no blind twin. What the table shows beside it: places are found more often (.67 against .55), and that is worth little loss, because other places foretell almost as well. *Limit:* 8 histories; the rule asked for a gain that shows there.
+
+*Round 57, training, changed at step 1,000 for both writers alike, before either met a formula (10:42 UTC):* at 1,000 steps neither uses the rows yet (loss 2.5 to 2.6 a symbol, about what the language alone gives). From here lessons with 64 rows are heard most (.4; 16: .1, 32: .25, 128: .2, 256: .05) and laws come short first (weights exp(-.2 per symbol) to step 3,000, -.1 to 5,000, -.05 after). Lengths of lesson laws at the end: quartiles 7, 9, 13 symbols; practice formulas 7, 10, 13. *Checkpoint named now:* if at step 3,000 the loss with another problem's rows is not at least .1 a symbol worse than with the own rows, a writer of whole programs is out of reach of this card's time, and the mechanism changes to a learned choice of single changes, taught by what the search itself tries and keeps.

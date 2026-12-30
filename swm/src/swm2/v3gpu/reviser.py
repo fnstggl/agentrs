@@ -265,7 +265,7 @@ def tilted(table, by):
 class Dreams:
     """Programs from a prior, equal functions (up to names of columns and turning round) kept once, in their likeliest writing; problems made of them"""
 
-    def __init__(self, habit, g, many=2 ** 18, columns=9, tilt=1.4):
+    def __init__(self, habit, g, many=2 ** 18, columns=9, tilt=1.4, short=0.):
         """habit: a formulae.Habit (without experience: the plain prior); ``tilt``: two-place operations this much likelier while dreaming, so that sizes spread over all that can be written (the prior itself makes mostly tiny ones)"""
         self.g, lots = g, []
         X = 1 + 4 * torch.rand(1, 64, FM.MOST, device="cuda", generator=torch.Generator("cuda").manual_seed(77))
@@ -287,6 +287,7 @@ class Dreams:
         count = torch.bincount(first.cumsum(0) - 1)
         self.p, self.k, self.weight = p[o][first], k[o][first], count.float().sqrt()
         self.weight = torch.where(self.k == 1, self.weight * .25, self.weight)               # one column alone is an easy lesson
+        self.weight = self.weight * torch.exp(-short * (self.p > 0).sum(1))                  # short laws first while the net is young
         self.cum = self.weight.double().cumsum(0)
 
     def some(self, n):

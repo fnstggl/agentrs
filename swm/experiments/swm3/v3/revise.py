@@ -14,6 +14,7 @@ from swm2.v3gpu import contract, formulae as FM, records as RD, reviser as RE
 
 KEYS = ("X", "y", "d", "held", "t", "lo", "hi", "lp", "on")
 ROWS = (16, 32, 64, 128, 256)
+OFTEN = torch.tensor([.1, .25, .4, .2, .05])                                                   # from step 1,000 on: lessons where the fork of round 57 is locked are heard most; before, all alike
 cast = lambda: torch.autocast("cuda", dtype=torch.bfloat16)
 
 
@@ -92,9 +93,9 @@ def train(name, kw, say):
     while step < its and time.time() - t0 < limit:
         if D is None or step % 1000 == 0:
             D = None
-            D = RE.Dreams(prior, g, many=2 ** 20)
+            D = RE.Dreams(prior, g, many=2 ** 20, short=.2 if step < 3000 else .1 if step < 5000 else .05)      # the same order of difficulty for every net
             say(f"  {len(D.p)} functions, {seconds + time.time() - t0:.0f} s")
-        n, k = ROWS[int(torch.randint(len(ROWS), (1,), generator=turn))], 2 + int(torch.randint(4, (1,), generator=turn))
+        n, k = ROWS[int(torch.multinomial(OFTEN, 1, generator=turn))], 2 + int(torch.randint(4, (1,), generator=turn))
         lots = 4 if n < 256 else 8
         half = False
         P = D.problems(4 * B, n, k)                                                          # four steps' worth at a time
@@ -120,7 +121,7 @@ def train(name, kw, say):
             if step % each == 0:
                 own = {k_: v.clone() for k_, v in net.state_dict().items()}
                 net.load_state_dict(ema)
-                say(f"{step} {seconds + time.time() - t0:.0f} s  training {float(torch.stack(log[-each:]).mean()):.3f}  rows: loss a symbol, a program, law among 256 written, among 256 changed", look(net, V, torch.Generator('cuda').manual_seed(4)))
+                say(f"{step} {seconds + time.time() - t0:.0f} s  training {float(torch.stack(log[-each:]).mean()):.3f}  rows: loss a symbol, a program, law among 256 written, among 256 changed", {q: look(net, V, torch.Generator('cuda').manual_seed(3), S=16, exchanged=True)[q][0] for q in (64, 256)}, "(another problem's rows),", look(net, V, torch.Generator('cuda').manual_seed(4)))
                 net.load_state_dict(own)
                 torch.save(dict(net=own, ema=ema, opt=opt.state_dict(), step=step, seconds=seconds + time.time() - t0, set=set_, prior=kw.get("prior", "plain")), path)
     say("trained", step, round(seconds + time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")

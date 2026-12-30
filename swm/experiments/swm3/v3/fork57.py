@@ -86,7 +86,13 @@ def group(some, key, horizon, nets, seconds, share, million, write=512, heat=1.,
     taken = torch.zeros(Y.shape, device="cuda").scatter(1, j, 9.)
     more = torch.cat([j, (torch.rand(Y.shape, device="cuda", generator=g) + taken).topk(far - lock, 1, largest=False).indices], 1)      # further labels by chance, the same for all
     shown = RE.Guided(S, None, None).holds()
-    base = S.answer(Z, others=X)
+    free = X[:, -256:]                                                                       # inputs without labels: what the lock is chosen on, never the judge's questions
+
+    def deployed(A):
+        """-> chances of the mixture at the questions, values there, programs, number of the one that is locked"""
+        P, l = A.answer(torch.cat([free, Z], 1), others=X, apart=True)
+        return torch.einsum("bn,bnmk->bmk", l.exp(), P[:, :, 256:]), A.values[:, :, 256:], A.programs, FM.locked(P[:, :, :256], l)
+    base = deployed(S)
     for a in ARMS:
         if a == "graph from before":
             A, G, sec = before.fork(), None, seconds                                         # the same work without the last eight labels; its program is fitted on all rows like every other
@@ -102,16 +108,16 @@ def group(some, key, horizon, nets, seconds, share, million, write=512, heat=1.,
             A = FM.Search(at(X, j), at(Y, j), k, d, 7 * key + 1, **kw)
         lost_ = clock() - t
         spent, wrote = spend(A, G, sec * B / 12 - lost_, share)
-        F, v, prog, l = A.answer(Z, others=X)
+        F, v, prog, top = deployed(A)
         for i, p in enumerate(some):
-            q = [w for w in prog[i, int(l[i].argmax())].tolist() if w > 0]
+            q = [w for w in prog[i, int(top[i])].tolist() if w > 0]
             near, wide_ = (fitted([q] + FM.severed(q), p, r[i], Y[i, r[i]]) for r in (j, more))
             again = [fitted([q], p, r[i], Y[i, r[i]])[0][0] for r in (j, more)]
             out[p["name"], lock, a] = dict(one=(near[0][0], wide_[0][0]), cut=(near[0][1:], wide_[0][1:]), restored=again, chances=(near[1][0].half().cpu(), wide_[1][0].half().cpu()), mixture=float(PH.lost(F[i], p["yq"])),
-                                           program=q, text=FM.text(q), alike=float(PH.alike(v[i][l[i].argmax()][None], p["value"][PH.ROWS:])[0]), was_held=bool((shown[0][i] == torch.tensor(q + [0] * (RE.L - len(q)), device="cuda")).all(1).any()),
+                                           program=q, text=FM.text(q), alike=float(PH.alike(v[i][top[i]][None], p["value"][PH.ROWS:])[0]), was_held=bool((shown[0][i] == torch.tensor(q + [0] * (RE.L - len(q)), device="cuda")).all(1).any()),
                                            run=A.worked - run, written=G.written if G else 0, taken=G.taken if G else 0., spent=spent + lost_, wrote=wrote)
     for i, p in enumerate(some):
-        q = [w for w in base[2][i, int(base[3][i].argmax())].tolist() if w > 0]
+        q = [w for w in base[2][i, int(base[3][i])].tolist() if w > 0]
         out[p["name"], lock, "common state"] = dict(one=tuple(fitted([q], p, r[i], Y[i, r[i]])[0][0] for r in (j, more)), program=q, text=FM.text(q), rows=j[i].cpu(), more=more[i].cpu(), said=torch.cat(said, 1)[i].cpu(), held=shown[0][i].cpu(),
                                                     on=shown[-1][i].cpu(), seconds=common, told=tuple(float(PH.lost(FM.whole(p["t"][None, r[i]], Y[i, r[i]], k, p["t"][None, PH.ROWS:])[1][0], p["yq"])) for r in (j, more)), k=k, noise=p["noise"], d=p["d"])
     return out
