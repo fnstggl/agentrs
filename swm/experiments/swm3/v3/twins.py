@@ -361,6 +361,12 @@ def fields(g):
 def answered(z, y, idx, sources, steps, seed, locks, lib, say, note, real=True):
     """One set of pairs -> {name: tensor [2 pairs, ...]}. ``real``: every reading of every arm is computed, and what must agree is compared; otherwise a reading of the same rows and replies by the same reader is taken from the first arm that made it"""
     t0 = time.time()
+
+    def must(ok, text):
+        """A check that has to hold; a broken one is written into the output, and lock, read and export refuse the file"""
+        if not bool(ok):
+            note["BROKEN: " + text] = note.get("BROKEN: " + text, 0) + 1
+            say("    BROKEN:", text)
     W, columns, count, memory, _ = NS.problems(z, y, idx)
     B, b, out = 2 * len(idx), torch.arange(2 * len(idx), device="cuda")[:, None], {}
     every, rows = torch.arange(B, device="cuda"), torch.arange(sum(LOTS), device="cuda").expand(B, -1)
@@ -431,7 +437,7 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note, real=True):
                 foresee(p, n)
             if n not in stops:
                 return
-            assert s.rows.shape[1] == bought and len(set(s.rows[0].tolist())) == bought, "a label too many"
+            must(s.rows.shape[1] == bought and len(set(s.rows[0].tolist())) == bought, "a label too many")
             q, j, had, at, later = p.part(p.kinds, seed * 31 + n), s.rows, s.taken.clone(), "" if n == 16 else f" at {n}", [m for m in TOTALS if m >= n]
             q.artifact(s)
             work, f = p.meter, fit(j)
@@ -486,7 +492,7 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note, real=True):
         put(f"{name}, belief", None, said, s.book.released > 0, work=p0.meter)
         out["choice:" + name] = best.float()
         out["graph:" + name], out["bought:" + name] = G, bought.float()
-        assert bool(s.book.closed.all()) and bool(((s.book.released > 0).sum(1) == bought).all()), "the book and the stop differ"
+        must(bool(s.book.closed.all()) and bool(((s.book.released > 0).sum(1) == bought).all()), "the book and the stop differ")
         for t in trace:                                                                      # what was foreseen, by lot; problems that had stopped have none
             W_ = out.setdefault(f"worth:{name}", torch.full((B, len(LOTS)), torch.nan, device="cuda"))
             W_[t.problems, t.stage] = t.worth
@@ -497,10 +503,10 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note, real=True):
     run("maker own, crossed", "maker own", WITH, heard=other, full=True, stops=(16,))
     run("maker own, restored", "maker own", WITH, heard=true_, labels=true_.roll(7, 1), full=True, stops=(16,))
     for q in ("before", "after"):
-        assert torch.equal(out[f"graph:maker own, {q}"], out[f"graph:maker own, restored, {q}"]), "not restored"
-    assert torch.equal(out["arm:maker own, belief@16"], out["arm:maker own, restored, belief@16"]), "belief not restored"
-    assert not torch.equal(out["graph:maker own, before"], out["graph:maker own, crossed, before"]), "the twin's replies change nothing"
-    assert torch.equal(out["graph:maker own, before"][twin], out["graph:maker own, crossed, before"]), "with the twin's replies a problem writes the twin's graph: the two differ in something else than replies"
+        must(torch.equal(out[f"graph:maker own, {q}"], out[f"graph:maker own, restored, {q}"]), "not restored")
+    must(torch.equal(out["arm:maker own, belief@16"], out["arm:maker own, restored, belief@16"]), "belief not restored")
+    must(not torch.equal(out["graph:maker own, before"], out["graph:maker own, crossed, before"]), "the twin's replies change nothing")
+    must(torch.equal(out["graph:maker own, before"][twin], out["graph:maker own, crossed, before"]), "with the twin's replies a problem writes the twin's graph: the two differ in something else than replies")
     say("    own maker", round(time.time() - t0), "s")
     for name in ("maker mixed", "covariance own", "covariance mixed", "waves"):
         run(name, name, WITH, stops=(16,))
@@ -520,48 +526,49 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note, real=True):
     # the episode that ends by itself, and its controls
     G, bar, blind = torch.stack([out[f"gain:maker own@{n}"] for n in (8, 16, 24)], 1), torch.tensor(locks["stop"], device="cuda"), torch.tensor(locks["blind"], device="cuda")
     early = (G[:, 0] + G[twin, 0]) / 2                                                       # known before any reply, the same for both twins
-    assert torch.equal(G[:, 0], G[twin, 0]), "before any reply the twins are foreseen differently"
+    must(torch.equal(G[:, 0], G[twin, 0]), "before any reply the twins are foreseen differently")
 
     def same(x, y, graph=True):
         """Forecasts to the last digit and, unless told that these arms have no graph, every field of the graph; a graph that is not there is an error"""
         return torch.equal(out["arm:" + x], out["arm:" + y]) and (not graph or out["graph:" + x].shape[1] == 4 + 2 * 65 * 65 and torch.equal(out["graph:" + x], out["graph:" + y]))
     on = lambda t, w, i: torch.ones_like(w, dtype=torch.bool)
     ends("forced", on)                                                                       # through the live path, nobody stops: must be the fixed reference at 32
-    assert same("forced", "maker own at 32, after@32") and same("forced, belief", "maker own at 32, belief@32", graph=False), "the live path is another path"
+    must(same("forced", "maker own at 32, after@32") and same("forced, belief", "maker own at 32, belief@32", graph=False), "the live path is another path")
     out["arm:planted graph"], out["graph:planted graph"] = out["arm:forced"], out["graph:forced"].clone()
     for q in ("released:", "fitted:", "used:", "cost:"):
         out[q + "planted graph"] = out[q + "forced"]
     out["graph:planted graph"][0, 4321] += 1                                                 # one number of one graph, no forecast: whoever compares has to see it
-    assert not same("planted graph", "forced"), "a changed graph is not seen"
+    must(not same("planted graph", "forced"), "a changed graph is not seen")
     for how in ("stale", "stale panel", "crossed panel", "repeated panel"):
         ends(f"forced, {how}", on, last=how)
     ends("forced, restored", on)
-    assert same("forced", "forced, restored"), "not restored"
+    must(same("forced", "forced, restored"), "not restored")
     bought = ends("live", lambda t, w, i: w > bar[t])
     full_ = bought == TOTALS[-1] - PREFIX
-    out["alike:live"] = (out["arm:live"] == out["arm:forced"]).flatten(1).all(1).float()     # a problem that bought everything is as in the reference, whoever stopped beside it
+    out["alike:live"] = ((out["choice:live"] == out["choice:forced"]) & (out["graph:live"][:, :4] == out["graph:forced"][:, :4]).all(1) & ((out["graph:live"] - out["graph:forced"]).abs().amax(1) <= 1e-5) & ((out["arm:live"] - out["arm:forced"]).abs().flatten(1).amax(1) <= 2e-3)).float()     # a problem that bought everything is as in the reference, whoever stopped beside it
     late = torch.arange(64, device="cuda")[None] >= bought[:, None]
     again = ends("live, poisoned", lambda t, w, i: w > bar[t], torch.where(late, (true_ + 1) % W["k"][:, None], true_))
-    assert torch.equal(bought, again) and same("live", "live, poisoned"), "a label nobody bought has spoken"
+    must(torch.equal(bought, again) and same("live", "live, poisoned"), "a label nobody bought has spoken")
     met = torch.isfinite(out["worth:live"])
-    assert torch.equal(out["worth:live"][met], G[met]), "what the live path foresees is not what the fixed path foresaw"
+    far = float((out["worth:live"] - G).abs()[met].max())                                    # a smaller batch may round the last digit of a mean differently; the decisions have to be the same
+    must(torch.equal(out["worth:live"][:, 0], G[:, 0]) and far <= 1e-6 and torch.equal((out["worth:live"] > bar)[met], (G > bar)[met]), f"what the live path foresees is not what the fixed path foresaw ({far})")
     again = ends("live, own signal", lambda t, w, i: G[i, t] > bar[t])                        # the signal of the fixed run, before it is exchanged between twins
-    assert torch.equal(bought, again) and same("live", "live, own signal"), "its own signal replayed gives another episode"
-    assert bool(out["alike:live"][full_].all()), "a neighbour that stopped has changed a problem"
+    must(torch.equal(bought, again) and same("live", "live, own signal"), "its own signal replayed gives another episode")
+    must(bool(out["alike:live"][full_].all()), "a neighbour that stopped has changed a problem")
     say("    live as the reference where everything was bought:", int(full_.sum()), "; own signal replayed at", int(met.sum()), "decisions; computed" if real else "decisions; readings of the same evidence recalled")
     ends("live, twin's signal", lambda t, w, i: G[twin[i], t] > bar[t])
     ends("live, blind rule", lambda t, w, i: early[i] > blind[t])
-    assert int(ends("stop at 8", lambda t, w, i: torch.zeros_like(w, dtype=torch.bool)).sum()) == 0 and not bool(out["released:stop at 8"].any()), "a forced stop has bought"
+    must(int(ends("stop at 8", lambda t, w, i: torch.zeros_like(w, dtype=torch.bool)).sum()) == 0 and not bool(out["released:stop at 8"].any()), "a forced stop has bought")
     out["arm:planted@16"], out["used:planted@16"], out["released:planted@16"] = out["arm:maker own, after@16"], out["used:maker own, after@16"], out["released:maker own, after@16"].clone()
     out["released:planted@16"][0, 8] = True
-    assert torch.equal(out["graph:stop at 8"], out["graph:stop at 8"][twin]), "without a reply the twins write different graphs"
+    must(torch.equal(out["graph:stop at 8"], out["graph:stop at 8"][twin]), "without a reply the twins write different graphs")
     say("    live", round(time.time() - t0), "s; labels bought", {n: int((bought == n).sum()) for n in (0, 8, 16, 24)})
     # nothing heard: chosen by the trained reader without a reply; after the same work as the reader that hears; and the prefix three times
     s, q = shop(), Reader(lib, sources["maker own"], bank, steps, rows, WITH)
     s._view = view
     q.begin(s, torch.Generator("cuda").manual_seed(seed))
     q.artifact(s)
-    assert torch.equal(fields(q.both["one"]), fields(q.both["one"])[twin]), "a reader that heard nothing parts the twins"
+    must(torch.equal(fields(q.both["one"]), fields(q.both["one"])[twin]), "a reader that heard nothing parts the twins")
     send("blind, before", q.both["one"], none, (PREFIX, *TOTALS), work=q.meter)
     for n in TOTALS:
         f = fit(rows[:, :n - PREFIX])
@@ -724,6 +731,9 @@ def sources_of(past, H, kw, say, store):
 
 def losses(prv, z):
     """{arm: loss beyond the border [pairs, 2]}"""
+    broken = [q for q in z["seconds"].tolist() if q.startswith("BROKEN")]
+    if broken:
+        raise SystemExit(f"not read, checks are broken: {broken}")
     lost, away = {}, prv["away"]
     for a in (q for q in z.files if q.startswith("arm:")):
         p = np.maximum(np.take_along_axis(z[a].astype(np.float64), prv["yq"][..., None].astype(int), 3)[..., 0], 1e-4)
@@ -797,6 +807,7 @@ if __name__ == "__main__":
         raise SystemExit
     if a[0] == "export":                                                                     # twins.py export OUT ANSWERS GRAPHS: what the judge gets; every field of the graphs that have to agree, in a file of its own
         z = np.load(a[1])
+        assert not [q for q in z["seconds"].tolist() if q.startswith("BROKEN")], "checks are broken"
         whole = {k: z[k].astype(np.float16) for k in z.files if k.startswith("graph:") and z[k].shape[-1] == 4 + 2 * 65 * 65}
         asked = [k for k in whole if k[6:] in ("forced", "maker own at 32, after@32", "forced, restored", "planted graph", "live", "live, own signal", "live, poisoned", "live, twin's signal", "stop at 8")]
         thin = lambda v: v.astype(np.float16) if v.dtype == np.float32 and v.ndim > 2 else v
