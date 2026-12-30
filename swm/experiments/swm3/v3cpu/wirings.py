@@ -1,0 +1,119 @@
+"""Same parts, wired otherwise (R000102/F154; practice, volume I and the reviewer's own example, everything open): a law f(x_1 .. x_m) and its twin f(x_p(1) .. x_p(m)) on the same rows with the same inputs, the same number of operations, the same borders,
+names and noise. The first eight labels are the same for both, so only later rows can say which wiring it is. Null pairs: an order of the inputs that changes nothing.
+  wirings.py draw OUT.npz [KEY]
+  wirings.py run OUT.npz BANK.pt RESULT.npz      my learner: one graph locked at 8 or at 16 labels, read with 16 and 32
+  wirings.py read OUT.npz RESULT.npz
+File: names, family, order [pairs, m] (-1 beyond), null, k, d; X [pairs, 512, 10], Z [pairs, 512, 10] standardized by the pool (0 beyond d), y, yq [pairs, 2, rows], value, valueq (hidden number of either twin, for the judge); at [pairs, 9] columns that matter.
+Rows of the pool are in natural order after the first eight; a learner opens y one paid row at a time."""
+import itertools
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "src"), HERE]
+from scipy.stats import norm                                                                 # noqa: E402
+
+from swm2.investigation import sources as S                                                  # noqa: E402
+from swm2.v3cpu import formulas as FM                                                        # noqa: E402
+
+FIRST, POOL, ASK, WIDE = 8, 512, 512, 10
+GIVEN = {"R102": (4, lambda a, b, c, d: (a - b) * (c - d))}
+z = lambda v: (lambda q: (q - q.mean()) / q.std())(np.argsort(np.argsort(v)).astype(float))
+
+
+def orders(f, m, rows=1500):
+    """All orders of the inputs -> [(likeness of the two rankings, order)]"""
+    U = np.random.default_rng(3).uniform(1, 5, (rows, m))
+    v, r = z(f(*U.T)), np.random.default_rng(4)
+    P = list(itertools.permutations(range(m))) if m <= 5 else [tuple(r.permutation(m).tolist()) for _ in range(150)]
+    return [(float((v * z(f(*U[:, list(p)].T))).mean()), p) for p in P if p != tuple(range(m))]
+
+
+def pair(f, m, p, key):
+    r = S.rng("v3 wirings", *key)
+    d, k, noise = m + int(r.integers(2, WIDE - m + 1)) if m < 8 else WIDE, int(r.integers(2, 5)), float(r.choice((0., .1)))
+    at, e = r.permutation(d)[:m], None
+    X = r.uniform(1, 5, (POOL + ASK + 8000, d))
+    V = np.stack([f(*X[:, at].T), f(*X[:, at[list(p)]].T)])
+    o = np.sort(V[0, POOL + ASK:])                                                           # the inputs are drawn alike, so both numbers are spread alike
+    T = norm.ppf(np.clip((np.searchsorted(o, V) + .5) / (len(o) + 1), 1e-4, 1 - 1e-4))
+    e = noise * r.normal(0, 1, V.shape[1])
+    share = 1 / 12 + (1 - k / 12) * r.dirichlet(np.full(k, 1.5))
+    y = r.permutation(k)[np.searchsorted(np.quantile(T[0, POOL + ASK:] + noise * r.normal(0, 1, 8000), np.cumsum(share)[:-1]), T + e)]
+    same = np.flatnonzero(y[0, :POOL] == y[1, :POOL])[:FIRST]                                # eight rows on which both agree go first
+    rows = np.r_[same, np.setdiff1d(np.arange(POOL), same), np.arange(POOL, POOL + ASK)]
+    X, y, T = X[rows], y[:, rows], T[:, rows]
+    U = np.zeros((POOL + ASK, WIDE), np.float32)
+    U[:, :d] = (X - X[:POOL].mean(0)) / X[:POOL].std(0)
+    return U, y, T, k, d, at
+
+
+def draw(out, key="wire1"):
+    fam, L = FM.families(), {n: FM.F[n] for n in FM.F if n.startswith("I.") and FM.F[n][0] >= 3} | GIVEN
+    keep = {q: [] for q in ("names", "family", "order", "null", "k", "d", "X", "Z", "y", "yq", "value", "valueq", "at", "likeness")}
+    pad = lambda v: np.r_[np.asarray(v, int), np.full(9 - len(v), -1)]
+    for n, (m, f) in L.items():
+        O = orders(f, m)
+        for null in (False, True):
+            C = [q for q in O if q[0] > .99999] if null else sorted(O, key=lambda q: abs(q[0]))[:1]
+            if not C or (not null and abs(C[0][0]) > .6):
+                continue
+            like, p = C[S.rng("v3 wirings", key, n, "null").integers(len(C))] if null else C[0]
+            U, y, T, k, d, at = pair(f, m, p, (key, n, null))
+            for q, v in dict(names=n, family=fam.get(n, n), order=pad(p), null=null, k=k, d=d, X=U[:POOL], Z=U[POOL:], y=y[:, :POOL], yq=y[:, POOL:], value=T[:, :POOL].astype(np.float32), valueq=T[:, POOL:].astype(np.float32), at=pad(at), likeness=like).items():
+                keep[q].append(v)
+    small = lambda v: v.astype(np.float16) if v.dtype.kind == "f" and v.ndim > 1 else v.astype(np.int16) if v.dtype.kind == "i" else v
+    np.savez_compressed(out, **{q: small(np.array(v)) for q, v in keep.items()})
+    print(len(keep["names"]), "pairs,", sum(keep["null"]), "of them null;", len(set(keep["family"])), "families; likeness of the wirings, median", round(float(np.median([l for l, o in zip(keep["likeness"], keep["null"]) if not o])), 2),
+          "| labels that differ in the pool", round(float(np.mean([(y[0] != y[1]).mean() for y, o in zip(keep["y"], keep["null"]) if not o])), 2))
+
+
+def run(pub, bank, out):
+    import torch
+    from swm2.v3cpu import book as BK, single as SI, sums as SU
+    torch.set_num_threads(1)
+    Z, B, R = dict(np.load(pub, allow_pickle=False)), torch.load(bank, weights_only=False), {}
+    fam = FM.families()
+    for i, n in enumerate(Z["names"].tolist()):
+        d, k = int(Z["d"][i]), int(Z["k"][i])
+        U, A = Z["X"][i, :, :d].astype(np.float32), Z["Z"][i, :, :d].astype(np.float32)
+        for t in range(2):
+            y, yq, truth = Z["y"][i, t], Z["yq"][i, t], Z["valueq"][i]
+            far = Z["yq"][i, 0] != Z["yq"][i, 1]                                             # rows on which the wirings answer otherwise
+            for q in ("own", "alien", "person", "plain sums"):
+                items = BK.person() if q == "person" else {} if q == "plain sums" else {b: v for b, v in B[q].items() if fam[b] != fam.get(n, n)}
+                lang = SU.person() if q == "person" else SU.plain() if q == "plain sums" else SU.language(items)
+                for m in (8, 16):
+                    M = SI.Mind(items, lang, U[:m], y[:m], k, seed=i)
+                    h = M.lock(M.search(), U[256:])
+                    P, v = M.reading(h, U[:32], y, A, (8, 16, 32)), M.number(h, A).numpy()
+                    lo = -np.log(np.maximum(P[:, np.arange(ASK), yq], 1e-4))
+                    for a, l in zip((8, 16, 32), lo):
+                        for s, w in (("all", np.ones(ASK, bool)), ("telling", far)):
+                            R.setdefault(f"{q}, locked at {m}|{a}|{s}", []).append(l[w].mean() if w.any() else np.nan)
+                    R.setdefault(f"{q}, locked at {m}|like own", []).append(abs((z(v) * z(truth[t])).mean()))
+                    R.setdefault(f"{q}, locked at {m}|like twin", []).append(abs((z(v) * z(truth[1 - t])).mean()))
+        if i % 5 == 4:
+            print(i + 1, {q: round(float(np.nanmean(v)), 3) for q, v in R.items() if q.endswith("16|all") or q.endswith("like own")}, flush=True)
+        np.savez(out, **{q: np.array(v).reshape(-1, 2) for q, v in R.items()})
+
+
+def read(pub, res):
+    from swm2.v3cpu import revise as RV
+    Z, R = np.load(pub, allow_pickle=False), dict(np.load(res))
+    null, fam = Z["null"][:len(next(iter(R.values())))], Z["family"]
+    say = lambda d: "%+.3f [%.3f, %.3f]" % tuple(RV.interval(np.array([np.nanmean(d[fam[:len(d)] == f]) for f in dict.fromkeys(fam[:len(d)]) if np.isfinite(d[fam[:len(d)] == f]).any()])))
+    for name, w in (("wired otherwise", ~null), ("null", null)):
+        put = lambda q: np.where(w, R[q].mean(1), np.nan)
+        print(f"\n{name}: {int(w.sum())} pairs")
+        for q in dict.fromkeys(a.split(", locked")[0] for a in R):
+            print(f"{q:11s}", {m: [round(float(np.nanmean(put(f"{q}, locked at {m}|{a}|all"))), 3) for a in (8, 16, 32)] for m in (8, 16)}, "| eight more labels change the graph for the better, read with 16 and 32:", *(say(put(f"{q}, locked at 8|{a}|all") - put(f"{q}, locked at 16|{a}|all")) for a in (16, 32)),
+                  "| nearer to its own wiring than to the twin's:", *(f"{100 * np.nanmean(np.where(w[:, None], R[f'{q}, locked at {m}|like own'] > R[f'{q}, locked at {m}|like twin'] + 1e-9, np.nan)):.0f}% at {m}" for m in (8, 16)))
+        for q in ("alien", "person", "plain sums"):
+            print("own over", q, *(say(put(f"{q}, locked at 16|{a}|all") - put(f"own, locked at 16|{a}|all")) for a in (16, 32)))
+
+
+if __name__ == "__main__":
+    {"draw": draw, "run": run, "read": read}[sys.argv[1]](*sys.argv[2:])

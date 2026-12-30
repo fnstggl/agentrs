@@ -71,7 +71,7 @@ class Language:
         """splits: what ``split`` said of every stored computation. Scales: centres of the shapes met (k-means, every computation has one voice), then counts"""
         S = [(p, w) for told, p, w in splits if told > least]
         if not S:
-            return cls(KNOTS[None] / 1.0)
+            return plain()
         Q, v, use = torch.cat([p[w.abs() > .1] for p, w in S]), torch.cat([torch.full((int((w.abs() > .1).sum()),), 1 / max(int((w.abs() > .1).sum()), 1)) for _, w in S]), None
         g = torch.Generator().manual_seed(seed)
         best = None
@@ -95,6 +95,27 @@ class Language:
                         r = w[j] / w[i]
                         weight[int(((r.abs().log2() - W.abs().log2()).abs() + 9 * (torch.sign(r) != torch.sign(W))).argmin())] += 1 / (len(w) * (len(w) - 1))
         return cls(unit(C)[0], use.numpy(), weight, length)
+
+
+def plain():
+    """The form alone: columns as they are, everything equally usual"""
+    return Language(unit(KNOTS[None] * 1.)[0])
+
+
+def person():
+    """Four scales a person would write down (inputs back in their range)"""
+    x = (3 + 2 / 3 ** .5 * KNOTS).clamp(.5, 5.7)
+    return Language(unit(torch.stack([torch.log(x), x, x ** 2, -1 / x]))[0])
+
+
+def language(items):
+    """What a memory {name: (computation, inputs)} says about scales; every computation is taken apart once"""
+    out = []
+    for f, m in items.values():
+        if getattr(f, "apart", None) is None:
+            f.apart = split(f, m)
+        out.append(f.apart)
+    return Language.learned(out)
 
 
 class Sums:

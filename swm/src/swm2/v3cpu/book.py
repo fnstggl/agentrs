@@ -7,7 +7,7 @@ import zlib
 import numpy as np
 import torch
 
-from . import edits as ED, formulas as FM, panel as PA, reader as RD, readers as RE, rivals, sharp as SP, sharpen as SH, values as VA
+from . import edits as ED, formulas as FM, panel as PA, reader as RD, readers as RE, rivals, sharp as SP, sharpen as SH, single as SI, sums as SU, values as VA
 
 AT, LABELS, OWN, JUDGE = (16, 24, 32, 64, 128), 1024, slice(512, 1024), slice(1024, 1536)
 MOST = {16: 999, 24: 999, 32: 999, 64: 40, 128: 24}                                          # items looked at again when there are more labels
@@ -50,10 +50,11 @@ class Trust:
 class Belief:
     """What one memory says about one problem as labels come. ``reader`` "sharp": the exact chance of the labels (``sharp.py``); "smooth": a smooth surface over the number (``edits.py``).
     Every part of the memory (an arm) has its own shortlist, starts and bill: what else is asked in the same run changes nothing (R000099/F150). A computation dropped earlier ranks behind all that were looked at with more labels: a score from fewer
-    labels is always higher and says nothing against them"""
+    labels is always higher and says nothing against them. ``speak``: items of a part -> what it says about scales (``sums.Language``) or nothing: then sums stand beside the whole computations under the same belief"""
 
-    def __init__(self, items, U, y, k, habit, seed, ask, reader="sharp", blur=None):
+    def __init__(self, items, U, y, k, habit, seed, ask, reader="sharp", blur=None, speak=None):
         self.items, self.U, self.y, self.k, self.habit, self.seed, self.ask, self.reader, self.blur, self.found, self.blurs, self.tried = items, U, y, k, habit, seed, ask, reader, blur, {}, {}, {}
+        self.speak, self.said = speak if reader == "sharp" else None, {}
 
     def forecast(self, n, parts):
         """parts {name: items it may use} -> {part: (probabilities at the rows asked, hypotheses)}; None where a part is empty"""
@@ -72,6 +73,14 @@ class Belief:
             old.update({q: (n, H) for q, H in new.items()})
             H = ED.merged(new) if new else None
             self.tried[name, n] = len(short)
+            if H and self.speak:
+                lang, start = self.said.get(name) or (self.speak({q: self.items[q] for q in p}), ())
+                M = SI.Mind.of(R, lang)
+                all_ = M.search(H, start)
+                self.said[name] = lang, tuple(h[1] for _, h in all_ if h[0] == "sum")[:12]
+                w, P = M.forecasts(all_, self.ask)
+                out[name] = np.einsum("h,hrk->rk", w, P), H
+                continue
             out[name] = (R.answer(H, self.ask), H) if H else None
             if H and self.reader == "sharp":
                 self.blurs[name] = R.blurs
@@ -111,18 +120,21 @@ def bottleneck(U, y, k, A, members=8, width=32, steps=400, lr=2e-2, seed=0):
 
 
 def ordinary(U, y, k, n, A):
-    """The strongest conventional learner in five parts: nets, the tuned mixture, boosted trees, forest and kernel, and nets with one number before the classes -> [5, rows, k]"""
-    return np.stack([RD.networks(U[:n], y[:n], k, A), rivals.forecast(U[:n], y[:n], k, A, PA.chosen("mech", 128 if n >= 128 else 32)[0]), RD.boosted(U[:n], y[:n], k, A), SH.readout(U[:n], y[:n], k, A), bottleneck(U[:n], y[:n], k, A)])
+    """The strongest conventional learner in six parts: nets, the tuned mixture, boosted trees, forest and kernel, nets with one number before the classes, and weighted sums of a few plain columns under the exact chance of the labels
+    (the form of the learner's own sums with nothing learned in it) -> [6, rows, k]"""
+    M = SI.Mind({}, SU.plain(), U[:n], y[:n], k)
+    w, P = M.forecasts(M.search(), A)
+    return np.stack([RD.networks(U[:n], y[:n], k, A), rivals.forecast(U[:n], y[:n], k, A, PA.chosen("mech", 128 if n >= 128 else 32)[0]), RD.boosted(U[:n], y[:n], k, A), SH.readout(U[:n], y[:n], k, A), bottleneck(U[:n], y[:n], k, A), np.einsum("h,hrk->rk", w, P)])
 
 
-PARTS = 5
+PARTS = 6
 
 
 class Life:
     """The memories, each with its habit and blur, and the trusts of one life. ``forecast`` a problem from its first labels, ``score`` it once the other labels are there, then ``store`` what is behind it"""
 
     def __init__(self, known, twins=(), counting=False):
-        """known {memory: items}; twins: "NAME, smooth reader" uses the memory NAME with the other reader. ``counting`` of reuse and blur gave nothing in six practice lives and is off"""
+        """known {memory: items}; twins: "NAME, smooth reader" uses the memory NAME with the other reader, "NAME, wholes" without sums. ``counting`` of reuse and blur gave nothing in six practice lives and is off"""
         self.know, self.trust = known, {}
         for q in twins:
             self.know[q] = known[q.split(",")[0]]
@@ -132,7 +144,7 @@ class Life:
     def forecast(self, U, y, k, ask, parts=None, seed=0, at=AT, also=()):
         """U rows in units of the rows seen, y labels (only the first ``at`` are read), ask: rows asked. parts {memory: {name: items}} -> yields n, {arm: [forecasters, rows, k] or None}, {arm: hypotheses}, seconds; ``also``: arms reported when empty"""
         parts = {a: (parts or {}).get(a) or {a: set(v)} for a, v in self.know.items() if v}
-        belief = {a: Belief(self.know[a], U, y, k, self.habit[a], seed, ask, "smooth" if "smooth" in a else "sharp", self.blur[a]) for a in parts}
+        belief = {a: Belief(self.know[a], U, y, k, self.habit[a], seed, ask, "smooth" if "smooth" in a else "sharp", self.blur[a], None if "wholes" in a else (lambda _: SU.person()) if a == "person" else SU.language) for a in parts}
         for n in at:
             O = ordinary(U, y, k, n, ask)
             arms, tops, sec = {"conventional": np.concatenate([O, soft(O.mean(0))[None]])}, {}, {}
