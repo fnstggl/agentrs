@@ -1,0 +1,77 @@
+--- a/swm/experiments/swm3/v3/twins.py
++++ b/swm/experiments/swm3/v3/twins.py
+@@ -117,6 +117,7 @@
+ 
+     def __init__(self, lib, source, memory, steps, given, kinds, pool=16384, wide=256):
+         super().__init__(lib, memory, steps, given, kinds=kinds, pool=pool, wide=wide)
++        self.persist = False  # opt-in for a NEW practice run only
+         self.source, self.size = source, 40 if source is None else source.D if isinstance(source, Spans) else source.z + 1
+         self.meter, self.target = None, None                                                 # [all problems] values of operations computed; what a deaf reader has to spend as well
+         self.spend, self.key, self.awake = None, None, None                                  # chance is keyed by this number, the labels heard and the step; [B] who still moves
+@@ -124,6 +125,9 @@
+ 
+     def begin(self, shop, rng):
+         super().begin(shop, rng)
++        self.advanced = None
++        if self.persist and (self.notes is not None or self.spend is not None or self.target is not None):
++            raise ValueError("persistent trajectories cannot borrow cached cold readings")
+         if self.meter is None:
+             self.meter = torch.zeros(self.B, device="cuda")
+         self.who = getattr(shop, "at", torch.arange(self.B, device="cuda"))
+@@ -134,6 +138,7 @@
+             before = self.meter.clone()
+             with Lanes(self.who, len(self.meter)):
+                 super().believe()
++            self.advanced = self.y.shape[1]
+             if self.notes is not None:
+                 at = torch.full((len(self.meter),), -1, device="cuda")
+                 at[self.who] = torch.arange(self.B, device="cuda")
+@@ -203,11 +208,25 @@
+         B, K, r, new, g = self.B, self.wide, torch.arange(self.B, device="cuda")[:, None], [q for q in (0, 1) if not kind[q]], self.g
+         keyed = lambda t: self.chance(kind, again, t)
+         keyed(0)
+-        draw = lambda q, n: self.stored(n) if kind[q] else (self.lists(n), torch.full((B, n), -1, device="cuda"))
+-        p, fs, ids = self.somewhere(self.pool), *map(list, zip(draw(0, self.pool), draw(1, self.pool)))
++        # Bridge from the preceding posterior, including both operation codes and
++        # input bindings. Resampling sees only incremental evidence. Mutation must
++        # still preserve the joint target for ALL observations heard so far.
++        first = 0
++        old_ev = None
++        if self.persist:
++            if self.advanced is None or self.advanced >= self.y.shape[1] or again:
++                raise ValueError("missing prefix or invalid continuation")
++            first = self.advanced
++            (p, f0, f1, where), old_ev = self.halves[self.kinds.index(kind)]
++            fs, ids = [f0, f1], list(where.unbind(-1))
++        else:
++            draw = lambda q, n: self.stored(n) if kind[q] else (self.lists(n), torch.full((B, n), -1, device="cuda"))
++            p, fs, ids = self.somewhere(self.pool), *map(list, zip(draw(0, self.pool), draw(1, self.pool)))
+         ev, step, had, rounds, stage = torch.zeros(B, device="cuda"), torch.zeros(B, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), self.steps // 10, 0
++        if old_ev is not None:
++            ev = old_ev.clone()
+         assert rounds >= 4, "at least 40 steps"
+-        each, keep = torch.cat([self.proofs(*(t[:, i:i + 1024] for t in (p, *fs))) for i in range(0, p.shape[1], 1024)], 1).sum(2), None
++        each, keep = torch.cat([self.proofs(*(t[:, i:i + 1024] for t in (p, *fs))) for i in range(0, p.shape[1], 1024)], 1)[:, :, first:].sum(2), None
+         eps, pick = torch.full((B,), .1, device="cuda"), lambda on, x, y: torch.where(on.view(-1, *(1,) * (x.ndim - 1)), x, y)
+         while bool((had < rounds).any()):
+             stage += 1
+@@ -230,7 +249,9 @@
+             p, fs, ids, was = p[r, i], [f[r, i] for f in fs], [d[r, i] for d in ids], None
+             was, full, eps0 = (p, *fs, *ids), step == 1, eps
+             self.awake = awake
+-            score = lambda p, *f: self.proofs(p, *f).sum(2) * step[:, None]
++            def score(p, *f):
++                logs = self.proofs(p, *f)
++                return logs[:, :, :first].sum(2) + logs[:, :, first:].sum(2) * step[:, None]
+             now = score(p, *fs)
+             if new:
+                 v, like = torch.stack([fs[q] for q in new], 2) if len(new) == 2 else fs[new[0]], lambda v: score(p, *(fs[q] if q not in new else (v[:, :, new.index(q)] if len(new) == 2 else v) for q in (0, 1)))
+@@ -249,7 +270,7 @@
+             for k, x in zip(keep, (p, *fs, torch.stack(ids, 2))):
+                 k[torch.arange(B, device="cuda"), slot] = pick(save, x, k[torch.arange(B, device="cuda"), slot])
+             had = had + (awake & full).long()
+-            each = self.proofs(p, *fs).sum(2) if bool((step < 1).any()) else each[:, :K]
++            each = self.proofs(p, *fs)[:, :, first:].sum(2) if bool((step < 1).any()) else each[:, :K]
+         self.awake, self.stages = None, stage
+         return tuple(k.flatten(1, 2) for k in keep), ev
+ 
