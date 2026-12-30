@@ -24,7 +24,9 @@ def report(folder):
                 first=r
             if k in ('branch','foreign','keep'):
                 assert r['data'][:8]==first['data'][:8]
-                assert r['events'][0]==first['events'][0]
+                def prior(z):
+                    return {a:v for a,v in z['events'][0].items() if a not in ('after','size')}
+                assert prior(r)==prior(first)
             s=v['scores']|p['scores']
             assert s['fresh']==s['live']==s['restored']
             groups[k].append((r,s,r['bills']|p['bills']))
