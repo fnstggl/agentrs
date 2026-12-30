@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "lab/pressure_read.py", line 117, in audit
+    r,n=replay(z,k,seed,d['jobs'][CROSS[k]] if k in CROSS else None)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/pressure_read.py", line 96, in replay
+    proofs[key]=(lag_length if k=='lag' else compare)(b,G,j,k,m,h,fn)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: lag_length() takes 6 positional arguments but 7 were given
