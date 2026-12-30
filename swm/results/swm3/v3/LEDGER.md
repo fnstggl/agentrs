@@ -2000,3 +2000,25 @@ Places and the stored inner operation GIVEN, eight-label state, same rows bought
 *Choosing rows among rival laws, outcome (`physics.py buy`, unknown class sizes, volume I, 5.1 million programs an arm, 09:28 UTC):* 32 labels .635 for both; 48 labels chance .524, disagreement .453, **+.071 [.013, .128]**; 64 labels .424 and .404, +.020 [-.025, .064]. Belief in the true computation .286 to .443 at 48, .430 to .562 at 64. **The rule asked for 64 labels and is not met.** Seen beside it: at 48 the first interval over 0 that any choice of rows has had in this program, but not the registered place; it gets one more draw of the problems, with 48 and 64 both named, before anything is built on it.
 
 *A fault of mine, 09:17:52 UTC:* a trial program read past the end of a small table (programs nested deeper than the stack, now refused where they are made); the assertion on the shared card also ended two other runs of mine, the reversed crossed test and the answer to NESTED2 (52 minutes, none of its answers stored or read). Both start again from the same frozen settings. The registered lineage was not touched. New indexing code runs on the processor first from now on.
+
+*Round 56, search work with unknown class sizes (`physics.py work`, volume I, 41 formulas, practice, 10:03 UTC 2026-12-30):*
+
+| Labels | 1 million programs | 10 million | told the value | 10 over 1 million | a better-scoring true law missed, of 41 |
+| --- | --- | --- | --- | --- | --- |
+| 32 | .655 | .603 | .268 | +.053 [-.006, .112] | 2, then 0 |
+| 64 | .471 | .377 | .232 | +.095 [.031, .159] | 12, then 5 |
+| 256 | .368 | .268 | .216 | +.100 [.043, .157] | 18, then 8 |
+
+Work is short at 64 and at 256 labels. At 32 the evidence, not the search, sets the limit: a better proposer has little to give there.
+
+*Choosing rows among rival laws, second draw of the problems (`physics.py buy`, key 2, 48 and 64 labels named before the run, 10:00 UTC):*
+
+| Labels | chance | disagreement | disagreement of the deaf | over chance | over the deaf |
+| --- | --- | --- | --- | --- | --- |
+| 48 | .426 | .330 | .380 | **+.095 [.036, .154]** | +.050 [.007, .092] |
+| 64 | .305 | .273 | .318 | +.033 [-.001, .066] | +.045 [.009, .081] |
+
+- **At 48 labels the choice holds on a second draw,** also over the control that chooses by programs which heard the same labels in another order. Both draws together, by formula: +.083 [.043, .123] at 48, +.026 [.001, .051] at 64. It is the first rule of buying that beat chance here, and it needs hypotheses that are rivals, not neighbours. *Limits:* practice formulas, the language is mine, the rule is textbook expected information and not learned.
+- *Rule fault known before the next use (F149):* this run merged programs of equal score, so some rivals that agree on the bought rows and part elsewhere were lost before they could be asked about. Repaired since; the fork uses the repaired rule.
+
+*F148 (R000099), a real fault, mine:* the investigator's blocks were recomputed in the backward pass with the modules of the last block. Of 133 gradients (tied) 102 were wrong, of 185 (untied) 140, at the same loss. No result was ever read from those weights. Repaired and tested; training starts anew. *F152 (R000100):* the cache of the mixed maker is now kept per call; the published answers show no stale block (agreement with an arm that has no cache .89 or more in all 288 blocks, .04 at most with another kind's answers).

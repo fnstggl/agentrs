@@ -13,7 +13,7 @@ import torch
 from swm2.v3gpu import contract, formulae as FM, records as RD, reviser as RE
 
 KEYS = ("X", "y", "d", "held", "t", "lo", "hi", "lp", "on")
-ROWS = (32, 64, 128, 256)
+ROWS = (16, 32, 64, 128, 256)
 cast = lambda: torch.autocast("cuda", dtype=torch.bfloat16)
 
 
@@ -85,7 +85,7 @@ def train(name, kw, say):
     prior = prior_of(kw.get("prior", "plain"))
     gv = torch.Generator("cuda").manual_seed(910)
     V = RE.Dreams(prior, gv, many=2 ** 18)
-    V = {n: V.problems(48, n, 2 + j) for j, n in enumerate(ROWS)}
+    V = {n: V.problems(48, n, 2 + j % 4, far_off=1.) for j, n in enumerate(ROWS)}                # looked at where only strangers are held: the hard half of the lessons
     g, D = torch.Generator("cuda").manual_seed(1000 + step + 7919 * int(kw.get("seed", 0))), None
     turn = torch.Generator().manual_seed(step)
     log = []
@@ -94,10 +94,11 @@ def train(name, kw, say):
             D = None
             D = RE.Dreams(prior, g, many=2 ** 20)
             say(f"  {len(D.p)} functions, {seconds + time.time() - t0:.0f} s")
-        n, k = ROWS[int(torch.randint(4, (1,), generator=turn))], 2 + int(torch.randint(4, (1,), generator=turn))
+        n, k = ROWS[int(torch.randint(len(ROWS), (1,), generator=turn))], 2 + int(torch.randint(4, (1,), generator=turn))
         lots = 4 if n < 256 else 8
+        half = False
         P = D.problems(4 * B, n, k)                                                          # four steps' worth at a time
-        for i in torch.arange(4 * B, device="cuda").split(4 * B // lots):
+        for i in [i for _ in range(2) for i in torch.randperm(4 * B, device="cuda", generator=g).split(4 * B // lots)]:      # every lesson is heard twice, with other depth: making one costs as much as hearing it
             net.train()
             with cast():
                 st = state_of(net, P, i, 1 + int(torch.randint(set_["turns"], (1,), generator=turn)) if set_["tied"] else None)
@@ -105,7 +106,8 @@ def train(name, kw, say):
             w = w * P["fine"][i][:, None]
             loss = (l * w).sum() / w.sum()
             (loss * (4 / lots)).backward()
-            if n == 256 and (int(i[0]) // len(i)) % 2 == 0:
+            half = not half if n == 256 else False
+            if half:
                 continue                                                                     # two halves make a step
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.)
             for q in opt.param_groups:
@@ -149,7 +151,7 @@ def guide(name, names, key, labels, seconds, slices, share, say, part=12, arms=(
                 X, y, d, Z = torch.stack([p["X"][:n] for p in some]), torch.stack([p["y"][:n] for p in some]), torch.tensor([p["d"] for p in some], device="cuda"), torch.stack([p["Z"] for p in some])
                 rest, A = torch.stack([p["X"][n:] for p in some]), {}
                 for a in arms:
-                    S = FM.Search(X, y, k, d, 7 * key + n, islands=islands, wide=wide)
+                    S = FM.Search(X, y, k, d, 7 * key + n, islands=islands, wide=wide, probe=rest[:, -64:])
                     A[a] = [S, None if a == "search" else RE.Guided(S, net, torch.Generator("cuda").manual_seed(5), dict(investigator="own").get(a, "exchanged" if a.startswith("exch") else "none"), write, heat), 0., 0.]
                 true = [PH.truth_scores(p, n, 1.) for p in some]
                 for r in range(slices):
@@ -170,7 +172,7 @@ def guide(name, names, key, labels, seconds, slices, share, say, part=12, arms=(
                             F, v, prog, l = S.answer(Z, others=rest)
                             for b, p in enumerate(some):
                                 al = PH.alike(v[b], p["value"][PH.ROWS:])
-                                out[p["name"], n, a, (r + 1) / slices] = dict(loss=float(PH.lost(F[b], p["yq"])), told=PH.told(p, n), found=float((l[b].exp() * (al > .99)).sum()), alike=float(al[0]), missed=true[b][0] - float(S.found(1)[1][b, 0]), worked=S.worked,
+                                out[p["name"], n, a, (r + 1) / slices] = dict(loss=float(PH.lost(F[b], p["yq"])), one=float(PH.lost(S.single[b], p["yq"])), told=PH.told(p, n), found=float((l[b].exp() * (al > .99)).sum()), alike=float(al[0]), missed=true[b][0] - float(S.found(1)[1][b, 0]), worked=S.worked,
                                                                           written=G.written if G else 0, program=FM.text(prog[b, 0].tolist()))
                 say(f"  {n} labels k {k}", {a: (round(sum(out[p["name"], n, a, 1.]["loss"] for p in some) / len(some), 3), f"{A[a][0].worked / 1e6:.2f} M run", f"{A[a][1].written if A[a][1] else 0} written", round(A[a][1].taken / max(1, A[a][1].written // write), 2) if A[a][1] else "") for a in arms})
     return out, step
@@ -181,11 +183,12 @@ def told_apart(R, names, labels, say):
     arms, ends = sorted({k[2] for k in R}, key=lambda a: a != "search"), sorted({k[3] for k in R})
     for n in labels:
         for e in ends:
-            v = {a: torch.tensor([R[z, n, a, e]["loss"] for z in names]) for a in arms}
-            say(f"{n} labels, {e:.2f} of the time:", {a: (round(float(v[a].mean()), 3), "missed", sum(R[z, n, a, e]["missed"] > .5 for z in names)) for a in arms}, "told", round(sum(R[z, n, "search", e]["told"] for z in names) / len(names), 3))
-            for a in arms:
-                if a != "investigator" and "investigator" in arms:
-                    say(f"     investigator better than {a}:", evidence.pair(v[a], v["investigator"], len(names)))
+            for what, title in (("one", "ONE program"), ("loss", "average of 64")):
+                v = {a: torch.tensor([R[z, n, a, e][what] for z in names]) for a in arms}
+                say(f"{n} labels, {e:.2f} of the time, {title}:", {a: (round(float(v[a].mean()), 3), "missed", sum(R[z, n, a, e]["missed"] > .5 for z in names)) for a in arms}, "told", round(sum(R[z, n, "search", e]["told"] for z in names) / len(names), 3))
+                for a in arms:
+                    if a != "investigator" and "investigator" in arms:
+                        say(f"     investigator better than {a}:", evidence.pair(v[a], v["investigator"], len(names)))
 
 
 if __name__ == "__main__":
@@ -204,7 +207,7 @@ if __name__ == "__main__":
         told_apart(R, names, labels, say)
     if what == "hits":
         D = RE.Dreams(prior_of(kw.get("prior", "plain")), torch.Generator("cuda").manual_seed(910), many=2 ** 18)
-        V = {n: D.problems(int(kw.get("B", 96)), n, 2 + j) for j, n in enumerate(ROWS)}
+        V = {n: D.problems(int(kw.get("B", 96)), n, 2 + j % 4, far_off=float(kw.get("far", 1))) for j, n in enumerate(ROWS)}
         for name in a:
             net, step = loaded(name)
             for arm, z in (("as trained", {}), ("one turn", dict(turns=1)), ("eight turns", dict(turns=8)), ("no programs shown", dict(blind=True)), ("rows and failings of another problem", dict(exchanged=True))):

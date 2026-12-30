@@ -51,6 +51,7 @@ class Reviser(nn.Module):
     def __init__(self, w=384, grid=192, slots=64, blocks=4, looks=2, writers=2, hand=192, turns=3, tied=True, failures=True):
         super().__init__()
         self.said = dict(w=w, grid=grid, slots=slots, blocks=blocks, looks=looks, writers=writers, hand=hand, turns=turns, tied=tied, failures=failures)
+        self.light = True                                                                    # recompute instead of keeping, while training
         self.turns, self.tied, self.failures, H, h = turns, tied, failures, w // 64, grid // 32
         self.cell, self.fail, self.name = nn.Sequential(nn.Linear(8, grid), nn.SiLU(), nn.Linear(grid, grid)), nn.Sequential(nn.Linear(6, grid), nn.SiLU(), nn.Linear(grid, grid)), nn.Embedding(5, grid)
         self.many = nn.Linear(2, grid)
@@ -76,11 +77,11 @@ class Reviser(nn.Module):
         ok = torch.cat([torch.arange(C, device=X.device)[None] < d[:, None], on & self.failures], 1)
         across = ok[:, None, None, None].expand(B, n, 1, 1, -1).flatten(0, 1)
         for one, two, mix in self.look:
-            def block(a):
+            def block(a, one=one, two=two, mix=mix):                                         # bound now: the backward pass calls this again after the loop has gone on (F148)
                 a = a + one(a.flatten(0, 1), mask=across).view_as(a)
                 b = a.transpose(1, 2)
                 return a + two(b.flatten(0, 1)).view_as(b).transpose(1, 2) + mix(a)
-            a = checkpoint(block, a, use_reentrant=False) if self.training else block(a)
+            a = checkpoint(block, a, use_reentrant=False) if self.training and self.light else block(a)
         b = a.transpose(1, 2).flatten(0, 1)                                                  # [B * columns, n, grid]
         s = self.pool(self.ask.expand(len(b), -1, -1), self.pool.keys(b)) + b.mean(1, keepdim=True)
         return self.up(s.flatten(1)).view(B, C + HELD, -1), ok
@@ -104,11 +105,11 @@ class Reviser(nn.Module):
             for i in range(self.blocks):
                 own, cross, mix = self.think[i + (0 if self.tied else r * self.blocks)]
 
-                def block(s):
+                def block(s, own=own, cross=cross, mix=mix):
                     s = s + cross(s, cross.keys(mem), mask=good)
                     s = s + own(s)
                     return s + mix(s)
-                s = checkpoint(block, s, use_reentrant=False) if self.training else block(s)
+                s = checkpoint(block, s, use_reentrant=False) if self.training and self.light else block(s)
         M = torch.cat([s, mem], 1)
         G = torch.cat([torch.ones(len(X), 1, 1, s.shape[1], dtype=torch.bool, device=X.device), good], 3)
         return [b[1].keys(M) for b in self.write], G, c
@@ -299,8 +300,9 @@ class Dreams:
         return torch.where(p >= FM.X0, to.gather(1, (p - FM.X0).clamp(min=0) % d[:, None]) + FM.X0, p)      # a program with more columns than the problem has uses some twice
 
     @torch.no_grad()
-    def problems(self, B, n, k, strangers=384, near=128, part=128):
-        """B problems with n labels of k classes -> dict: X, y, d, hidden program, and eight programs somebody could hold now (the best of ``strangers`` drawn from the prior and of ``near`` changed copies of the hidden one) with their failings"""
+    def problems(self, B, n, k, strangers=1024, changed=512, rounds=2, near=128, part=64, far_off=.75):
+        """B problems with n labels of k classes -> dict: X, y, d, hidden program, and eight programs somebody could hold now with their failings. Most problems (``far_off``): what a small honest search holds, the best of ``strangers`` drawn
+        from the prior and of ``rounds`` generations of ``changed`` children of the best 64 so far; the others also have ``near`` changed copies of the hidden program (a search that has come close). Only the hidden law itself is taken out"""
         g, rand = self.g, lambda *s: torch.rand(*s, device="cuda", generator=self.g)
         i = self.some(B)
         d = (self.k[i] + 2 + (rand(B) * 4).long()).clamp(max=FM.MOST)
@@ -317,23 +319,39 @@ class Dreams:
         X, out = X[:, :n], []
         part = max(4, min(part, 4_600_000 // (math.factorial(k) * n * k)))                   # the tables of the labels grow with the orders of the names
         for b in torch.arange(B, device="cuda").split(part):
-            m, D = len(b), d[b].repeat_interleave(strangers)
-            far = self.moved(self.some(m * strangers), D)
-            q, dn, mate = p[b].repeat_interleave(near, 0), d[b].repeat_interleave(near), far.view(m, strangers, L)[:, :near].flatten(0, 1)
+            m, read = len(b), FM.Reading(y[b], k)
+            hidden = FM.scores(v[b][:, :n])
+            size_ = (hidden ** 2).mean(1)[:, None]
+
+            def tried(q):                                                                    # programs [m, M, L] -> evidence with price, their values on the rows
+                M = q.shape[1]
+                w = torch.arange(m, device="cuda").repeat_interleave(M)
+                u, f = FM.run(q.flatten(0, 1), X[b], w)
+                u = u.view(m, M, n)
+                e = torch.where(f, read(u).flatten() + FM.price(q.flatten(0, 1), d[b][w]), -1e9).view(m, M)
+                same = (FM.scores(u.flatten(0, 1)).view(m, M, n) * hidden[:, None]).mean(2).abs() / size_
+                return torch.where(same > .9995, -1e9, e), u                                 # the hidden law itself is not among them
+            D = d[b].repeat_interleave(strangers)
+            all_ = self.moved(self.some(m * strangers), D).view(m, strangers, L)
+            e, u = tried(all_)
+            for _ in range(rounds):
+                top = e.topk(64, 1).indices[..., None].expand(-1, -1, L)
+                best = all_.gather(1, top)
+                pick = lambda: best.gather(1, (rand(m, changed) ** 2 * 64).long()[..., None].expand(-1, -1, L)).flatten(0, 1)      # rather the best
+                c = FM.children(pick(), pick(), d[b].repeat_interleave(changed), g).view(m, changed, L)
+                e2, u2 = tried(c)
+                all_, e, u = torch.cat([all_, c], 1), torch.cat([e, e2], 1), torch.cat([u, u2], 1)
+            q, mate = p[b].repeat_interleave(near, 0), all_[:, :near].flatten(0, 1)
             steps = 1 + (rand(m * near) * 5).long()
             for a in range(5):
-                q = torch.where((steps > a)[:, None], FM.children(q, mate, dn, g), q)
-            all_ = torch.cat([far.view(m, strangers, L), q.view(m, near, L)], 1)
-            w = torch.arange(m, device="cuda").repeat_interleave(strangers + near)
-            u, f = FM.run(all_.flatten(0, 1), X[b], w)
-            read = FM.Reading(y[b], k)
-            e = torch.where(f, read(u.view(m, -1, n)).flatten() + FM.price(all_.flatten(0, 1), d[b][w]), -1e9).view(m, -1)
-            same = (FM.scores(u).view(m, -1, n) * FM.scores(v[b][:, :n])[:, None]).mean(2).abs()
-            same = same / (FM.scores(v[b][:, :n]) ** 2).mean(1)[:, None]
-            e = torch.where(same > .9995, -1e9, e) + 3 * rand(*e.shape)                      # the hidden law itself is not among them
-            e = e - (rand(m) * 20)[:, None] * rand(*e.shape)                                 # sometimes far from the best
+                q = torch.where((steps > a)[:, None], FM.children(q, mate, d[b].repeat_interleave(near), g), q)
+            e2, u2 = tried(q.view(m, near, L))
+            e2 = torch.where((rand(m) < far_off)[:, None], -1e9, e2)                         # nobody has been near the law yet
+            all_, e, u = torch.cat([all_, q.view(m, near, L)], 1), torch.cat([e, e2], 1), torch.cat([u, u2], 1)
+            e = e + 3 * rand(*e.shape)
+            e = e - ((rand(m) < .3) * rand(m) * 20)[:, None] * rand(*e.shape)                # sometimes far from the best
             top = e.topk(3 * HELD, 1).indices
-            va = u.view(m, -1, n).gather(1, top[..., None].expand(-1, -1, n))
+            va = u.gather(1, top[..., None].expand(-1, -1, n))
             r = FM.scores(va.flatten(0, 1)).view(m, 3 * HELD, n)
             twin = ((r @ r.transpose(1, 2)).abs() / (r[:, :1] ** 2).sum(2, keepdim=True) > .9995).tril(-1).any(2)      # the same place for every row as one before it
             pick = (twin.float() * 100 + torch.arange(3 * HELD, device="cuda")).argsort(1)[:, :HELD]

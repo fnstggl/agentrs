@@ -376,7 +376,7 @@ def text(p):
     st = []
     for w in (int(q) for q in p if q > 0):
         if w >= C0:
-            st.append(NAMES[w])
+            st.append(NAMES[w] if w < WORDS else f"x{w - X0}")
         elif w >= B0:
             b, a = st.pop(), st.pop()
             st.append(f"({a} {dict(add='+', sub='-', mul='*', div='/')[NAMES[w]]} {b})")
@@ -389,9 +389,10 @@ class Search:
     """One problem batch: X [B, n, MOST] scaled to 1..5 as the inputs of the list are, y [B, n], k one number for all. Islands of a population each; children compete with their parents (annealed), islands trade their best now and then.
     ``worked`` counts programs run"""
 
-    def __init__(self, X, y, k, columns, seed, islands=16, wide=512, L=23, per=1., start=None, prior=None, equal=False):
+    def __init__(self, X, y, k, columns, seed, islands=16, wide=512, L=23, per=1., start=None, prior=None, equal=False, probe=None):
         """prior: programs [Q, L], columns [Q], problem of each [Q] -> log prior; none: the plain price"""
         self.X, self.y, self.k, self.columns, self.per, self.L = X, y, k, columns, per, L
+        self.probe = 1 + 4 * torch.rand(1, 64, MOST, device="cuda", generator=torch.Generator("cuda").manual_seed(77)).expand(len(X), -1, -1) if probe is None else probe[:, :64]      # rows without labels: programs are the same only if they put these alike
         self.prior, self.equal = prior or (lambda p, columns, which: price(p, columns, per)), equal
         self.read = None if equal else Reading(y, k)
         self.B, self.I, self.K, self.g = len(X), islands, wide, torch.Generator("cuda").manual_seed(seed)
@@ -430,15 +431,22 @@ class Search:
         self.s, self.keep = self.score(self.p), []
         return self
 
+    def once(self, p, s, n):
+        """The n best of [B, M] programs, every function once, in its best writing. Equal SCORES alone do not make two programs one (F149): what tells them apart is how they order bought rows and rows nobody has labelled yet, TOGETHER (one may be the other turned round on the new rows only)"""
+        o = s.argsort(1, descending=True)[:, :max(8 * n, 1024)]
+        p, s = p.gather(1, o[..., None].expand(-1, -1, self.L)), s.gather(1, o)
+        B, M = s.shape
+        v, _ = run(p.flatten(0, 1), torch.cat([self.X[:, :64], self.probe], 1), torch.arange(B, device="cuda").repeat_interleave(M))
+        r = v.argsort(1).argsort(1)
+        mult = held("mult", lambda: torch.randint(-2 ** 62, 2 ** 62, (128,), generator=torch.Generator().manual_seed(78)))[:r.shape[1]]
+        key = torch.minimum((r * mult).sum(1), ((r.shape[1] - 1 - r) * mult).sum(1)).view(B, M)
+        again = (key[:, :, None] == key[:, None]).tril(-1).any(2)
+        t = torch.where(again, -1e9, s).topk(n, 1)
+        return p.gather(1, t.indices[..., None].expand(-1, -1, self.L)), t.values
+
     def best(self, p, s, n):
-        """The n best of every problem, equal scores once"""
-        s, p = s.view(self.B, -1), p.view(self.B, -1, self.L)
-        o = s.argsort(1, descending=True)[:, :8 * n]
-        v = s.gather(1, o)
-        first = torch.cat([torch.ones_like(v[:, :1], dtype=torch.bool), (v[:, 1:] - v[:, :-1]).abs() > 1e-4], 1)
-        v2 = torch.where(first, v, -1e9)
-        t = v2.topk(n, 1)
-        return p.gather(1, o.gather(1, t.indices)[..., None].expand(-1, -1, self.L)), t.values
+        """The n best of every problem, every function once"""
+        return self.once(p.view(self.B, -1, self.L), s.view(self.B, -1), n)
 
     def step(self, heat):
         r = lambda: torch.rand(len(self.p), device="cuda", generator=self.g)
@@ -464,12 +472,8 @@ class Search:
         return self
 
     def found(self, n=64):
-        p, s = torch.cat([q for q, _ in self.keep] + [self.best(self.p, self.s, 64)[0]], 1), torch.cat([v for _, v in self.keep] + [self.best(self.p, self.s, 64)[1]], 1)
-        o = s.argsort(1, descending=True)
-        p, s = p.gather(1, o[..., None].expand(-1, -1, self.L)), s.gather(1, o)
-        first = torch.cat([torch.ones_like(s[:, :1], dtype=torch.bool), (s[:, 1:] - s[:, :-1]).abs() > 1e-4], 1)
-        t = torch.where(first, s, -1e9).topk(n, 1)
-        return p.gather(1, t.indices[..., None].expand(-1, -1, self.L)), t.values
+        last = self.best(self.p, self.s, 64)
+        return self.once(torch.cat([q for q, _ in self.keep] + [last[0]], 1), torch.cat([v for _, v in self.keep] + [last[1]], 1), n)
 
     def answer(self, Z, n=64, others=None, apart=False):
         """Z [B, m, MOST] new rows (their inputs, no labels) -> chances [B, m, k] averaged over the programs found, their values, programs, log weights. others [B, r, MOST]: rows known by their inputs, for the rank of a value"""
@@ -491,6 +495,7 @@ class Search:
             e, P = torch.cat(e), torch.cat(P)
         e = torch.where(fine, e + self.prior(q, self.columns[which], which), -1e9).view(self.B, n)
         l = torch.log_softmax(e, 1)
+        self.single = P.view(self.B, n, m, self.k)[torch.arange(self.B, device="cuda"), l.argmax(1)]      # the forecast of the one best program: what is deployed as a single artifact
         if apart:                                                                            # what every program foretells, [B, n, m, k], and its log weight
             return P.view(self.B, n, m, self.k), l
         return torch.einsum("bn,bnmk->bmk", l.exp(), P.view(self.B, n, m, self.k)), both[:, a:a + m].view(self.B, n, m), p, l

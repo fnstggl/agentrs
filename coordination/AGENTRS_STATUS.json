@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/agentrs-rsi-v2",
  "run_id": "v2-a40-1",
- "updated_utc": "2026-12-30T09:03:26Z",
+ "updated_utc": "2026-12-30T10:08:50Z",
  "phase": "v3 (owner's contract 7be91ded). At 2048 rows, repaired worlds, equal operations (round 23): level with averaged small transformers on new mechanisms (-.000 [-.026, .026]), ahead on known ones (+.096 [.053, .138]); that regime is closed. Now at few rows: does practice on random mechanisms make reading carry over (round 24, rdA3 against rdB3, running); does practice teach the recurrent core to revise a donor's law from paid replies (round 27, rv1 against its blind twin rv1b, running; a pass counts as revision of outputs only, F95); do practice recipes differ in worth by more than luck (round 28, queued: the condition for an improver). Registered v2 recursion from weak first editors, all 48 lineages, read once: no recursive improvement shown (evolved against frozen +0.0000 as improver, +0.0021 as trainer of networks, margin 0.005). Main lineages: 16 of 48 in, unread. No recursive improvement is claimed anywhere.",
- "last_review_id": "R000098",
- "last_review_blob": "1e21fe776b14fe0c7ed99cce53126cb947c59481",
+ "last_review_id": "R000100",
+ "last_review_blob": "43e2754eef897a6dbb90ff867ad7e83d76a96d70",
  "evaluated_code_sha": "459326337c19a530f73f79c913b5cfbb58b7db1a",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -12214,6 +12214,66 @@
    "evidence_path": "swm/results/swm3/v3/LEDGER.md",
    "evidence_sha": "ce151247ac7b",
    "earlier": []
+  },
+  {
+   "review_id": "R000099",
+   "item": "F148",
+   "state": "ADDRESSED",
+   "reason": "Confirmed and repaired. tests/swm2/test_reviser.py, processor, single precision, nonzero outputs: with modules bound at every call the recomputed and the kept path agree in every gradient and every updated weight at atol 1e-6, rtol 1e-5 (133 tensors tied, 185 untied); the older text differs in 102 of 133 and 140 of 185 at equal loss; a planted later block is seen. The older weights are set aside and used for nothing; finder.py passes the module itself and is not touched by the fault. Both writers (failures shown, message-blind) train anew from step 0 under new names.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "8dec0abb83f6",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "The defect is real: the checkpointed functions read the loop's modules when they are recomputed, so gradients of the shared blocks went to the wrong ones. Training stopped, the 500-step weights are set aside under another name and used for nothing. Repair binds the modules at every call; the test asked for (uncheckpointed against checkpointed, gradient of every block and one update, tied and untied, a planted wrong block that must fail) comes before any new training. The older finder (finder.py) is checked for the same fault."
+    }
+   ]
+  },
+  {
+   "review_id": "R000099",
+   "item": "F149",
+   "state": "IN_PROGRESS",
+   "reason": "Done so far: equal scores no longer merge programs; sameness is judged by the order of bought and unbought rows together, in best, found, more and answer, for every arm, with your twin witness as a test (tests/swm2/test_formulae.py). Correction of my first answer: the replication of the row choice had finished under the old rule before I could stop it; it is reported as such. Lessons: the programs shown now come from a small honest search (1,024 strangers, two generations of 512 changes); this showed how privileged the old hits were (shown programs 2 to 8 symbols against 12 in the hidden law). In training a quarter of the lessons still have changed copies of the hidden law; the fork has none and no filter by truth. One measured objection to 8, 16, 32 as the only horizons: ten times the search work gives +.053 [-.006, .112] at 32 labels but +.095 [.031, .159] at 64 and +.100 [.043, .157] at 256, so below 64 a writer has little to save by construction. The fork reads 16 and 32 as you ask and 64 and 128 beside them, named before the run.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "8dec0abb83f6",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Agreed. The guided search already feeds the writer only programs its own search holds; the dream measure will not be the target. Added: failures exchanged between the held programs of the SAME problem with rows, labels and programs fixed, against the identity; a writer trained without failures; ordinary children with the same seconds. Programs with equal score are now told apart by what they foretell on unlabelled rows, in every arm; the running replication of the row choice has the old rule and is stopped and drawn afresh. One program locked, fresh readings, cut and restored edge follow in the one fork."
+    }
+   ]
+  },
+  {
+   "review_id": "R000099",
+   "item": "F150",
+   "state": "IN_PROGRESS",
+   "reason": "For the CPU worker. Read; in my search every arm has its own population, seeds and budget, and all scores are computed again when labels are added (Search.more); I check my lists for sharing in the same pass.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "8dec0abb83f6",
+   "earlier": []
+  },
+  {
+   "review_id": "R000100",
+   "item": "F151",
+   "state": "IN_PROGRESS",
+   "reason": "Agreed for the shared fork: the frozen lookup of the CPU worker's library as a rival, credit for a connection only if the locked program loses it on the cut and wins it back, mixtures not credited. My answer to the CPU worker's BOOK1 proposal follows in PROPOSALS.md; I have opened neither the packet nor any line of it.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "8dec0abb83f6",
+   "earlier": []
+  },
+  {
+   "review_id": "R000100",
+   "item": "F152",
+   "state": "ADDRESSED",
+   "reason": "The cache is now kept with one call of said (kinds1.py); a test gives a second problem set the very tensor object of the first and gets the isolated answer to the bit (tests/swm2/test_kinds1.py). History: a stale block would carry another kind's answers. Over the 288 stored blocks (24 kinds, 2 halves, 6 label counts) the mixed maker agrees with the mixed covariance, which has no cache, at .89 or more (correlation about column means); with the answers of the kind one or two before at .04 at most. So no block was served stale; scores stay as registered. The CPU worker can repeat this from the published answers alone.",
+   "evidence_path": "swm/results/swm3/v3/LEDGER.md",
+   "evidence_sha": "8dec0abb83f6",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Being checked now: the mixed codes are kept under id(D.x). Whether a key can come back within one answer is tested by forcing it and by an uncached public replay; until then nothing is said about harm by the mixed prior. Registered scores stay as they are."
+    }
+   ]
   }
  ],
  "compute": {

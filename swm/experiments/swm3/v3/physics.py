@@ -63,13 +63,24 @@ def written(name, at, L=23):
 ROWS, ASKED = 512, 1024
 
 
-def problem(name, key, cuts="varied"):
+RANGES = torch.tensor([[a, b] for a in (1., 1.75, 2.5) for b in (3.5, 4.25, 5.)])
+
+
+def offered(X):
+    """Every column (given between 1 and 5 by its smallest and largest value) in each of nine ranges it may have had: [n, C] -> [n, 9 C]; the evidence of the labels chooses"""
+    lo, hi = RANGES.to(X.device).unbind(1)
+    return (lo + (hi - lo) * ((X[..., None] - 1) / 4)).flatten(-2)
+
+
+def problem(name, key, cuts="varied", ranges="same"):
     """-> dict of the learner's view (inputs brought back to 1..5 by the smallest and largest value of all rows, no labels used) and of the judge's (value, true columns)"""
     g = torch.Generator("cuda").manual_seed(56000 + 1000 * key + NAMES.index(name))
     m, f = F[name]
     rand = lambda *n: torch.rand(*n, device="cuda", generator=g, dtype=torch.float64)
     d = m + 2 + int(rand(1) * 4)
-    X, at = 1 + 4 * rand(ROWS + ASKED + 4096, d), rand(d).argsort()[:m]
+    X, at = rand(ROWS + ASKED + 4096, d), rand(d).argsort()[:m]
+    lo, hi = (1 + 1.5 * rand(d), 3.5 + 1.5 * rand(d)) if ranges == "moved" else (1., 5.)     # "moved": every input of every problem on a range of its own, told to nobody
+    X = lo + (hi - lo) * X
     v = f(*X[:, at].T)
     last = v[ROWS + ASKED:].sort().values.contiguous()
     t = torch.special.ndtri(((torch.searchsorted(last, v.contiguous()) + .5) / (len(last) + 1)).clamp(1e-4, 1 - 1e-4))
@@ -83,7 +94,9 @@ def problem(name, key, cuts="varied"):
     X = X[:ROWS + ASKED]
     lo, hi = X.amin(0), X.amax(0)                                                            # units and zeros of the columns are undone by the common range
     X = torch.nn.functional.pad(1 + 4 * (X - lo) / (hi - lo), (0, FM.MOST - d), value=1.).float()
-    return dict(name=name, key=key, X=X[:ROWS], y=y[:ROWS], Z=X[ROWS:], yq=y[ROWS:ROWS + ASKED], k=k, d=d, noise=noise, value=v[:ROWS + ASKED].float(), t=t[:ROWS + ASKED].float(), at=at.cpu(), cuts=cuts)
+    if ranges == "moved":
+        X, d = offered(X), 9 * d
+    return dict(name=name, key=key, ranges=ranges, X=X[:ROWS], y=y[:ROWS], Z=X[ROWS:], yq=y[ROWS:ROWS + ASKED], k=k, d=d, noise=noise, value=v[:ROWS + ASKED].float(), t=t[:ROWS + ASKED].float(), at=at.cpu(), cuts=cuts)
 
 
 def lost(P, yq):
@@ -102,6 +115,8 @@ def told(p, n):
 
 def truth_scores(p, n, per):
     """What the law itself would have scored as a program, among n labels -> score, symbols, its rank correlation with the value"""
+    if p["ranges"] == "moved":                                                               # the law in the common range is only near the truth there
+        return -1e9, 0, 0.
     w = torch.tensor([written(p["name"], p["at"])], device="cuda")
     v, fine = FM.run(w, torch.cat([p["X"][:n], p["Z"]])[None], torch.zeros(1, dtype=torch.long, device="cuda"))
     e = FM.Reading(p["y"][None, :n], p["k"])(v[None, :, :n])[0, 0] if p["cuts"] == "varied" else FM.heard(FM.scores(v[:, :n]), p["y"][None, :n], p["k"])[0]
@@ -115,8 +130,8 @@ def alike(values, truth):
 
 
 @torch.no_grad()
-def work(names, key, labels, millions, say, part=4, cuts="varied", **kw):
-    P, out = [problem(n, key, cuts) for n in names], {}
+def work(names, key, labels, millions, say, part=4, cuts="varied", ranges="same", **kw):
+    P, out = [problem(n, key, cuts, ranges) for n in names], {}
     by = {}
     for p in P:
         by.setdefault(p["k"], []).append(p)
@@ -124,7 +139,7 @@ def work(names, key, labels, millions, say, part=4, cuts="varied", **kw):
         for k, ps in sorted(by.items()):
             for i in range(0, len(ps), part):
                 some, t0, done = ps[i:i + part], time.time(), 0
-                S = FM.Search(torch.stack([p["X"][:n] for p in some]), torch.stack([p["y"][:n] for p in some]), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key + n, equal=cuts == "even", **kw)
+                S = FM.Search(torch.stack([p["X"][:n] for p in some]), torch.stack([p["y"][:n] for p in some]), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key + n, probe=torch.stack([p["X"][-64:] for p in some]), equal=cuts == "even", **kw)
                 Z = torch.stack([p["Z"] for p in some])
                 true = [truth_scores(p, n, S.per) for p in some]
                 for m in millions:
@@ -132,7 +147,7 @@ def work(names, key, labels, millions, say, part=4, cuts="varied", **kw):
                     A, v, prog, l = S.answer(Z, others=torch.stack([p["X"][n:] for p in some]))
                     for b, p in enumerate(some):
                         a = alike(v[b], p["value"][ROWS:])
-                        out[p["name"], n, m] = dict(loss=float(lost(A[b], p["yq"])), told=told(p, n), alike=float(a[0]), found=float((l[b].exp() * (a > .99)).sum()), k=k, noise=p["noise"], d=p["d"], score=float(S.found(1)[1][b, 0]), true=true[b][0], symbols=true[b][1], program=FM.text(prog[b, 0].tolist()), seconds=time.time() - t0)
+                        out[p["name"], n, m] = dict(loss=float(lost(A[b], p["yq"])), one=float(lost(S.single[b], p["yq"])), told=told(p, n), alike=float(a[0]), found=float((l[b].exp() * (a > .99)).sum()), k=k, noise=p["noise"], d=p["d"], score=float(S.found(1)[1][b, 0]), true=true[b][0], symbols=true[b][1], program=FM.text(prog[b, 0].tolist()), seconds=time.time() - t0)
                         say(f"{n:4d} labels {m:5g} M  {p['name']:8s} k {k} noise {p['noise']} {true[b][1]:2d} symbols, missed {true[b][0] - out[p['name'], n, m]['score']:6.1f}  loss {out[p['name'], n, m]['loss']:.3f} told {out[p['name'], n, m]['told']:.3f} found {out[p['name'], n, m]['found']:.2f} alike {float(a[0]):.3f}  {out[p['name'], n, m]['program'][:90]}  {time.time() - t0:.0f} s")
     return out
 
@@ -170,12 +185,12 @@ def habit(names, key, labels, million, say, part=8, strength=20., **kw):
                         if o != p["name"]:
                             H["true laws of the others"][b].learn(every[o], torch.ones(1, device="cuda")), H["their symbols exchanged"][b].learn(swap[every[o]], torch.ones(1, device="cuda"))
                 for arm in ("plain", *H):
-                    S = FM.Search(torch.stack([p["X"][:n] for p in some]), torch.stack([p["y"][:n] for p in some]), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key + n, prior=None if arm == "plain" else together(H[arm]), **kw)
+                    S = FM.Search(torch.stack([p["X"][:n] for p in some]), torch.stack([p["y"][:n] for p in some]), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key + n, probe=torch.stack([p["X"][-64:] for p in some]), prior=None if arm == "plain" else together(H[arm]), **kw)
                     S.go(int(million * 1e6 / (S.I * S.K)))
                     A, v, prog, l = S.answer(torch.stack([p["Z"] for p in some]), others=torch.stack([p["X"][n:] for p in some]))
                     for b, p in enumerate(some):
                         a = alike(v[b], p["value"][ROWS:])
-                        out[p["name"], n, arm] = dict(loss=float(lost(A[b], p["yq"])), told=told(p, n), found=float((l[b].exp() * (a > .99)).sum()), alike=float(a[0]), k=k, program=FM.text(prog[b, 0].tolist()))
+                        out[p["name"], n, arm] = dict(loss=float(lost(A[b], p["yq"])), one=float(lost(S.single[b], p["yq"])), told=told(p, n), found=float((l[b].exp() * (a > .99)).sum()), alike=float(a[0]), k=k, program=FM.text(prog[b, 0].tolist()))
                 say(f"  {n} labels, {[p['name'] for p in some]} {time.time() - t0:.0f} s")
     return out
 
@@ -195,12 +210,12 @@ def buy(names, key, say, part=12, first=32, lot=8, last=64, million=1., marks=(3
             for arm in arms:
                 j, g = torch.arange(first, device="cuda").expand(B, -1), torch.Generator("cuda").manual_seed(11)
                 at = lambda T: T[b[:, None], j]
-                S = FM.Search(at(X), at(Y), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key, **kw)
+                S = FM.Search(at(X), at(Y), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key, probe=X[:, -64:], **kw)
                 S.go(int(million * 1e6 / (S.I * S.K)))
                 deaf = arm == "disagreement of the deaf"                                     # its programs come from a search that heard the same labels in another order; the reading that is judged hears the true ones
                 mixed = lambda y, g=torch.Generator("cuda").manual_seed(12): y.gather(1, torch.rand(y.shape, device="cuda", generator=g).argsort(1))
                 if deaf:
-                    D, y_deaf = FM.Search(at(X), mixed(at(Y)), k, S.columns, 7 * key, **kw), None
+                    D, y_deaf = FM.Search(at(X), mixed(at(Y)), k, S.columns, 7 * key, probe=X[:, -64:], **kw), None
                     D.go(int(million * 1e6 / (S.I * S.K)))
                 while True:
                     n = j.shape[1]
@@ -208,7 +223,7 @@ def buy(names, key, say, part=12, first=32, lot=8, last=64, million=1., marks=(3
                         A, v, prog, l = S.answer(Z, others=X)
                         for q, p in enumerate(some):
                             a = alike(v[q], p["value"][ROWS:])
-                            out[p["name"], n, arm] = dict(loss=float(lost(A[q], p["yq"])), found=float((l[q].exp() * (a > .99)).sum()), alike=float(a[0]), program=FM.text(prog[q, 0].tolist()), rows=j[q].tolist())
+                            out[p["name"], n, arm] = dict(loss=float(lost(A[q], p["yq"])), one=float(lost(S.single[q], p["yq"])), found=float((l[q].exp() * (a > .99)).sum()), alike=float(a[0]), program=FM.text(prog[q, 0].tolist()), rows=j[q].tolist())
                     if n >= last:
                         break
                     taken = torch.zeros(B, ROWS, dtype=torch.bool, device="cuda").scatter(1, j, True)
@@ -247,7 +262,7 @@ if __name__ == "__main__":
             say(z, truth_scores(p, 64, 1.), "told", round(told(p, 64), 3))
     if what == "work":
         labels, millions = [int(z) for z in kw.get("labels", "32,64,128,256").split(",")], [float(z) for z in kw.get("millions", "1,10").split(",")]
-        R = work(names, int(kw.get("key", 1)), labels, millions, say, part=int(kw.get("part", 4)), cuts=kw.get("cuts", "varied"), islands=int(kw.get("islands", 16)), wide=int(kw.get("wide", 512)), per=float(kw.get("per", 1)))
+        R = work(names, int(kw.get("key", 1)), labels, millions, say, part=int(kw.get("part", 4)), cuts=kw.get("cuts", "varied"), ranges=kw.get("ranges", "same"), islands=int(kw.get("islands", 16)), wide=int(kw.get("wide", 512)), per=float(kw.get("per", 1)))
         torch.save(R, dest)
         for n in labels:
             for m in millions:

@@ -54,13 +54,33 @@ def new(z, R, k):
 
 def said(read, D):
     """``read(D')``: {labels: log chance of asked_y}. The chance of every class of every question, without any answer: each class is put in the place of the answer"""
-    out = []
+    out, kept = [], {}
     for c in range(I.C):
         q = SimpleNamespace(**vars(D))
+        if getattr(read, "keeps", False):
+            q.kept = kept
         q.asked_y = torch.full_like(D.asked_y, c)
         out.append(read(q))
     p = {m: torch.stack([o[m] for o in out], 2).exp() * (torch.arange(I.C, device="cuda") < D.k[:, None, None]) for m in out[0]}
     return torch.stack([p[m] / p[m].sum(2, keepdim=True) for m in COUNTS], 0).half().cpu().numpy()      # [7, 64, 64, 4]
+
+
+def codes(M):
+    """The codes are drawn once for a problem set; the chance of every class is read from the same ones. They are kept with the one call of ``said`` that asks, never by the identity of a tensor (F152: an identity can come back)"""
+    def f(D):
+        o, have = {m: [] for m in COUNTS}, D.kept.setdefault(M, {})
+        D = SimpleNamespace(**{k: v for k, v in vars(D).items() if k != "kept"})
+        for i in torch.arange(len(D.k), device="cuda").split(32):
+            d = FA.cut(D, i)
+            for m in COUNTS:
+                key = (int(i[0]), m)
+                if key not in have:
+                    g = torch.Generator("cuda").manual_seed(int(i[0]) * 100 + m)
+                    have[key] = MK.read(M, d, m, g, **({} if m else dict(K=1024)))
+                o[m].append(MK.forecast(M, have[key], d.z, d.asked, d.k, d.asked_y))
+        return {m: torch.cat(v) for m, v in o.items()}
+    f.keeps = True
+    return f
 
 
 if __name__ == "__main__":
@@ -70,23 +90,6 @@ if __name__ == "__main__":
     z = dict(np.load(packet, allow_pickle=False))
     R, (a, b), arms, out, sec = readouts(z), (int(q) for q in kw.get("kinds", "0:24").split(":")), kw.get("arms", "span").split(","), {}, {}
     mixed = past(z, R, "mixed")
-
-    def codes(M):
-        """The codes are drawn once for a kind's problems; the chance of every class is read from the same ones"""
-        have = {}
-
-        def f(D):
-            o = {m: [] for m in COUNTS}
-            for i in torch.arange(len(D.k), device="cuda").split(32):
-                d = FA.cut(D, i)
-                for m in COUNTS:
-                    key = (id(D.x), int(i[0]), m)
-                    if key not in have:
-                        g = torch.Generator("cuda").manual_seed(int(i[0]) * 100 + m)
-                        have[key] = MK.read(M, d, m, g, **({} if m else dict(K=1024)))
-                    o[m].append(MK.forecast(M, have[key], d.z, d.asked, d.k, d.asked_y))
-            return {m: torch.cat(v) for m, v in o.items()}
-        return f
 
     def fitted(who, P):
         t = time.time()
