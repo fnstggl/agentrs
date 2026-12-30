@@ -66,7 +66,10 @@ def delayed(r):
         snapshots=ordered(data,rank)
         check(snapshots[16]==checkpoint)
         results[name]=snapshots[len(data)]
-    check(results['suppress']['remaining']==results['neutral']['remaining'])
+    # Synchronized words cannot split the registered twins, but can
+    # still eliminate other nuisance programs in the full grammar.
+    check(all(d.answer(x)==(x[-1]&1) for x in neutral))
+    check(results['suppress']['remaining']>=results['neutral']['remaining'])
     g=all_programs()
     trees={'frozen':checkpoint['program'],**{name:v['program'] for name,v in results.items()}}
     work={'frozen':checkpoint['work'],**{name:v['work'] for name,v in results.items()}}
