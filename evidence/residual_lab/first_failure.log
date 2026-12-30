@@ -1,0 +1,32 @@
+test_dense (test_residual_lab.Factor.test_dense) ... ok
+test_no_memory (test_residual_lab.Factor.test_no_memory) ... ok
+test_not_an_opcode_index (test_residual_lab.Factor.test_not_an_opcode_index) ... ERROR
+test_reject_nonfactorable (test_residual_lab.Factor.test_reject_nonfactorable) ... ok
+test_sparse_replay (test_residual_lab.Factor.test_sparse_replay) ... ERROR
+
+======================================================================
+ERROR: test_not_an_opcode_index (test_residual_lab.Factor.test_not_an_opcode_index)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_residual_lab.py", line 51, in test_not_an_opcode_index
+    raw=compile_vm(c,b)
+        ^^^^^^^^^^^^^^^
+  File "residual_lab/factor.py", line 116, in compile_vm
+    check(len(nodes)<=32)
+  File "lab/graph.py", line 10, in check
+    raise ValueError('invalid program or data')
+ValueError: invalid program or data
+
+======================================================================
+ERROR: test_sparse_replay (test_residual_lab.Factor.test_sparse_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_residual_lab.py", line 32, in test_sparse_replay
+    self.assertEqual(json.loads(json.dumps(found)),r['learned'])
+                     ^^^^
+NameError: name 'json' is not defined. Did you forget to import 'json'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.050s
+
+FAILED (errors=2)
