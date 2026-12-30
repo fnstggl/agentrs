@@ -63,6 +63,7 @@ class IndependentRelay(unittest.TestCase):
             row['arms'][k] = dict(live=graph, cut=self.graph, restore=graph, cold=0)
             row['scores'][k] = dict(live=1., cut=1., restore=1., cold=.5)
         self.assertTrue(audit(row))
+        self.assertTrue(audit(dict(row, early=None)))
         for path, value in [
             (('cut',), graph), (('restored',), self.graph),
             (('scores', '32', 'cold'), .75),
@@ -70,6 +71,47 @@ class IndependentRelay(unittest.TestCase):
             (('events', 4, 'word'), [0, 0]),
             (('data', 0), ([0], [1])),
             (('programs', '16'), fixture().replace('[0]', '[3]'))]:
+            bad = deepcopy(row)
+            obj = bad
+            for name in path[:-1]:
+                obj = obj[name]
+            obj[path[-1]] = value
+            with self.assertRaises(ValueError, msg=path):
+                audit(bad)
+
+    def test_unseen_and_alternate_buyers(self):
+        from copy import deepcopy
+        from lab.relay_verify import audit
+        # Only symbol 3 lights up. Context 2 appears only after budget 16.
+        data = [([0], [0])] * 4 + [([3], [1])] * 12 + [([2], [0])] * 16
+        constant = [0, 0, 0, 0]
+        row = dict(data=data, events=[dict(word=w) for w, _ in data[8:16]],
+                   truth=hex(int('8' * 64, 16)), graph=0, cut=0, restored=0,
+                   count=253, scores={}, arms={}, programs={}, unseen={},
+                   cross=dict(early_fit_late=1 - 63/253, late_fit_early=1 - 190/253,
+                              reverse=constant),
+                   early=dict(arms={'test': constant}, scores={'test': .75},
+                              unseen={'test': 1 - 63/253}),
+                   alternatives={'other': dict(graph=constant, quality=.75, late=.75,
+                                                data=[([0], [0])] * 8)})
+        for k in ('16', '32'):
+            row['programs'][k] = json.dumps(dict(initial=[], out=1, nodes=[
+                ['input'], ['gather', 0, [0, 1, 0, 1]]]))
+            row['arms'][k] = dict(live=0, cut=0, restore=0)
+            row['scores'][k] = dict.fromkeys(row['arms'][k], .75)
+            row['unseen'][k] = dict.fromkeys(row['arms'][k], 1 - 64/253)
+        self.assertTrue(audit(row))
+        for path, value in [
+            (('count',), 254),
+            (('cross', 'early_fit_late'), .75),
+            (('cross', 'late_fit_early'), .25),
+            (('unseen', '16', 'live'), 1 - 64/254),
+            (('unseen', '32', 'cut'), .75),
+            (('early', 'scores', 'test'), .25),
+            (('early', 'unseen', 'test'), 1 - 63/254),
+            (('alternatives', 'other', 'data'), data[8:16]),
+            (('alternatives', 'other', 'data', 0), ([0], [1])),
+            (('alternatives', 'other', 'late'), .25)]:
             bad = deepcopy(row)
             obj = bad
             for name in path[:-1]:

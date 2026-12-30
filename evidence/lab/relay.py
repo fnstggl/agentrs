@@ -236,8 +236,8 @@ class Search:
                 return 0
         if not programs:
             return 0
-        # Minimize expected disagreement after fresh fit under uniform mass
-        # over distinct surviving functions. No labels from the examination.
+        # Heuristic: nearest executable to the pointwise majority over
+        # distinct surviving functions. No labels from the examination.
         a=list(programs)
         votes=np.unpackbits(np.array([list(v.to_bytes(32,'little')) for v in a],
                            dtype=np.uint8),axis=1).sum(axis=0,dtype=np.int64)

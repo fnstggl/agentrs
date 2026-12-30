@@ -8,8 +8,8 @@ from copy import deepcopy
 from .relay import (Bank,learn,orbit,fit,table,export,disconnect,signature,
                     SPACE,traces,run)
 from .relay_grow import acquire,restart
-from .relay_control import library
-from .worlds.relay import past,portable,device,observe,schedule
+from .relay_control import library,universal
+from .worlds.relay import gate,past,portable,device,observe,schedule
 
 KINDS=('fork','bridge','alien','keep','relabel','transplant')
 
@@ -93,15 +93,39 @@ def trial(bank,key,i,kind,extra=None):
     mask=SPACE
     for x,_ in traces(d):
         mask&=~(1<<x)
+    # Give the cold solver the exact transcript available at stop as well.
+    kstop=8+bill['grow']['paid']
+    (same,b,_,_),ns=measured(restart,bank,d[:kstop])
+    bill['stop_restart']=dict(b,cpu_ns=ns)
+    common['stop_restart']=same
+    # Independent fixed traces for a bidirectional cross-fit diagnostic.
+    (back,b,_,_),ns=measured(restart,bank,d[16:])
+    bill['reverse']=dict(b,cpu_ns=ns)
+    cross=dict(early_fit_late=accuracy(g,d[16:],target,mask),
+               late_fit_early=accuracy(back,d[:16],target,mask),reverse=back)
+    early=None
+    if extra:
+        (univ,b),ns=measured(universal,initial)
+        bill['universal8']=dict(b,cpu_ns=ns)
+        test=dict(universal=univ)
+        for name,mem in dict(own=bank,**extra).items():
+            (q,b,_,_),ns=measured(restart,mem,initial)
+            bill[name+'8']=dict(b,cpu_ns=ns)
+            test[name]=q if b['support'] else univ
+        early=dict(arms=test,scores={n:accuracy(q,initial,target) for n,q in test.items()},
+                   unseen={n:accuracy(q,initial,target,mask) for n,q in test.items()})
     for k in (16,32):
         a=str(k)
         sample=d[:k]
         (r,b,old,unbiased),ns=measured(restart,bank,sample)
         bill['restart'+a]=dict(b,cpu_ns=ns)
+        supported=b['support']
+        (univ,b),ns=measured(universal,sample)
+        bill['universal'+a]=dict(b,cpu_ns=ns)
         (lib,b),ns=measured(library,bank,sample)
         bill['library'+a]=dict(b,cpu_ns=ns)
         arms[a]=dict(common,restart=r,library=lib,prior_only=old,
-                     single_latent=unbiased)
+                     single_latent=unbiased,universal=univ,backoff=r if supported else univ)
         if k==16:
             frozen=lib
             cold16=r
@@ -110,7 +134,7 @@ def trial(bank,key,i,kind,extra=None):
             for name,alternative in extra.items():
                 (alt,b,_,_),ns=measured(restart,alternative,sample)
                 bill[name+a]=dict(b,cpu_ns=ns)
-                arms[a][name]=alt
+                arms[a][name]=alt if b["support"] else univ
         t=process_time_ns()
         programs[a]=export(json.loads(saved),fit(json.loads(saved),sample))
         bill['deploy'+a]=dict(cpu_ns=process_time_ns()-t,
@@ -121,7 +145,7 @@ def trial(bank,key,i,kind,extra=None):
     return dict(history=key,i=i,kind=kind,truth=hex(target),data=d,events=e,
                 graph=g,cut=cut,restored=restored,arms=arms,programs=programs,
                 scores=scores,unseen=unseen,count=mask.bit_count(),work=bill,
-                receipt=before,alternatives=other,initial=initial_quality,
+                receipt=before,alternatives=other,initial=initial_quality,early=early,cross=cross,
                 invented=aux.get('invented',False))
 
 
@@ -149,7 +173,13 @@ def study(key,n,emit):
         crossed=add(prior,rival)
         row=trial(Bank(enriched),key,i,'transplant',dict(
             removed=bank,swapped=Bank(crossed)))
+        # Examiner only. Never pass this provenance to the learner.
+        actual=min(orbit(gate(Random(f"undocumented-{key}/{i}/False"))))
+        used=[min(orbit(x[0])) for x in row['graph'][1:] if type(x) is list] if type(row['graph']) is list else []
         row['handoff']=dict(own=sorted(enriched),other=sorted(crossed),
+                            new=sorted(enriched.keys()-prior.keys()),actual=actual,
+                            used=used,old=sorted(prior),other_wirings=len(Bank(crossed).triples),
+                            own_wirings=len(Bank(enriched).triples),
                             other_graph=rival,other_work=b,other_paid=len(ev))
         emit(row)
     return dict(note,total_cpu_ns=process_time_ns()-t0,total_wall_ns=perf_counter_ns()-w0,

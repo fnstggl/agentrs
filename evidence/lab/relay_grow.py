@@ -120,7 +120,7 @@ def acquire(bank,prefix,ask,seed,mode='grow',fee=1):
     initial=s.pick(prior or full)
     snapshot=full.copy()
     for step in range(8):
-        choice,rec=probe(snapshot if mode=='blind' else full,step,rng,fee,mode=='cut')
+        choice,rec=probe(snapshot if mode=='blind' else full,step,Random(f'offers-{seed}/{step}'),fee,mode=='cut')
         rec.update(prefix=signature(data),choice=choice,prior_count=len(prior))
         if choice is None:
             break
@@ -143,9 +143,9 @@ def acquire(bank,prefix,ask,seed,mode='grow',fee=1):
 def restart(bank,data):
     """Same prior, same grammar, no precomputed target-specific search state."""
     if shortcut(data):
-        return 0,{'shortcut':1},0,0
+        return 0,{'shortcut':1,'support':1},0,0
     s=Search(bank).update(data)
     existing=s.programs()
     extended=induced(data,s.work)
     g=s.pick(existing or extended)
-    return g,dict(s.work),s.pick(existing),s.pick(extended)
+    return g,dict(s.work,support=len(existing or extended)),s.pick(existing),s.pick(extended)
