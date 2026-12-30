@@ -1,5 +1,6 @@
 """Round 56, second part: the recurrent investigator that writes programs (reviser.py), trained on problems its language makes up, looked at on made-up problems of another seed and on the formulas of volume I (practice).
     revise.py train NAME [its=12000 B=64 lr=3e-4 minutes=600 failures=1 tied=1 turns=4 each=500 prior=plain]      goes on where it stopped
+    revise.py guide NAME OUT [labels=64,256 seconds=60 slices=6 part=12 key=3 formulas=all share=.5]      the formulas of volume I by search alone and by search that also takes what the investigator writes, equal seconds on their own clocks, turn by turn
     revise.py hits NAME ...      how often do its first programs contain the hidden law, against ordinary changes of the programs it was shown"""
 import json
 import math
@@ -25,9 +26,9 @@ def state_of(net, P, i, turns=None, blind=False):
 
 def prior_of(name):
     """``plain`` or a file with the counts of a habit"""
-    if name == "plain":
-        return lambda p, c: FM.price(p, c)
     h = FM.Habit(20.)
+    if name == "plain":
+        return h
     h.counts = torch.load(name, weights_only=True)["counts"].cuda()
     h.fix()
     return h
@@ -130,6 +131,63 @@ def loaded(name):
     return net.eval().requires_grad_(False), z["step"]
 
 
+@torch.no_grad()
+def guide(name, names, key, labels, seconds, slices, share, say, part=12, arms=("search", "investigator", "exchanged failures", "no programs shown"), write=512, heat=1., islands=16, wide=1024):
+    """share: part of the seconds the investigator's rounds may take in its arms; what is left goes to the same search"""
+    import physics as PH
+    net, step = loaded(name)
+    P, out, by = [PH.problem(n, key) for n in names], {}, {}
+    clock = lambda: (torch.cuda.synchronize(), time.time())[1]
+    for p in P:
+        by.setdefault(p["k"], []).append(p)
+    for n in labels:
+        for k, ps in sorted(by.items()):
+            for i in range(0, len(ps), part):
+                some = ps[i:i + part]
+                if len(some) < 2:
+                    some = ps[max(0, i - 1):i + part]                                        # exchanging needs two
+                X, y, d, Z = torch.stack([p["X"][:n] for p in some]), torch.stack([p["y"][:n] for p in some]), torch.tensor([p["d"] for p in some], device="cuda"), torch.stack([p["Z"] for p in some])
+                rest, A = torch.stack([p["X"][n:] for p in some]), {}
+                for a in arms:
+                    S = FM.Search(X, y, k, d, 7 * key + n, islands=islands, wide=wide)
+                    A[a] = [S, None if a == "search" else RE.Guided(S, net, torch.Generator("cuda").manual_seed(5), dict(investigator="own").get(a, "exchanged" if a.startswith("exch") else "none"), write, heat), 0., 0.]
+                true = [PH.truth_scores(p, n, 1.) for p in some]
+                for r in range(slices):
+                    for a in (arms if r % 2 == 0 else arms[::-1]):
+                        S, G, spent, wrote = A[a]
+                        while spent < seconds * len(some) / part * (r + 1) / slices:
+                            t = clock()
+                            if G is not None and wrote <= share * spent:
+                                G.revise()
+                                dt = clock() - t
+                                wrote += dt
+                            else:
+                                S.go(5)
+                                dt = clock() - t
+                            spent += dt
+                        A[a][2:] = spent, wrote
+                        if r + 1 in (max(1, slices // 3), slices):
+                            F, v, prog, l = S.answer(Z, others=rest)
+                            for b, p in enumerate(some):
+                                al = PH.alike(v[b], p["value"][PH.ROWS:])
+                                out[p["name"], n, a, (r + 1) / slices] = dict(loss=float(PH.lost(F[b], p["yq"])), told=PH.told(p, n), found=float((l[b].exp() * (al > .99)).sum()), alike=float(al[0]), missed=true[b][0] - float(S.found(1)[1][b, 0]), worked=S.worked,
+                                                                          written=G.written if G else 0, program=FM.text(prog[b, 0].tolist()))
+                say(f"  {n} labels k {k}", {a: (round(sum(out[p["name"], n, a, 1.]["loss"] for p in some) / len(some), 3), f"{A[a][0].worked / 1e6:.2f} M run", f"{A[a][1].written if A[a][1] else 0} written", round(A[a][1].taken / max(1, A[a][1].written // write), 2) if A[a][1] else "") for a in arms})
+    return out, step
+
+
+def told_apart(R, names, labels, say):
+    import evidence
+    arms, ends = sorted({k[2] for k in R}, key=lambda a: a != "search"), sorted({k[3] for k in R})
+    for n in labels:
+        for e in ends:
+            v = {a: torch.tensor([R[z, n, a, e]["loss"] for z in names]) for a in arms}
+            say(f"{n} labels, {e:.2f} of the time:", {a: (round(float(v[a].mean()), 3), "missed", sum(R[z, n, a, e]["missed"] > .5 for z in names)) for a in arms}, "told", round(sum(R[z, n, "search", e]["told"] for z in names) / len(names), 3))
+            for a in arms:
+                if a != "investigator" and "investigator" in arms:
+                    say(f"     investigator better than {a}:", evidence.pair(v[a], v["investigator"], len(names)))
+
+
 if __name__ == "__main__":
     contract.check()
     what, *a = sys.argv[1:]
@@ -137,6 +195,13 @@ if __name__ == "__main__":
     say("card", RD.cap(float(kw.get("gb", 6))), "GB")
     if what == "train":
         train(a[0], kw, say)
+    if what == "guide":
+        import physics as PH
+        names = PH.NAMES if kw.get("formulas", "all") == "all" else PH.NAMES[::int(kw["formulas"][5:])] if kw["formulas"].startswith("every") else kw["formulas"].split(",")
+        labels = [int(q) for q in kw.get("labels", "256").split(",")]
+        R, step = guide(a[0], names, int(kw.get("key", 3)), labels, float(kw.get("seconds", 60)), int(kw.get("slices", 6)), float(kw.get("share", .5)), say, part=int(kw.get("part", 12)), write=int(kw.get("write", 512)), heat=float(kw.get("heat", 1)))
+        torch.save(dict(out=R, step=step, kw=kw), a[1])
+        told_apart(R, names, labels, say)
     if what == "hits":
         D = RE.Dreams(prior_of(kw.get("prior", "plain")), torch.Generator("cuda").manual_seed(910), many=2 ** 18)
         V = {n: D.problems(int(kw.get("B", 96)), n, 2 + j) for j, n in enumerate(ROWS)}

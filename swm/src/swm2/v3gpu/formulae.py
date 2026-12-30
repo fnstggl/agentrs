@@ -265,6 +265,42 @@ class Habit:
         return self
 
 
+def grown(Q, L, columns, table, g):
+    """Programs drawn from a habit itself, from the root down: table [PLACES, KINDS] log chances, columns [Q]. An operation is written before its second and its first argument; read backwards that is the postfix order.
+    -> programs [Q, L], whole [Q] (false: it did not end within L symbols or nests too deep)"""
+    dev = table.device
+    r, cum = torch.arange(Q, device=dev), table.exp().cumsum(1)
+    st, sp, kinds = torch.zeros(Q, L + 2, dtype=torch.long, device=dev), torch.ones(Q, dtype=torch.long, device=dev), torch.full((Q, L), -1, device=dev)
+    for t in range(L):
+        on = sp > 0
+        seat = st[r, (sp - 1).clamp(min=0)]
+        u = torch.rand(Q, device=dev, generator=g) * cum[seat, -1]
+        kind = (cum[seat] <= u[:, None]).sum(1).clamp(max=KINDS - 1)
+        w = kind + 1                                                                         # the word, for all but columns
+        un, bi = on & (w < B0), on & (w >= B0) & (w < C0)
+        first = 1 + len(UNARY) + 2 * (w - B0).clamp(min=0)
+        second = first + ((w == B0 + 1) | (w == B0 + 3)).long()
+        at = (sp - 1).clamp(min=0)
+        st[r, at] = torch.where(un, w, torch.where(bi, first, st[r, at]))                    # the seat of a one-place operation has its own number
+        nx = sp.clamp(max=L + 1)
+        st[r, nx] = torch.where(bi, second, st[r, nx])
+        kinds[:, t] = torch.where(on, kind, -1)
+        sp = (sp + torch.where(on, torch.where(un, 0, torch.where(bi, 1, -1)), 0)).clamp(max=L + 1)
+    size, whole = (kinds >= 0).sum(1), sp == 0
+    i = (size[:, None] - 1 - torch.arange(L, device=dev)[None])
+    k = torch.where(i >= 0, kinds.gather(1, i.clamp(min=0)), -1)                             # backwards
+    p, used, n = torch.zeros_like(k), torch.zeros(Q, MOST, dtype=torch.long, device=dev), torch.zeros(Q, dtype=torch.long, device=dev)
+    order = torch.rand(Q, MOST, device=dev, generator=g).masked_fill(torch.arange(MOST, device=dev)[None] >= columns[:, None], 2.).argsort(1)      # columns in the order in which new ones are taken
+    for t in range(L):
+        c = k[:, t] >= KINDS - 2
+        new = ((k[:, t] == KINDS - 2) | (n == 0)) & (n < columns)
+        j = torch.where(new, n, (torch.rand(Q, device=dev, generator=g) * n).long()).clamp(0, MOST - 1)
+        p[:, t] = torch.where(c, X0 + order[r, j], (k[:, t] + 1).clamp(min=0))
+        n = n + (c & new)
+    deep = ((1 - arity(p)) * (p > 0)).cumsum(1).amax(1) > DEEP
+    return torch.where((whole & ~deep)[:, None], p, 0), whole & ~deep
+
+
 def drawn(Q, L, columns, g, longest=None):
     """Random programs of random odd or even length: at every place a leaf, a one-place or a two-place operation, whatever can still be finished"""
     dev, rand = "cuda", lambda *s: torch.rand(*s, device="cuda", generator=g)
@@ -368,15 +404,15 @@ class Search:
         self.s = self.score(self.p)
         self.keep = [self.best(self.p, self.s, 64)]
 
-    def score(self, p, chunk=65536):
+    def score(self, p, chunk=65536, which=None):
         """Programs of all problems, equally many of each, problem after problem"""
-        size = (p > 0).sum(1).view(self.B, -1)
+        size, which = (p > 0).sum(1).view(self.B, -1), self.which if which is None else which
         M = size.shape[1]
         order, out = size.argsort(1) + torch.arange(self.B, device="cuda")[:, None] * M, torch.full((len(p),), -1e9, device="cuda")      # short programs together: no steps past their end
         lots = order.split(max(1, chunk * 64 // max(64, self.X.shape[1]) // self.B), 1)
         for i, long in zip(lots, torch.stack([size.view(-1)[i[:, -1]].max() for i in lots]).tolist()):
             i, m = i.flatten(), i.shape[1]
-            q, w = p[i, :long], self.which[i]
+            q, w = p[i, :long], which[i]
             v, fine = run(q, self.X, w, *([fused()] if len(i) >= 4096 else []))
             e = ranked(v, self.y[w], self.k)[0] if self.equal else self.read(v.view(self.B, m, -1)).flatten()
             out[i] = torch.where(fine, e + self.prior(q, self.columns[w], w), -1e9)

@@ -181,7 +181,7 @@ def habit(names, key, labels, million, say, part=8, strength=20., **kw):
 
 
 @torch.no_grad()
-def buy(names, key, say, part=12, first=32, lot=8, last=64, million=1., marks=(32, 48, 64), **kw):
+def buy(names, key, say, part=12, first=32, lot=8, last=64, million=1., marks=(32, 48, 64), arms=("chance", "disagreement"), **kw):
     """Rows of an open pool (their inputs known) are paid for one after another. ``chance``: any row; ``disagreement``: where the programs held now, weighed by their evidence, say different things with confidence (information of the
     label about the program), weighed again after every label; a new search after every ``lot``. Same first rows, same work, same reading"""
     P, out, by = [problem(n, key) for n in names], {}, {}
@@ -192,11 +192,16 @@ def buy(names, key, say, part=12, first=32, lot=8, last=64, million=1., marks=(3
             some, t0 = ps[i:i + part], time.time()
             B, b = len(some), torch.arange(len(some), device="cuda")
             X, Y, Z = torch.stack([p["X"] for p in some]), torch.stack([p["y"] for p in some]), torch.stack([p["Z"] for p in some])
-            for arm in ("chance", "disagreement"):
+            for arm in arms:
                 j, g = torch.arange(first, device="cuda").expand(B, -1), torch.Generator("cuda").manual_seed(11)
                 at = lambda T: T[b[:, None], j]
                 S = FM.Search(at(X), at(Y), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key, **kw)
                 S.go(int(million * 1e6 / (S.I * S.K)))
+                deaf = arm == "disagreement of the deaf"                                     # its programs come from a search that heard the same labels in another order; the reading that is judged hears the true ones
+                mixed = lambda y, g=torch.Generator("cuda").manual_seed(12): y.gather(1, torch.rand(y.shape, device="cuda", generator=g).argsort(1))
+                if deaf:
+                    D, y_deaf = FM.Search(at(X), mixed(at(Y)), k, S.columns, 7 * key, **kw), None
+                    D.go(int(million * 1e6 / (S.I * S.K)))
                 while True:
                     n = j.shape[1]
                     if n in marks:
@@ -210,20 +215,22 @@ def buy(names, key, say, part=12, first=32, lot=8, last=64, million=1., marks=(3
                     if arm == "chance":
                         new = torch.rand(B, ROWS, device="cuda", generator=g).masked_fill(taken, -1).topk(lot, 1).indices
                     else:
-                        T, w = S.answer(X, others=X, apart=True)                             # [B, programs, ROWS, k]
-                        new = []
+                        T, w = (D if deaf else S).answer(X, others=X, apart=True)            # [B, programs, ROWS, k]
+                        new, heard_ = [], Y.gather(1, torch.rand(B, ROWS, device="cuda", generator=g).argsort(1)) if deaf else Y
                         for _ in range(lot):
                             m = torch.einsum("bn,bnmk->bmk", w.exp(), T)
                             told_ = -(m * m.log()).sum(2) + torch.einsum("bn,bnm->bm", w.exp(), (T * T.log()).sum(3))
                             r = told_.masked_fill(taken, -1).argmax(1)
                             taken[b, r] = True
                             new.append(r)
-                            w = torch.log_softmax(w + T[b, :, r].gather(2, Y[b, r][:, None, None].expand(-1, T.shape[1], 1))[..., 0].log(), 1)
+                            w = torch.log_softmax(w + T[b, :, r].gather(2, heard_[b, r][:, None, None].expand(-1, T.shape[1], 1))[..., 0].log(), 1)
                         new = torch.stack(new, 1)
                     j = torch.cat([j, new], 1)
                     S.more(at(X), at(Y))
                     S.go(int(million * 1e6 / (S.I * S.K)))
-            say(f"  k {k}", {(p["name"]): [round(out[p["name"], last, a]["loss"], 3) for a in ("chance", "disagreement")] for p in some}, f"{time.time() - t0:.0f} s, {S.worked / 1e6:.1f} M programs an arm")
+                    if deaf:
+                        D.more(at(X), mixed(at(Y))), D.go(int(million * 1e6 / (S.I * S.K)))
+            say(f"  k {k}", {(p["name"]): [round(out[p["name"], last, a]["loss"], 3) for a in arms] for p in some}, f"{time.time() - t0:.0f} s, {S.worked / 1e6:.1f} M programs an arm")
     return out
 
 
@@ -249,11 +256,14 @@ if __name__ == "__main__":
             if len(millions) > 1:
                 say("   most work over least:", evidence.pair(torch.tensor([R[z, n, millions[0]]["loss"] for z in names]), torch.tensor([R[z, n, millions[-1]]["loss"] for z in names]), len(names)))
     if what == "buy":
-        R = buy(names, int(kw.get("key", 1)), say, part=int(kw.get("part", 12)), million=float(kw.get("million", 1)), islands=int(kw.get("islands", 16)), wide=int(kw.get("wide", 1024)))
+        arms = ("chance", "disagreement", "disagreement of the deaf")[:int(kw.get("arms", 2))]
+        R = buy(names, int(kw.get("key", 1)), say, part=int(kw.get("part", 12)), million=float(kw.get("million", 1)), arms=arms, islands=int(kw.get("islands", 16)), wide=int(kw.get("wide", 1024)))
         torch.save(R, dest)
         for n in (32, 48, 64):
-            v = {a: torch.tensor([R[z, n, a]["loss"] for z in names]) for a in ("chance", "disagreement")}
-            say(f"{n} labels: chance {float(v['chance'].mean()):.3f} disagreement {float(v['disagreement'].mean()):.3f}; belief in the true computation {np.mean([R[z, n, 'chance']['found'] for z in names]):.3f} {np.mean([R[z, n, 'disagreement']['found'] for z in names]):.3f}; disagreement better:", evidence.pair(v["chance"], v["disagreement"], len(names)))
+            v = {a: torch.tensor([R[z, n, a]["loss"] for z in names]) for a in arms}
+            say(f"{n} labels:", {a: (round(float(v[a].mean()), 3), "belief in the true computation", round(float(np.mean([R[z, n, a]["found"] for z in names])), 3)) for a in arms})
+            for a in arms[:1] + arms[2:]:
+                say(f"    disagreement better than {a}:", evidence.pair(v[a], v["disagreement"], len(names)))
     if what == "habit":
         labels = [int(z) for z in kw.get("labels", "64").split(",")]
         R = habit(names, int(kw.get("key", 1)), labels, float(kw.get("million", 3)), say, part=int(kw.get("part", 12)), strength=float(kw.get("strength", 20)), islands=int(kw.get("islands", 16)), wide=int(kw.get("wide", 1024)))

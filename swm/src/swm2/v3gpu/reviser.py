@@ -138,7 +138,7 @@ class Reviser(nn.Module):
         kv, G, c = state
         B, dev = len(d), d.device
         w, H = self.said["hand"], self.write[0][0].h
-        cache = [[torch.zeros(B * S, H, L + 1, w // H, device=dev, dtype=torch.bfloat16) for _ in range(2)] for _ in self.write]
+        cache = [[torch.zeros(B * S, H, L + 1, w // H, device=dev, dtype=kv[0][0].dtype) for _ in range(2)] for _ in self.write]
         x, depth, open_ = self.symbol.weight[-1].expand(B, S, -1), torch.zeros(B, S, dtype=torch.long, device=dev), torch.ones(B, S, dtype=torch.bool, device=dev)
         p, lp = torch.zeros(B, S, L, dtype=torch.long, device=dev), torch.zeros(B, S, device=dev)
         ar = torch.tensor([FM.arity(torch.arange(FM.WORDS))[i] for i in range(FM.WORDS)], device=dev)
@@ -166,6 +166,56 @@ class Reviser(nn.Module):
             p[:, :, i], depth = a, torch.where(open_, depth + 1 - ar[a], depth)
             x = self.words(a, c)
         return p, lp
+
+
+@torch.no_grad()
+def distinct(net, state, d, S, g, heat=1.):
+    """S DIFFERENT lawful programs a problem, drawn by their chance without putting any back (stochastic beam search, Kool, van Hoof and Welling 2019: every beginning carries the largest of its Gumbel numbers, its children share it out) ->
+    [B, S, L], log chance; fewer than S are filled with zeros and -inf"""
+    kv, G, c = state
+    B, dev = len(d), d.device
+    w, H = net.said["hand"], net.write[0][0].h
+    ar, names, b = FM.held("arity", lambda: FM.arity(torch.arange(FM.WORDS))), FM.held("words", lambda: torch.arange(FM.WORDS)), torch.arange(B, device=dev)[:, None]
+    n = 1                                                                                    # beginnings held now
+    x, p = net.symbol.weight[-1].expand(B, 1, -1), torch.zeros(B, 1, L, dtype=torch.long, device=dev)
+    lp, gum, depth, open_ = torch.zeros(B, 1, device=dev), torch.zeros(B, 1, device=dev), torch.zeros(B, 1, dtype=torch.long, device=dev), torch.ones(B, 1, dtype=torch.bool, device=dev)
+    cache = [[None, None] for _ in net.write]
+    for i in range(L):
+        x = net.lower(x + net.at.weight[i])
+        for (own, cross, mix), m, C in zip(net.write, kv, cache):
+            z = x.flatten(0, 1)[:, None]
+            new = own.keys(z)
+            for j in (0, 1):
+                C[j] = new[j] if C[j] is None else torch.cat([C[j], new[j].to(C[j].dtype)], 2)
+            x = x + own(z, tuple(C)).view_as(x)
+            x = x + cross(x, m, mask=G)
+            x = x + mix(x)
+        l, left, D = net.logits(x, c, d) / heat, L - i - 1, depth[..., None]
+        ok = torch.where(ar == 0, (D <= left) & (D < FM.DEEP - 1), torch.where(ar == 1, (D >= 1) & (D - 1 <= left), (D >= 2) & (D - 2 <= left)))
+        ok = torch.where(names == 0, D == 1, ok)
+        l = torch.log_softmax(l.masked_fill(~ok, -1e9), -1).masked_fill(~ok, -torch.inf)
+        l = torch.where(open_[..., None], l, torch.where(names == 0, 0., -torch.inf))         # a finished program has one child, itself
+        phi = lp[..., None] + l
+        u = phi - torch.log(-torch.log(torch.rand(l.shape, device=dev, generator=g).clamp(1e-20, 1 - 1e-7)))
+        Z = u.amax(2, keepdim=True)
+        v = gum[..., None] - u + torch.log1p(-torch.exp((u - Z).clamp(max=-1e-7)))
+        u = torch.where(u == Z, gum[..., None].expand_as(u), gum[..., None] - v.clamp(min=0) - torch.nn.functional.softplus(-v.abs()))
+        u = torch.where(torch.isfinite(phi), torch.where(open_[..., None], u, gum[..., None]), -torch.inf)
+        k = min(S, n * FM.WORDS)
+        gum, at = u.flatten(1).topk(k, 1)
+        par, a = at // FM.WORDS, at % FM.WORDS
+        lp, dead = phi.flatten(1).gather(1, at), ~torch.isfinite(gum)
+        p = p[b, par].clone()
+        p[:, :, i] = a
+        was = open_[b, par]
+        open_ = was & (a > 0) & ~dead
+        depth = torch.where(open_, depth[b, par] + 1 - ar[a], torch.where(dead, 1, depth[b, par]))
+        flat = (b * n + par).flatten()
+        cache = [[q[flat] for q in C] for C in cache]
+        gum, n = torch.where(dead, -1e30, gum), k
+        x = net.words(torch.where(dead, 0, a), c)
+    whole = torch.isfinite(lp) & (gum > -1e29)
+    return torch.where(whole[..., None], p, 0), torch.where(whole, lp, -torch.inf)
 
 
 def failings(read, v):
@@ -205,30 +255,31 @@ def renamed(p):
     return out, k
 
 
+def tilted(table, by):
+    t = table.exp().clone()
+    t[:, FM.B0 - 1:FM.C0 - 1] *= by
+    return (t / t.sum(1, keepdim=True)).log()
+
+
 class Dreams:
     """Programs from a prior, equal functions (up to names of columns and turning round) kept once, in their likeliest writing; problems made of them"""
 
-    def __init__(self, prior, g, many=2 ** 18, columns=9, settle=24):
-        self.g = g
-        cols = torch.full((many,), columns, device="cuda")
-        p = FM.drawn(many, L, cols, g, longest=13)
-        s = prior(p, cols)
-        for _ in range(settle):                                                              # a walk whose resting state is the prior
-            c = FM.children(p, p[torch.randint(many, (many,), device="cuda", generator=g)], cols, g)
-            sc = prior(c, cols)
-            yes = torch.rand(many, device="cuda", generator=g).log() < sc - s
-            p, s = torch.where(yes[:, None], c, p), torch.where(yes, sc, s)
-        p, k = renamed(p)
+    def __init__(self, habit, g, many=2 ** 18, columns=9, tilt=1.4):
+        """habit: a formulae.Habit (without experience: the plain prior); ``tilt``: two-place operations this much likelier while dreaming, so that sizes spread over all that can be written (the prior itself makes mostly tiny ones)"""
+        self.g, lots = g, []
         X = 1 + 4 * torch.rand(1, 64, FM.MOST, device="cuda", generator=torch.Generator("cuda").manual_seed(77))
-        fine, key = [], []
         mult = torch.randint(-2 ** 62, 2 ** 62, (64,), device="cuda", generator=torch.Generator("cuda").manual_seed(78))
-        for i in torch.arange(many, device="cuda").split(65536):
-            v, f = FM.run(p[i], X, torch.zeros(len(i), dtype=torch.long, device="cuda"))
+        table = tilted(habit.table(), tilt)
+        for _ in range(max(1, many // 65536)):
+            cols = torch.full((65536,), columns, device="cuda")
+            p, whole = FM.grown(65536, L, cols, table, g)
+            p, k = renamed(p)
+            v, f = FM.run(p, X, torch.zeros_like(cols))
             o = v.argsort(1)
             rank = torch.zeros_like(o).scatter(1, o, torch.arange(64, device="cuda").expand_as(o))
-            fine.append(f), key.append(torch.minimum((rank * mult).sum(1), ((63 - rank) * mult).sum(1)))
-        fine, key = torch.cat(fine) & (k > 0), torch.cat(key)
-        p, s, k, key = p[fine], prior(p, cols)[fine], k[fine], key[fine]
+            yes = whole & f & (k > 0)
+            lots.append(tuple(q[yes] for q in (p, habit(p, cols), k, torch.minimum((rank * mult).sum(1), ((63 - rank) * mult).sum(1)))))
+        p, s, k, key = (torch.cat(q) for q in zip(*lots))
         o = (-s).argsort()
         o = o[key[o].argsort(stable=True)]
         first = torch.cat([torch.ones(1, dtype=torch.bool, device="cuda"), key[o][1:] != key[o][:-1]])
@@ -292,3 +343,52 @@ class Dreams:
             out.append((held, *failings(read, va), torch.arange(HELD, device="cuda")[None] < many[:, None]))
         held, t, lo, hi, lp, on = (torch.cat(q) for q in zip(*out))
         return dict(X=X, y=y, d=d, p=p, fine=fine, held=held, t=t, lo=lo, hi=hi, lp=lp, on=on)
+
+
+class Guided:
+    """A formulae.Search whose population also takes programs an investigator writes after seeing where the best eight fail. ``ear``: "own" the true failings; "exchanged" rows and failings of the next problem of the batch (the control of
+    equal work); "none" no programs shown"""
+
+    def __init__(self, S, net, g, ear="own", write=512, heat=1., turns=None):
+        self.S, self.net, self.g, self.ear, self.many, self.heat, self.turns, self.written, self.taken = S, net, g, ear, write, heat, turns, 0, 0
+
+    @torch.no_grad()
+    def holds(self):
+        """The best eight programs of every problem that put the rows differently -> programs, failings, on"""
+        S = self.S
+        p, s = S.best(S.p, S.s, 48)
+        B, m, n = len(p), p.shape[1], S.X.shape[1]
+        v, f = FM.run(p.flatten(0, 1), S.X, torch.arange(B, device="cuda").repeat_interleave(m))
+        r = FM.scores(v).view(B, m, n)
+        twin = ((r @ r.transpose(1, 2)).abs() / (r[:, :1] ** 2).sum(2, keepdim=True) > .9995).tril(-1).any(2) | ~(f.view(B, m) & (s > -1e8))
+        pick = (twin.float() * 100 + torch.arange(m, device="cuda")).argsort(1)[:, :HELD]
+        held = p.gather(1, pick[..., None].expand(-1, -1, L))
+        return held, *failings(S.read, v.view(B, m, n).gather(1, pick[..., None].expand(-1, -1, n))), ~twin.gather(1, pick)
+
+    @torch.no_grad()
+    def revise(self):
+        """One round: look at the failures, write, run what was written, let it take the place of worse members"""
+        S = self.S
+        held, t, lo, hi, lp, on = self.holds()
+        X, y = S.X, S.y
+        if self.ear == "exchanged":
+            X, y, t, lo, hi, lp = (q.roll(1, 0) for q in (X, y, t, lo, hi, lp))
+        if self.ear == "none":
+            on = torch.zeros_like(on)
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            st = self.net(X, y, S.columns, held, t, lo, hi, lp, on, turns=self.turns)
+            q, _ = distinct(self.net, st, S.columns, self.many, self.g, self.heat)
+        B, m = q.shape[:2]
+        s = S.score(q.flatten(0, 1), which=torch.arange(B, device="cuda").repeat_interleave(m)).view(B, m)
+        self.written += m
+        M = S.I * S.K                                                                        # every written program meets one member, from the worst of its island up
+        P, V = S.p.view(B, S.I, S.K, L), S.s.view(B, S.I, S.K)
+        k = m // S.I
+        s, q = s[:, :k * S.I].view(B, k, S.I).transpose(1, 2), q[:, :k * S.I].view(B, k, S.I, L).transpose(1, 2)
+        low = V.topk(k, 2, largest=False)
+        yes = s > low.values
+        self.taken += float(yes.float().mean())
+        V.scatter_(2, low.indices, torch.where(yes, s, low.values))
+        b, i = torch.arange(B, device="cuda")[:, None, None], torch.arange(S.I, device="cuda")[None, :, None]
+        P[b, i, low.indices] = torch.where(yes[..., None], q, P[b, i, low.indices])
+        return self
