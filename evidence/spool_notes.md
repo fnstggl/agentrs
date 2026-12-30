@@ -1,0 +1,5 @@
+# Buffer discovery, development pilots only
+
+The first pilot (history 833, seeds 59900000 to 59900004) had no consistent finalists in 13/15 changed cases and zero perfect structural reconstructions. Records include all controls and failed searches. Decode with base64 -d and gzip -dc. This host uses the standard Python deque for bounded text editing behind a display. It was designed in this project, not an external benchmark. The learner can connect registers to one another and to constants. It has no buffer operations or target width. Input commissioning demonstrates both writes. This is an engineered copy language.
+
+The first solver tests individual output constraints by traversing each prefix backwards. It misses early contradictions when two such paths arrive at the same slot and prefix with different required values but have yet to bind the next wire. Check those conflicts before searching further. Keep original tests disjoint from new devices. Do not credit simple recall of the supplied language or exact replay as invention.
