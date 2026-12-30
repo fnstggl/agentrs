@@ -69,7 +69,7 @@ Five contrasts, Holm among them. *Previous discoveries make later ones cheaper* 
 | **B1** own over plain columns, 64; grows 16 to 128 | +.052 [.019, .085], .015; +.065 [.028, .102], .007 | holds |
 | **B2** own over alien, 64 | +.040 [.026, .055], < .001 | holds |
 | **B3** 28 finds over 4; 28 laws over 28 finds of four | +.015 [.001, .030], .099; **+.004 [-.009, .018]** | **fails** |
-| **B4** one graph of 64 over plain columns; over alien | +.038 [.003, .072], .099; +.040 [.021, .059], .001 | holds, the first not after Holm |
+| **B4** one graph of 64 over plain columns; over alien | +.038 [.003, .072], .099; +.040 [.021, .059], .001 | the first **not** after Holm; over alien holds |
 | **C1** sum over either .. or, 64; 128 | +.018 [.010, .025]; +.027 [.017, .036], both < .001 | holds |
 | **C2** this lead grows 16 to 128 | +.020 [.011, .030], < .001 | holds |
 | **C3** corrected own over conventional, 128 | +.085 [.061, .108], < .001 | holds |
@@ -82,7 +82,7 @@ Five contrasts, Holm among them. *Previous discoveries make later ones cheaper* 
 
 **The question of the contract.** Lead over the frozen conventional learner of six parts at 16, 32, 64, 128 labels: corrected own **-.041, +.041, +.073, +.085** (32 to 128 +.044 [.018, .069]); corrected plain columns -.035, +.037, +.052, +.075 (+.039 [.017, .060]); frozen own with its trust +.014, +.036, +.052, +.060. *Here positive learning comes with rising relative performance.* At 16 labels a language alone, without the trust in ordinary learners, is worse than these.
 
-**My expectations** were right in 9 of 12; wrong: B3 (as foreseen after V109), C4 over plain columns (+.05 expected, +.009 found), sizes of A and C1 mostly smaller than foretold.
+**My expectations** (corrected after the check: ten statements hold, two fail); wrong: B3 (as foreseen after V109), C4 over plain columns (+.05 expected, +.009 found), sizes of A and C1 mostly smaller than foretold.
 
 ## Outcome of Part D (read once, 23:05 UTC 2026-12-30, `ELSE1_D_judged.json`)
 
