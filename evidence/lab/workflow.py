@@ -176,7 +176,7 @@ def recover(b,records,prior,bill,width,order='chronological'):
 def export(b,pool,prior):
     return compile_machine(b,finish(pool[0][0],prior))[0] if pool else b['graph']
 
-def session(b,first,reply,prior,key,mode='live',width=96):
+def session(b,first,reply,prior,key,mode="live",width=96,archive=None):
     start=process_time_ns()
     bill=Counter()
     b=calibrate(b,first)
@@ -206,7 +206,11 @@ def session(b,first,reply,prior,key,mode='live',width=96):
             bill['reopen']+=1
             pool=recover(b,data,prior,bill,width*4,'diverse')
         ev.update(after=digest(pool),size=len(pool))
-    g=export(b,pool,prior)
+    g=b['graph'] if consistent_source(b,data) else export(b,pool,prior)
+    if not pool and not consistent_source(b,data):
+        bill['rescue']+=1
+        g=constrained(b,data,prior,bill) or g
+    if archive is not None:archive.extend(pool)
     bill['cpu_ns']=process_time_ns()-start
     return dict(data=data,events=events,graph=g,snapshot=snap,
                 best=pool[0] if pool else None,bill=dict(bill))
@@ -222,3 +226,62 @@ def calibrate(source,first):
         if assignment.setdefault(state,y[-1])!=y[-1]:
             raise ValueError('unstable commissioning')
     return dict(graph=source['graph'],labels=[assignment[i] for i in range(3)])
+
+def consistent_source(b,rows):
+    g,y=b['graph'],b['labels']
+    return all(list(view((g,y),w))==list(z) for w,z in rows)
+
+def constrained(b,rows,prior,bill,cap=4096,limit=6):
+    """Best-first state unification. Independent of the order of purchase.
+    Every bound edge propagates through every occurrence in the transcript.
+    The bound includes observed signature surprise plus a cost per extra state.
+    """
+    from heapq import heappop,heappush
+    if consistent_source(b,rows):
+        return b['graph']
+    seq=[encode(b,r) for r in rows]
+    heap=[(0.,ROOT)]
+    while heap and bill['popped']<cap:
+        _,m=heappop(heap)
+        bill['popped']+=1
+        obs=[list(row) for _,row in m]
+        waiting=Counter()
+        bad=False
+        for w in seq:
+            s=0
+            for a,x in w:
+                bill['inspected']+=1
+                if obs[s][a] not in (-1,x):
+                    bad=True
+                    break
+                obs[s][a]=x
+                t=m[s][0][a]
+                if t<0:
+                    waiting[s,a]+=1
+                    break
+                s=t
+            if bad:
+                break
+        if bad:
+            bill['conflicts']+=1
+            continue
+        m=tuple((link,tuple(o)) for (link,_),o in zip(m,obs))
+        price=2.5*(len(m)-1)-sum(prior.mass[o] for _,o in m)
+        if not waiting:
+            bill['unexplored']+=len(heap)
+            return compile_machine(b,finish(m,prior))[0]
+        s,a=min(waiting,key=lambda z:(-waiting[z],z))
+        for t in range(min(len(m)+1,limit)):
+            links,o=m[s]
+            extended=put(m,s,(put(links,a,t),o))
+            extra=t==len(m)
+            heappush(heap,(price+2.5*extra,extended+ROOT if extra else extended))
+            bill['proposals']+=1
+    bill['unexplored']+=len(heap)
+    bill['exhausted']+=1
+    return None
+
+def alternative(b,d,prior,bill,width=96,order='diverse'):
+    if consistent_source(b,d):
+        return b['graph']
+    return export(b,recover(b,d,prior,bill,width,order),prior)
