@@ -1,0 +1,2 @@
+# Engineering failures
+1001 first pilot aborted in Program before writing any scores. The finite impulse baseline at 32 requested eleven histories of three registers, exceeding the 32-register cap. Keep the interpreter unchanged. Use a direct queue of actual event IDs for finite impulse responses exceeding ten lags. Each register indexes its fitted three prices plus zero for idle. No change to proposed learner or number of fitted parameters. Rerun the entire pilot and exclude seed 1001 and all engineering fixtures from the panel.
