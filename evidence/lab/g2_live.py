@@ -180,7 +180,7 @@ def rank(s, policy, net):
     elif policy == 'random':
         logits = np.random.default_rng(23000+n).random(64)
     elif policy == 'blind':
-        logits = net.blind[n-8]
+        logits = net.blind[min(23,n-8)].numpy()
     elif policy in ('live','one','cut','flat'):
         if policy == 'cut':
             features[:,6:12] = .5
