@@ -63,7 +63,8 @@ def unit(name, verdict, raw='regression.json', review='test_regression.py'):
         require(Path(rel).name == rel and (HERE/rel).resolve().parent == HERE, 'foreign path')
     require(raw != review, 'self review')
     return dict(id='D09', name=name, verdict=verdict, status='pass', lock=digest(canonical(PIN)),
-                controls=rules, parent=digest(canonical(base()[-1])), raw=raw,
+                protocol='G2-v2', claim='representation', controls=rules.copy(),
+                parent=digest(canonical(base()[-1])), raw=raw,
                 raw_sha=digest((HERE/raw).read_bytes()), review=review,
                 review_sha=digest((HERE/review).read_bytes()))
 
@@ -73,10 +74,28 @@ def authorized(trust, row):
     if key not in trust:
         return False
     review = trust[key]
-    require(isinstance(review, dict) and set(review) == {'decision', 'reader', 'tests', 'evidence'}
-            and review['decision'] == 'independently accepted' and review['tests'] == 'passed'
-            and review['evidence'] == key and isinstance(review['reader'], str)
-            and len(review['reader']) == 64 and review['reader'] != key, 'invalid approval')
+    require(type(review) is dict and set(review)=={'decision','reader','tests','evidence',
+            'artifact','manifest','report','scope'} and review['decision']=='independently accepted'
+            and review['tests']=='passed' and review['evidence']==key,'invalid approval')
+    name=review['artifact']
+    require(type(name) is str and Path(name).name==name and
+            (HERE/name).resolve().parent==HERE,'review path')
+    proof=(HERE/name).read_bytes()
+    require(digest(proof)==review['report'],'superseded review')
+    disposition=json.loads(proof)
+    expected='G2-v2 representation' if row['id']=='D09' else 'C14 external'
+    require(review['scope']==expected and disposition=={
+        k:v for k,v in review.items() if k not in ('artifact','report')},'disposition')
+    from interlock.read import read,sha
+    require(sha(review['reader']) and sha(review['manifest']),'reader commitments')
+    if row['id']=='D09':
+        require(row['review_sha']==review['reader'] and row['raw']!='regression.json'
+                and name not in (row['raw'],row['review']),'retired or unbound evidence')
+        m=read(json.loads((HERE/row['raw']).read_bytes()),review['manifest'])
+        require(m['source_reader']==review['reader'],'reader lock')
+    else:
+        require(row['id']=='C14' and review['manifest']==digest((ROOT/row['evidence']).read_bytes()),
+                'upstream review')
     return True
 
 
@@ -98,16 +117,31 @@ def project(history, trust=None):
             if not authorized(trust, rows[32]):
                 route = 'verify C14'
             else:
-                rows[-1] = dict(root, verdict='pass', historical=digest(canonical(root)),
-                                evidence=receipt['raw'], successor=receipt)
+                manifest=json.loads((HERE/receipt['raw']).read_bytes())['manifest']
+                rows[-1] = dict(id='D09',status='pass',verdict='pass',historical=digest(canonical(root)),
+                                commit=manifest['commit'],evidence='work/'+receipt['raw'],
+                                test='python -m interlock.read work/'+receipt['raw']+' '+digest(canonical(manifest)),
+                                successor=receipt)
                 route = 'execute E01'
     return rows, route
+
+
+def receipts(records):
+    for r in records:
+        if 'gate_receipt' in r:
+            g=r['gate_receipt']
+            require(r['status']==g['status']=='pass' and r['verdict']==g['verdict']
+                    and r['ticket']==g['id'] and r['attempt']==g['name']
+                    and r['raw']=='work/'+g['raw'] and r['verification']=='work/'+g['review']
+                    and r['files'][r['raw']]==g['raw_sha'] and r['files'][r['verification']]==g['review_sha']
+                    and r['lock']==g['lock'],'unbound attempt')
+            yield g
 
 
 if __name__ == '__main__':
     from work.attempt import chain
     records, _ = chain()
-    rows, action = project([r['gate_receipt'] for r in records if 'gate_receipt' in r])
+    rows, action = project(receipts(records))
     p = HERE/'ACTIVE.jsonl'
     atomic(p, b''.join(canonical(row)+b'\n' for row in rows))
     print(action, next_card(p), sep='\n')
