@@ -1,4 +1,5 @@
 """Paired conditional comparison. Real later response bits never enter this test."""
+from collections import Counter
 from math import log,sqrt
 from pathlib import Path
 import json
@@ -117,13 +118,19 @@ def case(rows,later,n=N,m=M):
 def report(label,data):
     k=len(data)
     check(k==(16 if label=='pilot' else 64))
-    check(len({r['prefix'] for r in data})==k)
+    # Exact transcript collisions reuse every random stream. Preserve all
+    # registered rows and add their influences before squaring.
+    counts=Counter(r['prefix'] for r in data)
+    blocks=k*k/sum(m*m for m in counts.values())
+    check(len({(r['prefix'],r['design']) for r in data})==len(counts))
+    for key in counts:
+        check(len({(r['minority'],r['error'],r['coefficients']) for r in data if r['prefix']==key})==1)
     check(all(r['n']==N and r['m']==M for r in data))
     low=sum(r['minority'] for r in data)/(N*M*k)
     cold=sum(r['error'] for r in data)/(N*M*k)
-    radius=sqrt((4/N+2.25/M)*log(80)/(2*k))
+    radius=sqrt((4/N+2.25/M)*log(80)/(2*blocks))
     gap=low-cold
-    return dict(label=label,count=k,minority=low,cold=cold,
+    return dict(label=label,count=k,distinct=len(counts),effective=blocks,minority=low,cold=cold,
         gain=[gap,gap-radius,gap+radius+1/(2*sqrt(N))],old=sum(r['fit']['old'] for r in data),
         cpu=sum(r['cpu'] for r in data),rows=data)
 
