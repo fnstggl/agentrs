@@ -1,0 +1,15 @@
+# Second and last accounting panel. Can a measured violation create a usable state?
+
+[First result](decision.md) · [Engineering misses](draft.md) · [Implementation](../lab/contrast.py)
+
+The temporal solver assumes that event contributions add. It can be exactly right on every isolated pulse and badly wrong when transactions interact. Reopen this assumption. For two consecutive events measure bill(i,j) minus bill(i,idle) minus bill(j). Use a nonzero residual to select further pair tests from the same row or column. Under a single shared latent factor the missing residual at (i,j) follows from a rectangle of three measurements. Normalize a recovered column to coprime integers. If nonzero, synthesize an event-to-state assignment, a delayed register, three gated accumulators and ordinary readout coefficients fitted from scratch. The old temporal graph remains in the same executable. No context variable is added when all measured residuals vanish.
+
+Supplied priors include idle, superposition plus immediate rank-one interaction, integer normalization, three initial column probes, the scheduling rule and the conditional accumulator template. The first column is predetermined. Recorded candidate forecasts after it are diagnostic and do not drive all choices. The new state must survive a fresh head and matter to behavior. This is a constrained discovery test. The active design is engineered. Matching a replay would reject G2 by itself.
+
+## Frozen comparisons
+
+Exclude fixtures including 1003 and 1004. Use 16 rate draws 89401–89416, all 11 cases, one opening per case. All buyers share the same first eight pulses. Eight purchases determine the frozen graph, followed by 16 passive observations. At each cap grade a clean VM on 96 new mixed words of lengths 12, 20 and 28. Score exact final bill, separately for every case. Share duplicate program evaluations only when serialized bytes are identical within a recipient. Reconstruct forecasts from delay equations plus pair sums independently of the VM.
+
+Primary test on single, shared, signed and collision. Require positive paired lower bounds above zero over isolated pulses and no-context refitting on identical data at both caps. Require a loss on severing only the context write and exact restoration. Also require no more than two percentage points upper harm versus pulses on all previously solved temporal cases, keep and invert before adopting this change generally. Secondary mixed case combines sign reversal and a signed interaction without a task label. Report absolute scores and paired intervals by seed, 20,000 draws, seed 894. Track individual queries and CPU. This is a fixed-count screen. It does not match all-in work.
+
+Strong controls are an opening-conditioned precommitted schedule using the same inference, a cold stacked least-squares order search plus batch factor reconstruction, the old pulse learner, the original cumulative graph and full chronological replay. Replay must be exact. The original D09 gate still requires beating the strongest restart at both caps. Earlier gates and failures stand. Retire this host after this test, including on partial success.
