@@ -154,13 +154,12 @@ def evaluate(base,paid,nets,hidden,buyer,proof):
         ablated,z=export(base,paid[:16],alt)
         graphs[name+'_sequential']=ablated['primary']
         bills[name+'_sequential']=dict(cpu=process_time()-t,work=trace,choice=z,steps=trace['steps']+z['steps'])
-    if buyer=='active':
-        t=process_time()
-        identity,audit=retrace(base,paid[:16],model,False)
-        again,v=export(base,paid[:16],identity)
-        check(v==info and audit==work and again==output)
-        graphs['identity']=again['primary']
-        bills['identity']=dict(cpu=process_time()-t,steps=work['steps']+info['steps'])
+    t=process_time()
+    identity,audit=retrace(base,paid[:16],model,False)
+    again,v=export(base,paid[:16],identity)
+    check(v==info and audit==work and again==output)
+    graphs['identity']=again['primary']
+    bills['identity']=dict(cpu=process_time()-t,steps=work['steps']+info['steps'])
     results={}
     for n in (16,32):
         rows=paid[:n]
