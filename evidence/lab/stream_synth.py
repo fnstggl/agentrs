@@ -1,0 +1,256 @@
+"""Infer reusable states parameterized by a calling state, from I/O alone.
+
+A partial program assigns destinations to (instruction, command). A fresh
+instruction may be invoked with different callers. Slots may be bound to
+another instruction, an ordinary state, or the caller. Learn the number of
+instructions, the bindings, and which callers share them. When a transition is
+unsupported, keep alternative executable completions for later experiments.
+"""
+from collections import Counter,deque
+from random import Random
+from .agent import port
+from .policy import STOP,investigate
+from .run import digest
+
+FREE,RETURN=-2,-1
+BLANK=(FREE,)*4
+CAP=5
+
+def walk(g,w):
+    s=0
+    yield s
+    for a in w:
+        s=g[s][a]
+        yield s
+
+def fit(g,rows):
+    counts=[[0]*4 for _ in g]
+    for w,y in rows:
+        for s,l in zip(walk(g,w),y,strict=True):
+            counts[s][l]+=1
+    return [c.index(max(c)) for c in counts]
+
+def initial(base,prefix):
+    # Source coordinates are hints only during the common initial sample.
+    b=tuple(map(tuple,base['graph']))
+    keys={}
+    seen=set()
+    for word,y in prefix:
+        for j,s in enumerate(walk(b,word)):
+            if keys.setdefault(s,y[j])!=y[j]:
+                raise ValueError('inconsistent source during commissioning')
+            if j<len(word):
+                seen.add((s,word[j]))
+    t=tuple(tuple(v if (i,j) in seen else FREE for j,v in enumerate(row)) for i,row in enumerate(b))
+    l=tuple(keys.get(i,v) for i,v in enumerate(base['labels']))
+    return b,(t,l)
+
+
+def price(b,h):
+    t,y=h
+    n=len(b)
+    z=0
+    for i,row in enumerate(t):
+        if i<n:
+            for a,u in enumerate(row):
+                if u!=FREE and u!=b[i][a]:
+                    z+=4
+        else:
+            # A compact description pays for the first mention of each
+            # distinct target and for every exception to a modal binding.
+            bound=[u for u in row if u!=FREE]
+            z+=9+2*len(set(bound))+(len(bound)-max((bound.count(v) for v in bound),default=0))
+    return z
+
+def step(n,h,s,p,a):
+    t,y=h
+    ref=t[s][a]
+    p=s if s<n else p
+    if ref==RETURN:
+        ref=p
+    return ref,p
+
+def light(y,s,p):
+    return y[p] if y[s]==RETURN else y[s]
+
+def branch(n,h,s,p,a,v,cost):
+    # A failed execution can invalidate the last instruction OR an older
+    # identification of states. All still viable bindings advance in parallel.
+    t,y=h
+    p=s if s<n else p
+    u=t[s][a]
+    if u!=FREE:
+        dest=p if u==RETURN else u
+        cost['checked']+=1
+        if light(y,dest,p)==v:
+            yield h,dest,p
+        else:
+            cost['contradictions']+=1
+        return
+    def replace(d):
+        row=t[s][:a]+(d,)+t[s][a+1:]
+        return t[:s]+(row,)+t[s+1:]
+    for d in range(-int(s>=n),len(t)):
+        dest=p if d==RETURN else d
+        cost['checked']+=1
+        if light(y,dest,p)==v:
+            cost['bound']+=1
+            yield (replace(d),y),dest,p
+        else:
+            cost['contradictions']+=1
+    if len(t)<n+CAP:
+        i=len(t)
+        for tag in ([v,RETURN] if y[p]==v else [v]):
+            cost['bound']+=1
+            cost['allocated']+=1
+            yield (replace(i)+(BLANK,),y+(tag,)),i,p
+
+def order(rows,mode,seed):
+    if mode=='stream':
+        return rows
+    if mode=='shuffle':
+        z=list(rows)
+        Random(seed).shuffle(z)
+        return z
+    # Shortest first, or start with the most diverse observed continuation.
+    if mode=='diverse':
+        return sorted(rows,key=lambda w:-len(set(zip(w[1],w[0],w[1][1:]))))
+    raise ValueError(mode)
+
+def update(b,pool,rows,limit,cost):
+    for word,y in rows:
+        current=[(h,0,0) for h in pool]
+        for a,v in zip(word,y[1:],strict=True):
+            nxt=[r for h,s,p in current for r in branch(len(b),h,s,p,a,v,cost)]
+            cost['propagated']+=len(current)
+            if len(nxt)>limit:
+                cost['pruned']+=len(nxt)-limit
+                nxt.sort(key=lambda r:price(b,r[0]))
+                del nxt[limit:]
+            current=nxt
+            if not current:
+                cost['extinct']+=1
+                return []
+        pool=[h for h,s,p in current]
+    return sorted(pool,key=lambda h:price(b,h))
+
+def complete(b,h,alt=None):
+    t,y=h
+    g=[]
+    for i,row in enumerate(t):
+        known=[z for z in row if z!=FREE]
+        mode=max(known,key=known.count) if known else i
+        g.append(tuple((b[i][a] if i<len(b) else mode) if d==FREE else d for a,d in enumerate(row)))
+    if alt is not None:
+        i,a,d=alt
+        g[i]=g[i][:a]+(d,)+g[i][a+1:]
+    return tuple(g),y
+
+def compile_roles(n,h):
+    t,y=h
+    # Reducing to reachable call frames yields a D01-compatible transition program.
+    states=[(s,s) for s in range(n)]
+    ids={k:i for i,k in enumerate(states)}
+    labels=[]
+    g=[]
+    for s,p in states:
+        labels.append(light(y,s,p))
+        row=[]
+        for a in range(4):
+            u,q=step(n,h,s,p,a)
+            if u==FREE:
+                raise ValueError('unbound')
+            key=(u,u if u<n else q)
+            if key not in ids:
+                ids[key]=len(states)
+                states.append(key)
+            row.append(ids[key])
+        g.append(row)
+    return g,labels
+
+def panel(b,pool,count,cost):
+    # Collapse duplicates, then challenge even unanimous predictions by
+    # filling unvisited edges with alternative destinations.
+    n=len(b)
+    models=[]
+    seen=set()
+    def add(f):
+        g,y=compile_roles(n,f)
+        sig=tuple(map(tuple,g)),tuple(y)
+        cost['compiled']+=1
+        if sig not in seen:
+            seen.add(sig)
+            models.append((g,y))
+    for h in pool[:count]:
+        add(complete(b,h))
+        if len(models)>=count//2:
+            break
+    for h in pool[:3]:
+        for a in range(4):
+            for i,row in enumerate(h[0]):
+                if row[a]==FREE:
+                    for d in range(-int(i>=n),len(h[0])):
+                        add(complete(b,h,(i,a,d)))
+                        if len(models)>=count:
+                            return models
+    return models
+
+def distinguish(x,y,cost):
+    # Search product states for an observable distinguishing continuation.
+    todo=deque([(0,0,())])
+    done={(0,0)}
+    while todo:
+        s,t,w=todo.popleft()
+        if len(w)>=10:
+            continue
+        for a,(i,j) in enumerate(zip(x[0][s],y[0][t])):
+            cost['suffix_edges']+=1
+            if x[1][i]!=y[1][j]:
+                return w+(a,)
+            if (i,j) not in done:
+                done.add((i,j))
+                todo.append((i,j,w+(a,)))
+    return ()
+
+def offers(b,pool,previous,rng,cost):
+    models=panel(b,pool,18,cost)
+    g,l=models[0]
+    visits=Counter((i,a) for w in previous for i,a in zip(walk(g,w),w))
+    candidates={}
+    for other in models[1:]:
+        w=distinguish(models[0],other,cost)
+        if w:
+            candidates[w+tuple(rng.choices(range(4),k=10-len(w)))]=1
+    while len(candidates)<32:
+        candidates[tuple(rng.choices(range(4),k=10))]=0
+    forecasts=[]
+    xs=[]
+    for w in candidates:
+        pred=[tuple(z[i] for i in walk(t,w)) for t,z in models]
+        forecasts.append(pred)
+        cost['forecast_steps']+=len(models)*len(w)
+        used=set(zip(walk(g,w),w))
+        novelty=sum(visits[x]==0 for x in used)
+        counts=Counter(pred)
+        risk=1-sum((c/len(pred))**2 for c in counts.values())
+        split=sum(len(set(z))>1 for z in zip(*pred))/10
+        xs.append([1.,risk,split,novelty/4,sum(1/(1+visits[x]) for x in used)/10])
+    return list(candidates),forecasts,xs
+
+class Utility:
+    def __init__(self,w):
+        self.w=w
+    def value(self,x):
+        return sum(a*b for a,b in zip(self.w,x))
+
+def choose(w,options,pred,x,mode):
+    if mode=='cut':
+        x=[[a,0.,0.,d,e] for a,b,c,d,e in x]
+    if mode=='fixed':
+        w=[0.,1.,1.,.45,.15]
+    v=port(options,1)
+    logits=investigate(Utility(w),x,v,lambda first,view,action:first[action[1][0]])
+    act=max(logits,key=lambda a:(logits[a],a==STOP))
+    j=None if act==STOP else act[1][0]
+    return j,dict(index=j,alternatives=digest([options,pred]),scores=list(logits.values()),
+                 predictions=pred[j] if j is not None else [],features=x[j] if j is not None else [])
