@@ -106,7 +106,7 @@ def looked_up(M, past, cut, g, some=16, codes=256, keep=1):
 
 
 def learned(M, past, cut, how="code", its=300, codes=1024, K=32, batch=64, lr=.03, tune=5e-4, seed=0, prior=1.):
-    """A new kind from its past problems. how: "code" (only w moves), "tuned" (then the net too), "net" (a maker without kinds, or from nothing: the net only) -> maker with ``now`` set, notes"""
+    """A new kind from its past problems. how: "code" (only w moves), "doubt" (w, and how rough its operations are and how large the small free field: a new kind is one the net may be wrong about), "tuned" (then the net too), "net" (a maker without kinds, or from nothing: the net only) -> maker with ``now`` set, notes"""
     g, t0, M = torch.Generator("cuda").manual_seed(seed), time.time(), copy.deepcopy(M)
     w = looked_up(M, past, cut, g)[0].clone() if M.w else torch.zeros(1, device="cuda")
     H, n = len(past.k), past.y.shape[1]
@@ -124,22 +124,28 @@ def learned(M, past, cut, how="code", its=300, codes=1024, K=32, batch=64, lr=.0
         w.requires_grad_(True)
         for p in M.parameters():
             p.requires_grad_(False)
-        go(its, [w], lr)
+        doubt = [M.net.rough] + ([M.net.size] if M.net.rest else []) if how in ("doubt", "tuned") else []
+        for p in doubt:
+            p.requires_grad_(True)
+        go(its, [w, *doubt], lr)
         w = w.detach()
         for p in M.net.parameters():
             p.requires_grad_(True)
-    if how != "code":
+    if how not in ("code", "doubt"):
         go(its, list(M.net.parameters()), tune)
     return M.of(w[None]), dict(seconds=round(time.time() - t0, 1))
 
 
 class Guess:
-    """A life's net with one guess of what kind this is; behaves as a maker"""
+    """A life's net with one guess of what kind this is, and with a doubt of its own; behaves as a maker"""
 
-    def __init__(self, M, w):
-        self.M, self.w, self.z, self.rough = M, w, M.z, M.rough
+    def __init__(self, M, w, rough=None, size=None):
+        self.M, self.w, self.z, self.rough, self.size = M, w, M.z, M.rough if rough is None else rough, size
 
     def __call__(self, z, x):
+        if self.size is not None:                                                            # the free numbers stand before the sign; their size is this guess's own
+            r = self.M.net.rest
+            z = torch.cat([z[..., :-r - 1], z[..., -r - 1:-1] * (self.size - self.M.net.size).exp(), z[..., -1:]], -1)
         return self.M.of(self.w[None])(z, x)
 
 
@@ -154,27 +160,49 @@ def worth(M, W, past, cut, codes=1024, part=16, seed=3):
     return out
 
 
-def guessed(M, past, cut, many=8, its=200, codes=512, K=16, batch=16, lr=.03, seed=0, prior=1.):
-    """A new kind held as several guesses: the most plausible kinds lived with, each moved by its own noisy path towards the past problems (a normal prior as wide as the kinds lived with), weighed by what they say of all of them -> guesses, log weights, notes"""
-    g, t0, H, n = torch.Generator("cuda").manual_seed(seed), time.time(), len(past.k), past.y.shape[1]
-    few = cut(past, torch.arange(min(16, H), device="cuda"))
-    first = worth(M, M.table, few, cut, codes=256)
+def guessed(M, past, cut, many=8, its=200, codes=512, K=16, batch=16, lr=.03, seed=0, prior=1., doubt=True):
+    """A new kind held as several guesses: the most plausible kinds lived with, each moved by its own noisy path towards the past problems (a normal prior as wide as the kinds lived with), each with its own roughness and size of the free field,
+    weighed by what they say of all past problems -> guesses, log weights, notes"""
+    g, t0, H, n, rest = torch.Generator("cuda").manual_seed(seed), time.time(), len(past.k), past.y.shape[1], M.net.rest
+    first = worth(M, M.table, cut(past, torch.arange(min(16, H), device="cuda")), cut, codes=256)
     m, sd = M.table.detach().mean(0), M.table.detach().std(0).clamp(min=.05)
     W = M.table.detach()[(first + torch.distributions.Gumbel(0., 1.).sample(first.shape).cuda()).topk(min(many, len(first))).indices].clone().requires_grad_(True)
-    o = torch.optim.Adam([W], lr=lr)
+    R, Z = (v.detach()[None].expand(len(W), *v.shape).clone().requires_grad_(doubt) for v in (M.net.rough, M.net.size if rest else torch.zeros(1, device="cuda")))
+    o = torch.optim.Adam([W] + ([R, Z] if doubt else []), lr=lr)
     keep = [p.requires_grad for p in M.parameters()]
     for p in M.parameters():
         p.requires_grad_(False)
+
+    class All:                                                                               # all guesses side by side, each with its own doubt
+        z, rough = M.z, None
+
+        def __call__(self, z, x):
+            if rest:
+                z = torch.cat([z[..., :-rest - 1], z[..., -rest - 1:-1] * (Z[self.of] - M.net.size).exp()[:, None], z[..., -1:]], -1)
+            return M.of(W[self.of])(z, x)
+    A = All()
     for it in range(1, its + 1):
         for q in o.param_groups:
             q["lr"] = lr * min(1, it / 20) * (.05 + .95 * .5 * (1 + math.cos(math.pi * it / its)))
         i = torch.randint(H, (min(batch, H),), device="cuda", generator=g) if H > batch else torch.arange(H, device="cuda")
-        both = i.repeat(len(W))                                                              # every guess meets the same problems
-        l, _ = lift(M.of(W.repeat_interleave(len(i), 0)), cut(past, both), g, codes, K)
-        (l * len(W) + prior * ((W - m) / sd).square().sum() / (2 * H * n)).backward()
+        A.of = torch.arange(len(W), device="cuda").repeat_interleave(len(i))                 # every guess meets the same problems
+        d, z = cut(past, i.repeat(len(W))), torch.randn(len(A.of), codes, M.z + 1, device="cuda", generator=g)
+        like, share = MK.proof(A, d, split=True, own=True), torch.log_softmax(R, 1)[A.of][:, None]
+        with torch.no_grad():
+            pick = torch.multinomial(torch.softmax(torch.logsumexp(like(z) + share, 2), 1), K, replacement=True, generator=g)
+        l = -torch.logsumexp(like(z.gather(1, pick[..., None].expand(-1, -1, z.shape[2]))) + share, 2).mean() / n
+        (l * len(W) + prior * (((W - m) / sd).square().sum() + ((R - M.net.rough) / 1.).square().sum() + (Z - (M.net.size if rest else 0)).square().sum() / .25) / (2 * H * n)).backward()
         o.step(), o.zero_grad(set_to_none=True)
     for p, k in zip(M.parameters(), keep):
         p.requires_grad_(k)
-    W = W.detach()
-    w = worth(M, W, past, cut) - ((W - m) / sd).square().sum(1) / 2
-    return [Guess(M, v) for v in W], torch.log_softmax(w, 0), dict(seconds=round(time.time() - t0, 1), weights=[round(float(v), 3) for v in torch.softmax(w, 0)])
+    W, R, Z = W.detach(), R.detach(), Z.detach()
+    G = [Guess(M, W[j], R[j], Z[j] if rest else None) for j in range(len(W))]
+    w = torch.stack([told(q, past, cut) for q in G]) - ((W - m) / sd).square().sum(1) / 2
+    return G, torch.log_softmax(w, 0), dict(seconds=round(time.time() - t0, 1), weights=[round(float(v), 3) for v in torch.softmax(w, 0)], rough=[round(float(v), 2) for v in torch.softmax(R[w.argmax()], 0)])
+
+
+@torch.no_grad()
+def told(maker, past, cut, codes=1024, part=16, seed=3):
+    """log probability of all labels of the past problems under one maker; the same codes for whoever asks"""
+    g = torch.Generator("cuda").manual_seed(seed)
+    return sum((torch.logsumexp(MK.proof(maker, cut(past, i))(torch.randn(len(i), codes, maker.z + 1, device="cuda", generator=g)), 1) - math.log(codes)).sum() for i in torch.arange(len(past.k), device="cuda").split(part))

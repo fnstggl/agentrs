@@ -381,6 +381,40 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note):
     return {k: v.cpu() for k, v in out.items()}
 
 
+@torch.no_grad()
+def effort(z, y, prv, sources, lib, settings, part, say, true_places=False):
+    """Practice packets only: how good the belief gets with more work (first guesses, moves, chains). Is the search short of labels or short of work? -> {setting: (loss [3 totals, pairs, 2], right places, work a problem)}"""
+    out = {}
+    for i0 in range(0, len(z["k"]), part):
+        idx = np.arange(i0, min(len(z["k"]), i0 + part))
+        W, columns, count, memory, _ = NS.problems(z, y, idx)
+        B, of, view = 2 * len(idx), torch.as_tensor(z["history"][idx]).cuda().repeat_interleave(2), None
+        rows, yq = torch.arange(sum(LOTS), device="cuda").expand(B, -1), torch.as_tensor(prv["yq"][idx]).cuda().long().flatten(0, 1)
+        away = torch.as_tensor(prv["away"][idx]).cuda().repeat_interleave(2, 0).float()
+        place = torch.cat([torch.as_tensor(prv["node"][idx])[:, None], torch.as_tensor(prv["place"][idx])], 1).cuda().repeat_interleave(2, 0)
+        for name, (source, kinds, pool, wide, steps) in settings.items():
+            s = CO.Shop(**W)
+            s.columns, s.count, src = columns, count, sources[source]
+            s._view = view
+            if src is not None:
+                src.serve(of % (src.S if isinstance(src, Makers) else src.m).shape[0])
+            t0 = time.time()
+
+            def look(bought, p):
+                if bought == 0:
+                    return
+                (q, _, _, _), w = p.believe()
+                said = torch.logsumexp(p.forecast(s.asked, p.D["asked"], p.some(1024)), 1) - math.log(1024)
+                l = -(said.gather(2, yq[..., None])[..., 0] * away).sum(1) / away.sum(1)
+                same = ((q == place[:, None]).all(2) | (q == place[:, None, [0, 2, 1, 3]]).all(2)).float()
+                out.setdefault((name, bought + PREFIX), []).append((l.cpu(), (same * w.exp()).sum(1).cpu(), p.meter.clone().cpu()))
+            _, _, p = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(100 + i0), look, policy=Reader(lib, src, memory["after 16"], steps, rows, WITH if kinds else WITHOUT, pool, wide))
+            look(sum(LOTS), p)
+            view = s._view
+            say("   ", name, "pairs from", i0, round(time.time() - t0), "s", {n: round(float(out[name, n][-1][0].mean()), 4) for n in TOTALS})
+    return {k: [torch.cat([q[j] for q in v]) for j in range(3)] for k, v in out.items()}
+
+
 def packet(prefix, salt, H, each, seed, say):
     """Practice twins in the format of NESTED2: my kinds (kinds.py, ``salt``; strangers: salt + 50), my generator, readouts of the families held out from every training"""
     from swm2.investigation import episodes as EP
@@ -515,6 +549,18 @@ if __name__ == "__main__":
     H, store = len(z["banks"]), a[4].replace(".npz", "")
     src, lib = sources_of(a[1], H, kw, say, store + ".sources.pt"), O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
     say("sources", round(time.time() - t0), "s")
+    if a[0] == "effort":                                                                     # twins.py effort PAST PUBLIC REPLIES OUT PRIVATE
+        prv, h = dict(np.load(a[5])), torch.as_tensor(z["history"]).repeat_interleave(2)
+        settings = {f"guesses {q}, chains {w}, moves {m}": ("maker own", True, q, w, m) for q, w, m in ((2048, 64, 20), (8192, 128, 50), (16384, 256, 100), (65536, 512, 300))}
+        R = effort(z, y, prv, src, lib, settings, int(kw.get("part", 20)), say)
+        names = list(settings)
+        by = {k: torch.tensor([float(v[0][h == g].mean()) for g in range(H)]) for k, v in R.items()}
+        for n in TOTALS:
+            for q in names:
+                say(f"{n} labels, {q}: loss {float(by[q, n].mean()):.4f} right places {float(R[q, n][1].mean()):.3f} work {float(R[q, n][2].mean()) / 1e6:.0f} million; better than the one before",
+                    evidence.pair(by[names[names.index(q) - 1], n], by[q, n], H) if q != names[0] else "")
+        torch.save(R, a[4].replace(".npz", ".effort.pt"))
+        raise SystemExit
     three = lambda q, other: [float(v) for v in kw.get(q, other).split(",")]
     locks = dict(stop=three("stop", ".02,.02,.02"), blind=three("blind", ".02,.03,.04"))
     say("locks", locks)

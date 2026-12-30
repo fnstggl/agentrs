@@ -83,13 +83,16 @@ def quick(M):
     return M.__dict__["fused"]
 
 
-def proof(M, D, at=slice(None), points=1 << 20, split=False, fast=False):
+def proof(M, D, at=slice(None), points=1 << 20, split=False, fast=False, own=False):
     """codes [B, K, z + 1] -> log probability of the labels of rows ``at`` under each, the roughness summed out (``split``: [B, K, 4], one for each, with its share). ``fast``: for many calls of one shape without a gradient"""
     x, T = D.x[:, at], lines(blurred(heard(D.curves[:, at], D.k, D.y[:, at])))
     part = max(16, points // max(1, x.shape[0] * x.shape[1]))
 
     def like(v):
-        l = torch.cat([score((quick(M) if fast else M)(q, x), T) for q in v.split(part, 1)], 1) + torch.log_softmax(M.rough, 0)
+        l = torch.cat([score((quick(M) if fast else M)(q, x), T) for q in v.split(part, 1)], 1)
+        if own:                                                                              # ``own``: the caller adds the shares of the roughnesses
+            return l
+        l = l + torch.log_softmax(M.rough, 0)
         return l if split else torch.logsumexp(l, 2)
     return like
 
@@ -197,11 +200,11 @@ def practise(M, D, cut, seed=0, its=3000, codes=2048, K=32, batch=64, lr=3e-3, c
 
 @torch.no_grad()
 def answered(makers, D, m, g, K=256, **more):
-    """The first ``m`` labels heard by every maker -> a list of (codes, roughness) and the log weight [B, makers] each start has earned (its evidence for those labels, from 8,192 codes)"""
+    """The first ``m`` labels heard by every maker -> a list of (codes, roughness) and the log weight [B, makers] each start has earned (its evidence for those labels, from as many codes as its reading starts with)"""
     es, ev = [], []
     for M in makers:
         if m:
-            like, z = proof(M, D, slice(0, m)), torch.randn(len(D.k), 8192, M.z + 1, device="cuda", generator=g)
+            like, z = proof(M, D, slice(0, m)), torch.randn(len(D.k), more.get("pool", 8192), M.z + 1, device="cuda", generator=g)
             ev.append(torch.logsumexp(like(z), 1))
         else:
             ev.append(torch.zeros(len(D.k), device="cuda"))
@@ -216,7 +219,7 @@ def together(makers, D, at, cut, seed=0, part=64, before=None):
     for i in torch.arange(len(D.k), device="cuda").split(part):
         d, g = cut(D, i), torch.Generator("cuda").manual_seed(seed + int(i[0]))
         for m in at:
-            es, w = answered(makers, d, m, g)
+            es, w = answered(makers, d, m, g, K=max(64, 512 // len(makers)), pool=max(2048, 32768 // len(makers)))
             w = torch.log_softmax(w + before, 1)
             out[m].append(-torch.logsumexp(torch.stack([forecast(M, e, d.z, d.asked, d.k, d.asked_y) for M, e in zip(makers, es)], 1) + w[..., None], 1).mean(1))
     return {m: torch.cat(v) for m, v in out.items()}
