@@ -20,7 +20,8 @@ def observed_paths(table,states,alphabet):
 
 
 def equivalent_count(table,states,alphabet,memory=True):
-    check(len(table)==validate(states,alphabet,memory))
+    check(len(table)==validate(states,alphabet,memory) and
+          all(type(x) is int and 0<=x<states for x in table))
     if not memory:
         return 1
     rows=observed_paths(table,states,alphabet)

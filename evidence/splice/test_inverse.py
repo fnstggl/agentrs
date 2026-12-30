@@ -26,6 +26,8 @@ class Synthesis(TestCase):
         self.assertEqual(out['forecasts'],[[0,0]])
 
     def test_static(self):
+        with self.assertRaises(ValueError):
+            equivalent_count([9],2,1,False)
         rows=[[[0],1],[[0,0],0]]
         self.assertEqual(solve(2,2,rows,[],False)['count'],0)
         self.assertEqual(solve(2,2,rows,[],True)['count'],4)
