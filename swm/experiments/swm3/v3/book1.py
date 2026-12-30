@@ -146,6 +146,8 @@ def answer(pub, out, kw, say):
                     if n == AT[0]:
                         one = [[w for w in S.programs[b, int(t)].tolist() if w > 0] for b, t in enumerate(FM.locked(P[:, :, :128], l))]
                 for b, q in enumerate(one):
+                    A.setdefault(f"graph:{a}", np.zeros((N, L), np.int64))[i[b], :len(q)] = q
+                    A.setdefault(f"text:{a}", np.full(N, "", "<U200"))[i[b]] = FM.text(q)
                     for f, n in enumerate(ONE):
                         P = read_one(q, X[b], y[b, :n], k)
                         C = [read_one(c, X[b], y[b, :n], k) for c in FM.severed(q)]
@@ -154,6 +156,8 @@ def answer(pub, out, kw, say):
                 A.setdefault(f"work:{a}", np.zeros(N, np.float32))[i] = S.worked + seeds
             say(f"  k {k}: {s + len(i)} of {len(I)}, {time.time() - t0:.0f} s")
             np.savez_compressed(out + ".part.npz", **A)
+    A["words"] = np.array(FM.NAMES)                                                          # graph: numbers of these words, 0 none, operations after their arguments; x0.. columns brought to 1..5 by smallest and largest of all 512 rows; the reading of a
+    A["laws"] = np.array([FM.text(q) for q in laws])                                         # value: rank among the 512 rows, exact evidence of borders, order of names and three noises (formulae.whole)
     np.savez_compressed(out, **A)
     os.remove(out + ".part.npz")
     return note

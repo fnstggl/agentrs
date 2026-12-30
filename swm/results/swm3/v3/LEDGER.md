@@ -2049,3 +2049,13 @@ Work is short at 64 and at 256 labels. At 32 the evidence, not the search, sets 
 *Round 57, training, changed at step 1,000 for both writers alike, before either met a formula (10:37 UTC):* at 1,000 steps neither uses the rows yet (loss 2.5 to 2.6 a symbol, about what the language alone gives). From here lessons with 64 rows are heard most (.4; 16: .1, 32: .25, 128: .2, 256: .05) and laws come short first (weights exp(-.2 per symbol) to step 3,000, -.1 to 5,000, -.05 after). Lengths of lesson laws at the end: quartiles 7, 9, 13 symbols; practice formulas 7, 10, 13. *Checkpoint named now:* if at step 3,000 the loss with another problem's rows is not at least .1 a symbol worse than with the own rows, a writer of whole programs is out of reach of this card's time, and the mechanism changes to a learned choice of single changes, taught by what the search itself tries and keeps.
 
 *F153 (R000101), right, and it takes back a sentence of 10:03 UTC:* the control "disagreement of the deaf" put all 512 labels of the pool into another order, so its choices could depend on labels nobody had paid for, and its second search was not on the bill. **The lead of .050 and .045 over it does not show that true replies are what helps, and is no longer counted.** What stays is the comparison with chance rows (+.083 [.043, .123] at 48 labels over two draws, practice formulas, a textbook rule). No further study of buying alone. In the fork of round 57 every label comes out of a meter that opens one paid row at a time, writes down each attempt and refuses the rest.
+
+*BOOK1, practice on volume I alone (`book1.py`, 30 formulas lived, 11 never lived asked twice, 10 lived ones asked again; .3 million programs a problem and label count; 10:50 UTC 2026-12-30). Loss of the mixture at 16, 24, 32, 64, 128 labels, over families:*
+
+| | own laws remembered | strangers of the same size | no memory |
+| --- | --- | --- | --- |
+| orderings never lived (11) | .950 .892 .805 .671 .548 | .939 .901 .778 .662 .537 | 1.196 1.018 .834 .648 .530 |
+| met again (10) | .706 .584 .359 .356 .293 | .901 .877 .615 .407 .333 | 1.102 .934 .567 .387 .349 |
+
+- Laws solved before help when the same law comes back (over no memory +.396 [.148, .644] at 16 labels, over strangers +.257 [.108, .405] at 32). On orderings never lived they are worth what strangers are worth: -.011 [-.092, .069] at 16. **Recall, not invention;** the lead of both over plain search at 16 labels is a prior for short laws.
+- One locked program at 16 labels is weak (1.235, and better after a cut on new orderings): 16 labels do not carry a program of this language. *Expectation for the packet:* no credit by the rule, whichever arm.
