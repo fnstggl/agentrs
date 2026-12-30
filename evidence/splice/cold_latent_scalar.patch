@@ -1,0 +1,170 @@
+--- cold_latent.cpp
++++ cold_latent.cpp
+@@ -18 +18 @@
+-    CONSTANT, TAILS, BATCHES, PROJECTED, SHARED, UNIVERSAL, END
++    CONSTANT, TAILS, END
+@@ -27,6 +26,0 @@
+-struct Item {int next,index,position;};
+-struct Frame {
+-    std::vector<Item> pending;
+-    std::array<int,MAXCELLS> head,keys;
+-};
+-
+@@ -45,2 +38,0 @@
+-    std::vector<Frame> buffers;
+-    I shared[2][MAXCELLS+1]{};
+@@ -73,4 +64,0 @@
+-        int depth=0;
+-        for(const auto &w:queries) depth=std::max(depth,w.len);
+-        buffers.resize(depth);
+-        for(auto &frame:buffers) frame.pending.resize(queries.size());
+@@ -190,10 +178,2 @@
+-    // Project all requested continuations at this partial table in a single
+-    // pass. Store only unfinished words. All blocked on the same transition
+-    // will use the same branch. Distinct blocked cells are separate marginal
+-    // computations, without taking their Cartesian product.
+-    bool project(int depth,int first,int initial) {
+-        if(depth && !start(QUERY)) return false;
+-        ++stats[BATCHES];
+-        Frame &frame=buffers[depth];
+-        std::fill_n(frame.head.begin(),cells,-1);
+-        int groups=0;
++    bool project(const Word &w,int t,int state,I *hist) {
++        if(!start(QUERY)) return false;
+@@ -202,43 +182,12 @@
+-        int at=first;
+-        while(at>=0) {
+-            const int slot=at;
+-            int index=slot, t=0;
+-            if(depth) {
+-                const Item &item=buffers[depth-1].pending[slot];
+-                t=item.position;
+-                index=item.index;
+-                at=item.next;
+-            } else {
+-                --at;
+-            }
+-            ++stats[PROJECTED];
+-            const Word &w=queries[index];
+-            I *hist=out+block*(1+index*2);
+-            int state=initial;
+-            for(;t<w.len;++t) {
+-                ++stats[EVENTS];
+-                const int key=state*k+w.s[t];
+-                if(op[key]>=0) {
+-                    state=op[key];
+-                    continue;
+-                }
+-                if(t+1==w.len) {
+-                    hist[free()-1]+=multiplicity*terminal[0];
+-                    hist[block+free()-1]+=multiplicity*terminal[1];
+-                    ++stats[SCORES];
+-                } else {
+-                    if(frame.head[key]<0) frame.keys[groups++]=key;
+-                    else ++stats[SHARED];
+-                    frame.pending[slot]=Item{frame.head[key],index,t+1};
+-                    frame.head[key]=slot;
+-                }
+-                break;
+-            }
+-            if(t==w.len) {
+-                const int bit=decoder[state];
+-                if(bit<0) {
+-                    hist[free()]+=multiplicity*(scale/2);
+-                    hist[block+free()]+=multiplicity*(scale/2);
+-                } else {
+-                    hist[bit*block+free()]+=multiplicity*scale;
+-                }
++        if(uniform<0) for(;t<w.len;++t) {
++            ++stats[EVENTS];
++            const int key=state*k+w.s[t];
++            if(op[key]>=0) {
++                state=op[key];
++                continue;
++            }
++            if(t+1==w.len) {
++                // One free cell, all possible returns. The two coefficients
++                // already include the compatible decoder multiplicities.
++                hist[free()-1]+=multiplicity*terminal[0];
++                hist[block+free()-1]+=multiplicity*terminal[1];
+@@ -245,0 +195 @@
++                return true;
+@@ -247,4 +196,0 @@
+-        }
+-        const int before=assigned, width=std::min(used+1,n);
+-        for(int b=0;b<groups;++b) {
+-            const int key=frame.keys[b];
+@@ -251,0 +198 @@
++            const int before=assigned, width=std::min(used+1,n);
+@@ -255 +202 @@
+-                const bool ok=project(depth+1,frame.head[key],r);
++                const bool ok=project(w,t+1,r,hist);
+@@ -258,0 +206,8 @@
++            return true;
++        }
++        const int bit=uniform>=0 ? uniform : decoder[state];
++        if(bit<0) {
++            hist[free()]+=multiplicity*(scale/2);
++            hist[block+free()]+=multiplicity*(scale/2);
++        } else {
++            hist[bit*block+free()]+=multiplicity*scale;
+@@ -259,0 +215 @@
++        ++stats[SCORES];
+@@ -270,16 +226 @@
+-        const I total=I(permutations[used])*scale;
+-        out[free()]+=total;
+-        if(queries.empty()) return true;
+-        if(rows.empty()) {
+-            // A uniform decoder independent of the path has a fair bit.
+-            shared[0][free()]+=total/2;
+-            shared[1][free()]+=total/2;
+-            return true;
+-        }
+-        if(uniform>=0 || (claimed==used && assigned==used*k && labels!=3)) {
+-            // All states, or all reachable states of a closed component,
+-            // read the same known bit. This contribution applies to every query.
+-            shared[decoder[0]][free()]+=total;
+-            ++stats[UNIVERSAL];
+-            return true;
+-        }
++        out[free()]+=I(permutations[used])*scale;
+@@ -288,11 +229,9 @@
+-        return project(0,int(queries.size())-1,0);
+-    }
+-
+-    void collect() {
+-        const int block=cells+1;
+-        for(int q=0;q<int(queries.size());++q) {
+-            I *hist=out+block*(1+2*q);
+-            for(int j=0;j<block;++j) {
+-                hist[j]+=shared[0][j];
+-                hist[block+j]+=shared[1][j];
+-            }
++        I *hist=out+cells+1;
++        for(const Word &w:queries) {
++            if(rows.empty()) {
++                // A uniform decoder independent of the path has a fair bit.
++                hist[free()]+=scale/2;
++                hist[cells+1+free()]+=scale/2;
++                ++stats[SCORES];
++            } else if(!project(w,0,0,hist)) return false;
++            hist+=2*(cells+1);
+@@ -299,0 +239 @@
++        return true;
+@@ -321 +261 @@
+-extern "C" int latent_count_batch(int states,int alphabet,int nr,int nq,const Byte *input,
++extern "C" int latent_count(int states,int alphabet,int nr,int nq,const Byte *input,
+@@ -342,3 +282 @@
+-        if(!engine.search()) return 0;
+-        engine.collect();
+-        return 1;
++        return engine.search()?1:0;
+--- cold_latent.py
++++ cold_latent.py
+@@ -9,2 +9 @@
+-           "peak_assigned peak_states symmetry_skipped constant_leaves suffixes "
+-           "projection_batches projected_words shared_extensions universal_forecasts").split()
++           "peak_assigned peak_states symmetry_skipped constant_leaves suffixes").split()
+@@ -17 +16 @@
+-    fn = ct.CDLL(str(path)).latent_count_batch
++    fn = ct.CDLL(str(path)).latent_count
