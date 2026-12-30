@@ -16,26 +16,43 @@ from . import maker as MK
 class Kindred(nn.Module):
     def __init__(self, kinds, z=8, w=16, **how):
         super().__init__()
+        self.how = how
         self.z, self.code, self.w, self.net, self.table = z + how.get("rest", 0), z, w, MK.Maker(z=z + w, **how), nn.Parameter(.1 * torch.randn(kinds, max(w, 1)))
         self.rough = self.net.rough
         self.now = None                                                                      # [B or 1, w]: the kind the next problems are of
+
+    def __deepcopy__(self, memo):                                                            # the fused net is made anew by whoever needs it
+        N = Kindred(len(self.table), self.code, self.w, **self.how).to(self.table.device)
+        N.load_state_dict(self.state_dict())
+        return N
 
     def of(self, w):
         self.now = w
         return self
 
-    def forward(self, z, x):
+    def forward(self, z, x, net=None):
+        net = net or self.net
         if not self.w:
-            return self.net(z, x)
+            return net(z, x)
         w = self.now[:, None].expand(len(z), z.shape[1], -1)
-        return self.net(torch.cat([z[..., :self.code], w, z[..., self.code:]], -1), x)          # the operation's code, the kind's, the small free field and the sign
+        return net(torch.cat([z[..., :self.code], w, z[..., self.code:]], -1), x)          # the operation's code, the kind's, the small free field and the sign
+
+
+class Fused:
+    """The kind's code put in by hand, the net itself fused"""
+
+    def __init__(self, M):
+        self.M, self.rough = M, M.rough
+
+    def __call__(self, z, x):
+        return self.M(z, x, MK.quick(self.M.net))
 
 
 def lift(M, d, g, codes, K):
     """Minus mean log probability of a label at codes drawn from what the labels say (its gradient is that of the problems' evidence), and the evidence per label"""
     like, z = MK.proof(M, d), torch.randn(len(d.k), codes, M.z + 1, device="cuda", generator=g)
     with torch.no_grad():
-        l = like(z)
+        l = MK.proof(Fused(M), d, points=1 << 21)(z)
         i = torch.multinomial(torch.softmax(l, 1), K, replacement=True, generator=g)
         ev = torch.logsumexp(l, 1) - math.log(codes)
     n = d.y.shape[1]
@@ -59,46 +76,6 @@ def live(M, D, of, cut, its=20000, codes=1024, K=32, batch=96, lr=3e-3, seed=0, 
         o.step(), o.zero_grad(set_to_none=True)
         if it % every == 0:
             book.append((it, round(float(torch.stack(run).mean()), 4), round(time.time() - t0)))
-            run.clear()
-            if log:
-                log(book[-1])
-    return M, dict(book=book, seconds=round(time.time() - t0))
-
-
-def lived(M, D, of, cut, its=8000, chains=4, fresh=64, batch=1024, lr=3e-3, seed=0, log=None, every=500, prior=1., held=None):
-    """As ``live``, but every past problem KEEPS ``chains`` codes. In a step each kept code is weighed against ``fresh`` ones from the prior and redrawn among them by what the labels say (iterated sampling by importance: leaves the codes' distribution given the
-    labels as it is), so a step learns from ten times as many problems for the same work. ``of`` None: one kind, no table"""
-    g, t0, book, run, H, n = torch.Generator("cuda").manual_seed(seed), time.time(), [], [], len(D.k), D.y.shape[1]
-    Z = torch.randn(H, chains, M.z + 1, device="cuda", generator=g)
-    groups = [dict(params=list(M.net.parameters() if of is not None else M.parameters()), weight_decay=1e-4, base=lr)] + ([dict(params=[M.table], weight_decay=0., base=lr * 3)] if of is not None else [])
-    o, best = torch.optim.AdamW(groups, lr=lr, fused=True), None
-    own = torch.arange(H, device="cuda") if held is None else (~held).nonzero()[:, 0]
-    share = 1 / (n * H / len(M.table)) if of is not None else 0.
-    order, at = own[torch.randperm(len(own), device="cuda", generator=g)], 0
-    for it in range(1, its + 1):
-        if at + batch > len(order):
-            order, at = own[torch.randperm(len(own), device="cuda", generator=g)], 0
-        i, at = order[at:at + batch], at + batch
-        d, w = cut(D, i), M.table[of[i]] if of is not None else None
-        if of is not None:
-            M.of(w)
-        like = MK.proof(M, d)
-        with torch.no_grad():
-            new = torch.randn(len(i), fresh, M.z + 1, device="cuda", generator=g)
-            l = like(torch.cat([Z[i], new], 1))
-            old, l = l[:, :chains], l[:, chains:]
-            j = torch.multinomial(torch.softmax(torch.cat([old[..., None], l[:, None].expand(-1, chains, -1)], 2), 2).flatten(0, 1), 1, generator=g).view(len(i), chains)
-            Z[i] = torch.where((j == 0)[..., None], Z[i], new.gather(1, (j - 1).clamp(min=0)[..., None].expand(-1, -1, new.shape[2])))
-            run.append(torch.stack([-(torch.logsumexp(l, 1) - math.log(fresh)).mean() / n, -old.mean() / n]))
-        for q in o.param_groups:
-            q["lr"] = q["base"] * min(1, it / 200) * (.02 + .98 * .5 * (1 + math.cos(math.pi * it / its)))
-        l = -like(Z[i]).mean() / n
-        (l + prior * share * w.square().sum(1).mean() / 2 if of is not None else l).backward()
-        nn.utils.clip_grad_norm_([p for q in groups for p in q["params"]], 1.)
-        o.step(), o.zero_grad(set_to_none=True)
-        if it % every == 0:
-            e = torch.stack(run).mean(0)
-            book.append((it, round(float(e[0]), 4), round(float(e[1]), 4), round(time.time() - t0)))
             run.clear()
             if log:
                 log(book[-1])

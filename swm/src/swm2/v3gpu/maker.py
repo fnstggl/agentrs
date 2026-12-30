@@ -60,17 +60,36 @@ def blurred(cu):
     return torch.stack(out)
 
 
-def proof(M, D, at=slice(None), points=1 << 20, split=False):
-    """codes [B, K, z + 1] -> log probability of the labels of rows ``at`` under each, the roughness summed out (``split``: [B, K, 4], one for each, with its share)"""
-    x, cu = D.x[:, at], blurred(heard(D.curves[:, at], D.k, D.y[:, at]))
+def lines(cu):
+    """[4, B, n, BINS] -> value and slope of every interval of every row, all roughnesses side by side: one look-up instead of eight"""
+    R, B, n, Q = cu.shape
+    return torch.stack([cu[..., :-1], cu[..., 1:] - cu[..., :-1]], -1).permute(1, 2, 3, 0, 4).reshape(B * n * (Q - 1), 2 * R)
+
+
+def score(u, T):
+    """values u [B, K, n] -> log probability of all rows' labels for every roughness [B, K, 4]"""
+    B, K, n = u.shape
+    Q = T.shape[0] // (B * n)
+    z = (u.clamp(-4, 4) + 4) * Q / 8
+    i = z.long().clamp(max=Q - 1)
+    v = T[torch.arange(B * n, device=u.device).view(B, 1, n) * Q + i].view(B, K, n, -1, 2)
+    return (v[..., 0] + (z - i)[..., None] * v[..., 1]).clamp(min=1e-6).log().sum(2)
+
+
+def quick(M):
+    """The same net with its elementwise steps fused (four times as fast for thousands of codes); made once for a net"""
+    if M.__dict__.get("fused") is None:
+        M.__dict__["fused"] = torch.compile(M)
+    return M.__dict__["fused"]
+
+
+def proof(M, D, at=slice(None), points=1 << 20, split=False, fast=False):
+    """codes [B, K, z + 1] -> log probability of the labels of rows ``at`` under each, the roughness summed out (``split``: [B, K, 4], one for each, with its share). ``fast``: for many calls of one shape without a gradient"""
+    x, T = D.x[:, at], lines(blurred(heard(D.curves[:, at], D.k, D.y[:, at])))
     part = max(16, points // max(1, x.shape[0] * x.shape[1]))
 
     def like(v):
-        out = []
-        for q in v.split(part, 1):
-            u = M(q, x)
-            out.append(torch.stack([fits(u, c).clamp(min=1e-6).log().sum(2) for c in cu], 2))
-        l = torch.cat(out, 1) + torch.log_softmax(M.rough, 0)
+        l = torch.cat([score((quick(M) if fast else M)(q, x), T) for q in v.split(part, 1)], 1) + torch.log_softmax(M.rough, 0)
         return l if split else torch.logsumexp(l, 2)
     return like
 
@@ -162,7 +181,7 @@ def practise(M, D, cut, seed=0, its=3000, codes=2048, K=32, batch=64, lr=3e-3, c
         z = torch.randn(len(d.k), codes, M.z + 1, device="cuda", generator=g)
         like = proof(M, d)
         with torch.no_grad():
-            l = like(z)
+            l = proof(M, d, fast=True, points=1 << 21)(z)
             i = torch.multinomial(torch.softmax(l, 1), K, replacement=True, generator=g)
             run.append(-(torch.logsumexp(l, 1) - math.log(codes)).mean() / n)
         for q in o.param_groups:

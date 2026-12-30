@@ -37,10 +37,7 @@ if __name__ == "__main__" and sys.argv[1] == "live":
     torch.manual_seed(int(kw.get("init", 0)))
     how = dict(z=int(kw.get("z", 8)), w=int(kw.get("w", 16)), wide=int(kw.get("wide", 128)), layers=int(kw.get("layers", 3)), deep=int(kw.get("deep", 128)))
     how["rest"] = int(kw.get("rest", 0))
-    if kw.get("way", "kept") == "kept":
-        M, note = KM.lived(KM.Kindred(kinds, **how).cuda(), D, of, FA.cut, its=int(kw.get("its", 8000)), batch=int(kw.get("batch", 1024)), chains=int(kw.get("chains", 4)), fresh=int(kw.get("fresh", 64)), lr=float(kw.get("lr", 3e-3)), log=lambda b: print("  ", b, flush=True))
-    else:
-        M, note = KM.live(KM.Kindred(kinds, **how).cuda(), D, of, FA.cut, its=int(kw.get("its", 20000)), batch=int(kw.get("batch", 96)), log=lambda b: print("  ", b, flush=True))
+    M, note = KM.live(KM.Kindred(kinds, **how).cuda(), D, of, FA.cut, its=int(kw.get("its", 20000)), batch=int(kw.get("batch", 96)), codes=int(kw.get("codes", 1024)), K=int(kw.get("K", 32)), lr=float(kw.get("lr", 3e-3)), log=lambda b: print("  ", b, flush=True))
     note["evidence"] = KM.evidence(M, D, of, FA.cut)
     print("evidence", round(note["evidence"], 4), round(time.time() - t0), "s", flush=True)
     n, note2 = SP.practise(SP.Span(), FA.cut(D, torch.randperm(len(of), device="cuda")[:8192]), FA.cut)                                                   # the stream's covariance
