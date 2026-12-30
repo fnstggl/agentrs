@@ -49,12 +49,16 @@ def initial(base,prefix):
 def price(b,h):
     t,y=h
     n=len(b)
+    # Reuse a previous abstract binding at another call site. Keep absolute
+    # and caller-relative targets distinct even when only one caller is known.
+    active=set()
     z=0
     for i,row in enumerate(t):
         if i<n:
             for a,u in enumerate(row):
                 if u!=FREE and u!=b[i][a]:
-                    z+=4
+                    z+=1 if (a,u) in active else 5
+                    active.add((a,u))
         else:
             # A compact description pays for the first mention of each
             # distinct target and for every exception to a modal binding.
@@ -212,8 +216,59 @@ def distinguish(x,y,cost):
                 todo.append((i,j,w+(a,)))
     return ()
 
-def offers(b,pool,previous,rng,cost):
+def dissent(b,pool,records,cost,rng):
+    # A membership query on one rival graph. Generate untested connections
+    # on concrete call frames, keep only those that survive all past traces.
+    t,y=compile_roles(len(b),complete(b,pool[0]))
+    counts=Counter()
+    for word,_ in records:
+        s=0
+        for a in word:
+            counts[s,a]+=1
+            s=t[s][a]
+    def survives(g,l):
+        for w,target in records:
+            s=0
+            for a,z in zip(w,target[1:]):
+                s=g[s][a]
+                cost['counter_steps']+=1
+                if l[s]!=z:
+                    cost['refuted']+=1
+                    return False
+        return True
+    # Split a transition. If it has been exercised before, only its
+    # untested continuations can differ from the original.
+    locations=[(s,a) for s,row in enumerate(t) for a in range(4)]
+    rng.shuffle(locations)
+    locations.sort(key=lambda z:counts[z])
+    selected=[]
+    for s,a in locations:
+        u=t[s][a]
+        suffixes=list(range(4))
+        rng.shuffle(suffixes)
+        for j in suffixes:
+            q=t[u][j]
+            alternatives=[i for i,v in enumerate(y) if v!=y[q]]
+            if not alternatives:
+                continue
+            v=rng.choice(alternatives)
+            varied=t+[t[u][:]]
+            varied[s]=t[s][:]
+            varied[s][a]=len(t)
+            varied[-1][j]=v
+            l=y+[y[u]]
+            cost['challengers']+=1
+            if survives(varied,l):
+                selected.append((varied,l))
+                break
+        if len(selected)>=8:
+            break
+    return selected
+
+def offers(b,pool,previous,rng,cost,records=None):
     models=panel(b,pool,18,cost)
+    if records is not None:
+        models.extend(dissent(b,pool,records,cost,rng))
     g,l=models[0]
     visits=Counter((i,a) for w in previous for i,a in zip(walk(g,w),w))
     candidates={}

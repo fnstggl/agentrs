@@ -22,7 +22,7 @@ def predict(m,w):
 def propose(b,pool):
     return compile_roles(len(b),complete(b,pool[0]))[0] if pool else list(map(list,b))
 
-def train(samples):
+def train(samples,blind=False):
     """Regress actual post-refit improvement using only practice trajectories."""
     start=process_time_ns()
     cost=Counter()
@@ -42,7 +42,8 @@ def train(samples):
                 cost['validation_steps']+=480
                 return sum(predict((g,labels),w)[-1]==z for w,z in val)/len(val)
             before=quality(pool,data)
-            W,F,X=offers(b,pool,[w for w,_ in data],Random(f'train/{i}/{j}'),cost)
+            W,F,X=offers(b,[h] if blind else pool,[w for w,_ in data],Random(f'train/{i}/{j}'),cost,
+                         first if blind else data)
             results=[]
             for q in (0,1,5,11,22,31):
                 row=(W[q],ask(W[q]))
@@ -68,13 +69,15 @@ def run(base,first,query,seed,weights,mode='live'):
     stop=(mode=='passive')
     for i in range(8):
         w=passive[i]
-        if not stop and pool:
+        if not stop and (pool or mode=='blind'):
             panel=[h] if mode=='blind' else pool
-            W,F,x=offers(b,panel,[a for a,_ in data],Random(f'buy/{seed}/{i}'),cost)
+            W,F,x=offers(b,panel,[a for a,_ in data],Random(f'buy/{seed}/{i}'),cost,
+                         first if mode=='blind' else None if mode=='no_challenge' else data)
             j,event=choose(weights,W,F,x,mode)
             event.update(step=i,prior=digest(data),panel=digest(panel))
             events.append(event)
             if j is None:
+                cost['passive']+=1
                 stop=True
             else:
                 w=W[j]
@@ -85,6 +88,9 @@ def run(base,first,query,seed,weights,mode='live'):
         data.append((w,y))
         if pool:
             pool=update(b,pool,[(w,y)],WIDTH,cost)
+        if not pool and not cost['reopen']:
+            cost['reopen']+=1
+            pool=update(b,[h],order(data[8:],'diverse',seed),4*WIDTH,cost)
     t=propose(b,pool)
     cost.update(cpu_ns=process_time_ns()-start,rows=16,letters=sum(len(w) for w,y in data))
     return t,data,dict(cost),events,dict(winner=pool[0] if pool else None,
@@ -94,7 +100,14 @@ def cold(base,data,seed,mode='diverse',width=WIDTH):
     start=process_time_ns()
     b,h=initial(base,data[:8])
     cost=Counter()
-    pool=update(b,[h],order(data[8:],mode,seed),width,cost)
+    pool=[h]
+    ordered=order(data[8:],mode,seed)
+    for i,r in enumerate(ordered):
+        if pool:
+            pool=update(b,pool,[r],width,cost)
+        if not pool and not cost['reopen']:
+            cost['reopen']+=1
+            pool=update(b,[h],order(ordered[:i+1],'diverse',seed),max(width,4*WIDTH),cost)
     t=propose(b,pool)
     cost['cpu_ns']=process_time_ns()-start
     return t,dict(cost)
