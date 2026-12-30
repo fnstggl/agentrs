@@ -1,0 +1,20 @@
+test_construct (test_witness.Witness.test_construct) ... ok
+test_exact_split_under_adverse_value (test_witness.Witness.test_exact_split_under_adverse_value) ... ok
+test_merge (test_witness.Witness.test_merge) ... ok
+test_outside_support (test_witness.Witness.test_outside_support) ... ok
+test_partial (test_witness.Witness.test_partial) ... ok
+test_revision (test_witness.Witness.test_revision) ... ok
+test_controlled_fork (test_consensus.TestConsensus.test_controlled_fork) ... ok
+test_handshake (test_consensus.TestConsensus.test_handshake) ... ok
+test_no_free_access (test_consensus.TestConsensus.test_no_free_access) ... ok
+test_progressive_cap (test_consensus.TestConsensus.test_progressive_cap) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 1.414s
+
+OK
+split required 362 of 512
+repeat (0, ('delay', 2, 2, 0)) [(0, 0), (0, 2)] attempts {'added': 19, 'not binary': 3}
+alternative (0, ('delay', 2, 1, 0)) [(0, 0), (1, 0)] attempts {'added': 19, 'not binary': 3}
+delay 0 paid [((0, 1), 0)] transitions 690 product search 100 fresh 690 live 512 cold 512 old 512
+delay 1 paid [((0, 1), 1), ((1, 0), 0)] transitions 736 product search 72 fresh 736 live 512 cold 512 old 256
