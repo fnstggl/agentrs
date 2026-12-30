@@ -208,12 +208,13 @@ class Reader(NS.Words):
         ev, step, had, rounds, stage = torch.zeros(B, device="cuda"), torch.zeros(B, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), self.steps // 10, 0
         assert rounds >= 4, "at least 40 steps"
         each, keep = torch.cat([self.proofs(*(t[:, i:i + 1024] for t in (p, *fs))) for i in range(0, p.shape[1], 1024)], 1).sum(2), None
+        off = self.first(p)                                                                  # places drawn from elsewhere than evenly are weighed back at the first look
         eps, pick = torch.full((B,), .1, device="cuda"), lambda on, x, y: torch.where(on.view(-1, *(1,) * (x.ndim - 1)), x, y)
         while bool((had < rounds).any()):
             stage += 1
             keyed(stage)
             growing, awake = step < 1, had < rounds
-            ess = lambda s: 1 / (torch.softmax((s - step)[:, None] * each, 1) ** 2).sum(1)
+            ess = lambda s: 1 / (torch.softmax((s - step)[:, None] * each + off, 1) ** 2).sum(1)
             lo, hi = step.clone(), torch.ones(B, device="cuda")
             for _ in range(20):                                                              # how far this problem may go
                 mid = (lo + hi) / 2
@@ -221,7 +222,7 @@ class Reader(NS.Words):
                 lo, hi = torch.where(ok, mid, lo), torch.where(ok, hi, mid)
             to = torch.where(ess(torch.ones_like(step)) >= .5 * K, 1., torch.maximum(lo, (step + .02).clamp(max=1.)))
             to = torch.where(growing, torch.ones_like(to) if stage >= 60 else to, step)
-            w = (to - step)[:, None] * each
+            w, off = (to - step)[:, None] * each + off, 0.
             i = torch.multinomial(torch.softmax(w, 1), K, replacement=True, generator=g)
             if stage > 1:
                 i = torch.where(growing[:, None], i, torch.arange(K, device="cuda"))          # who has all labels already is not drawn again
@@ -252,6 +253,9 @@ class Reader(NS.Words):
             each = self.proofs(p, *fs).sum(2) if bool((step < 1).any()) else each[:, :K]
         self.awake, self.stages = None, stage
         return tuple(k.flatten(1, 2) for k in keep), ev
+
+    def first(self, p):
+        return 0.
 
     def lists(self, n):
         return super().lists(n) if self.source is None else torch.randn(self.B, n, self.size, device="cuda", generator=self.g)

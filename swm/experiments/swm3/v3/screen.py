@@ -37,11 +37,11 @@ def kernel(X, places, l, m):
     return torch.exp(-l * d2[c] / 2) / torch.sqrt(1 + 2 * l * (1 - torch.exp(-m * (d2[a] + d2[b]) / 2)))
 
 
-def evidences(K, says, rounds=8, damp=.7):
+def evidences(K, says, rounds=8, damp=.7, real=torch.float32):
     """Expectation propagation. K [P, n, n], says [P or 1, n, BINS]: log likelihood of every label over the quantity -> log evidence [P]"""
-    P, n, u = len(K), K.shape[1], I.GRID.cuda().double()
-    K, L, eye = K.double() + 1e-4 * torch.eye(n, device="cuda"), says.double().expand(P, -1, -1), torch.eye(n, device="cuda", dtype=torch.float64)
-    t, v = torch.zeros(P, n, device="cuda", dtype=torch.float64), torch.zeros(P, n, device="cuda", dtype=torch.float64)      # precision and precision times mean of the sites
+    P, n, u = len(K), K.shape[1], I.GRID.cuda().to(real)                                     # single precision will do: 1 + s K s is never near singular (checked against double)
+    K, L, eye = K.to(real) + 1e-4 * torch.eye(n, device="cuda"), says.to(real).expand(P, -1, -1), torch.eye(n, device="cuda", dtype=real)
+    t, v = torch.zeros(P, n, device="cuda", dtype=real), torch.zeros(P, n, device="cuda", dtype=real)      # precision and precision times mean of the sites
     du = math.log(float(u[1] - u[0]))
 
     def post(t, v):
@@ -93,6 +93,7 @@ def screened(s, j, y, chunk=1024, scales=SCALES):
 @torch.no_grad()
 def knowing(source, H, seed=77, draws=4096, rank=128, fs=16):
     """What a maker knows of its kind, as a covariance: features of g on the grid of its two inputs [H, 65, 65, rank] and some f as tables [H, fs, 65, 65]. Made once a history, not once a problem"""
+    torch.manual_seed(seed)                                                                  # the factorisation draws too
     G, g, Phi, F = FO.grid()[0].view(-1, 2), torch.Generator("cuda").manual_seed(seed), [], []
     for h in range(H):
         src = source.serve(torch.full((1,), h, device="cuda"))
@@ -151,41 +152,71 @@ def exact_two(K, says):
 
 
 class Started(PB.Prober):
-    """A reader whose places start from a proposal q and are weighed back: base q, evidence l(p) = log likelihood - log(q / uniform). Moves are made reversible for q first, so the stages between are exact too"""
+    """One program for every arm (R000096/F145). First draws of places from q0, weighed back to even odds at once; later proposals of places from q1 in the share the ordinary search gives to its even ones, with their exact correction; the target is the same even
+    prior times the labels whatever q0 and q1 are. A belief None is flat"""
 
-    def proposing(self, q, sure=.9):
-        most = max(len(p) for p, *_ in q) * 2
-        self.P, self.q = torch.zeros(len(q), most, 4, dtype=torch.long, device="cuda"), torch.zeros(len(q), most, device="cuda")
-        for b, (p, w, *_) in enumerate(q):
-            n = len(p) * 2
-            self.P[b, :n] = torch.cat([p, p[:, [0, 2, 1, 3]]])
-            self.q[b, :n] = sure * torch.cat([w, w]).exp() / 2 + (1 - sure) / n
-        size = int(self.P.max()) + 1
-        self.size_, self.index = size, torch.zeros(len(q), 2 * size ** 3, device="cuda")
-        self.index.scatter_(1, self.code(self.P), self.q * (self.q > 0))
-        self.many = (self.q > 0).sum(1)
+    def proposing(self, q0, q1, sure=.9):
+        ps = [torch.cat([p, p[:, [0, 2, 1, 3]]]) for p in (every_place(self.columns_[b, :int(self.count_[b])].tolist()) for b in range(len(self.count_)))]
+        most, size = max(map(len, ps)), int(self.columns_.max()) + 1
+        self.size_, self.P, self.many = size, torch.stack([torch.cat([p, p[:1].expand(most - len(p), -1)]) for p in ps]), torch.tensor([len(p) for p in ps], device="cuda")
+        self.q, self.index = [], []
+        for given in (q0, q1):
+            q = torch.zeros(len(ps), most, device="cuda")
+            index = torch.zeros(len(ps), 2 * size ** 3, device="cuda")
+            for b, p in enumerate(ps):
+                q[b, :len(p)] = 1 / len(p)
+                if given is not None:
+                    at, w = given[b][0], given[b][1].exp() / 2
+                    t = torch.zeros(2 * size ** 3, device="cuda")
+                    t[self.code(at)], t[self.code(at[:, [0, 2, 1, 3]])] = w, w
+                    assert abs(float(t[self.code(p)].sum()) - 1) < 1e-3, "a belief about other places"
+                    q[b, :len(p)] = sure * t[self.code(p)] + (1 - sure) / len(p)
+                index[b, self.code(p)] = q[b, :len(p)] * len(p)
+            self.q.append(q), self.index.append(index.clamp(min=1e-12).log())
+        return self
+
+    def of(self, s):
+        self.columns_, self.count_ = s.columns, s.count
         return self
 
     def code(self, p):
         s = self.size_
         return ((p[..., 0] * s + p[..., 1]) * s + p[..., 2]) * s + p[..., 3]
 
-    def share(self, p):
-        """log of q over uniform"""
-        return (self.index.gather(1, self.code(p)) * self.many[:, None]).clamp(min=1e-12).log()
+    def share(self, p, which):
+        """log of q over even odds"""
+        return self.index[which].gather(1, self.code(p))
+
+    def drawn(self, n, which):
+        return self.P[torch.arange(self.B, device="cuda")[:, None], torch.multinomial(self.q[which], n, replacement=True, generator=self.g)]
 
     def somewhere(self, n, now=None):
-        r = torch.arange(self.B, device="cuda")[:, None]
-        far = self.P[r, torch.multinomial(self.q, n, replacement=True, generator=self.g)]
-        if now is None:
-            return far
-        near = NS.Words.somewhere(self, n, now)                                              # symmetric for a uniform prior
-        ok = torch.rand(self.B, n, device="cuda", generator=self.g).log() < self.share(near) - self.share(now)
-        near = torch.where(ok[..., None], near, now)
-        return torch.where((torch.rand(self.B, n, device="cuda", generator=self.g) < .5)[..., None], far, near)
+        assert now is None, "later moves have their own rule"
+        return self.drawn(n, 0)
 
-    def proofs(self, p, f, h):
-        return torch.cat([super().proofs(p, f, h), -self.share(p)[..., None]], 2)
+    def first(self, p):
+        return -self.share(p, 0)
+
+    def jump(self, kind, p, fs, ids, now, score):
+        """parts.jump with places from q1: another place, another stored function, or all of it"""
+        B, K, g, rand = *p.shape[:2], self.g, lambda *s: torch.rand(*s, device="cuda", generator=self.g)
+        move, how, at = torch.randint(4, (B, K), device="cuda", generator=g), torch.randint(6, (B, K), device="cuda", generator=g), torch.randint(3, (B, K, 1), device="cuda", generator=g)
+        far, c = self.drawn(K, 1), p[..., 1:]
+        fresh = self.columns.gather(1, (rand(B, K) * self.count[:, None]).long().clamp(max=self.columns.shape[1] - 1))[..., None]
+        fresh = torch.where((c == fresh).any(2, keepdim=True), c.gather(2, at), fresh)       # one column changed; exchanged two; the other quantity
+        other = (at + 1) % 3
+        near = torch.where((how == 3)[..., None], p.scatter(2, at + 1, fresh), torch.where((how == 4)[..., None], p.scatter(2, at + 1, c.gather(2, other)).scatter(2, other + 1, c.gather(2, at)), torch.cat([1 - p[..., :1], c], 2)))
+        go, f2, d2 = (move == 0) | (move == 3), list(fs), list(ids)
+        p2 = torch.where(go[..., None], torch.where((how < 3)[..., None], far, near), p)
+        fair = torch.where(go & (how < 3), self.share(p, 1) - self.share(p2, 1), 0.)
+        for q in (0, 1):
+            if kind[q]:
+                same = rand(B, K) < .5
+                (a, ia), (b, ib), on = self.stored(K), self.stored(K, ids[q]), (move == q + 1) | (move == 3)
+                f2[q], d2[q] = torch.where(on[..., None], torch.where(same[..., None], b, a), fs[q]), torch.where(on, torch.where(same, ib, ia), ids[q])
+        l = score(p2, *f2)
+        yes = rand(B, K).log() < l - now + fair
+        return torch.where(yes[..., None], p2, p), [torch.where(yes[..., None], a, b) for a, b in zip(f2, fs)], [torch.where(yes, a, b) for a, b in zip(d2, ids)], torch.where(yes, l, now)
 
 
 def true_place(prv, some):
@@ -215,14 +246,12 @@ def searched(z, y, prv, some, source, lib, sizes, n, starts, say, seed=700):
             s.columns, s.count, s._view = columns, count, view
             p = (PB.Prober if q is None else Started)(lib, source, memory["after 16"], steps, rows, TW.WITH, pool, wide).setting(None, "given")
             if q is not None:
-                p.proposing(q)
+                p.of(s).proposing(*q)
             p.begin(s, torch.Generator("cuda").manual_seed(seed + n))
             view = s._view
             TW.Reader.listen(p, rows, s.buy(rows))
             (at, _, _, _), w = p.believe()
             r = p.part(p.kinds, seed + n)
-            if q is not None:
-                r.P, r.q = p.P, p.q
             r.artifact(s)
             f = s.fitted(s.open[b, rows], W["labels"][b, rows], donor_rows=512)
             g, _ = TW.after_fit(r, s, f)
@@ -253,9 +282,13 @@ if __name__ == "__main__":
         far = max(float((lambda K, L: (evidences(K, L, rounds=30) - exact_two(K, L)).abs().max())(kernel(s.open[b, 2:4], every_place(s.columns[b, :int(s.count[b])].tolist())[:64], .81, .81), I.decode(I.GRID.cuda()[None, :, None].expand(1, -1, 2),
                     s.view()["open"][b, :1, 2:4].float(), s.k[b:b + 1]).gather(3, W["labels"][b, 2:4][None, None, :, None].expand(1, len(I.GRID), -1, 1))[..., 0].transpose(1, 2).expand(64, -1, -1))) for b in range(4) if int(s.count[b]) > 5)
         say("evidence of two labels, largest distance from the sum over a grid", round(far, 4))
+        m = min(248, W["labels"].shape[1])
+        K, L = kernel(s.open[0, :m], every_place(s.columns[0, :int(s.count[0])].tolist())[:24], .81, .81), I.decode(I.GRID.cuda()[None, :, None].expand(1, -1, m), s.view()["open"][0, :1, :m].float(), s.k[:1]).gather(3, W["labels"][0, :m][None, None, :, None].expand(1, len(I.GRID), -1, 1))[..., 0].transpose(1, 2).expand(24, -1, -1)
+        say("single against double precision,", m, "labels:", float((evidences(K, L).double() - evidences(K, L, real=torch.float64)).abs().max()))
+        src = TW.sources_of(prefix + "_past.npz", H, kw, say, a[0]) if len(a) > 1 else None
         know, of = None, torch.as_tensor(z["history"][some]).cuda().repeat_interleave(2)
-        if len(a) > 1:                                                                       # SOURCES given: the kind's own kernel
-            t, src = time.time(), TW.sources_of(prefix + "_past.npz", H, kw, say, a[0])
+        if len(a) > 1 and "screen" in kw.get("starts", "screen"):                            # SOURCES given: the kind's own kernel
+            t = time.time()
             know = knowing(src["maker own"], H)
             say("kernels of the kinds", round(time.time() - t, 1), "s")
         if what == "search":                                                                 # screen.py search PREFIX SOURCES OUT [totals=64 sizes=0,1 starts=uniform,screen,NAME ..]
@@ -263,17 +296,23 @@ if __name__ == "__main__":
             n, lib = totals[0], O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
             sizes = {"small (4096, 64, 40)": (4096, 64, 40), "middle (16384, 256, 100)": (16384, 256, 100), "tiny (1024, 32, 40)": (1024, 32, 40)}
             sizes, starts, rows = {k: v for i, (k, v) in enumerate(sizes.items()) if str(i) in kw.get("sizes", "0").split(",")}, {}, torch.arange(n - 8, device="cuda").expand(B, -1)
-            for q in kw.get("starts", "uniform,screen").split(","):
-                t = time.time()
-                starts[q] = None if q == "uniform" else screened_by_kind(s, rows, W["labels"][:, :n - 8], know, of, memory["after 16"]) if q == "screen" else FD.proposed(FD.loaded(q)[0], s, rows, W["labels"][:, :n - 8], of + 1)
-                say("start", q, round(time.time() - t, 1), "s")
+            belief = {"flat": None}
+            for q in kw.get("starts", "uniform,flat:flat").split(","):                       # "uniform": the ordinary program; "a:b": first draws from a, later proposals from b, in the common one
+                for name in ([] if q == "uniform" else q.split(":")):
+                    if name not in belief:
+                        t = time.time()
+                        belief[name] = screened_by_kind(s, rows, W["labels"][:, :n - 8], know, of, memory["after 16"]) if name == "screen" else FD.proposed(FD.loaded(name)[0], s, rows, W["labels"][:, :n - 8], of + 1)
+                        torch.cuda.synchronize()
+                        say("belief of", name, round(time.time() - t, 1), "s", {k: round(float(np.mean([right(P, w, place[b])[k] for b, (P, w, _) in enumerate(belief[name])])), 3) for k in ("place", "columns", "quantity")})
+                starts[q] = None if q == "uniform" else tuple(belief[k] for k in q.split(":"))
             R = searched(z, y, prv, some, src["maker own"], lib, sizes, n, starts, say)
-            torch.save(dict(R=R, pairs=some, history=z["history"], n=n), a[-1])
+            torch.save(dict(R=R, pairs=some, history=z["history"], n=n, belief={k: None if v is None else [(p.cpu(), w.cpu()) for p, w, _ in v] for k, v in belief.items()}), a[-1])
             h = of.cpu()
             by = lambda v: torch.tensor([float(v[h == q].mean()) for q in range(H)])
             for (st, size), v in R.items():
-                if st != "uniform":
-                    say(f"{n} labels, {size}, from {st} better than uniform:", {k: evidence.pair(by(R["uniform", size][k]), by(v[k]), H) for k in ("belief", "one")})
+                for base in ("uniform", "flat:flat"):
+                    if st != base and (base, size) in R:
+                        say(f"{n} labels, {size}, {st} better than {base}:", {k: evidence.pair(by(R[base, size][k]), by(v[k]), H) for k in ("belief", "one")})
             raise SystemExit
         keep = {}
         for n in totals:
