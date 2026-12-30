@@ -1,0 +1,124 @@
+--- a/swm/experiments/swm3/v3cpu/deployment.py
++++ b/swm/experiments/swm3/v3cpu/deployment.py
+@@ -5,7 +5,7 @@
+ deployment.py pack SECRET KINDS PRIVATE_FOLDER EACH PAST PUBLIC REPLIES PRIVATE
+ deployment.py judge PUBLIC PRIVATE FILE.npz [ARM:OVER:ARM | ARM:SAME:ARM ...]     FILE: ``arm:NAME`` [pairs, 2 twins, 256 questions, 4]; ``cost:NAME`` [pairs, 2] and ``graph:NAME`` [pairs, 2, fields] if any; intervals over histories.
+     ``used:NAME`` [pairs, 2, 64 lot rows]: every row whose label reached this arm on any way (selection, ranking, fit), and ``budget:NAME``: the labels it may have seen in all. The eight prefix labels always count (F136): an arm of 16 has eight purchases.
+-    An arm over its budget in a single twin, or without these two, is refused in contrasts.
++    Require released and fitted masks, cost, used and budget. When present, selected and ranked must both be supplied. Invalid arms are excluded throughout.
+     A:SAME:B compares every field of the graph and every forecast (restored runs, permuted labels that must not matter: F135)"""
+ import functools
+ import json
+@@ -74,32 +74,96 @@
+     return past, pub, rep, {**prv, "salt": np.array(secret), "kinds": asked["kinds"]}
+ 
+ 
+-def seen(z, first=NE.FIRST):
+-    """Distinct labels of every arm with the prefix -> {arm: facts}"""
++def seen(z, first=NE.FIRST, pairs=None):
++    """Reconstruct per-twin usage from the available receipts. This cannot
++    authenticate the receipts or detect a label omitted from every channel.
++    """
+     out = {}
+     for a in (q[4:] for q in z if q.startswith("arm:")):
+-        if f"used:{a}" not in z or f"budget:{a}" not in z:
+-            out[a] = {"allowed": False, "why": "no list of labels"}
+-            continue
+-        n, b = first + np.asarray(z[f"used:{a}"]).astype(bool).sum(-1), int(z[f"budget:{a}"])
+-        out[a] = {"allowed": bool(n.max() <= b), "budget": b, "labels, mean and most": [round(float(n.mean()), 2), int(n.max())]}
++        item = out[a] = {"allowed": False}
++        try:
++            shape = np.shape(z["arm:" + a])
++            if len(shape) != 4 or shape[1:] != (2, 256, 4) or not shape[0] or (pairs is not None and shape[0] != pairs):
++                raise ValueError("invalid twin panel")
++            endpoint = a.split("@")
++            if not a or len(endpoint) > 2 or (len(endpoint) == 2 and endpoint[-1] not in ("8", "16", "24", "32")):
++                raise ValueError("invalid arm endpoint")
++            b = int(endpoint[1]) if len(endpoint) == 2 else 32
++            budget = np.asarray(z["budget:" + a])
++            if budget.shape != () or budget.dtype.kind not in "iu" or int(budget) != b:
++                raise ValueError("budget disagrees with endpoint")
++            item["budget"] = b
++
++            def mask(key):
++                x = np.asarray(z[key + ":" + a])
++                if x.shape != shape[:2] + (64,) or x.dtype != np.bool_:
++                    raise ValueError("invalid mask " + key)
++                return x
++
++            released = mask("released")
++            item["at least"] = int(first + released.sum(-1).max())
++            union = released | mask("fitted")
++            item["channels"] = ["released", "fitted"]
++            if "selected:" + a in z or "ranked:" + a in z:
++                union |= mask("selected") | mask("ranked")
++                item["channels"].extend(["selected", "ranked"])
++            n = first + union.sum(-1)
++            item["labels, mean and most"] = [round(float(n.mean()), 2), int(n.max())]
++            if n.max() > b or (a in ("stop at 8", "stop at 8, belief") and n.max() != first):
++                raise ValueError("over budget")
++            if not np.array_equal(union, mask("used")):
++                raise ValueError("used rows disagree")
++            cost = np.asarray(z["cost:" + a])
++            if cost.dtype.kind not in "fiu" or not np.array_equal(n, cost):
++                raise ValueError("cost disagrees")
++            bought = "bought:" + a.removesuffix(", belief")
++            if bought in z and not np.array_equal(z[bought], released.sum(-1)):
++                raise ValueError("purchase count disagrees")
++            item["allowed"] = True
++        except (KeyError, ValueError, TypeError) as exc:
++            item["why"] = str(exc)
+     return out
+ 
+ 
+ def judge(pub, prv, z, ask=()):
+-    S = seen(z)
+-    over = [q for q in ask if ":OVER:" in q]
+-    refused = [q for q in over if not all(S[a]["allowed"] for a in q.split(":OVER:"))]
++    pairs = len(pub["history"])
++    S = seen(z, pairs=pairs)
++    valid = {a for a in S if S[a]["allowed"]}
++    # Feed only admitted forecasts to the downstream scorer, which otherwise
++    # also scores arms absent from the requested contrasts.
++    forecasts = {"arm:" + a: z["arm:" + a] for a in S if a in valid}
++    over, refused, same = [], [], {}
++    for q in ask:
++        op = ":OVER:" if ":OVER:" in q else ":SAME:"
++        names = q.split(op)
++        if len(names) != 2 or not all(a in valid for a in names):
++            refused.append(q)
++            continue
++        if op == ":OVER:":
++            over.append(q)
++            continue
++        # send() stores one transition graph for multiple endpoint refits.
++        # Only the complete 4 place + 2 * 65 * 65 table fields certify SAME.
++        keys = ["graph:" + a.split("@")[0].removesuffix(", donor's rows").removesuffix(", split") for a in names]
++        if any(k not in z or np.shape(z[k]) != (pairs, 2, 8454) for k in keys):
++            refused.append(q)
++            continue
++        a, b = names
++        g, h = (np.asarray(z[k]) for k in keys)
++        same[f"{a} and {b}"] = {
++            "graphs alike in every field": round(float((g == h).all(-1).mean()), 4),
++            "fields that ever differ": np.flatnonzero((g != h).any((0, 1))).tolist(),
++            "largest difference of a forecast": float(np.abs(forecasts["arm:" + a].astype(float) - forecasts["arm:" + b].astype(float)).max()),
++        }
+     own = prv["part"][:, None] == 0
+     G = {"recurring": own & (prv["unseen"] == 0), "novel": own & (prv["unseen"] == 1), "strange": np.repeat(~own, 2, 1)}
+-    out = NS.judge(pub, prv, z, [q for q in over if q not in refused], G)
++    out = NS.judge(pub, prv, forecasts, over, G)
+     out["labels"], out["refused"] = S, refused
+-    for a, b in (q.split(":SAME:") for q in ask if ":SAME:" in q):
+-        g = [np.asarray(z[f"graph:{n}"]) for n in (a, b)]
+-        out.setdefault("same", {})[f"{a} and {b}"] = {"graphs alike in every field": round(float((g[0] == g[1]).reshape(*g[0].shape[:2], -1).all(-1).mean()), 4), "fields that ever differ": np.flatnonzero((g[0] != g[1]).reshape(-1, g[0].shape[-1]).any(0)).tolist(),
+-                                                      "largest difference of a forecast": float(np.abs(z[f"arm:{a}"].astype(float) - z[f"arm:{b}"].astype(float)).max())}
++    if same:
++        out["same"] = same
+     H = sorted(set(pub["history"].tolist()))
+-    out["costs"] = {g: {a[5:]: round(float(np.mean([z[a][pub["history"] == h][w[pub["history"] == h]].mean() for h in H])), 3) for a in z if a.startswith("cost:")} for g, w in G.items()}
++    out["costs"] = {g: {a: round(float(np.mean([z["cost:" + a][pub["history"] == h][w[pub["history"] == h]].mean() for h in H])), 3)
++                        for a in S if a in valid} for g, w in G.items()}
+     return out
+ 
+ 

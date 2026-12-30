@@ -1,0 +1,159 @@
+--- a/swm/experiments/swm3/v3/twins.py
++++ b/swm/experiments/swm3/v3/twins.py
+@@ -267,6 +267,43 @@
+         return H(Q.mean(1)) - H(torch.einsum("bsk,bkqc->bsqc", torch.softmax(w, 2), Q)).mean(1)
+ 
+ 
++def terminal_population(p, last, twin=None):
++    """Only the final generator gets the intervention. Restore true IDs and outcomes
++    before the ranking fit, even on failure. A stale arm skips generation deliberately."""
++    if p.now is not None:
++        assert last is None
++        return
++    ids, heard, n = p.j, p.y, LOTS[-1]
++    assert ids.shape == heard.shape and ids.shape[1] == sum(LOTS)
++    if last == "stale":
++        p.weigh()
++        return
++    try:
++        if last == "repeat":
++            # Duplicate the entire previous lot. Repeating just the labels
++            # while retaining the new input IDs would create false evidence.
++            p.j = torch.cat([ids[:, :-n], ids[:, -2*n:-n]], 1)
++            p.y = torch.cat([heard[:, :-n], heard[:, -2*n:-n]], 1)
++        elif last == "crossed":
++            assert twin.shape == heard[:, -n:].shape
++            p.y = torch.cat([heard[:, :-n], twin], 1)
++        else:
++            assert last is None
++        p.believe()
++    finally:
++        p.j, p.y = ids, heard
++    assert p.now is not None
++
++
++def same_answer(out, x, y, graph=True):
++    if not torch.equal(out["arm:" + x], out["arm:" + y]):
++        return False
++    if not graph:
++        return True
++    a, b = (out["graph:" + k.split("@")[0]] for k in (x, y))
++    return a.shape[-1] == b.shape[-1] == 4 + 2 * 65 * 65 and torch.equal(a, b)
++
++
+ class Live(Reader):
+     """Ends by itself. ``rule``: (lot, worth [B], numbers of the problems) -> goes on [B]"""
+ 
+@@ -292,9 +329,9 @@
+ 
+ 
+ @torch.no_grad()
+-def after_fit(p, shop, fit):
++def after_fit(p, shop, fit, reference=None):
+     """The candidates and the belief of ``artifact``; each candidate gets a fresh readout from the labels in ``fit`` (no donor's rows) and is judged by how far it then agrees with the belief. No question's label"""
+-    say = p.said.exp()
++    say = (p.said if reference is None else reference).exp()
+     A = torch.stack([(say * E.deploy(p.written([t[:, i] for t in p.sixty]), fit, None, None, None, donor=False).clamp(min=math.log(1e-4))).sum((1, 2)) for i in range(p.sixty[0].shape[1])], 1)
+     best = A.argmax(1)
+     return p.written([t[torch.arange(p.B, device="cuda"), best] for t in p.sixty]), best
+@@ -392,6 +429,10 @@
+         fork(sum(LOTS), p)
+         note[name] = note.get(name, 0) + time.time() - t1
+ 
++    # Reuse the exact unrounded reference. The scores written as half precision
++    # are insufficient for a ranking intervention.
++    truth_rank = {}
++
+     def ends(name, rule, labels=true_, last=None):
+         """The episode that really ends -> the labels every problem has bought [B]. ``last``, for problems that buy everything: "stale": the candidates come from the belief held before the last lot; "crossed": they are made with the twin's last
+         replies; ranking and fit always see the true ones (R000089/F138)"""
+@@ -401,18 +442,36 @@
+         lp, bought, G = torch.zeros(B, 256, I.C, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), torch.zeros(B, 4 + 2 * 65 * 65, device="cuda")
+         said, best = torch.zeros_like(lp), torch.zeros_like(bought)
+         for i, p, own in done:
+-            if p.now is None and last != "stale":                                            # the last lot was heard after the last look: the belief is made anew before anything is written down
+-                heard = p.y
+-                if last == "crossed":
+-                    p.y = torch.cat([heard[:, :-LOTS[-1]], other[i][:, rows[0, -LOTS[-1]:]]], 1)
+-                p.believe()
+-                p.y = heard
+-            elif p.now is None:
+-                p.weigh()
++            twin_lot = other[i[:, None], p.j[:, -LOTS[-1]:]] if last == "crossed" else None
++            terminal_population(p, last, twin_lot)
+             q = p.part(p.kinds, seed * 31 + PREFIX + p.j.shape[1])
+             q.artifact(own)
+             f = own.paid(p.j)
+-            g, chosen = after_fit(q, own, f)
++            if name == "forced":
++                assert torch.equal(i, every)
++                truth_rank["log"] = q.said.clone()
++                truth_rank["ids"] = p.j.clone()
++            if last is not None:
++                assert torch.equal(p.j, truth_rank["ids"][i])
++                ref = truth_rank["log"][i]
++            else:
++                ref = None
++            g, chosen = after_fit(q, own, f, reference=ref)
++            if name == "forced":
++                # Start with the identical maker and bank, with no intermediate
++                # populations or buyer state. Count actual work, including failures.
++                for tag, allowance in (("cold same", steps), ("cold longer", steps * len(LOTS))):
++                    fresh = Reader(lib, sources["maker own"], bank, allowance, rows, WITH)
++                    fresh.begin(own, torch.Generator("cuda").manual_seed(seed))
++                    fresh.listen(p.j, p.y)
++                    fresh.believe()
++                    c = fresh.part(fresh.kinds, seed * 31 + TOTALS[-1])
++                    c.artifact(own)
++                    candidate, _ = after_fit(c, own, f)
++                    put(tag, None, E.deploy(candidate, f, None, None, None, donor=False),
++                        s.book.released > 0, s.book.read, fresh.meter)
++                    out["graph:" + tag] = fields(candidate)
++                    out["alike:" + tag] = (fields(candidate) == fields(g)).all(1).float()
+             said[i], best[i] = q.said, chosen
+             lp[i], bought[i], G[i] = E.deploy(g, f, None, None, None, donor=False), p.j.shape[1], fields(g)
+         put(name, None, lp, s.book.released > 0, s.book.read, p0.meter)
+@@ -442,11 +501,14 @@
+     # the episode that ends by itself, and its controls
+     G, bar, blind = torch.stack([out[f"gain:maker own@{n}"] for n in (8, 16, 24)], 1), torch.tensor(locks["stop"], device="cuda"), torch.tensor(locks["blind"], device="cuda")
+     early = (G[:, 0] + G[twin, 0]) / 2                                                       # known before any reply, the same for both twins
+-    same = lambda x, y: torch.equal(out["arm:" + x], out["arm:" + y]) and torch.equal(out["graph:" + x], out["graph:" + y]) if "graph:" + y in out else torch.equal(out["arm:" + x], out["arm:" + y])
++    same = lambda x, y, graph=True: same_answer(out, x, y, graph)
+     on = lambda t, w, i: torch.ones_like(w, dtype=torch.bool)
+     ends("forced", on)                                                                       # through the live path, nobody stops: must be the fixed reference at 32
+-    assert same("forced", "maker own at 32, after@32") and same("forced, belief", "maker own at 32, belief@32"), "the live path is another path"
+-    ends("forced, stale", on, last="stale"), ends("forced, last replies crossed", on, last="crossed"), ends("forced, restored", on)
++    assert same("forced", "maker own at 32, after@32") and same("forced, belief", "maker own at 32, belief@32", graph=False), "the live path is another path"
++    ends("forced, stale", on, last="stale")
++    ends("forced, last replies crossed", on, last="crossed")
++    ends("forced, repeat", on, last="repeat")
++    ends("forced, restored", on)
+     assert same("forced", "forced, restored"), "not restored"
+     bought = ends("live", lambda t, w, i: w > bar[t])
+     full_ = bought == TOTALS[-1] - PREFIX
+@@ -455,6 +517,9 @@
+     again = ends("live, poisoned", lambda t, w, i: w > bar[t], torch.where(late, (true_ + 1) % W["k"][:, None], true_))
+     assert torch.equal(bought, again) and same("live", "live, poisoned"), "a label nobody bought has spoken"
+     again = ends("live, own signal", lambda t, w, i: G[i, t] > bar[t])                        # the signal of the fixed run, before it is exchanged between twins
++    assert torch.equal(bought, again) and same("live", "live, own signal")
++    assert bool(out["alike:live"][full_].all())
++    assert torch.equal(out["graph:live"][full_], out["graph:forced"][full_])
+     say("    live as the reference where everything was bought:", int(out["alike:live"][full_].sum()), "of", int(full_.sum()), "; own signal replayed:", bool(torch.equal(bought, again)) and same("live", "live, own signal"))
+     ends("live, twin's signal", lambda t, w, i: G[twin[i], t] > bar[t])
+     ends("live, blind rule", lambda t, w, i: early[i] > blind[t])
+@@ -679,13 +744,13 @@
+     three = lambda q, other: [float(v) for v in kw.get(q, other).split(",")]
+     locks = dict(stop=three("stop", ".02,.02,.02"), blind=three("blind", ".02,.03,.04"))
+     say("locks", locks)
+-    done, note = torch.load(store + ".part.pt", weights_only=False) if os.path.exists(store + ".part.pt") else ([], {})
++    done, note = torch.load(store + ".audit90.part.pt", weights_only=False) if os.path.exists(store + ".audit90.part.pt") else ([], {})
+     parts = np.array_split(np.arange(len(z["k"])), max(1, math.ceil(len(z["k"]) / int(kw.get("part", 12)))))[:int(kw.get("parts", 1000))]
+     for i, idx in enumerate(parts):
+         if i < len(done):
+             continue
+         done.append(answered(z, y, idx, src, int(kw.get("steps", 100)), 11 + i, locks, lib, say, note))
+-        torch.save((done, note), store + ".part.tmp"), os.replace(store + ".part.tmp", store + ".part.pt")
++        torch.save((done, note), store + ".audit90.part.tmp"), os.replace(store + ".audit90.part.tmp", store + ".audit90.part.pt")
+         say("  pairs", int(idx[-1]) + 1, "of", len(z["k"]), round(time.time() - t0), "s")
+     pairs = lambda v: v.view(-1, 2, *v.shape[1:]).numpy()
+     np.savez_compressed(a[4], **{k: pairs(torch.cat([d[k] for d in done])) for k in done[0]}, **{"budget:" + k[4:]: np.array(int(k.split("@")[1]) if "@" in k else TOTALS[-1]) for k in done[0] if k.startswith("arm:")}, seconds=np.array([f"{k}={v:.0f}" for k, v in note.items()]))
