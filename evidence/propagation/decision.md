@@ -1,0 +1,14 @@
+# Delay equations generalize. Isolated probes miss interactions.
+
+[Registration](https://github.com/fnstggl/agentrs/blob/80b502d64970f831653a4fc80daf7ea137eaec22/evidence/propagation/plan.md) · [Results](results.json) · [Regrader](../lab/propagation_read.py)
+
+**Hold G2.** All 112 recipient jobs completed. The rolling, sign-reversing, arrears and transient-plus-rolling cases gave 6,144/6,144 correct final bills at each cap across 16 independent rate draws. A separate cold, stacked least-squares identification on the same readings also scored 6,144/6,144. The paired gap is exactly zero, even without counting the identity replay. The balanced pulse design misses only on the transient case, scoring 93.88% at 16 and 94.21% at 32. Its gap from live has lower bound zero. Keep the cold baseline.
+
+These are integer-valued readings of isolated transactions followed by idle time. At 16 the learner used 45.06–45.25 primitive steps per structural case on average. At 32 it used 176. All 96 test streams per case mix transactions over 12, 20 or 28 steps. The evaluator checks exact totals. It rederived predictions from scalar convolution separately from the typed VM. No separate process isolation claim. Each receipt preserves all queries and rival predictions at the chosen delays. The whole panel took 67.75 process CPU seconds including baselines and grading. Candidate counts include rejected fills and unsafe recurrences. No matched all-in efficiency claim.
+
+The program inferred the feedback coefficients, number of registers and their connections under a supplied linear superposition assumption. It refitted readout prices from scratch at both caps. Removing all delayed coefficients and refitting reduces 32-reading accuracy to 4.04%, 7.42%, 0.26% and 4.23% respectively. Restoration is exact. This is a group ablation. Fixed finite responses never exceed 10% at 32 on those cases. Keep and inversion remain perfect for live.
+
+## Exact counterexample
+The interaction case scored 2.80% at both caps. Its complete 32 readings match keep on every seed. An isolated pulse has no adjacent active pair. Its bill therefore cannot depend on an interaction, regardless of the number of idle ticks we try. The two-event word (1,1) separates these hosts because all interaction prices here are nonzero. This invalidates the experiment language even with unlimited computation. The final test on this host should let real departures from superposition generate new context variables and measure the cost to the linear cases.
+
+From evidence, use single-threaded BLAS. Run python -m unittest test_propagation and python -m lab.propagation_read propagation. Recreate each history with python -m lab.propagation_trial H DIRECTORY/H.json for H in 89301 through 89316. CPU time and memory vary. All gates unchanged.
