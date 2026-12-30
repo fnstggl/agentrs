@@ -40,9 +40,11 @@ def assess(data,head):
                 if mode!='live' and key!='live':
                     continue
                 score,upper=grade(a['tree'],a,rows[:int(m)],y)
-                out[(mode if mode!='live' else key)+m]=score/4096
+                label=('buy_cut' if mode=='cut' else mode) if mode!='live' else key
+                check(label+m not in out)
+                out[label+m]=score/4096
                 if key=='expanded':
-                    check(z['tree']==r['read']['16']['arms']['expanded']['tree'])
+                    check(a['tree']==r['read']['16']['arms']['expanded']['tree'])
                     out['upper_expanded'+m]=upper/4096
                 if key==mode=='live':
                     out['ceiling'+m]=upper/4096
@@ -80,7 +82,7 @@ def report(paths):
         get=lambda key: np.array([x[key] for x in group])
         res={k:stats(get(k),draws) for k in group[0] if k not in ('h','j','kind')}
         for m in ('16','32'):
-            for b in ('old','subset','shortest','restart','cut','neutral','untaught','blind','freeze8'):
+            for b in ('old','subset','shortest','restart','cut','buy_cut','neutral','untaught','blind','freeze8'):
                 res['live minus '+b+m]=stats(get('live'+m)-get(b+m),draws)
             if 'expanded'+m in group[0]:
                 for b in ('live','expanded_flat','expanded_cold','restart'):

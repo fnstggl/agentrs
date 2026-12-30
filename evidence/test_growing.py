@@ -43,3 +43,16 @@ class Extra(unittest.TestCase):
             grade(a['expanded']['tree'],a['expanded'],r['rows'][:m],y)
             self.assertEqual(r['read'][16]['arms']['expanded']['tree'],a['expanded']['tree'])
         self.assertEqual(r['read'][16]['arms']['expanded'],r['read'][16]['arms']['expanded_cold'])
+
+
+class ScoreCheck(unittest.TestCase):
+    def test_separate_cuts(self):
+        import json
+        from lab.growing_read import assess
+        prior=(.35,.5)
+        data={m:acquire(159,2,'both',prior,None,m) for m in ('live','cut')}
+        out=assess(json.loads(json.dumps(data)),dict(prior=prior))
+        for m in ('16','32'):
+            self.assertIn('buy_cut'+m,out)
+            self.assertIn('cut'+m,out)
+            self.assertIn('upper_expanded'+m,out)
