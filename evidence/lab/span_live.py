@@ -8,7 +8,7 @@ from .graph import check
 class Unsupported(ValueError):
     pass
 
-def acquire(ask,trace):
+def acquire(ask,trace,compiler=freeze):
     g,y,_=generate(4)
     d,_=responses(g,y,6)
     r=np.arange(len(g))
@@ -32,7 +32,7 @@ def acquire(ask,trace):
         x.append(W[j])
         r=r[d[r,j]==reply]
         if len(r)==0:raise Unsupported('prior contradicted at acquisition')
-    raw,basis=freeze(g[r].tolist(),y[r].tolist(),prefix)
+    raw,basis=compiler(g[r].tolist(),y[r].tolist(),prefix)
     path=complete(prefix,basis)
     before=emit(raw,fit(raw,prefix)).dump()
     rows=prefix.copy()
