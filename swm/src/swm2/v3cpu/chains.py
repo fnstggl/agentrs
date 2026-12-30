@@ -24,11 +24,30 @@ def bent(points, u):
 class Grammar:
     """columns: scales [K, 17]; bends [B, 25]. Counts -> log chances: ``use`` of scales, ``weight``, ``more``: a further leaf comes at this level, ``wrap``: the sum goes on inside another, ``bend``, ``again``: the pattern is repeated"""
 
-    def __init__(self, scales, bends, use=None, bend=None, weight=None, more=(1, 1), wrap=(1, 1), again=(1, 1)):
+    whole, fresh = {}, 4.
+
+    def __init__(self, scales, bends, use=None, bend=None, weight=None, more=(1, 1), wrap=(1, 1), again=(1, 1), whole=None, fresh=4.):
         n = lambda c, m: torch.log(torch.as_tensor(np.ones(m) if c is None else np.asarray(c, float) + 1.).float() / (m if c is None else float(np.sum(c)) + m))
         two = lambda c: (math.log(c[0] / sum(c)), math.log(c[1] / sum(c)))
         self.scales, self.bends, self.use, self.bend, self.weight = scales, bends, n(use, len(scales)), n(bend, max(len(bends), 1)), n(weight, len(WEIGHTS))
         self.more, self.wrap, self.again = two(more), two(wrap), two(again)                  # (yes, no)
+        self.whole, self.fresh = dict(whole or {}), fresh                                    # whole expressions met before, columns taken out -> how often; ``fresh``: weight of saying something new
+
+    def heavy(self, w):
+        j, v = cell(w)
+        return float(self.weight[j]) + v
+
+    def price(self, e, d):
+        """log chance of an expression: said anew, or one met before on some columns (what is met often becomes a word)"""
+        v = self.level(e, d)
+        if not self.whole:
+            return v
+        q, c = pattern(e)
+        n = sum(self.whole.values()) + self.fresh
+        v += math.log(self.fresh / n)
+        if q in self.whole:
+            v = float(np.logaddexp(v, math.log(self.whole[q] / n) - sum(math.log(max(d - i, 1)) for i in range(len(c)))))
+        return v
 
     def level(self, e, d, first=True):
         """log chance of a level by the way it was written down"""
@@ -39,21 +58,43 @@ class Grammar:
             if j == 0:
                 v += self.wrap[0] + new
                 continue
-            v += self.wrap[0] + float(self.weight[WEIGHTS.index(w)])
+            v += self.wrap[0] + self.heavy(w)
             if b == inner[0][0] and not q[0] and shape(q) == shape(inner[0][1]):             # the same pattern on other columns: only those are new
                 new = np.logaddexp(self.again[1] + new, self.again[0] - sum(math.log(max(d - i, 1)) for i in range(len(q[1]))))
             v += new
         v += self.wrap[1]
         for j, (c, a, w) in enumerate(leaves):
-            v += float(self.use[a]) - math.log(d) + (float(self.weight[WEIGHTS.index(w)]) if j or inner else 0.)
+            v += float(self.use[a]) - math.log(d) + (self.heavy(w) if j or inner else 0.)
         n += bool(inner)
         v += (n - 1) * self.more[0] + self.more[1] + math.lgamma(len(leaves) + 1)            # the order of the leaves says nothing
         return v
 
 
+def cell(w):
+    """The usual weight next to w, and the price of standing on it or a quarter, half or three quarters of a doubling away"""
+    j = min(range(len(WEIGHTS)), key=lambda i: abs(math.log2(abs(w) / abs(WEIGHTS[i]))) + 9 * (w * WEIGHTS[i] < 0))
+    return j, math.log(.8) if abs(w - WEIGHTS[j]) < 1e-9 else math.log(.2 / 6)
+
+
 def person():
     u = FAR
     return Grammar(SU.person().scales, torch.stack([torch.exp(.8 * u), -torch.exp(-.8 * u), u ** 2, torch.sin(1.5 * u)]))
+
+
+def pattern(e):
+    """-> the expression with its columns numbered as they come, the columns"""
+    seen = {}
+
+    def walk(e):
+        inner = tuple((b, walk(q), w) for b, q, w in e[0])
+        return inner, tuple((seen.setdefault(c, len(seen)), a, w) for c, a, w in e[1])
+    q = walk(e)
+    return q, tuple(seen)
+
+
+def placed(q, c):
+    """A pattern on columns c"""
+    return tuple((b, placed(p, c), w) for b, p, w in q[0]), tuple((int(c[i]), a, w) for i, a, w in q[1])
 
 
 def shape(e):
@@ -70,9 +111,9 @@ def depth(e):
 
 
 class Chains:
-    def __init__(self, lang, X, y, k, blur=None, keep=12, most=8, deep=3, close=400, seed=0):
+    def __init__(self, lang, X, y, k, blur=None, keep=12, most=8, deep=3, close=400, seed=0, fine=False):
         self.lang, self.X, self.k, self.keep, self.most, self.deep, self.close, self.d = lang, torch.as_tensor(X, dtype=torch.float32), k, keep, most, deep, close, X.shape[1]
-        self.heard, self.n = RE.Heard(y, k, blur), len(X)
+        self.heard, self.n, self.fine = RE.Heard(y, k, blur), len(X), fine
         self.known = (torch.rand(512, self.d, generator=torch.Generator().manual_seed(11)) * 2 - 1) * 1.732       # imagined rows: units of inner sums do not hang on the rows seen
         self.T, self.g, self.tried = self.terms(torch.cat([self.X, self.known])), np.random.default_rng(seed), 0
         D = self.lang.bends[:, 4:-4].diff(dim=1) if len(self.lang.bends) else torch.zeros(0, 1)
@@ -103,6 +144,65 @@ class Chains:
         inner, leaves = e
         s = sum(w * self.unit(bent(self.lang.bends[b], self.unit(self.value(q, T)))) for b, q, w in inner)
         return s + sum(w * T[c, a] for c, a, w in leaves)
+
+    def values(self, q, C):
+        """A pattern on many choices of columns [choices, inputs] -> [choices, rows]"""
+        s = sum(w * self.unit(bent(self.lang.bends[b], self.unit(self.values(p, C)))) for b, p, w in q[0])
+        return s + sum(w * self.T[C[:, i], a] for i, a, w in q[1])
+
+    def remembered(self, most=500):
+        """Every expression met before on the columns of this problem: all choices, or as many random ones"""
+        E, V = [], []
+        for q in self.lang.whole:
+            m = len(pattern(q)[1])
+            if m > self.d:
+                continue
+            if math.perm(self.d, m) <= most:
+                C = np.array(list(itertools.permutations(range(self.d), m)))
+            else:
+                C = np.unique(self.g.random((most, self.d)).argsort(1)[:, :m], axis=0)
+            V.append(self.values(q, torch.as_tensor(C)))
+            E += [placed(q, c) for c in C]
+        return E, torch.cat(V) if V else None
+
+    def exchanged(self, e):
+        """One column for another, or two exchanged, all through the expression"""
+        q, c = pattern(e)
+        C = []
+        for i in range(len(c)):
+            for j in range(self.d):
+                if j != c[i]:
+                    n = list(c)
+                    if j in n:
+                        n[n.index(j)] = c[i]
+                    n[i] = j
+                    C.append(n)
+        C = np.unique(np.array(C), axis=0)
+        return [placed(q, n) for n in C], self.values(q, torch.as_tensor(C))
+
+    def finer(self, got, val, top=6, rounds=2):
+        """The weights of the best expressions moved off the usual ones, one at a time, where the labels pay for it"""
+        def moved(e, f):
+            """All copies of e with one weight (not a leading one) times f"""
+            inner, leaves = e
+            for j, (b, q, w) in enumerate(inner):
+                if j:
+                    yield inner[:j] + ((b, q, w * f),) + inner[j + 1:], leaves
+                for p in moved(q, f):
+                    yield inner[:j] + ((b, p, w),) + inner[j + 1:], leaves
+            for j, (c, a, w) in enumerate(leaves):
+                if j or inner:
+                    yield inner, leaves[:j] + ((c, a, w * f),) + leaves[j + 1:]
+        for _ in range(rounds):
+            E = [q for e in sorted(got, key=got.get, reverse=True)[:top] for s in (-.75, -.5, -.25, .25, .5, .75) for q in moved(e, 2. ** s)]
+            E = [e for e in dict.fromkeys(E) if e not in got]
+            if not E:
+                return
+            V = torch.stack([self.value(e, self.T) for e in E])
+            v = self.heard.evidence(self.unit(V)[:, :self.n]) + torch.tensor([self.lang.price(e, self.d) for e in E])
+            self.tried += len(E)
+            got.update(zip(E, v.tolist()))
+            val.update(zip(E, V))
 
     def number(self, e, X):
         """At any rows -> [rows], in units of the imagined ones"""
@@ -168,9 +268,9 @@ class Chains:
             i = torch.arange(len(E))
             if len(E) > self.close:                                                          # a quick look first, prices for the likely ones only
                 i = (-1.3 * self.runs(V[:, :n]) - 2 * torch.tensor([size(e) for e in E])).topk(min(4 * self.close, len(E))).indices
-                p = torch.tensor([self.lang.level(E[j], self.d) for j in i.tolist()])
+                p = torch.tensor([self.lang.price(E[j], self.d) for j in i.tolist()])
                 i = i[(p - 1.3 * self.runs(V[i][:, :n])).topk(min(self.close, len(i))).indices]
-            p = torch.tensor([self.lang.level(E[j], self.d) for j in i.tolist()])
+            p = torch.tensor([self.lang.price(E[j], self.d) for j in i.tolist()])
             v = self.heard.evidence(self.unit(V[i])[:, :n]) + p
             self.tried += len(E)
             for h, (j, x) in enumerate(zip(i.tolist(), v.tolist())):
@@ -180,6 +280,8 @@ class Chains:
         look(E, torch.stack([self.T[e[1][0][0], e[1][0][1]] for e in E]))
         if self.P:
             look([((q,), ()) for q in self.P], self.PV)
+        if self.lang.whole:
+            look(*self.remembered())
         if start:
             look(list(start), torch.stack([self.value(e, self.T) for e in start]))
         done = set()
@@ -191,6 +293,9 @@ class Chains:
             for i, e in enumerate(top):
                 done.add(e)
                 a, v = self.further(e, val[e])
+                if self.lang.whole and size(e) > 1:
+                    b, u = self.exchanged(e)
+                    a, v = a + b, u if v is None else torch.cat([v, u])
                 if v is None:
                     continue
                 if i < 3 and self.P and size(e) + 2 <= self.most:                            # the best also with every bent pair beside them
@@ -202,6 +307,8 @@ class Chains:
                 V.append(v[keep])
             if E:
                 look(E, torch.cat(V))
+        if self.fine:
+            self.finer(got, val)
         return sorted(((v, e) for e, v in got.items()), key=lambda h: -h[0])
 
 
@@ -278,7 +385,7 @@ def counted(said, scales, bends, prior=1.):
         for j, (b, q, w) in enumerate(inner):
             wrap[0] += s
             if j:
-                weight[WEIGHTS.index(w)] += s
+                weight[cell(w)[0]] += s
                 same = b == inner[0][0] and not q[0] and shape(q) == shape(inner[0][1])
                 again[0 if same else 1] += s
                 if same:
@@ -289,7 +396,7 @@ def counted(said, scales, bends, prior=1.):
         for j, (c, a, w) in enumerate(leaves):
             use[a] += s
             if j or inner:
-                weight[WEIGHTS.index(w)] += s
+                weight[cell(w)[0]] += s
         n = len(leaves) + bool(inner)
         more[0] += s * (n - 1)
         more[1] += s
@@ -297,6 +404,22 @@ def counted(said, scales, bends, prior=1.):
         for s, e in H:
             level(e, s)
     return Grammar(scales, bends, use, bend, weight, more, wrap, again)
+
+
+def words(said, least=.9, few=.1):
+    """Whole expressions as words -> {pattern: how often}, the weight of saying something new. How often an old expression comes back is itself counted, by leaving each computation out: with four in one hand the memory drowned new formulas (practice)"""
+    out, by = {}, []
+    for H, like in said.values():
+        q = {}
+        for s, e in H if like >= least else ():
+            if s >= few:
+                q[pattern(e)[0]] = q.get(pattern(e)[0], 0.) + s
+        by.append(q)
+        for a, s in q.items():
+            out[a] = out.get(a, 0.) + s
+    back = sum(any(a in r for j, r in enumerate(by) if j != i for a in q) for i, q in enumerate(by) if q)
+    share = (back + .5) / (sum(map(bool, by)) + 1)
+    return out, sum(out.values()) * (1 - share) / share
 
 
 def start(kinds=3, bends=6, seed=0):
@@ -319,3 +442,46 @@ def learned(items, rounds=3, seed=0, begin=None, note=None):
         scales, bends = polish(items, said, L.scales, L.bends, seed=r)
         L = counted(said, scales, bends)
     return counted(said, L.scales, L.bends), said
+
+
+class Speaker:
+    """One belief over what several languages say about a problem. A hypothesis: (language, expression)"""
+
+    def __init__(self, langs, U, y, k, seed=0):
+        self.by, self.k, self.y = [Chains(L, U, y, k, seed=seed + 7 * i) for i, L in enumerate(langs)], k, np.asarray(y)
+
+    def search(self, start=()):
+        H = [(v, (i, e)) for i, M in enumerate(self.by) for v, e in M.search([e for j, e in start if j == i])[:24]]
+        return sorted(H, key=lambda h: -h[0])[:24]
+
+    def number(self, h, X):
+        return self.by[h[0]].number(h[1], X)
+
+    def forecasts(self, H, A):
+        w = np.exp([v - H[0][0] for v, _ in H])
+        T = self.by[0]
+        return w / w.sum(), np.stack([T.heard.tell(self.number(h, T.X), self.number(h, A))[0].numpy() for _, h in H])
+
+    def lock(self, H, pool):
+        """The hypothesis that loses least on unlabelled rows if the whole belief is right"""
+        w, P = self.forecasts(H, pool)
+        return H[int(np.einsum("rk,hrk->h", np.einsum("h,hrk->rk", w, P), np.log(np.maximum(P, 1e-4))).argmax())][1]
+
+    def reading(self, h, U, y, A, at):
+        """One expression, its borders, names and blur from the first n labels -> [labels, rows, k]"""
+        v, a = self.number(h, U), self.number(h, A)
+        return np.stack([RE.Heard(y[:n], self.k).tell(v[:n], a)[0].numpy() for n in at])
+
+
+def straight(L):
+    """The learned curves taken out, a line in place of each; places, weights and pattern stay"""
+    return Grammar(SU.unit(SU.KNOTS.expand(len(L.scales), -1) * 1.)[0], FAR.expand(len(L.bends), -1) * 1.)
+
+
+def listed(e):
+    """For JSON and back"""
+    return [[[b, listed(q), w] for b, q, w in e[0]], [list(t) for t in e[1]]]
+
+
+def unlisted(e):
+    return tuple((int(b), unlisted(q), float(w)) for b, q, w in e[0]), tuple((int(c), int(a), float(w)) for c, a, w in e[1])

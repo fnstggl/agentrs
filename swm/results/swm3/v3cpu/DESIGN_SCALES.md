@@ -22,3 +22,21 @@
 **Second part (`chains.py`):** an inner sum may be bent and go into another sum, or stand beside the same pattern on other columns; every bent sum of two columns is a starting point. With a person's scales and bends .811/.611/.494. A screen of whole computations and sums under one belief was stopped after six formulas because this is stronger and thirty times cheaper.
 **To be learned from own finds, nothing written by a person:** scales, bends, and how usual every choice is, by turns: describe each stored computation in the present language (labels it gives itself on imagined rows), move the shared curves to say all of them better, count. Start: random curves. *Built in by me: that there are sums, bends and repetition, and the reader.*
 **Two explanations of any gain over sums:** (a) the learned language: then own beats alien *and* untaught curves of the same number; (b) the form alone: then random curves do as well. **Falsifier:** own not better than random curves and alien (lower bounds above zero, families left out) at 32 or 64 labels.
+
+## Outcome of the second part (12:31 UTC 2026-12-30, `dev/languages_screen.npz`; ledger V106)
+
+| Language (families left out, 4 folds) | mixture 16 / 32 / 64 | one expression locked at 16, read with 16 / 32 / 64 |
+| --- | --- | --- |
+| own finds | .784 / .589 / .496 | .865 / .770 / .732 |
+| alien finds | .846 / .649 / .544 | .954 / .822 / .782 |
+| untaught curves | .995 / .819 / .684 | 1.101 / 1.002 / .948 |
+| a person's | .810 / .606 / .495 | .906 / .813 / .766 |
+| own finds, whole expressions as words too | .782 / .606 / .506 | .895 / .786 / .743 |
+
+The falsifier did not strike (own over alien and over untaught, lower bounds above zero at 32 and 64). `WIRE2` and equal practice are not covered by this.
+
+## What answers BOOK1 (fixed 12:31 UTC 2026-12-30, before anything of BOOK1 was computed and before a score of `book1` was read)
+
+`book_answer.py`, every asked problem by itself. *Memory:* one computation found in each of the 41 lived problems (1,024 labels, `BK.store` as before); as many alien ones with as many inputs. *Language:* learned from them (`CH.learned`, starts 10 and 11, kept is the one that says its own finds better, no label). *Trust* between the language and six conventional parts (the sixth, new: sums of plain columns under the same exact reader) from the lived problems, each foretold with a language that has not met it. *Arms:* own; own with whole expressions as words; alien; a person's language; untaught curves (the same search: equal work); conventional. *One graph:* `one:own` locked at 16 by the whole belief, its text and curves in the file; cut: every learned curve a straight line; restored from the text.
+
+**By the agreed rule** (27 new families, one graph, at 16 *and* 32 labels: over alien, over a person's, over the untaught search, lost on the cut, restored to the bit; credit for transfer only). **My expectation:** over untaught yes; over alien likely above zero on average, lower bound above zero at both sizes one chance in three; over a person's **no** (level in practice), so **no credit by the rule**, chance one in eight. Mixtures: over alien yes at 32 and 64. For formulas that were lived once "own, words" ahead of "own".

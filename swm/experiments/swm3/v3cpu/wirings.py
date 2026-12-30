@@ -1,13 +1,17 @@
 """Same parts, wired otherwise (R000102/F154; practice, volume I and the reviewer's own example, everything open): a law f(x_1 .. x_m) and its twin f(x_p(1) .. x_p(m)) on the same rows with the same inputs, the same number of operations, the same borders,
 names and noise. The first eight labels are the same for both, so only later rows can say which wiring it is. Null pairs: an order of the inputs that changes nothing.
   wirings.py draw OUT.npz [KEY]
+  wirings.py keys WIRE2.npz KEYS.json             for the judge: an opaque key and the fingerprint of the inputs of every side, the family to leave out
+  wirings.py check WIRE2.npz KEYS.json EXPORT.npz  is it this task, are both sides there, do twins say the same at eight labels (names of the fields: ``check``)
   wirings.py run OUT.npz BANK.pt RESULT.npz      my learner: one graph locked at 8 or at 16 labels, read with 16 and 32
   wirings.py read OUT.npz RESULT.npz
 File: names, family, order [pairs, m] (-1 beyond), null, k, d; X [pairs, 512, 10], Z [pairs, 512, 10] standardized by the pool (0 beyond d), y, yq [pairs, 2, rows], value, valueq (hidden number of either twin, for the judge); at [pairs, 9] columns that matter.
 A learner opens y one paid row at a time.
 WIRE1 (first file, kept as it was): standardized columns, and behind the first eight rows the skipped ones, on all of which the twins differ, came first: whoever bought the first rows had an advantage nobody earned (R000103/F156).
 WIRE2 (``again``): the same problems in the units of the formulas (1 to 5), 14 columns with ones beyond d, the pool behind the first eight shuffled, alike for both twins and without a look at the labels; ``rows`` says which row of WIRE1 stands where."""
+import hashlib
 import itertools
+import json
 import os
 import sys
 
@@ -91,6 +95,50 @@ def again(old, out, key="wire1"):
     print("share of rows on which twins differ: rows 9 to 16", round(float(far[:, 8:16].mean()), 3), "| rows 17 to 512", round(float(far[:, 16:].mean()), 3))
 
 
+def print_of(Z, i, t):
+    """Fingerprint of one side: inputs, labels, questions in the order of the file"""
+    h = hashlib.sha256()
+    for v in (Z["X"][i].astype("<f4"), Z["Z"][i].astype("<f4"), Z["y"][i, t].astype("<i2"), np.array([Z["k"][i], Z["d"][i]], "<i4")):
+        h.update(v.tobytes())
+    return h.hexdigest()
+
+
+def keys(pub, out):
+    Z, r = np.load(pub, allow_pickle=False), S.rng("v3 wirings", "opaque")
+    code = [f"{v:08x}" for v in r.permutation(2 ** 20)[:2 * len(Z["names"])] * 4093 % 2 ** 32]
+    rows = [dict(key=code[2 * i + t], pair=i, side=t, name=str(Z["names"][i]), null=bool(Z["null"][i]), family=str(Z["family"][i]), print=print_of(Z, i, t)) for i in range(len(Z["names"])) for t in (0, 1)]
+    json.dump({"what": "for the judge, never for a writer: which side a key is. print: sha256 over X, Z (little-endian float32), y (int16), k and d (int32)", "sides": rows}, open(out, "w"), indent=1)
+    print(len(rows), "sides,", len({q["print"] for q in rows}), "different prints")
+
+
+def check(pub, key, export):
+    """An export of the fork holds ``key`` [sides], ``print`` [sides], ``first:NAME`` [sides, rows, k ..] forecasts of every arm after the first eight labels, ``paid:NAME`` [sides, labels] rows opened, in order. -> list of what is wrong"""
+    Z, K, E, bad = np.load(pub, allow_pickle=False), {q["key"]: q for q in json.load(open(key))["sides"]}, dict(np.load(export, allow_pickle=False)), []
+    have = [str(q) for q in E["key"]]
+    if len(set(have)) != len(have) or set(have) != set(K):
+        bad.append(f"sides: {len(set(have) & set(K))} of {len(K)}, {len(have) - len(set(have))} twice, {len(set(have) - set(K))} unknown")
+    bad += [f"{q}: other inputs or labels" for q, p in zip(have, E["print"]) if q in K and str(p) != print_of(Z, K[q]["pair"], K[q]["side"])]
+    at = {(K[q]["pair"], K[q]["side"]): j for j, q in enumerate(have) if q in K}
+    for a in (q[6:] for q in E if q.startswith("first:")):
+        far = [i for i in range(len(Z["names"])) if (i, 0) in at and (i, 1) in at and np.abs(E[f"first:{a}"][at[i, 0]].astype(float) - E[f"first:{a}"][at[i, 1]].astype(float)).max() > 1e-6]
+        if far:
+            bad.append(f"{a}: twins told apart after the first eight labels in {len(far)} pairs")
+        if f"paid:{a}" in E and any(len(set(r.tolist())) != len(r) or set(r[:FIRST].tolist()) != set(range(FIRST)) for r in E[f"paid:{a}"]):
+            bad.append(f"{a}: a row paid twice, or not the common first eight")
+    return bad
+
+
+def dictionary(d):
+    """The fixed rival of review R000104: for every four of d columns the three ways to pair them, as product of differences and as sum of squared differences -> [(form, a, b, c, d)], at most 1,260 at ten columns"""
+    return [(f, *p, *q) for four in itertools.combinations(range(d), 4) for p, q in (((four[0], four[1]), (four[2], four[3])), ((four[0], four[2]), (four[1], four[3])), ((four[0], four[3]), (four[1], four[2]))) for f in ("product", "squares")]
+
+
+def said(q, X):
+    f, a, b, c, d = q
+    u, v = X[..., a] - X[..., b], X[..., c] - X[..., d]
+    return u * v if f == "product" else u ** 2 + v ** 2
+
+
 def run(pub, bank, out):
     import torch
     from swm2.v3cpu import book as BK, single as SI, sums as SU
@@ -138,4 +186,4 @@ def read(pub, res):
 
 
 if __name__ == "__main__":
-    {"draw": draw, "again": again, "run": run, "read": read}[sys.argv[1]](*sys.argv[2:])
+    {"draw": draw, "again": again, "keys": keys, "check": lambda *a: print(json.dumps(check(*a), indent=1)), "run": run, "read": read}[sys.argv[1]](*sys.argv[2:])

@@ -90,3 +90,9 @@ class Mind:
             M = Mind(T.items, None, X, y, self.k)
             return M, ("whole", n, a)
         return Mind({}, SU.plain(), X, y, self.k), ("sum", tuple((c, 0, w) for c, _, w in h[1]))
+
+
+def recall(items, U, y, k, seed, blur=None, habit=None):
+    """-> the recall at the labels given and its hypotheses, best first"""
+    R = SP.Sharp(items, U, y, k, seed=seed, blur=blur, habit=habit)
+    return R, ED.merged(R.search())

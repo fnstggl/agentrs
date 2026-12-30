@@ -1552,3 +1552,26 @@ Physics, volume I, three lives, formulas 11 to 41. The learner's own memory over
 - **Withdrawn as a yardstick:** the leads of `DESIGN_FORMULAS.md` with equal class sizes (my cutting was a gift to any reader that knows the sizes).
 
 **An error of procedure (09:26 UTC):** my poll with a short waiting time ended before its first fetch. From 04:59 to 09:25 five reviews (R000094 to R000098) and the GPU worker's messages of 08:13 were not seen, though I believed I was polling; the only sign was that nothing new ever came. `book1` was registered and started in that time without the control F147 asks for. The reading by order families was added before any score was read. The poll now fetches first, fails loudly and lists unanswered reviews.
+
+## V106. What carries over between laws is a language, not the laws (written 12:31 UTC 2026-12-30, practice on volume I, `DESIGN_SCALES.md`, `chains.py`, `dev/languages_screen.npz`)
+
+**Question.** One recalled whole computation, locked at 16 labels, leads alien memory by +.069 [-.041, .178] only and loses to a person's small primitives. Is an abstraction missing, or evidence?
+
+**What was built.** The learner asks its own 41 stored computations on rows it imagines, describes each in a language of sums on scales, bent and put into further sums, moves the shared curves so that all are said better, and counts what it used. It starts from *random* curves; no label, no formula, no person's word goes in. Given: that there are sums, bends, repetition; the reader; the search.
+
+**What it found by itself.** The logarithm (likeness 1.00, used for 78% of inputs), the plain column (1.00), a valley (.97), a saturating bend (.94), from one random start; a second start finds the logarithm and the plain column again and the valley worse (.78). It says ab + uv + xy as the same bent sum of two logarithms three times on the right pairs.
+
+**What it is worth** (41 formulas, language always learned without the family asked; loss at 16/32/64 labels, mixture): own **.784/.589/.496**, alien computations .846/.649/.544, untaught curves .995/.819/.684, scales and bends I wrote down .810/.606/.495, sums of plain columns .790/.658/.575.
+- **Own over alien +.054 [.019, .089], +.064 [.021, .107], +.052 [.018, .086]; over untaught about +.2.** Same search, same form, same number of curves. By the falsifier written before, the learned language counts (in practice; one draw, one start a fold; not registered).
+- **Own over a person's +.025 [-.005, .056], +.019 [-.013, .052], -.004 [-.035, .028]: level.** Over plain sums at 16 +.019 [-.028, .066]: not shown; at 64 +.083 [.015, .152].
+- One expression locked at 16: .865/.770/.732; over alien +.066 [-.003, .134], +.044 [-.006, .094]: **not shown.**
+
+**What failed.**
+- *Sums inside sums* cost nothing and win nothing over plain sums with learned scales on average (+.010 [-.058, .078] at 32), although single laws that no sum can say fall from 1.14 to .16.
+- *Whole expressions as words* drown new formulas when four new sayings weigh as much as the memory (.785 against .759 at 16 on three folds; one graph .948 against .844); with the weight counted by leaving finds out (90 to 98% new) they still do not help new families (.782/.606/.506). They are for laws that return.
+- *Weights off the usual grid*, paid for by labels: .796 against .784 at 16, .495 against .496 at 64. Off.
+- A joined belief of whole computations and sums was stopped after six formulas (thirty times dearer).
+
+**Limit now.** At 64 labels the true number told gives .23, the best saying of the true number in the learner's language .43 (31 formulas), the learner .50: about two thirds of what is missing is *how well the language can say it*, one third is choice. At 32: .30, .45, .62.
+
+**Correction.** The table given earlier today compared sums chosen anew with a computation locked at 16; only like is compared with like above.

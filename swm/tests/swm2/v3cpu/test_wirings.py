@@ -40,3 +40,27 @@ def test_the_second_file_is_the_first_one_shuffled_alike_for_both_twins():
         assert np.abs((X - X.mean(0)) / X.std(0) - a["X"][j][r[j], :d]).max() < 3e-3 and (b["X"][j, :, d:] == 1).all()
     far = [(z["y"][:, 0] != z["y"][:, 1])[~z["null"]] for z in (a, b)]
     assert far[0][:, 8:16].mean() > far[0][:, 16:].mean() + .1 and abs(far[1][:, 8:16].mean() - far[1][:, 16:].mean()) < .06
+
+
+def test_an_export_of_another_task_or_with_a_side_missing_is_refused(tmp_path):
+    F = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu")
+    pub, key, f = os.path.join(F, "WIRE2.npz"), os.path.join(F, "WIRE2_keys.json"), str(tmp_path / "e.npz")
+    K = WI.json.load(open(key))["sides"]
+    first, paid = np.full((118, 4, 3), 1 / 3), np.tile(np.arange(16), (118, 1))
+    good = {"key": np.array([q["key"] for q in K]), "print": np.array([q["print"] for q in K]), "first:a": first, "paid:a": paid}
+    said = lambda **q: (np.savez(f, **(good | q)), WI.check(pub, key, f))[1]
+    assert said() == []
+    assert said(key=good["key"][:-1], print=good["print"][:-1]) and said(key=np.r_[good["key"][:-1], good["key"][:1]])
+    other = good["print"].copy()
+    other[5] = other[7]
+    apart, twice = first.copy(), paid.copy()
+    apart[3, 0], twice[9, 12] = (.5, .25, .25), 3
+    assert len(said(print=other)) == 1 and len(said(**{"first:a": apart})) == 1 and len(said(**{"paid:a": twice})) == 1
+
+
+def test_the_fixed_dictionary_holds_the_example_and_the_distance():
+    X, D = np.random.default_rng(0).uniform(1, 5, (50, 10)), WI.dictionary(10)
+    assert len(D) == 1260
+    a, b, c, d = X[:, 7], X[:, 2], X[:, 0], X[:, 5]
+    V = np.stack([WI.said(q, X) for q in D])
+    assert min(np.abs(V - (a - b) * (c - d)).max(1).min(), np.abs(V + (a - b) * (c - d)).max(1).min()) < 1e-9 and np.abs(V - (a - b) ** 2 - (c - d) ** 2).max(1).min() < 1e-9

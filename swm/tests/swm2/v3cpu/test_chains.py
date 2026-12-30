@@ -37,3 +37,29 @@ def test_describe_and_polish_bend_a_curve_towards_what_the_finds_need():
     far = lambda c: float((c[2:-2] - log[2:-2]).abs().mean())
     assert far(L.scales[0]) < .5 * far(SU.unit(line)[0][0])
     assert min(l for _, l in said.values()) > .97
+
+
+def test_one_expression_goes_into_text_and_back_and_the_cut_takes_the_curves_only():
+    X, y, k, t, at = FM.problem("I.12.2", ("speak",), cuts="varied")
+    U = BK.unit(X)
+    M = CH.Speaker([CH.person()], U[:16], y[:16], k)
+    H = M.search()
+    h = M.lock(H, U[128:256])
+    g = 0, CH.unlisted(__import__("json").loads(__import__("json").dumps(CH.listed(h[1]))))
+    a = M.reading(h, U[:32], y, U[256:512], (16, 32))
+    assert g == h and np.array_equal(a, CH.Speaker([CH.person()], U[:16], y[:16], k).reading(g, U[:32], y, U[256:512], (16, 32)))
+    assert np.allclose(a.sum(-1), 1, atol=1e-5) and not np.allclose(a, CH.Speaker([CH.straight(CH.person())], U[:16], y[:16], k).reading(g, U[:32], y, U[256:512], (16, 32)))
+
+
+def test_words_come_back_as_often_as_they_did_among_the_finds():
+    e = lambda c, d: ((), ((c, 0, 1.), (d, 0, -1.)))
+    lone = {str(i): ([(1., ((), ((0, 0, 1.),) + tuple((j + 1, 0, 1.) for j in range(i))))], .99) for i in range(9)}
+    q, fresh = CH.words(lone)
+    assert len(q) == 9 and fresh / (fresh + sum(q.values())) > .9
+    q, fresh = CH.words({str(i): ([(1., e(i, i + 1))], .99) for i in range(9)})
+    assert len(q) == 1 and fresh / (fresh + sum(q.values())) < .1
+    assert CH.words({"a": ([(1., e(0, 1))], .5)}) == ({}, 0)
+    L = CH.person()
+    before = L.price(e(3, 1), 6)
+    L.whole, L.fresh = q, fresh
+    assert L.price(e(3, 1), 6) > before + 2
