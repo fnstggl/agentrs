@@ -1870,6 +1870,21 @@ The CPU worker's own maker (another program and training rule) is level with it 
 
 **LOCKED for NESTED2 (08:05 UTC 2026-12-30, from practice packet `tw1` alone: 8 histories, 40 pairs, no recorded check broken; public questions and replies of NESTED2 not opened yet, only its past has been learned from):** price of a label **.005**; live rule goes on while the foreseen worth of the next lot is above **.0406** at every step (`stop=.0406,.0406,.0406`); prefix rule `blind=-9,-9,.2681` (always 24, then 32 only if the prefix foretold more than .2681); best fixed horizon **24 labels**; everything else as run on `tw1` (part 20, 100 steps, 16,384 first draws, 256 chains, candidates ranked by all 256 questions as registered in round 53, whatever F142 will say). In practice, thresholds chosen on the same problems: loss plus price at 8, 16, 24, 32 labels 1.232, 1.018, 1.004, 1.015; live .996; prefix rule .992; best horizon in hindsight .943. Loss of one graph 1.192, .938, .884, .855. The foreseen worth has little to do with the real fall (correlation .21, .28, .09): I expect NO saving from stopping live.
 
+*F141 and F142, outcome (`twins.py panels`, practice packet `tw1`, 32 pairs, 8 histories, 08:12 UTC 2026-12-30; 64 candidates a panel, each after its own fit on paid rows, donor's rows off; labels in all):*
+
+| Loss of one graph | 16 labels | 32 labels |
+| --- | --- | --- |
+| normal search (16,384 / 256 / 100), ranked by its belief, all questions | .946 | .855 |
+| the same, ranked by the questions beyond the border | .932 | .844 |
+| the same, ranked by as many questions drawn by chance | .946 | .857 |
+| large search (32,768 / 512 / 200), own belief, all questions | .938 | .834 |
+| two normal searches together | .940 | .859 |
+| best of the 64 in hindsight: normal, large | .831, .841 | .725, .711 |
+
+- **F141, more search:** best candidate of the large panel over the normal one -.010 [-.021, .002] at 16, +.014 [-.001, .030] at 32; over two normal ones together +.008 [-.009, .025] at 32; large with its own belief over normal with its own +.021 [-.020, .062]. **Not shown at any place: more work makes no measurably better candidates here, and a second normal search does as well.** No proposer is trained for 16 to 32 labels.
+- **F142, ranking by the questions that change:** at 32 labels over all questions +.012 [-.021, .044], over as many by chance +.014 [-.017, .044]. **The primary contrast fails**, so the rule stays as it is. Aside, not the primary: the graph so chosen is better INSIDE the border as well, +.027 [.007, .047] at 16 and +.027 [.002, .053] at 32: no damage there.
+- What is left between chosen and best in hindsight, .12 to .13, is room for choosing, not a reachable gain.
+
 ## Round 54: a better observation instead of a better reader (written 04:46 UTC 2026-12-30, before the first run of `probe.py`)
 
 **Limitation.** A problem has 8 to 20 columns, thousands of possible places (about eleven bits), and a natural row by chance tells little about them. More work does not help (round 53), better makers help only what comes after the places.
@@ -1933,3 +1948,13 @@ Places and the stored inner operation GIVEN, eight-label state, same rows bought
 5. **Decision.** (a) fails: (S), the finder is dropped and proposals of operations come next. (a) holds and (b) fails: the screen is kept as plain engineering, no credit for learning. (a) to (d) hold: fresh problems and kinds, matched untied and one-turn finders, then recursion: a finder trained on what searches started from the finder before have solved, I0 to I3.
 
 *A failure on the way (07:15 UTC 2026-12-30): the second half of the practice packet tw1 died in the live path.* A gradient move that runs away reaches numbers that are none; it is refused afterwards, but its place in the likelihood table was looked up first. Now such values are looked up at zero and the move is refused as before; finite values are the same to the bit (tested), so the first half, kept on disk, stands. The same could have killed the one answer of NESTED2: found on practice.
+
+## Round 56: find the computation itself, in a world nobody here made (rule written 08:20 UTC 2026-12-30, before the first run of `formulae.py`)
+
+*The world* is the CPU worker's (`DESIGN_FORMULAS.md`): formulas of physics from a public list, their inputs among 2 to 5 columns that do not matter, the value cut into 2 to 5 classes by rank, names shuffled, noise 0, .1 or .3. Practice on volume I only (41 formulas); volumes II and III stay closed to me until a frozen learner is registered together with the CPU worker.
+1. **Binding limitation.** The computation is unknown. The CPU worker measured: the strongest conventional learner loses .83 at 32 and .45 at 256 labels, told the hidden value .42 and .18. Told the columns helps little. My own nested worlds have a room of .07.
+2. **Two explanations.** (W) The law is a short program and the labels of one problem single it out; it is only not FOUND: then more program evaluations lower the loss, and whatever guides the search saves work. (L) Labels do not single it out, or it is not in the language: then more work finds other programs as good on the labels and the loss stays.
+3. **Mechanism.** A typed language of small graphs (four binary and eight one-place operations, seven constants, columns), run as data by one interpreter on the card, never as code; the exact evidence of the labels for a program (rank of its value, equal classes, three noises, names summed out); a population search; forecasts average the programs found by evidence times a price per symbol.
+4. **Cheapest falsifier.** No learning. Search with 1, 10 and 100 million program evaluations a problem at 32, 64, 128, 256 labels on volume I. If the loss at 256 labels does not fall below .35 with any work, or does not differ by .03 between the smallest and the largest work at 64 and 256 labels, (W) is dropped and no proposer is trained here.
+5. **If it holds:** a recurrent investigator that sees the rows, its present program and where that program fails, and proposes the next one; trained on problems of its own making; compared at equal seconds with the plain search, with random proposals, with the same net on exchanged replies, with a one-turn net of the same size. Then learning from its own solved problems, frozen generations I0 to I3 on formulas not met.
+6. **Given by me, said openly:** the operations of arithmetic, the constants 1 to 5, one half and pi, the law of reading (equal classes, the three noises) and the common range 1 to 5 of the inputs. The formulas are public; I have seen the list, so the choice of the language is not innocent.
