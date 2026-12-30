@@ -47,8 +47,8 @@ def one(z, y, idx, lib, source, sizes, mask, say):
     base, heard = reader(start, lab[b, start], SEED), reader(start, lab[twin][b, start], SEED)
     rows = {}
     for name, sale, p0 in (("told most", told, base), ("crossed replies", told, heard), ("chance", by_chance, base)):
-        p, taken, j, before = copy.copy(p0), torch.zeros(B, M, dtype=torch.bool, device="cuda"), start, []
         p0.believe()
+        p, taken, j, before = copy.copy(p0), torch.zeros(B, M, dtype=torch.bool, device="cuda"), start, []
         p.shop, p.sale, p.how_ = copy.copy(s), sale, "chance" if name == "chance" else "all"
         p.g, p.every = torch.Generator("cuda").manual_seed(SEED + 7), 10 ** 6                # between purchases the particles are weighed by the replies
         for i in range(LOT):

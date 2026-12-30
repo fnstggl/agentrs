@@ -1949,7 +1949,7 @@ Places and the stored inner operation GIVEN, eight-label state, same rows bought
 
 *A failure on the way (07:15 UTC 2026-12-30): the second half of the practice packet tw1 died in the live path.* A gradient move that runs away reaches numbers that are none; it is refused afterwards, but its place in the likelihood table was looked up first. Now such values are looked up at zero and the move is refused as before; finite values are the same to the bit (tested), so the first half, kept on disk, stands. The same could have killed the one answer of NESTED2: found on practice.
 
-## Round 56: find the computation itself, in a world nobody here made (rule written 08:20 UTC 2026-12-30, before the first run of `formulae.py`)
+## Round 56: find the computation itself, in a world nobody here made (rule written 08:11 UTC 2026-12-30, before the first run of `formulae.py`)
 
 *The world* is the CPU worker's (`DESIGN_FORMULAS.md`): formulas of physics from a public list, their inputs among 2 to 5 columns that do not matter, the value cut into 2 to 5 classes by rank, names shuffled, noise 0, .1 or .3. Practice on volume I only (41 formulas); volumes II and III stay closed to me until a frozen learner is registered together with the CPU worker.
 1. **Binding limitation.** The computation is unknown. The CPU worker measured: the strongest conventional learner loses .83 at 32 and .45 at 256 labels, told the hidden value .42 and .18. Told the columns helps little. My own nested worlds have a room of .07.
