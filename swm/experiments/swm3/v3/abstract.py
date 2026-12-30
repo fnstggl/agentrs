@@ -136,7 +136,7 @@ def world(lib, kind, foreign, priors, S, seed, steps, say, only=()):
     M, owner = KP.stream(ps, which, "kept", lib, m=16, lots=(4, 4, 8), give=True)[3:]
     say("     history", round(time.time() - t0), "s")
     for who, k in (("recurring", kind), ("absent", foreign)):
-        W, H = CA.recipients(S, op, 2, "drawn", seed + (5 if who == "recurring" else 6), fresh=(kind.operations if who == "recurring" else k.operations, k.operations))
+        W, H = CA.recipients(S, op, 2, "drawn", seed + (5 if who == "recurring" else 6), fresh=(kind.operations if who == "recurring" else k.operations, k.operations), tries=96, need=.12)      # in narrow kinds twins are rare: the same bar as the CPU worker's NESTED2
         chance, b = torch.stack([torch.randperm(256, generator=torch.Generator().manual_seed(seed + i))[:STOPS[-1] - PREFIX] for i in range(S)]).cuda()[st], torch.arange(2 * S, device="cuda")[:, None]
         view = CO.Shop(**W).view()
         loss = lambda lp: -lp.gather(2, H.y[..., None])[..., 0].clamp(min=math.log(1e-4)).mean(1)

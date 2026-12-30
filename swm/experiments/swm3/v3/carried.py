@@ -50,7 +50,7 @@ def says(u, curves, node, k):
 
 
 @torch.no_grad()
-def recipients(S, op, pool, kind, seed, tries=8, M=256, Q=256, rows=1024, extra=32, fresh=None):
+def recipients(S, op, pool, kind, seed, tries=8, M=256, Q=256, rows=1024, extra=32, fresh=None, need=.15):
     """Twins, one pair a stream: shop fields, host's sheet (answers of the questions, common rows, the true graph) [2 S]; even: f from the history, odd: f never met"""
     g, c = torch.Generator("cuda").manual_seed(seed), torch.Generator().manual_seed(seed)
     n, P, L = lambda *s: torch.randn(*s, device="cuda", generator=g), S * tries, rows + 8 + M + Q + extra
@@ -84,7 +84,7 @@ def recipients(S, op, pool, kind, seed, tries=8, M=256, Q=256, rows=1024, extra=
         b = v.clone()
         b[:, rows + 8:] = v[:, shift]
         ok &= (d(l, I.truth(R, q)) > .15) & (d(l, label(b)) > .15)                           # the change matters, and so does the inner operation
-    ok = (ok & (d(y, y2) > .15)).view(S, tries)
+    ok = (ok & (d(y, y2) > need)).view(S, tries)
     assert bool(ok.any(1).all()), "a stream without a usable problem"
     w = torch.arange(S, device="cuda") * tries + ok.float().argmax(1)
     grid = lambda f, *k: f(*k, G.expand(P, -1, -1)).view(P, 65, 65)[w]

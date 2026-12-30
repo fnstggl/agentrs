@@ -428,6 +428,14 @@ if __name__ == "__main__" and sys.argv[1] == "make":                            
                 if n is not None:
                     L[f"covariance, {word}"] = {m: -SP.read(n, D, m).mean(1) for m in at_}
                 L[f"maker, {word}"], notes[word] = MK.examined(M, D, at_, cut), note
+                if int(kw.get("starts", 1)) > 1 and of == f:
+                    some = [M]
+                    for t in range(1, int(kw["starts"])):
+                        torch.manual_seed(t)
+                        N_, note = MK.practise(MK.Maker(z=int(kw.get("z", 8)), wide=int(kw.get("wide", 96)), layers=int(kw.get("layers", 3)), deep=int(kw.get("deep", 0)), rest=int(kw.get("rest", 0))).cuda(), past, cut, seed=t, **how)
+                        some.append(N_)
+                        L[f"maker, {word}, start {t}"], notes[f"{word}, start {t}"] = MK.examined(N_, D, at_, cut), note
+                    L[f"makers from {len(some)} starts, {word}"] = MK.together(some, D, at_, cut)
         res[f] = dict(notes=notes)
         for a, l in L.items():
             res[f][a] = dict(loss={m: round(float(v.mean()), 4) for m, v in l.items()}, by_problem={m: [round(float(q), 5) for q in v] for m, v in l.items()})

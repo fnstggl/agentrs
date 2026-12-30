@@ -193,3 +193,29 @@ def practise(M, D, cut, seed=0, its=3000, codes=2048, K=32, batch=64, lr=3e-3, c
             look(it)
     M.load_state_dict(best[2])
     return M, dict(kept=best[1], held_out=round(best[0], 4), book=book, seconds=round(time.time() - t0))
+
+
+@torch.no_grad()
+def answered(makers, D, m, g, K=256, **more):
+    """The first ``m`` labels heard by every maker -> a list of (codes, roughness) and the log weight [B, makers] each start has earned (its evidence for those labels, from 16,384 codes)"""
+    es, ev = [], []
+    for M in makers:
+        if m:
+            like, z = proof(M, D, slice(0, m)), torch.randn(len(D.k), 16384, M.z + 1, device="cuda", generator=g)
+            ev.append(torch.logsumexp(like(z), 1))
+        else:
+            ev.append(torch.zeros(len(D.k), device="cuda"))
+        es.append(read(M, D, m, g, K=K if m else 1024, **more))
+    return es, torch.log_softmax(torch.stack(ev, 1), 1)
+
+
+@torch.no_grad()
+def together(makers, D, at, cut, seed=0, part=64):
+    """-> {labels: loss of every problem} of the starts averaged by what they have earned"""
+    out = {m: [] for m in at}
+    for i in torch.arange(len(D.k), device="cuda").split(part):
+        d, g = cut(D, i), torch.Generator("cuda").manual_seed(seed + int(i[0]))
+        for m in at:
+            es, w = answered(makers, d, m, g)
+            out[m].append(-torch.logsumexp(torch.stack([forecast(M, e, d.z, d.asked, d.k, d.asked_y) for M, e in zip(makers, es)], 1) + w[..., None], 1).mean(1))
+    return {m: torch.cat(v) for m, v in out.items()}
