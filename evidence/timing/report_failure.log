@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "timing/report.py", line 101, in <module>
+    D=diagnostics(rows,load('timing/first_replay.jsonl')+load('timing/repeats.jsonl'),load('timing/repair.jsonl'))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "timing/report.py", line 87, in diagnostics
+    a[n]=dict(live=sum(R[key(r)][n]['correct'] for r in g)/(1024*len(g)),
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "timing/report.py", line 87, in <genexpr>
+    a[n]=dict(live=sum(R[key(r)][n]['correct'] for r in g)/(1024*len(g)),
+                       ~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'correct'
