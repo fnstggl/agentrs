@@ -81,6 +81,11 @@ def person():
     return Grammar(SU.person().scales, torch.stack([torch.exp(.8 * u), -torch.exp(-.8 * u), u ** 2, torch.sin(1.5 * u)]))
 
 
+def line():
+    """The columns as they are, no bend: weighted sums only. The control random curves are not: those do harm (VERIFY_book1.md)"""
+    return Grammar(SU.unit(SU.KNOTS[None] * 1.)[0], torch.zeros(0, 25))
+
+
 def pattern(e):
     """-> the expression with its columns numbered as they come, the columns"""
     seen = {}

@@ -14,3 +14,5 @@
 **My expectation:** own falls between 4 and 16 and is flat after; over "again" +.03 to +.06 at 32 labels; chance that the falsifier strikes: one in three.
 
 **Not recursion** (added 13:37 UTC 2026-12-30, review R000105 agrees): this varies the experience of one fixed procedure. It cannot support AR31-02, which needs descendants made by a changed procedure, on fresh tasks, at equal practice, memory and cost.
+
+**Two controls more** (added 16:03 UTC 2026-12-30, while the finds are being made and before any formula is asked; from the independent check of BOOK1): *counted* = a person's curves, how usual every choice is learned from the same own finds. The person's language had flat counts so far, the learner's had learned ones: not equal terms. *Flat* = the learner's curves with flat counts. If "counted" does as well as own, the invented curves add nothing over written ones and what experience gives is habit; if "flat" does as well as own, the habit adds nothing. **Expectation:** counted ahead of person by .02 to .04, own level with counted.

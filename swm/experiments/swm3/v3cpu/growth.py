@@ -4,7 +4,8 @@ A language (chains.py) is learned from the first t finds of a life; formulas of 
   growth.py language SALT DIR             languages, one after another, skipped when there or held by another process
   growth.py ask SALT DIR PART PARTS       the asked formulas
   growth.py read DIR
-Arms at t finds: own (t different laws); alien (t computations no book holds, as many inputs); again (t finds as well, but of the first four laws only: equal practice, equal labels, equal work); at t = 0 the untaught curves all start from"""
+Arms at t finds: own (t different laws); alien (t computations no book holds, as many inputs); again (t finds as well, but of the first four laws only: equal practice, equal labels, equal work); at t = 0 the untaught curves all start from; counted (a person's curves, only how usual every choice is comes from the first t own finds: the person's language on equal terms); flat (the curves of own at 28,
+every choice equally usual); line (one straight scale, no bend, the same search and reader: weighted sums of columns, nothing learned)"""
 import json
 import os
 import sys
@@ -68,11 +69,12 @@ def memory(d, met, kind, t):
     if kind == "again":
         q = [("again" if j else "own", n, j) for j in range(max(SIZES) // FEW) for n in met[:FEW]][:t]
     else:
-        q = [(kind, n, 0) for n in met[:t]]
+        q = [("own" if kind == "counted" else kind, n, 0) for n in met[:t]]
     return {"/".join(map(str, a)): torch.load(file(d, "find", *a), weights_only=False) for a in q}
 
 
-ARMS = [("own", t) for t in SIZES] + [("alien", t) for t in SIZES] + [("again", t) for t in SIZES if t > FEW]
+ARMS = [("own", t) for t in SIZES] + [("alien", t) for t in SIZES] + [("again", t) for t in SIZES if t > FEW] + [("counted", t) for t in SIZES]
+ALL = [("line", 0), ("untaught", 0), ("person", 0), *ARMS, ("flat", max(SIZES))]
 
 
 def language(salt, d):
@@ -86,8 +88,8 @@ def language(salt, d):
                 os.mkdir(lock)
             except FileExistsError:
                 continue
-            rounds = 3
-            kept(f, lambda: CH.learned(memory(d, met, kind, t), seed=i, rounds=rounds))      # every arm of a life starts from the same random curves
+            how = dict(rounds=0, begin=(CH.person().scales, CH.person().bends)) if kind == "counted" else dict(rounds=3)      # every other arm of a life starts from the same random curves
+            kept(f, lambda: CH.learned(memory(d, met, kind, t), seed=i, **how))
             print(kind, t, i, flush=True)
 
 
@@ -99,8 +101,9 @@ def ask(salt, d, part, parts):
             U, out = BK.unit(X), {}
             A, yq = U[512:1536], y[512:1536]
             lo = lambda p: float(-np.log(np.maximum(p[np.arange(1024), yq], 1e-4)).mean())
-            for kind, t in [("untaught", 0), ("person", 0), *ARMS]:
-                G = CH.person() if kind == "person" else CH.Grammar(*CH.start(seed=i)) if t == 0 else torch.load(file(d, "language", kind, t, i), weights_only=False)[0]
+            for kind, t in ALL:
+                G = CH.person() if kind == "person" else CH.line() if kind == "line" else CH.Grammar(*CH.start(seed=i)) if t == 0 else torch.load(file(d, "language", "own" if kind == "flat" else kind, t, i), weights_only=False)[0]
+                G = CH.Grammar(G.scales, G.bends) if kind == "flat" else G
                 for m in AT:
                     M = CH.Speaker([G], U[:m], y[:m], k, seed=ONE.index(n))
                     H = M.search()
@@ -109,6 +112,7 @@ def ask(salt, d, part, parts):
                     if m == 16:
                         for a, p in zip(AT, M.reading(M.lock(H, U[256:512]), U[:64], y, A, AT)):
                             out[f"one {kind} {t}|{a}"] = lo(p)
+                    out[f"locked {kind} {t}|{m}"] = lo(M.reading(M.lock(H, U[256:512]), U[:m], y, A, (m,))[0])      # one graph locked at m and read with the same m
             return out
         kept(file(d, "ask", n), make)
         print(i, n, flush=True)
@@ -120,15 +124,16 @@ def read(d):
     U = list(dict.fromkeys(fam[n] for n in have))
     get = lambda q: np.array([np.mean([[R[n][f"{q}|{m}"] for m in AT] for n in have if fam[n] == f], 0) for f in U])
     say = lambda v: {str(m): [round(float(x), 4) for x in RV.interval(v[:, j])] for j, m in enumerate(AT)}
-    out = {"formulas": len(have), "families": len(U), "loss": {}, "one graph locked at 16": {}, "over": {}}
-    for kind, t in [("untaught", 0), ("person", 0), *ARMS]:
+    out = {"formulas": len(have), "families": len(U), "loss": {}, "one graph locked at 16": {}, "one graph locked at 16, 32, 64, read with as many": {}, "over": {}}
+    for kind, t in ALL:
         out["loss"][f"{kind} {t}"], out["one graph locked at 16"][f"{kind} {t}"] = np.round(get(f"{kind} {t}").mean(0), 4).tolist(), np.round(get(f"one {kind} {t}").mean(0), 4).tolist()
-    for w in ("", "one "):
+        out["one graph locked at 16, 32, 64, read with as many"][f"{kind} {t}"] = np.round(get(f"locked {kind} {t}").mean(0), 4).tolist()
+    for w in ("", "one ", "locked "):
         g = lambda q: get(w + q)
         top = max(SIZES)
-        out["over"] |= {f"{w}own {top} over own {t}": say(g(f"own {t}") - g(f"own {top}")) for t in SIZES[:-1]} | {f"{w}own {top} over untaught": say(g("untaught 0") - g(f"own {top}")), f"{w}own {top} over person": say(g("person 0") - g(f"own {top}"))}
+        out["over"] |= {f"{w}own {top} over own {t}": say(g(f"own {t}") - g(f"own {top}")) for t in SIZES[:-1]} | {f"{w}own {top} over untaught": say(g("untaught 0") - g(f"own {top}")), f"{w}own {top} over line": say(g("line 0") - g(f"own {top}")), f"{w}own {top} over person": say(g("person 0") - g(f"own {top}")), f"{w}own {top} over flat": say(g(f"flat {top}") - g(f"own {top}")), f"{w}counted {top} over person": say(g("person 0") - g(f"counted {top}"))}
         out["over"] |= {f"{w}own {t} over {k} {t}": say(g(f"{k} {t}") - g(f"own {t}")) for k, t in ARMS if k != "own"}
-        out["over"] |= {f"{w}growth {FEW} to {top}, own over {k}": say((g(f"own {FEW}") - g(f"own {top}")) - (g(f"{k} {FEW}" if k == "alien" else f"own {FEW}") - g(f"{k} {top}"))) for k in ("alien", "again")}
+        out["over"] |= {f"{w}growth {FEW} to {top}, own over {k}": say((g(f"own {FEW}") - g(f"own {top}")) - (g(f"{k} {FEW}" if k != "again" else f"own {FEW}") - g(f"{k} {top}"))) for k in ("alien", "again", "counted")}
     return out
 
 

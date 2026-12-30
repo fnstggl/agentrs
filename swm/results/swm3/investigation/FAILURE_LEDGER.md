@@ -1587,3 +1587,25 @@ Physics, volume I, three lives, formulas 11 to 41. The learner's own memory over
 **Faults on the way, all mine, all found before the run** (reviews R000105, R000106): fixed rival fed with rescaled columns; held state mixed up with other moves; the budget of the arm without new labels taken from the arm with them; a checker that let gaps pass.
 
 **Beside it: what the language cannot say** (practice, 41 formulas, privileged): the best saying of the *true* number loses .20 more at 64 labels than the number itself; .125 of that comes from 8 laws (fast waves, a sum of three squared distances under a fraction). Bending every curve for the one problem, towards the true number, takes back .05 only. So no mechanism for bending within a problem is built.
+
+## V108. BOOK1 and the registered lives: experience pays in the mixture from 32 labels on, not in one graph at 16, and most of the big lead was the reader (written 16:19 UTC 2026-12-30; answer frozen at c7925f709 before any score was read; `VERIFY_book1.md`, `BOOK1_cpu_judged.json`, `BOOK1_lives.json`)
+
+**Closed packet, 27 families whose ordering is in no lived formula, mixtures** (loss own less rival, intervals over families):
+
+| own over | 16 | 32 | 64 | 128 | after Holm |
+| --- | --- | --- | --- | --- | --- |
+| conventional, six parts | +.018 [-.004, .040] | +.054 [.013, .095] | +.094 [.044, .144] | +.103 [.070, .136] | 64, 128 stand; 32 on the border |
+| alien memory | +.013 [.002, .025] | +.045 [.021, .070] | +.068 [.033, .103] | +.063 [.042, .084] | 32, 64, 128 stand |
+| a person's language | +.012 [.002, .023] | +.028 [.004, .053] | +.028 [.004, .052] | +.017 [-.000, .035] | none stands: *at least level* |
+
+**The lead over the six-part conventional learner grows with evidence, from 16 to 64 labels** (16 to 32 +.036 [.003, .069], 32 to 64 +.040 [.016, .064], 64 to 128 +.009 [-.017, .035]). Against the five-part rival of the lives the same answers peak at 64 and fall; over a person's language nothing grows. So the growth belongs to the sort of rival, and to the form (sums inside sums on bent scales), which a person can write down as well as the learner can find it.
+
+**One graph locked at 16 (the agreed rule): no credit.** Over alien +.019 [-.032, .070], over a person's +.028 [-.015, .072], over its own cut at 32 labels +.051 [-.002, .103]. **Added after reading** (asked for by the program verifier): plain columns, no bend, same search: own over it **+.004 [-.047, .055], +.010 [-.037, .056]**. At 16 labels a locked graph has 1.6 columns on average; there is nothing for a language to say.
+
+**Registered lives `book1` (3 lives, 74 formulas, 33 judged): all six statements hold as registered**, own over conventional +.152, +.273, +.260, +.167 at 16, 32, 64, 128; over alien +.083, +.133, +.109, +.099; over the first ten formulas +.101 at 32; sharp over smooth reader +.214 at 32. **What they do not say:** (1) the rival lacked a plain weighted sum under the same exact reader; that part alone is worth +.164 [.079, .250] at 32 on the packet, three quarters of the lead over such a rival; (2) a person's primitives do as well (+.007 [-.020, .035]); (3) "new" means a new ordering: 14 of 27 are products of powers like 20 of the 41 lived ones; (4) the lead falls from 32 to 128 by .106 [.064, .148] (128 with the known fault); (5) "8 times the labels" is the reader's cap, measured is more than 4 times.
+
+**My control was bad.** Random curves do harm: made straight they lose .097 less on lived problems, and the one draw used was an unlucky one. Every "own over untaught" of V106 and of BOOK1 is therefore no measure of learning. From now on: *line* (straight columns, no bend, same search) and alien memory; several draws where curves are random.
+
+**Claims.** Found computations help the mixture on new orderings over an alien memory: SUPPORTED (closed, verified). The learner gains more than the strongest conventional learner from further evidence, 16 to 64: SUPPORTED against the six-part rival, NOT against a person's language. Its language is better than a person's: INCONCLUSIVE. Experience improves one graph locked at 16: UNSUPPORTED. The lives' lead over "the strongest conventional learner": UNSUPPORTED in that wording.
+
+**Program check:** no leak (labels beyond n, other questions, other problems changed: bit-equal). One harmless fault of the reader: its slip is .02/4 whatever the number of classes, so chances of all label sequences add up to one only for four classes; the same factor for every expression.

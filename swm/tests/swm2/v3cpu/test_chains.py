@@ -63,3 +63,14 @@ def test_words_come_back_as_often_as_they_did_among_the_finds():
     before = L.price(e(3, 1), 6)
     L.whole, L.fresh = q, fresh
     assert L.price(e(3, 1), 6) > before + 2
+
+
+def test_the_line_control_says_weighted_sums_of_columns_and_nothing_else():
+    X, y, k, t, at = FM.problem("I.12.2", ("line",), cuts="varied")
+    U = BK.unit(X)
+    M = CH.Chains(CH.line(), U[:32], y[:32], k)
+    H = M.search()
+    assert all(not e[0] and all(a == 0 for _, a, _ in e[1]) for _, e in H)
+    e, x = H[0][1], M.known.numpy()
+    v = sum(w * U[:200, c] for c, _, w in e[1])
+    assert abs(np.corrcoef(v, M.number(e, U[:200]).numpy())[0, 1]) > .9999
