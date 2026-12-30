@@ -25,8 +25,22 @@ All three: *what was found in physics helps with laws of other sources, and the 
 Ten contrasts with P1 to P3; the chance after Holm's correction is given beside each. A statement with two contrasts holds only if both do. **B3 fails:** a few examples are enough, more discoveries of this kind are not worth their labels, and the next mechanism has to change *what* is kept. **B1 or B2 fail:** experience of physics does not reach other sources; that ends the claim of a transferable language.
 **Only reported:** a person's language, counts only (*counted*), curves only (*flat*), 8 and 16 finds, other numbers of labels, means by source.
 
-**Order:** both parts run to the end, then one reading.
+**Order:** all parts (C was added later, before any reading) run to the end, then one reading.
 
 **Not to be read into B4** (review R000109): a graph is searched and locked anew at every number of labels. This is not the joint rule of one graph locked at 16 and read with later labels, and says nothing about keeping a graph.
 
 **What this cannot say:** I wrote the list; its laws are smooth, of 2 to 6 inputs, one value, no memory in time. One own language, one alien memory. Two workers, one author of the learner and of the list: another person's list would be better evidence.
+
+## Part C: theories with a learned correction (registered 19:17 UTC 2026-12-30)
+
+State at this moment: the frozen answers of Part A are joined and **not judged**, Part B is a quarter done and unread; no loss on any fresh law is known. The mechanism (`correction.py`) was made on volume I alone and is not changed any more. Same problems, languages of Part B (own, 28 finds), `elsewhere_corrected.py`. *Either .. or* gets twice the sampling steps, so that the likelihoods it computes are about as many.
+
+| Statement (lower bound above 0, intervals over 50 laws) | My expectation |
+| --- | --- |
+| **C1** sum over either .. or at 64 and at 128 | +.02, +.03; both, 8 in 10 |
+| **C2** this lead grows from 16 to 128 | +.03; 8 in 10 |
+| **C3** corrected own over the frozen conventional learner (six parts, trust) at 128 | +.10; 9 in 10 |
+| **C4** experience still pays, both corrected: own over plain columns and over alien at 128 | +.05, +.04; both 5 in 10 |
+| **C5** against the falling lead: what the correction gives plain columns grows from 32 to 128 | +.04; 8 in 10 |
+
+Seven contrasts, Holm among them. **Harm:** at 16 labels against the theory alone the lower bound has to stay above -.02. **C1 fails:** the gain was volume I's; the correction is dropped. **C4 fails:** a flexible correction makes the experience superfluous at 128 labels. Reported besides: the change of the lead over the conventional learner between 32 and 128. Read together with Parts A and B, once.

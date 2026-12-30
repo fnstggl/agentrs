@@ -12,3 +12,17 @@
 **Where:** the 41 practice problems of `growth_p1` (volume I, families left out, own language of 28 finds), 16 to 128 labels. **If it holds:** a closed set that is not yet drawn, and how large errors usually are would be learned over a life.
 
 **My expectation:** over either-or 0 at 16, +.01 at 32, +.03 at 64, +.04 at 128; holds at 128 with 6 in 10. Experience (own over plain columns, both corrected) shrinks at 128, because a correction also repairs poor theories.
+
+## Outcome in practice (read once, 19:17 UTC 2026-12-30, `CORRECT_p1.json`, 41 problems, 38 families): the falsifier does not strike
+
+| labels | 16 | 32 | 64 | 128 |
+| --- | --- | --- | --- | --- |
+| **sum over either .. or, own language** | .000 [-.011, .011] | +.006 [-.003, .014] | **+.019 [.005, .033]** | **+.031 [.017, .046]** |
+| the same with plain columns | .000 | +.014 [.000, .028] | +.031 [.016, .046] | +.046 [.024, .067] |
+| experience left, both corrected (own over plain) | -.005 | -.004 | +.037 [-.008, .081] | +.070 [.012, .128] |
+
+It grows from 16 to 128 by +.031 [.014, .049]. Foretold were 0, +.01, +.03, +.04. As expected experience is worth less with the correction (+.122 without, +.070 with it at 128). No harm at 16. The gain is there too in the better half of the theories (+.025 [.010, .040] at 128; the split uses a result).
+
+**What this says about the question of the contract** (`dev/CORRECT_lead_p1.json`; even mixture of the six conventional parts, no trust): plain columns with the exact reader lead by +.105 at 32 and +.023 at 128 labels, *a lead that falls by -.082 [-.134, -.030]*; with the correction the fall is -.022 [-.075, .032]; own language with the correction +.124, +.185, +.177 at 32, 64, 128 (change +.053 [-.033, .139]). So a good part of "positive learning with declining relative performance" was **misfit of the theory that the learner could only hear as blur**.
+
+**Mine, not the learner's:** that an error is smooth, its sizes, the sampler. The learner brings the language and decides by the labels how much of it to believe. Not compared: other ways to add a residual (boosting, a net on the residual). Closed test: Part C of `DESIGN_ELSEWHERE.md`.
