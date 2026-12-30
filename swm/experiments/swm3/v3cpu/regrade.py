@@ -106,13 +106,22 @@ LOOK = "library lookup"
 kin = functools.cache(FM.families)                                                           # formula -> first formula with the same ordering, up to the order of its inputs
 
 
-def expected(formulas=None, locks=(16, 64), arms=ARMS, bank=None):
-    """What an export has to hold, fixed before it is made (FORK57_expected.json): nothing of this is taken from the export"""
-    return {"formulas": sorted(formulas or [n for n in FM.F if n.startswith("I.")]), "locks": list(locks), "arms": list(arms), "bank": bank}
+def expected(formulas=None, horizons=((8, 16, 32), (32, 64, 128)), arms=ARMS, bank=None, draw=None):
+    """What an export has to hold, fixed before it is made (FORK57_expected.json): nothing of this is taken from the export. horizons: labels at the start (the first rows of the pool in their order), at the lock, at the last fit.
+    draw: {formula: ``drawn`` of its problem}, sent by the maker of the problems before the run (they come from a generator that runs on a card only)"""
+    return {"formulas": sorted(formulas or [n for n in FM.F if n.startswith("I.")]), "horizons": [list(h) for h in horizons], "arms": list(arms), "bank": bank, "draw": draw}
+
+
+def drawn(X, y, Z, yq):
+    """Digest of one problem"""
+    h = hashlib.sha256()
+    for v, kind in ((X, "<f4"), (y, "<i8"), (Z, "<f4"), (yq, "<i8")):
+        h.update(np.ascontiguousarray(np.asarray(v).astype(kind)).tobytes())
+    return h.hexdigest()
 
 
 def fork(path, want, bank):
-    """Every lock of the export against its own published chances, both fits. Faults (any one refuses the export): an arm, a formula or a field is missing; an empty program; a loss that is not a number; other targets, horizons or arms than ``want`` names; an item of the bank that orders rows like the asked formula (looked up here by the two names in my own map, whatever family the export states: R000109/F162); the library lock without item and columns, or
+    """Every lock of the export against its own published chances, both fits. Faults (any one refuses the export): an arm, a formula or a field is missing; an empty program; a loss that is not a number; other targets, horizons or arms than ``want`` names, or any other number of labels at the start, at the lock, at the last fit, on the receipts (R000110/F163); a paid row without its forecast; an item of the bank that orders rows like the asked formula (looked up here by the two names in my own map, whatever family the export states: R000109/F162); the library lock without item and columns, or
     with a bank other than the frozen one; rows that are not the paid receipts in their order; two arms ranked against different rows; a chance off by more than CLOSE. Plants: how often one exchanged row, one exchanged pair of columns is seen"""
     E, fault, out, arms, digest = dict(np.load(path, allow_pickle=False)), [], {}, want["arms"], want["bank"]
     miss = [q for q in BASE if q not in E]
@@ -123,8 +132,11 @@ def fork(path, want, bank):
         fault.append("a formula stands twice")
     if sorted(set(names)) != want["formulas"]:
         fault.append(f"targets: missing {sorted(set(want['formulas']) - set(names))}, not asked for {sorted(set(names) - set(want['formulas']))}")
-    if E["locks"].tolist() != want["locks"]:
-        fault.append(f"horizons {E['locks'].tolist()}, asked for {want['locks']}")
+    if E["locks"].tolist() != [h[1] for h in want["horizons"]]:
+        fault.append(f"horizons {E['locks'].tolist()}, asked for {want['horizons']}")
+    if want.get("draw") is not None:
+        fault += [f"{n}: another problem than the one that was announced" for i, n in enumerate(names) if want["draw"].get(n) != drawn(E["X"][i], E["y"][i], E["Z"][i], E["yq"][i])]
+    width = {h[1]: h for h in want["horizons"]}
     fam = kin()
     if [n for n in names if n not in fam]:
         return {"accepted": False, "faults": fault + [f"no such formula {n}" for n in names if n not in fam]}
@@ -136,6 +148,20 @@ def fork(path, want, bank):
         if not all(have(f"{n}/{q}", (B,)) for q in ("rows", "more")):
             fault.append(f"{n}: rows missing")
             continue
+        if n not in width:
+            continue
+        first, lock_at, far = width[n]
+        wide = {q: E[f"{n}/{q}"].shape[1:] if f"{n}/{q}" in E else None for q in ("rows", "more", "receipts", "foretold", "worth")}
+        if wide != {"rows": (lock_at,), "more": (far,), "receipts": (far,), "foretold": (lock_at - first,), "worth": (lock_at - first,)}:      # F163: labels are counted against the freeze, not against the name of the field
+            fault.append(f"{n}: widths {wide}, asked for {first}, {lock_at}, {far}")
+            continue
+        if not all(np.issubdtype(E[f"{n}/{q}"].dtype, np.integer) for q in ("rows", "more", "receipts")):
+            fault.append(f"{n}: rows are no whole numbers")
+            continue
+        if (E[f"{n}/rows"][:, :first] != np.arange(first)).any():
+            fault.append(f"{n}: the start is not the first {first} rows of the pool")
+        if not np.isfinite(E[f"{n}/foretold"]).all() or (E[f"{n}/foretold"] > 1e-6).any() or not np.isfinite(E[f"{n}/worth"]).all():
+            fault.append(f"{n}: a paid row without a forecast written down before")
         rows, more, paid = E[f"{n}/rows"].astype(int), E[f"{n}/more"].astype(int), E.get(f"{n}/receipts")
         for i in range(B):
             if len(set(more[i].tolist())) != more.shape[1] or more[i, :rows.shape[1]].tolist() != rows[i].tolist() or more[i].min() < 0 or more[i].max() >= E["X"].shape[1]:
@@ -186,7 +212,7 @@ def fork(path, want, bank):
                 out[b[:-1]] = {"largest difference of a chance": float(np.max(C)), "of a loss": float(np.max(off)), "fits": len(C), "questions that agree in single precision only": ties, "a row exchanged is seen in": f"{int(sum(sees))} of {len(sees)}"} | ({"two inputs exchanged are seen in": f"{int(sum(turned))} of {len(turned)}"} if turned else {})
                 if len(C) != 2 * B:
                     fault.append(f"{b}: {len(C)} fits of {2 * B}")
-    return {"accepted": not fault, "faults": fault, **out}
+    return {"accepted": not fault, "faults": fault, "not bound beforehand": [] if want.get("draw") else ["the problems themselves (draw)"], **out}
 
 
 if __name__ == "__main__":
@@ -194,9 +220,11 @@ if __name__ == "__main__":
     a, kw = [q for q in sys.argv[1:] if "=" not in q], dict(q.split("=", 1) for q in sys.argv[1:] if "=" in q)
     home = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu")
     bank = kw.get("bank", os.path.join(home, "LIBRARY1.npz"))
-    if a[0] == "expect":                                                                     # regrade.py expect OUT.json [formulas=a,b locks=16,64 arms=..]
+    if a[0] == "expect":                                                                     # regrade.py expect OUT.json [formulas=a,b horizons=8:16:32,32:64:128 arms=.. problems=FILE.npz]
         q = lambda s, f=str: [f(v) for v in kw[s].split(",")] if s in kw else None
-        json.dump(expected(q("formulas"), q("locks", int) or (16, 64), q("arms") or ARMS, hashlib.sha256(open(bank, "rb").read()).hexdigest()), open(a[1], "w"), indent=1)
+        P = dict(np.load(kw["problems"], allow_pickle=False)) if "problems" in kw else None    # formulas, X, y, Z, yq alone, written before anything is run on them
+        draw = {n: drawn(P["X"][i], P["y"][i], P["Z"][i], P["yq"][i]) for i, n in enumerate(P["formulas"].tolist())} if P else None
+        json.dump(expected(q("formulas"), [tuple(map(int, h.split(":"))) for h in kw.get("horizons", "8:16:32,32:64:128").split(",")], q("arms") or ARMS, hashlib.sha256(open(bank, "rb").read()).hexdigest(), draw), open(a[1], "w"), indent=1)
         sys.exit()
     want = json.load(open(kw.get("expected", os.path.join(home, "FORK57_expected.json"))))
     r = fork(a[1], want, bank)

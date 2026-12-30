@@ -12,3 +12,9 @@
 **Where:** the four lives of `growth_p1` (volume I, practice), the same asked problems, families never met; intervals over families. **If it holds:** the closed test is `elsewhere.py` with a new salt.
 
 **My expectation:** direct at 128 level with the find route at 1,024 within .02 (6 in 10), ahead of the find route at 128 by .05 or more (8 in 10). Main risk: cold start.
+
+## Changed before any comparison was run (17:59 UTC 2026-12-30)
+
+`growth_p1` shows that **four finds are as good as 28**. Four finds cost 4,096 labels, 28 problems of 128 cost 3,584: *the equal-label rival is own at 4 finds*, not only the nets on 128 labels, and "eight times cheaper than 28 finds" would be an empty sentence. New arm **direct at 32 labels a problem** (896 labels in all); the alien arm is left out (its lesson is known, +.04). Seen until now: the training curve of one life and, on its ten asked formulas, direct 128 level with own 28 (.402 and .401 at 64 labels).
+
+**Claim that remains possible:** a language as good as from four full finds for *a quarter* of their labels. **Falsifier:** direct at 896 labels is worse than own at 4 finds by .03 or more at 64 labels, or not better than plain columns there. **Expectation:** direct 128 level with own 4 (7 in 10); direct 32 within .03 of it (4 in 10).

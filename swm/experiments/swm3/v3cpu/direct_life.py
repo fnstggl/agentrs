@@ -1,6 +1,6 @@
 """Is a discovery cheaper when the language learns from paid labels themselves? (results/swm3/v3cpu/DESIGN_DIRECT.md). The lives, the asked problems and the seeds are those of growth.py, whose arms stand beside these
   direct_life.py finds SALT DIR PART PARTS        nets fitted to 128 labels of every lived problem: the find route at equal labels
-  direct_life.py language SALT DIR [LIVES]        one after another, skipped when there or held by another process: direct (own problems), direct alien, short (the find route on the nets of 128 labels)
+  direct_life.py language SALT DIR [LIVES]        one after another, skipped when there or held by another process: direct (128 labels of every lived problem), direct 32 (32 of them), short (the find route on the nets of 128 labels)
   direct_life.py ask SALT DIR PART PARTS
   direct_life.py read DIR GROWTH_DIR"""
 import json
@@ -16,14 +16,13 @@ sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "src"), HERE]
 import growth as GR                                                                          # noqa: E402
 from swm2.v3cpu import book as BK, chains as CH, direct as DI, formulas as FM, pins, revise as RV      # noqa: E402
 
-PAID, ROUNDS, AT, ARMS = 128, 6, (16, 32, 64, 128), ("direct", "direct alien", "short")
+PAID, ROUNDS, AT, ARMS = 128, 6, (16, 32, 64, 128), ("direct", "direct 32", "short")
 file, kept = GR.file, GR.kept
 
 
-def met(salt, n, alien=False):
+def met(salt, n):
     """The lived problem of a formula (another draw than the asked one) -> X, y, k"""
-    law = (FM.F[n][0], FM.alien(FM.F[n][0], (salt, n))) if alien else None
-    return FM.problem(f"alien {n}" if alien else n, (salt, "heard"), law=law, cuts="varied")[:3]
+    return FM.problem(n, (salt, "heard"), cuts="varied")[:3]
 
 
 def finds(salt, d, part, parts):
@@ -54,8 +53,9 @@ def language(salt, d, only=None):
                     return *CH.learned({n: torch.load(file(d, "short", n), weights_only=False) for n in L[i][1]}, rounds=3, seed=i), [], time.process_time() - t
                 P, log = {}, []
                 for n in L[i][1]:
-                    X, y, k = met(salt, n, arm == "direct alien")
-                    P[n] = BK.unit(X)[:PAID], y[:PAID], k                                    # units from inputs alone
+                    X, y, k = met(salt, n)
+                    m = 32 if arm == "direct 32" else PAID
+                    P[n] = BK.unit(X)[:m], y[:m], k                                    # units from inputs alone
                 note = lambda r, G, said: (log.append((G, float(np.mean([q[1] for q in said.values()])))), print(arm, i, "round", r, "log chance a label", round(log[-1][1], 4), flush=True))
                 G, said = DI.learned(P, rounds=ROUNDS, seed=i, note=note)
                 return G, said, log, time.process_time() - t
@@ -91,9 +91,9 @@ def read(d, growth):
     get = lambda q: np.array([np.mean([[R[n][f"{q}|{m}"] for m in at] for n in have if fam[n] == f], 0) for f in U])
     say = lambda v: {str(m): [round(float(x), 4) for x in RV.interval(v[:, j])] for j, m in enumerate(at)}
     top = max(GR.SIZES)
-    names = [*ARMS, f"own {top}", f"alien {top}", "line 0", "person 0"]
+    names = [*ARMS, "own 4", f"own {top}", f"alien {top}", "line 0", "person 0"]
     return {"formulas": len(have), "families": len(U), "loss": {w + q: np.round(get(w + q).mean(0), 4).tolist() for w in ("", "locked ") for q in names},
-            "over": {f"{w}direct over {q}": say(get(w + q) - get(w + "direct")) for w in ("", "locked ") for q in names if q != "direct"}, "labels paid for a language": {"direct": PAID * top, "short": PAID * top, f"own {top}": BK.LABELS * top}}
+            "over": {f"{w}direct over {q}": say(get(w + q) - get(w + "direct")) for w in ("", "locked ") for q in names if q != "direct"} | {f"{w}direct 32 over {q}": say(get(w + q) - get(w + "direct 32")) for w in ("", "locked ") for q in ("own 4", "short", "line 0")}, "labels paid for a language": {"direct": PAID * top, "direct 32": 32 * top, "short": PAID * top, "own 4": BK.LABELS * 4, f"own {top}": BK.LABELS * top}}
 
 
 if __name__ == "__main__":

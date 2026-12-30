@@ -22,7 +22,7 @@ def test_postfix_programs_say_what_is_written():
 FILE = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu", "dev", "mixed_fork57.npz")      # made by the GPU worker's own program (fork57_F161.patch, on a processor), three practice formulas of volume I
 BANK = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu", "LIBRARY1.npz")
 HAVE = ("ordinary search", "pooled restart", "graph from before", R.LOOK, "common state")
-WANT = R.expected(["I.12.1", "I.12.4", "I.14.3"], (16,), HAVE, "8929ee3caefe8b45c010d3cb30c616053b3af381fff25a8e499216ca59b3af22")
+WANT = R.expected(["I.12.1", "I.12.4", "I.14.3"], [(8, 16, 32)], HAVE, "8929ee3caefe8b45c010d3cb30c616053b3af381fff25a8e499216ca59b3af22")
 
 
 def test_a_real_mixed_export_is_met_and_every_fault_is_refused(tmp_path):
@@ -40,7 +40,7 @@ def test_a_real_mixed_export_is_met_and_every_fault_is_refused(tmp_path):
         assert not said(**{L + q: None})["accepted"], q
     assert not said(WANT | {"bank": "0" * 64})["accepted"] and not said(**{L + "bank": np.array("0" * 64)})["accepted"]
     assert any("targets" in f for f in said(WANT | {"formulas": WANT["formulas"] + ["I.25.13"]})["faults"])      # a target lost on the way
-    assert any("horizons" in f for f in said(WANT | {"locks": [16, 64]})["faults"])
+    assert any("horizons" in f for f in said(WANT | {"horizons": [[8, 16, 32], [32, 64, 128]]})["faults"])
     p = E["16/ordinary search/program"].copy()
     p[1] = 0
     assert any("empty program" in f for f in said(**{"16/ordinary search/program": p})["faults"])
@@ -93,3 +93,39 @@ def test_a_remembered_computation_of_the_asked_family_is_refused_although_every_
     assert planted("I.12.4", "I.39.11", "I.47.23", [0, 1, 2])["faults"] == ["16/library lookup/ I.39.11: the item of I.47.23 is of the asked family"]
     free = planted("I.12.4", "I.12.4", "I.18.12", [2, 0, 1])
     assert free["accepted"], free["faults"]
+
+
+def test_labels_are_counted_against_the_freeze_not_against_the_name_of_the_field(tmp_path):
+    """F163: the same export under a name that claims half the labels; one row more than allowed, honestly fitted and paid; another problem than announced"""
+    E, bank = dict(np.load(FILE)), dict(np.load(BANK))
+    path = str(tmp_path / "e.npz")
+
+    def go(want, **q):
+        np.savez(path, **(E | q))
+        return R.fork(path, WANT | want, BANK)
+    small = {a.replace("16/", "8/", 1): v for a, v in E.items() if a.startswith("16/")}
+    np.savez(path, **({a: v for a, v in E.items() if not a.startswith("16/")} | small | {"locks": np.array([8])}))
+    r = R.fork(path, WANT | {"horizons": [[4, 8, 16]]}, BANK)
+    assert not r["accepted"] and len(r["faults"]) == 1 and "widths" in r["faults"][0]
+    wide = {"16/more": [], "16/receipts": []}
+    for i in range(3):
+        j = next(j for j in range(512) if j not in E["16/more"][i])
+        wide["16/more"].append([*E["16/more"][i], j]), wide["16/receipts"].append([*E["16/receipts"][i], j])
+    q = {a: np.array(v) for a, v in wide.items()}
+    for a in HAVE:
+        P, loss = E[f"16/{a}/chances1"].copy(), E[f"16/{a}/loss"].copy()
+        for i, k in enumerate(E["k"].astype(int).tolist()):
+            lock = (int(E[f"16/{a}/item"][i]), E[f"16/{a}/columns"][i].tolist()) if a == R.LOOK else E[f"16/{a}/program"][i].tolist()
+            yq = E["yq"][i].astype(int)
+            p = R.refit(lock, E["words"].tolist(), E["X"][i].astype(float), E["y"][i].astype(int), k, E["Z"][i].astype(float), q["16/more"][i], bank, "pool")
+            P[i, :, :k], loss[i, 1] = p, -np.log(np.maximum(p[np.arange(len(yq)), yq], 1e-4)).mean()
+        q |= {f"16/{a}/chances1": P, f"16/{a}/loss": loss}
+    r = go({}, **q)
+    assert not r["accepted"] and "widths" in r["faults"][0]
+    draw = {n: R.drawn(E["X"][i], E["y"][i], E["Z"][i], E["yq"][i]) for i, n in enumerate(E["formulas"].tolist())}
+    good = go({"draw": draw})
+    assert good["accepted"] and not good["not bound beforehand"] and go({})["not bound beforehand"]
+    y = E["y"].copy()
+    y[0, 400] = (y[0, 400] + 1) % int(E["k"][0])                                             # one label nobody paid for
+    assert go({"draw": draw}, y=y)["faults"] == [f"{E['formulas'][0]}: another problem than the one that was announced"]
+    assert any("forecast" in f for f in go({}, **{"16/foretold": E["16/foretold"] * np.nan})["faults"])
