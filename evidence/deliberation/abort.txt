@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "assess.py", line 120, in <module>
+    result=run(seed,editor,heads)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "assess.py", line 106, in run
+    records=[case(seed,s,k,editor,heads) for s in ['prior','sum'] for k in ['steady','relabel','switch','range']]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "assess.py", line 76, in case
+    test(rec,trees,arts,rows,read)
+  File "assess.py", line 23, in test
+    deployments=len(unique),scores=scores,tests=digest(rows),truth=digest(actual))
+                                                                   ^^^^^^^^^^^^^^
+  File "panel.py", line 12, in digest
+    return hashlib.sha256(json.dumps(obj,separators=(',',':')).encode()).hexdigest()
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "encoder.py", line 200, in encode
+    chunks = self.iterencode(o, _one_shot=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "encoder.py", line 258, in iterencode
+    return _iterencode(o, 0)
+           ^^^^^^^^^^^^^^^^^
+  File "encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type ndarray is not JSON serializable
