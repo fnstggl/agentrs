@@ -65,6 +65,7 @@ def one(z, y, idx, lib, source, sizes, mask, say):
     fits = {"common 24": s.fitted(s.open[b, start], lab[b, start], donor_rows=512)} | {n: s.fitted(s.open[b, j], lab[b, j], donor_rows=512) for n, j in rows.items()}
 
     def lock(p, fit, seed):
+        p.believe()                                                                          # a reading that already believes keeps its belief
         r = p.part(p.kinds, seed)
         r.artifact(s)
         say_, F = r.said.exp(), torch.stack([E.deploy(r.written([t[:, i] for t in r.sixty]), fit, None, None, None, donor=False) for i in range(64)], 1)

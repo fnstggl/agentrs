@@ -22,26 +22,47 @@ def arity(p):
     return ((p >= U0) & (p < B0)).long() + 2 * ((p >= B0) & (p < C0)).long()
 
 
-def run(p, X, which):
+neg, inv, square, root, exp, log, sin, cos = (U0 + i for i in range(8))
+add, sub, mul, div = (B0 + i for i in range(4))
+KEPT = {}
+
+
+def held(name, make):
+    """Constants on the card, made once: making one inside a loop waits for the card every time"""
+    if name not in KEPT:
+        KEPT[name] = make().cuda()
+    return KEPT[name]
+
+
+def place(S, sp, bad, w, leaves, which, r):
+    """One place of every program: takes its arguments from the stack S [Q, DEEP + 1, n], puts its value there.
+    One quotient, one product, one sum, one logarithm, one exponential and one sine serve every symbol: root a = exp(log(a) / 2), cos a = sin(a + pi / 2)"""
+    a, b, W = S[r, (sp - 1).clamp(min=0)], S[r, (sp - 2).clamp(min=0)], w[:, None]           # top, and the one below
+    leaf, two, on = w >= C0, (w >= B0) & (w < C0), w > 0
+    minus, turned = (W == neg) | (W == sub), (W == inv) | (W == div)
+    total = torch.where(W == neg, 0., b) + torch.where(minus, -a, a)
+    product = torch.where(W == square, a, torch.where(W == inv, 1., b)) * torch.where(turned, 1 / a, a)
+    l = a.log()
+    e = torch.where(W == exp, a.clamp(max=60), .5 * l).exp()
+    wave = torch.where(W == cos, a + math.pi / 2, a).sin()
+    out = torch.where(minus | (W == add), total, torch.where(turned | (W == mul) | (W == square), product, torch.where(W == log, l, torch.where((W == exp) | (W == root), e, wave))))
+    out = torch.where(W >= C0, leaves[which, (w - C0).clamp(min=0)], out)
+    to = torch.where(leaf, sp, torch.where(two, sp - 2, sp - 1))
+    bad = bad | (on & ((to < 0) | (to > DEEP - 1)))
+    to = to.clamp(0, DEEP)
+    S.index_put_((r, torch.where(on, to, DEEP)), out)                                        # the last place is a waste bin
+    return torch.where(on, to + 1, sp), bad
+
+
+def run(p, X, which, place=place):
     """p [Q, L] programs, X [B, n, MOST], which [Q] problem of each -> values [Q, n], fine [Q]"""
     Q, L, n = *p.shape, X.shape[1]
     S, sp, r = torch.zeros(Q, DEEP + 1, n, device=p.device), torch.zeros(Q, dtype=torch.long, device=p.device), torch.arange(Q, device=p.device)
-    const, bad = torch.tensor([0.] * C0 + list(CONST) + [0.] * MOST, device=p.device), torch.zeros(Q, dtype=torch.bool, device=p.device)
-    Xt = X.transpose(1, 2)
+    bad = torch.zeros(Q, dtype=torch.bool, device=p.device)
+    const = held("const", lambda: torch.tensor([0.] * C0 + list(CONST) + [0.] * MOST))
+    leaves = torch.cat([const[C0:X0][None, :, None].expand(len(X), -1, n), X.transpose(1, 2)], 1)      # [B, constants and columns, n]
     for t in range(L):
-        w = p[:, t]
-        a, b = S[r, (sp - 1).clamp(min=0)], S[r, (sp - 2).clamp(min=0)]                      # top, and the one below
-        leaf, two, on = w >= C0, (w >= B0) & (w < C0), w > 0
-        out = torch.where((w >= X0)[:, None], Xt[which, (w - X0).clamp(min=0)], const[w][:, None].expand(-1, n))
-        for i, f in enumerate((lambda: -a, lambda: 1 / a, lambda: a * a, lambda: a.sqrt(), lambda: a.clamp(max=60).exp(), lambda: a.log(), lambda: a.sin(), lambda: a.cos())):
-            out = torch.where((w == U0 + i)[:, None], f(), out)
-        for i, f in enumerate((lambda: b + a, lambda: b - a, lambda: b * a, lambda: b / a)):
-            out = torch.where((w == B0 + i)[:, None], f(), out)
-        to = torch.where(leaf, sp, torch.where(two, sp - 2, sp - 1))
-        bad |= on & ((to < 0) | (to > DEEP - 1))
-        to = to.clamp(0, DEEP)
-        S[r, torch.where(on, to, DEEP)] = out                                                # the last place is a waste bin
-        sp = torch.where(on, to + 1, sp)
+        sp, bad = place(S, sp, bad, p[:, t], leaves, which, r)
     v = S[:, 0]
     fine = ~bad & (sp == 1) & torch.isfinite(v).all(1) & (v.abs().amax(1) < 1e20)
     v = torch.where(fine[:, None], v, 0.)
@@ -64,28 +85,46 @@ PERM = {k: torch.tensor(list(itertools.permutations(range(k)))) for k in range(2
 
 def law(t, k):
     """t [Q, n] -> [Q, n, k, noises]: log chance of the j-th class by rank, one percent of doubt"""
-    s = torch.tensor(NOISES, device=t.device)
-    q = torch.special.ndtri(torch.arange(1, k, device=t.device) / k)
+    s = held("noises", lambda: torch.tensor(NOISES))
+    q = held(("cuts", k), lambda: torch.special.ndtri(torch.arange(1, k) / k))
     c = torch.special.ndtr((q[None, None, :, None] * (1 + s ** 2).sqrt() - t[..., None, None]) / s)
     c = torch.cat([torch.zeros_like(c[:, :, :1]), c, torch.ones_like(c[:, :, :1])], 2)
     return ((c[:, :, 1:] - c[:, :, :-1]).clamp(min=0) * .99 + .01 / k).log()
 
 
-def heard(t, y, k):
-    """Evidence of names y [Q, n] for scores t: -> [Q] log evidence, [Q, orders, noises] log weight of every order of the names and noise"""
-    l = law(t, k)                                                                            # [Q, n, k, s]
-    M = torch.einsum("qnjs,qnc->qjcs", l, torch.nn.functional.one_hot(y, k).float())
-    P = PERM[k].to(t.device)
+def summed(M, k):
+    """[Q, j, name, noises] log chance of the rows of a name in the j-th class -> evidence [Q], [Q, orders, noises]"""
+    P = held(("orders", k), lambda: PERM[k])
     w = sum(M[:, j, P[:, j]] for j in range(k)) - math.log(len(P) * len(NOISES))             # name of the j-th class is P[., j]
     return torch.logsumexp(w.flatten(1), 1), w
 
 
+def ranked(v, y, k):
+    """``heard(scores(v), y, k)`` for values among themselves: n rows have only n scores, so the law is a table [n, k * noises]"""
+    n = v.shape[1]
+    table = held(("table", n, k), lambda: law(torch.special.ndtri((torch.arange(n, device="cuda") + .5) / n)[None], k)[0].flatten(1))
+    Y = (y.gather(1, v.argsort(1))[:, None] == held(("names", k), lambda: torch.arange(k))[None, :, None]).float()      # names in the order of the values
+    return summed((Y.flatten(0, 1) @ table).view(-1, k, k, len(NOISES)).transpose(1, 2), k)
+
+
+def heard(t, y, k):
+    """Evidence of names y [Q, n] for scores t: -> [Q] log evidence, [Q, orders, noises] log weight of every order of the names and noise"""
+    return summed(torch.einsum("qnjs,qnc->qjcs", law(t, k), torch.nn.functional.one_hot(y, k).float()), k)
+
+
 def foretold(t, w, k):
     """Scores of new rows and the weights of ``heard`` -> [Q, n, k] chance of every name"""
-    l, P = law(t, k).exp(), PERM[k].to(t.device)
+    l, P = law(t, k).exp(), held(("orders", k), lambda: PERM[k])
     q = torch.softmax(w.flatten(1), 1).view_as(w)
     J = torch.nn.functional.one_hot(P, k).float()                                            # [orders, j, name]
     return torch.einsum("qnjs,qos,ojc->qnc", l, q, J)
+
+
+def fused(name="place"):
+    """The same function compiled into few kernels (used for large lots only; ``run`` without it is the reference)"""
+    if ("fused", name) not in KEPT:
+        KEPT["fused", name] = torch.compile(dict(place=place)[name], dynamic=True)
+    return KEPT["fused", name]
 
 
 def price(p, columns, per=1.):
@@ -102,7 +141,7 @@ def drawn(Q, L, columns, g, longest=None):
     for t in range(L):
         left = size - t - 1                                                                  # places after this one
         on = left >= 0
-        ok = torch.stack([(d + 1 <= left + 1) & (d < DEEP - 1), (d >= 1) & (d <= left + 1), d >= 2], 1).float() * torch.tensor([.45, .17, .38], device=dev)
+        ok = torch.stack([(d + 1 <= left + 1) & (d < DEEP - 1), (d >= 1) & (d <= left + 1), d >= 2], 1).float() * held("mix", lambda: torch.tensor([.45, .17, .38]))
         i = (torch.cumsum(ok, 1) / ok.sum(1, keepdim=True).clamp(min=1e-9) < rand(Q)[:, None]).sum(1).clamp(max=2)
         leaf = torch.where(rand(Q) < .2, C0 + (rand(Q) * len(CONST)).long(), X0 + (rand(Q) * columns).long())
         w = torch.where(i == 0, leaf, torch.where(i == 1, U0 + (rand(Q) * len(UNARY)).long(), B0 + (rand(Q) * len(BINARY)).long()))
@@ -194,13 +233,16 @@ class Search:
         self.keep = [self.best(self.p, self.s, 64)]
 
     def score(self, p, chunk=65536):
-        out = []
-        for i in torch.arange(len(p), device="cuda").split(chunk * 64 // max(64, self.X.shape[1])):
-            v, fine = run(p[i], self.X, self.which[i])
-            e, _ = heard(scores(v), self.y[self.which[i]], self.k)
-            out.append(torch.where(fine, e + price(p[i], self.columns[self.which[i]], self.per), -1e9))
+        size = (p > 0).sum(1)
+        order, out = size.argsort(), torch.full((len(p),), -1e9, device="cuda")              # short programs together: no steps past their end
+        lots = order.split(chunk * 64 // max(64, self.X.shape[1]))
+        for i, long in zip(lots, torch.stack([size[i[-1]] for i in lots]).tolist()):
+            q = p[i, :long]
+            v, fine = run(q, self.X, self.which[i], *([fused("place")] if len(i) >= 4096 else []))
+            e, _ = ranked(v, self.y[self.which[i]], self.k)
+            out[i] = torch.where(fine, e + price(q, self.columns[self.which[i]], self.per), -1e9)
         self.worked += len(p) // self.B
-        return torch.cat(out)
+        return out
 
     def best(self, p, s, n):
         """The n best of every problem, equal scores once"""
