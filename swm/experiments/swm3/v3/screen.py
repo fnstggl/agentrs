@@ -200,6 +200,38 @@ def right(P, w, p):
     return dict(place=float(e[hit].sum()), columns=float(e[cols].sum()), quantity=float(e[P[:, 0] == p[0]].sum()), rank=int((w > w[hit]).sum()), of=len(P))
 
 
+@torch.no_grad()
+def searched(z, y, prv, some, source, lib, sizes, n, starts, say, seed=700):
+    """One cold reading of n labels by searches of several sizes, each from several starts (uniform, or a belief about the places) -> {(start, size): losses}. Work of the search is counted in values of operations; a start's own seconds are told beside it"""
+    W, columns, count, memory, _ = NS.problems(z, y, some)
+    B, place = 2 * len(some), true_place(prv, some)
+    source.serve(torch.as_tensor(z["history"][some]).cuda().repeat_interleave(2) % source.S.shape[0])
+    yq, away = torch.as_tensor(prv["yq"][some]).cuda().long().flatten(0, 1), torch.as_tensor(prv["away"][some]).cuda().repeat_interleave(2, 0).float()
+    lost = lambda lp: (-(lp.gather(2, yq[..., None])[..., 0].clamp(min=math.log(1e-4)) * away).sum(1) / away.sum(1)).cpu()
+    b, out, view, rows = torch.arange(B, device="cuda")[:, None], {}, None, torch.arange(n - 8, device="cuda").expand(B, -1)
+    for start, q in starts.items():
+        for name, (pool, wide, steps) in sizes.items():
+            s, t0 = CO.Shop(**W), time.time()
+            s.columns, s.count, s._view = columns, count, view
+            p = (PB.Prober if q is None else Started)(lib, source, memory["after 16"], steps, rows, TW.WITH, pool, wide).setting(None, "given")
+            if q is not None:
+                p.proposing(q)
+            p.begin(s, torch.Generator("cuda").manual_seed(seed + n))
+            view = s._view
+            TW.Reader.listen(p, rows, s.buy(rows))
+            (at, _, _, _), w = p.believe()
+            r = p.part(p.kinds, seed + n)
+            if q is not None:
+                r.P, r.q = p.P, p.q
+            r.artifact(s)
+            f = s.fitted(s.open[b, rows], W["labels"][b, rows], donor_rows=512)
+            g, _ = TW.after_fit(r, s, f)
+            right_ = (((at == place[:, None]).all(2) | (at == place[:, None, [0, 2, 1, 3]]).all(2)).float() * w.exp()).sum(1).cpu()
+            o = out[start, name] = dict(belief=lost(r.said), one=lost(E.deploy(g, f, None, None, None, donor=False)), place=right_, evidence=torch.logsumexp(torch.stack([e for _, e in p.halves], 1), 1).cpu(), work=p.meter.cpu().clone())
+            say(f"  {n} labels, from {start:22s} {name:26s} {time.time() - t0:.0f} s", {k: round(float(v.mean()), 3) for k, v in o.items()}, "solved", round(float((right_ > .5).float().mean()), 3))
+    return out
+
+
 if __name__ == "__main__":
     contract.check()
     what, prefix, *a = sys.argv[1:]
@@ -226,6 +258,23 @@ if __name__ == "__main__":
             t, src = time.time(), TW.sources_of(prefix + "_past.npz", H, kw, say, a[0])
             know = knowing(src["maker own"], H)
             say("kernels of the kinds", round(time.time() - t, 1), "s")
+        if what == "search":                                                                 # screen.py search PREFIX SOURCES OUT [totals=64 sizes=0,1 starts=uniform,screen,NAME ..]
+            import find as FD
+            n, lib = totals[0], O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
+            sizes = {"small (4096, 64, 40)": (4096, 64, 40), "middle (16384, 256, 100)": (16384, 256, 100), "tiny (1024, 32, 40)": (1024, 32, 40)}
+            sizes, starts, rows = {k: v for i, (k, v) in enumerate(sizes.items()) if str(i) in kw.get("sizes", "0").split(",")}, {}, torch.arange(n - 8, device="cuda").expand(B, -1)
+            for q in kw.get("starts", "uniform,screen").split(","):
+                t = time.time()
+                starts[q] = None if q == "uniform" else screened_by_kind(s, rows, W["labels"][:, :n - 8], know, of, memory["after 16"]) if q == "screen" else FD.proposed(FD.loaded(q)[0], s, rows, W["labels"][:, :n - 8], of + 1)
+                say("start", q, round(time.time() - t, 1), "s")
+            R = searched(z, y, prv, some, src["maker own"], lib, sizes, n, starts, say)
+            torch.save(dict(R=R, pairs=some, history=z["history"], n=n), a[-1])
+            h = of.cpu()
+            by = lambda v: torch.tensor([float(v[h == q].mean()) for q in range(H)])
+            for (st, size), v in R.items():
+                if st != "uniform":
+                    say(f"{n} labels, {size}, from {st} better than uniform:", {k: evidence.pair(by(R["uniform", size][k]), by(v[k]), H) for k in ("belief", "one")})
+            raise SystemExit
         keep = {}
         for n in totals:
             t, rows = time.time(), torch.arange(n - 8, device="cuda").expand(B, -1)

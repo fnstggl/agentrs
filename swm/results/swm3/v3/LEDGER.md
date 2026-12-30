@@ -1908,3 +1908,23 @@ Places and the stored inner operation GIVEN, eight-label state, same rows bought
 - Checks: every cell's mean and all 17.9 million covariances kept to 2e-8 before clipping; rows exchanged with their numbers carried along: no change at all; turned back: at most 8e-6. After clipping at 4 the covariances of three kinds differ (up to .2 to 1 of 2): it could only have helped the native tables, and they show no gain.
 - The first try with 4,096 tables said the same (+.004 [-.017, .025], +.005 [-.023, .033]).
 **So:** round 51's gain is a better *forecast* when places, inner operation and readout are all told and up to 48 labels go to one operation. Here not even the gain over a past-free prior is shown for the deployed graph (+.019 [-.012, .050]; 8 kinds cannot exclude a gain of .05). No claim that structure beyond the covariance, or any learned prior of a kind, improves a deployed graph at 16 to 32 labels. The cheapest equally good prior is kept for deployment; supplied-kind priors end here. (Withdrawn after R000095/F144: my sentence that labels for the readout are what is short. This run does not say which step limits; the .06 from refitting at 32 is no such proof, and the distance of the chosen graph from the best of 64 in hindsight, .09 to .10, is room for choosing and not a gain one can reach. No equivalence is claimed either.)
+
+### Round 55: can a learned finder of places save work where labels are plenty? (rule written 07:05 UTC 2026-12-30, before any trained finder has been looked at)
+
+*What was measured first (`probe.py work`, `screen.py`; practice, 8 kinds, 16 pairs, one cold reading; labels in all):*
+
+| Labels | Search (first draws, chains, moves) | work, million values | belief | one graph | true places | log evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| 64 | 4,096 / 64 / 40 | 4 | .577 | .669 | .34 | -36.8 |
+| 64 | 16,384 / 256 / 100 | 26 | .542 | .647 | .38 | -35.4 |
+| 64 | 32,768 / 512 / 200 | 86 | .535 | .637 | .40 | -35.1 |
+| 64 | small, places told | 4 | .510 | .584 | 1 | -32.6 |
+| 256 | 4,096 / 64 / 40 | 24 | .523 | .509 | .53 | **-139.1** |
+| 256 | small, places told | 23 | **.449** | **.439** | 1 | **-120.9** |
+
+At 256 labels the search misses the answer by 18 nats of its own evidence: that is a shortage of WORK, the first one found in this program. At 16 to 32 labels there was none (F141's effort run).
+1. **Binding limitation:** finding which columns a hidden operation reads, by a search that starts anywhere.
+2. **Two explanations.** (W) The right places are cheap to recognise from the labels and only the blind start wastes the work: then a good start gives small searches the loss of large ones. (S) They can be recognised only together with the right operations: then no start helps, and only more work does.
+3. **Mechanism:** a start distribution over places, weighed back, so that the answer the search converges to is unchanged. Three starts: uniform; a closed-form screen (Gaussian process with the kernel of the kind's own maker and its stored words, labels by their exact likelihood; my engineering, no learning); a recurrent finder (`finder.py`, 4 shared blocks, 2 to 6 turns) trained ONLY on problems it makes itself from its own makers and waves.
+4. **Cheapest falsifier, in this order.** (a) Small search from the finder at 256 labels must beat the small search from uniform by a lower bound above zero in belief AND one graph (8 histories, practice). (b) It must beat the start from the screen at no more seconds a problem. (c) It must beat a uniform search given all the finder's seconds, its training spread over the problems served; the number of problems at which it breaks even is told. (d) The same finder trained on exchanged replies must give nothing.
+5. **Decision.** (a) fails: (S), the finder is dropped and proposals of operations come next. (a) holds and (b) fails: the screen is kept as plain engineering, no credit for learning. (a) to (d) hold: fresh problems and kinds, matched untied and one-turn finders, then recursion: a finder trained on what searches started from the finder before have solved, I0 to I3.
