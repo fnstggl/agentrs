@@ -19,8 +19,8 @@ def predict(m,w):
     g,y=m
     return [y[i] for i in walk(g,w)]
 
-def propose(b,pool):
-    return compile_roles(len(b),complete(b,pool[0]))[0] if pool else list(map(list,b))
+def propose(b,pool,bind=True):
+    return compile_roles(len(b),complete(b,pool[0]),bind)[0] if pool else list(map(list,b))
 
 def train(samples,blind=False):
     """Regress actual post-refit improvement using only practice trajectories."""
@@ -90,13 +90,13 @@ def run(base,first,query,seed,weights,mode='live'):
             pool=update(b,pool,[(w,y)],WIDTH,cost)
         if not pool and not cost['reopen']:
             cost['reopen']+=1
-            pool=update(b,[h],order(data[8:],'diverse',seed),4*WIDTH,cost)
+            pool=update(b,[h],order(data[8:],'shuffle',seed),4*WIDTH,cost)
     t=propose(b,pool)
     cost.update(cpu_ns=process_time_ns()-start,rows=16,letters=sum(len(w) for w,y in data))
     return t,data,dict(cost),events,dict(winner=pool[0] if pool else None,
                         score=price(b,pool[0]) if pool else None,survivors=len(pool))
 
-def cold(base,data,seed,mode='diverse',width=WIDTH):
+def cold(base,data,seed,mode='diverse',width=WIDTH,bind=True):
     start=process_time_ns()
     b,h=initial(base,data[:8])
     cost=Counter()
@@ -104,11 +104,11 @@ def cold(base,data,seed,mode='diverse',width=WIDTH):
     ordered=order(data[8:],mode,seed)
     for i,r in enumerate(ordered):
         if pool:
-            pool=update(b,pool,[r],width,cost)
+            pool=update(b,pool,[r],width,cost,bind)
         if not pool and not cost['reopen']:
             cost['reopen']+=1
-            pool=update(b,[h],order(ordered[:i+1],'diverse',seed),max(width,4*WIDTH),cost)
-    t=propose(b,pool)
+            pool=update(b,[h],order(ordered[:i+1],'shuffle',seed),max(width,4*WIDTH),cost,bind)
+    t=propose(b,pool,bind)
     cost['cpu_ns']=process_time_ns()-start
     return t,dict(cost)
 

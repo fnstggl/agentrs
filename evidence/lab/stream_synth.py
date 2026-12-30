@@ -77,7 +77,7 @@ def step(n,h,s,p,a):
 def light(y,s,p):
     return y[p] if y[s]==RETURN else y[s]
 
-def branch(n,h,s,p,a,v,cost):
+def branch(n,h,s,p,a,v,cost,bind=True):
     # A failed execution can invalidate the last instruction OR an older
     # identification of states. All still viable bindings advance in parallel.
     t,y=h
@@ -94,7 +94,7 @@ def branch(n,h,s,p,a,v,cost):
     def replace(d):
         row=t[s][:a]+(d,)+t[s][a+1:]
         return t[:s]+(row,)+t[s+1:]
-    for d in range(-int(s>=n),len(t)):
+    for d in range(-int(bind and s>=n),len(t)):
         dest=p if d==RETURN else d
         cost['checked']+=1
         if light(y,dest,p)==v:
@@ -102,9 +102,9 @@ def branch(n,h,s,p,a,v,cost):
             yield (replace(d),y),dest,p
         else:
             cost['contradictions']+=1
-    if len(t)<n+CAP:
+    if len(t)<n+(CAP if bind else n*CAP):
         i=len(t)
-        for tag in ([v,RETURN] if y[p]==v else [v]):
+        for tag in ([v,RETURN] if bind and y[p]==v else [v]):
             cost['bound']+=1
             cost['allocated']+=1
             yield (replace(i)+(BLANK,),y+(tag,)),i,p
@@ -121,12 +121,28 @@ def order(rows,mode,seed):
         return sorted(rows,key=lambda w:-len(set(zip(w[1],w[0],w[1][1:]))))
     raise ValueError(mode)
 
-def update(b,pool,rows,limit,cost):
+def consistent(n,entry,word,obs,cost):
+    # Never prune a viable explanation in favor of one already refuted
+    # by a known suffix. Stop at the first open instruction.
+    h,s,p=entry
+    for a,v in zip(word,obs):
+        s,p=step(n,h,s,p,a)
+        cost['lookahead']+=1
+        if s==FREE:
+            break
+        if light(h[1],s,p)!=v:
+            cost['disproved']+=1
+            return False
+    return True
+
+def update(b,pool,rows,limit,cost,bind=True):
     for word,y in rows:
         current=[(h,0,0) for h in pool]
-        for a,v in zip(word,y[1:],strict=True):
-            nxt=[r for h,s,p in current for r in branch(len(b),h,s,p,a,v,cost)]
+        for j,(a,v) in enumerate(zip(word,y[1:],strict=True)):
+            nxt=[r for h,s,p in current for r in branch(len(b),h,s,p,a,v,cost,bind)]
             cost['propagated']+=len(current)
+            if len(nxt)>limit and j+1<len(word):
+                nxt=[e for e in nxt if consistent(len(b),e,word[j+1:],y[j+2:],cost)]
             if len(nxt)>limit:
                 cost['pruned']+=len(nxt)-limit
                 nxt.sort(key=lambda r:price(b,r[0]))
@@ -150,7 +166,7 @@ def complete(b,h,alt=None):
         g[i]=g[i][:a]+(d,)+g[i][a+1:]
     return tuple(g),y
 
-def compile_roles(n,h):
+def compile_roles(n,h,bind=True):
     t,y=h
     # Reducing to reachable call frames yields a D01-compatible transition program.
     states=[(s,s) for s in range(n)]
@@ -242,6 +258,20 @@ def dissent(b,pool,records,cost,rng):
     rng.shuffle(locations)
     locations.sort(key=lambda z:counts[z])
     selected=[]
+    # Reuse a latent instruction under a different incoming edge. A previously
+    # legal alternative must survive all observations in the new context.
+    h=pool[0]
+    for a in range(4):
+        used={r[a] for r in h[0][:len(b)] if r[a]>=len(b)}
+        for u in sorted(used):
+            for i,row in enumerate(h[0][:len(b)]):
+                if row[a]==u:
+                    continue
+                f=complete(b,h,(i,a,u))
+                g2,y2=compile_roles(len(b),f)
+                cost['transplants']+=1
+                if survives(g2,y2):
+                    selected.append((g2,y2))
     for s,a in locations:
         u=t[s][a]
         suffixes=list(range(4))
