@@ -70,7 +70,7 @@ def snap(t):
     return digest([t.rows,t.ids.tolist(),t.obs.tolist()])
 
 
-def acquire(b,theta,rng,ask,emit,buy=True):
+def acquire(b,theta,rng,ask,emit,buy=True,policy=Belief.buy):
     # No terrain, device handle, exam, grade or variant available here.
     t=Belief(b)
     order=list(map(int,rng.permutation(b.w.n)))
@@ -80,7 +80,7 @@ def acquire(b,theta,rng,ask,emit,buy=True):
         t.add(a,ask(b.w.words[a]))
     checkpoint=snap(t)
     for j in range(8):
-        a,info=t.buy()
+        a,info=policy(t)
         if not buy:
             a=next(v for v in b.script if v not in {x for x,_ in t.rows})
         emit(dict(a=a,forecasts=info if buy else None,step=j+8))
@@ -121,7 +121,7 @@ def acquire(b,theta,rng,ask,emit,buy=True):
         scratch=Belief(b)
         for j,(x,y) in enumerate(t.rows):
             if 8<=j<16:
-                a,_=scratch.buy()
+                a,_=policy(scratch)
                 if buy:
                     check(x==a)
             scratch.add(x,y)
@@ -142,7 +142,7 @@ def acquire(b,theta,rng,ask,emit,buy=True):
     return graphs,trace
 
 
-def job(b,theta,h,j,kind,buy=True):
+def job(b,theta,h,j,kind,buy=True,policy=Belief.buy):
     target=device(h,j,kind)
     rows=[]
     trace=[]
@@ -152,7 +152,7 @@ def job(b,theta,h,j,kind,buy=True):
         y=read(target,w)
         rows.append([list(w),y])
         return y
-    graphs,meta=acquire(b,theta,np.random.default_rng([h,j,998]),ask,trace.append,buy)
+    graphs,meta=acquire(b,theta,np.random.default_rng([h,j,998]),ask,trace.append,buy,policy)
     # Independent long journeys, one per count residue. Each includes
     # a full circuit by a randomly selected command and is shuffled.
     rng=np.random.default_rng([h,j,222])
