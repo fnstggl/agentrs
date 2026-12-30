@@ -120,6 +120,79 @@ def foretold(t, w, k):
     return torch.einsum("qnjs,qos,ojc->qnc", l, q, J)
 
 
+class Reading:
+    """Evidence of the labels when nobody says how large the classes are, for the search: y [B, n]. Among the labelled rows themselves the border after some classes stands where the counts of their names put it, up to the few rows
+    noise carried over it; so for every order of the names, noise and one of ``shifts`` small shifts of the borders the law is a table, and the evidence of a program one product of matrices"""
+
+    def __init__(self, y, k, shifts=4):
+        B, n = y.shape
+        self.y, self.k, P, S = y, k, held(("orders", k), lambda: PERM[k]), held("noises", lambda: torch.tensor(NOISES))
+        count = torch.nn.functional.one_hot(y, k).sum(1).float()                             # [B, k]
+        cum = count[:, P].cumsum(2)[..., :-1] / n                                            # [B, orders, k - 1] borders as shares of the rows
+        z = torch.special.ndtri(cum.clamp(.5 / n, 1 - .5 / n))
+        carried = (n * torch.exp(-z ** 2 / 2)[..., None] / math.sqrt(2 * math.pi) * S * .56).sqrt() / n      # [.., noises] share of rows that noise carries over a border, one deviation
+        g = torch.Generator("cuda").manual_seed(17)
+        e = torch.randn(shifts, k - 1, device="cuda", generator=g)
+        e[0] = 0
+        q = torch.special.ndtri((cum[..., None, None] + carried[..., None] * e.T[None, None, :, None, :]).clamp(.25 / n, 1 - .25 / n)).sort(2).values      # [B, orders, k - 1, noises, shifts]
+        t = torch.special.ndtri((torch.arange(n, device="cuda") + .5) / n)
+        c = torch.special.ndtr((q[:, :, None] * (1 + S[:, None] ** 2).sqrt() - t[None, None, :, None, None, None]) / S[:, None])      # [B, orders, n, k - 1, noises, shifts]
+        c = torch.cat([torch.zeros_like(c[:, :, :, :1]), c, torch.ones_like(c[:, :, :, :1])], 3)
+        l = ((c[:, :, :, 1:] - c[:, :, :, :-1]).clamp(min=0) * .99 + .01 / k).log()          # by class
+        inverse = P.argsort(1)                                                               # [orders, name] -> class
+        l = l.gather(3, inverse[None, :, None, :, None, None].expand(B, -1, n, -1, *l.shape[4:]))      # by name
+        self.table, self.spread = l.permute(0, 3, 2, 1, 4, 5).reshape(B, k * n, -1), math.log(len(P) * len(NOISES) * shifts)
+
+    def __call__(self, v):
+        """v [B, M, n] -> [B, M] log evidence, up to one number a problem"""
+        B, M, n = v.shape
+        o = self.y[:, None].expand(-1, M, -1).gather(2, v.argsort(2))
+        Y = (o[:, :, None] == held(("names", self.k), lambda: torch.arange(self.k))[None, None, :, None]).float()      # [B, M, k, n]
+        return torch.logsumexp(torch.bmm(Y.flatten(2), self.table), 2) - self.spread
+
+
+def whole(t, y, k, new=None):
+    """The same evidence without shortcuts, for a few programs: scores t [Q, n] by rank among many rows, names y [n]; every order of the names, every set of borders (between any two labelled rows and on a grid; sizes of classes evenly
+    spread over what is possible), every noise -> log evidence [Q], and chances [Q, m, k] at new scores [Q, m].  Subsets of names are laid from left to right; the chance of a stretch for a name is the derivative of the evidence"""
+    Q, n = t.shape
+    S, D = held("noises", lambda: torch.tensor(NOISES)), torch.float64
+    o = t.sort(1).values
+    u = torch.cat([torch.special.ndtr((o[:, 1:] + o[:, :-1]) / 2), torch.linspace(.02, .98, 33, device="cuda").expand(Q, -1)], 1).sort(1).values      # inner borders as shares
+    ends = torch.nn.functional.pad(torch.nn.functional.pad(u, (1, 0)), (0, 1), value=1.)
+    width = ((ends[:, 2:] - ends[:, :-2]) / 2).to(D)
+    q = torch.special.ndtri(u)
+    c = torch.special.ndtr((q[:, None, :, None] * (1 + S ** 2).sqrt() - t[:, :, None, None]) / S)      # [Q, n, G, noises]
+    c = torch.nn.functional.pad(torch.nn.functional.pad(c, (0, 0, 1, 0)), (0, 0, 0, 1), value=1.)      # the first border is -inf, the last +inf
+    G = c.shape[2]
+    F = torch.zeros(Q, k, len(S), G, G, device="cuda")
+    for j in range(k):
+        for i in (y == j).nonzero()[:, 0].split(16):
+            F[:, j] += ((c[:, i, None] - c[:, i, :, None]).clamp(min=0) * .99 + .01 / k).log().sum(1).permute(0, 3, 1, 2)      # [Q, noises, from, to]
+    top = F.flatten(3).amax(3)[..., None, None]
+    order = torch.ones(G, G, dtype=torch.bool, device="cuda").triu(1)
+    with torch.enable_grad():
+        F_ = (F - top).to(D).requires_grad_()
+        E = F_.exp() * order
+        A = {0: torch.nn.functional.one_hot(torch.zeros(1, dtype=torch.long, device="cuda"), G).to(D).expand(Q, len(S), -1)}
+        for s_ in sorted(range(1, 2 ** k), key=lambda q: bin(q).count("1")):
+            last = s_ == 2 ** k - 1
+            a = sum((A[s_ ^ (1 << j)][:, :, None] @ E[:, j])[:, :, 0] for j in range(k) if s_ >> j & 1)
+            A[s_] = a[:, :, -1] if last else torch.nn.functional.pad(a[:, :, 1:-1] * width[:, None], (1, 1))      # every inner border has its share of the sizes
+        Z = (A[2 ** k - 1].clamp(min=1e-300).log() + top[..., 0, 0].sum(1).to(D))
+        L = torch.logsumexp(Z, 1) - math.log(k * len(S))                                     # (k - 1)! / k! = 1 / k
+        if new is None:
+            return L.detach().float(), None
+        W = torch.autograd.grad(L.sum(), F_)[0].float()                                      # [Q, k, noises, from, to]
+    ends_, starts = W.sum(3), W.sum(4)                                                       # a stretch ends at / starts from each border
+    P = 0
+    for i, s_ in enumerate(S.tolist()):
+        f = torch.special.ndtr((q[:, None] * math.sqrt(1 + s_ ** 2) - new[:, :, None]) / s_)
+        f = torch.nn.functional.pad(torch.nn.functional.pad(f, (1, 0)), (0, 1), value=1.)
+        P = P + f @ (ends_[:, :, i] - starts[:, :, i]).transpose(1, 2)
+    P = P.clamp(min=0) * .99 + .01 / k
+    return L.detach().float(), P / P.sum(2, keepdim=True)
+
+
 def fused(name="place"):
     """The same function compiled into few kernels (used for large lots only; ``run`` without it is the reference)"""
     if ("fused", name) not in KEPT:
@@ -278,10 +351,11 @@ class Search:
     """One problem batch: X [B, n, MOST] scaled to 1..5 as the inputs of the list are, y [B, n], k one number for all. Islands of a population each; children compete with their parents (annealed), islands trade their best now and then.
     ``worked`` counts programs run"""
 
-    def __init__(self, X, y, k, columns, seed, islands=16, wide=512, L=23, per=1., start=None, prior=None):
+    def __init__(self, X, y, k, columns, seed, islands=16, wide=512, L=23, per=1., start=None, prior=None, equal=False):
         """prior: programs [Q, L], columns [Q], problem of each [Q] -> log prior; none: the plain price"""
         self.X, self.y, self.k, self.columns, self.per, self.L = X, y, k, columns, per, L
-        self.prior = prior or (lambda p, columns, which: price(p, columns, per))
+        self.prior, self.equal = prior or (lambda p, columns, which: price(p, columns, per)), equal
+        self.read = None if equal else Reading(y, k)
         self.B, self.I, self.K, self.g = len(X), islands, wide, torch.Generator("cuda").manual_seed(seed)
         Q = self.B * islands * wide
         self.which, self.worked = torch.arange(self.B, device="cuda").repeat_interleave(islands * wide), 0
@@ -293,16 +367,30 @@ class Search:
         self.keep = [self.best(self.p, self.s, 64)]
 
     def score(self, p, chunk=65536):
-        size = (p > 0).sum(1)
-        order, out = size.argsort(), torch.full((len(p),), -1e9, device="cuda")              # short programs together: no steps past their end
-        lots = order.split(chunk * 64 // max(64, self.X.shape[1]))
-        for i, long in zip(lots, torch.stack([size[i[-1]] for i in lots]).tolist()):
-            q = p[i, :long]
-            v, fine = run(q, self.X, self.which[i], *([fused("place")] if len(i) >= 4096 else []))
-            e, _ = ranked(v, self.y[self.which[i]], self.k)
-            out[i] = torch.where(fine, e + self.prior(q, self.columns[self.which[i]], self.which[i]), -1e9)
-        self.worked += len(p) // self.B
+        """Programs of all problems, equally many of each, problem after problem"""
+        size = (p > 0).sum(1).view(self.B, -1)
+        M = size.shape[1]
+        order, out = size.argsort(1) + torch.arange(self.B, device="cuda")[:, None] * M, torch.full((len(p),), -1e9, device="cuda")      # short programs together: no steps past their end
+        lots = order.split(max(1, chunk * 64 // max(64, self.X.shape[1]) // self.B), 1)
+        for i, long in zip(lots, torch.stack([size.view(-1)[i[:, -1]].max() for i in lots]).tolist()):
+            i, m = i.flatten(), i.shape[1]
+            q, w = p[i, :long], self.which[i]
+            v, fine = run(q, self.X, w, *([fused()] if len(i) >= 4096 else []))
+            e = ranked(v, self.y[w], self.k)[0] if self.equal else self.read(v.view(self.B, m, -1)).flatten()
+            out[i] = torch.where(fine, e + self.prior(q, self.columns[w], w), -1e9)
+        self.worked += M
         return out
+
+    def more(self, X, y):
+        """The same search goes on with more labels: what it holds is judged again (and paid again), the best of before stay among the candidates"""
+        self.X, self.y = X, y
+        self.read = None if self.equal else Reading(y, self.k)
+        old = self.found(64)[0]                                                              # [B, 64, L] take the places of the worst
+        p, s = self.p.view(self.B, -1, self.L), self.s.view(self.B, -1)
+        b, low = torch.arange(self.B, device="cuda")[:, None], s.topk(64, 1, largest=False).indices
+        p[b, low] = old
+        self.s, self.keep = self.score(self.p), []
+        return self
 
     def best(self, p, s, n):
         """The n best of every problem, equal scores once"""
@@ -345,15 +433,26 @@ class Search:
         t = torch.where(first, s, -1e9).topk(n, 1)
         return p.gather(1, t.indices[..., None].expand(-1, -1, self.L)), t.values
 
-    def answer(self, Z, n=64):
-        """Z [B, m, MOST] new rows (their inputs, no labels) -> chances [B, m, k] averaged over the programs found, their values, programs, log weights"""
+    def answer(self, Z, n=64, others=None, apart=False):
+        """Z [B, m, MOST] new rows (their inputs, no labels) -> chances [B, m, k] averaged over the programs found, their values, programs, log weights. others [B, r, MOST]: rows known by their inputs, for the rank of a value"""
         p, s = self.found(n)
         q, which = p.flatten(0, 1), torch.arange(self.B, device="cuda").repeat_interleave(n)
-        both, fine = run(q, torch.cat([self.X, Z], 1), which)
-        m = self.X.shape[1]
-        ref = both[:, m:]
-        e, w = heard(scores(both[:, :m], ref), self.y[which], self.k)                        # by rank among many rows now, not among the few labelled
+        a, m = self.X.shape[1], Z.shape[1]
+        rows = [self.X, Z] + ([others] if others is not None else [])
+        both, fine = run(q, torch.cat(rows, 1), which)
+        ref = both[:, a:a + m] if others is None else torch.cat([both[:, :a], both[:, a + m:]], 1)
+        if self.equal:
+            e, w = heard(scores(both[:, :a], ref), self.y[which], self.k)                    # by rank among many rows now, not among the few labelled
+            P = foretold(scores(both[:, a:a + m], ref), w, self.k)
+        else:
+            t, new, e, P = scores(both[:, :a], ref), scores(both[:, a:a + m], ref), [], []
+            for b in range(self.B):
+                for i in torch.arange(b * n, (b + 1) * n, device="cuda").split(8 if a > 128 else 32):
+                    e_, P_ = whole(t[i], self.y[b], self.k, new[i])
+                    e.append(e_), P.append(P_)
+            e, P = torch.cat(e), torch.cat(P)
         e = torch.where(fine, e + self.prior(q, self.columns[which], which), -1e9).view(self.B, n)
-        P = foretold(scores(ref, ref), w, self.k).view(self.B, n, -1, self.k)
         l = torch.log_softmax(e, 1)
-        return torch.einsum("bn,bnmk->bmk", l.exp(), P), ref.view(self.B, n, -1), p, l
+        if apart:                                                                            # what every program foretells, [B, n, m, k], and its log weight
+            return P.view(self.B, n, m, self.k), l
+        return torch.einsum("bn,bnmk->bmk", l.exp(), P.view(self.B, n, m, self.k)), both[:, a:a + m].view(self.B, n, m), p, l
