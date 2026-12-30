@@ -136,6 +136,7 @@ class Reading:
         e[0] = 0
         q = torch.special.ndtri((cum[..., None, None] + carried[..., None] * e.T[None, None, :, None, :]).clamp(.25 / n, 1 - .25 / n)).sort(2).values      # [B, orders, k - 1, noises, shifts]
         t = torch.special.ndtri((torch.arange(n, device="cuda") + .5) / n)
+        self.borders = q                                                                     # [B, orders, k - 1, noises, shifts]
         c = torch.special.ndtr((q[:, :, None] * (1 + S[:, None] ** 2).sqrt() - t[None, None, :, None, None, None]) / S[:, None])      # [B, orders, n, k - 1, noises, shifts]
         c = torch.cat([torch.zeros_like(c[:, :, :, :1]), c, torch.ones_like(c[:, :, :, :1])], 3)
         l = ((c[:, :, :, 1:] - c[:, :, :, :-1]).clamp(min=0) * .99 + .01 / k).log()          # by class
@@ -286,7 +287,7 @@ def spans(p):
     st, sp, out, r, a = torch.zeros(Q, DEEP + 2, dtype=torch.long, device=p.device), torch.zeros(Q, dtype=torch.long, device=p.device), torch.zeros_like(p), torch.arange(Q, device=p.device), arity(p)
     for t in range(L):
         on = p[:, t] > 0
-        first = torch.where(a[:, t] == 0, t, st[r, (sp - a[:, t]).clamp(min=0)])
+        first = torch.where(a[:, t] == 0, t, st[r, (sp - a[:, t]).clamp(0, DEEP + 1)])
         out[:, t] = torch.where(on, first, t)
         at = (sp - a[:, t]).clamp(0, DEEP + 1)
         st[r, torch.where(on, at, DEEP + 1)] = first
@@ -331,7 +332,8 @@ def children(p, mates, columns, g):
     extra = torch.where((rand(Q) < .35)[:, None], one, two)
     around = spliced(p, at + 1, at, torch.nn.functional.pad(extra, (0, L - 2)), torch.zeros_like(a), (extra > 0).sum(1) - 1)
     out = torch.where((how < .2)[:, None], new, torch.where((how < .4)[:, None], cross, torch.where((how < .65)[:, None], point, torch.where((how < .75)[:, None], lift, around))))
-    return out
+    deep = ((1 - arity(out)) * (out > 0)).cumsum(1).amax(1) > DEEP                           # nested deeper than the stack of ``run``: the parent stays
+    return torch.where(deep[:, None], p, out)
 
 
 def text(p):

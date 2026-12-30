@@ -1986,3 +1986,17 @@ Places and the stored inner operation GIVEN, eight-label state, same rows bought
 **(W) holds at 256 labels:** the loss falls under .35 and more work helps; whatever finds laws with fewer tries has room. At 64 labels work is short in few formulas, in most the shorter wrong program wins: (P), under test. *What this is not:* nothing here is learned; the language (operations, constants, common range) is mine, and it contains the answers.
 
 **Does it pay to choose the rows? (`physics.py buy`, written before its first run.)** Until now no rule of buying beat chance (F128, round 54, F144), always where the hypotheses were smooth numbers in one family. Here they are rival laws. From 32 labels to 64, eight at a time with a new search after each lot: chance against the rows on which the programs held disagree with confidence. Same first rows, work, reading. *Rule:* choosing counts if it is better at 64 labels with the lower end over 0; then it goes, with a control that hears another problem's replies, to a fresh draw of the problems. If not, rows stay chance here too, and labels are no longer treated as something the investigator can choose well.
+
+*(P), outcome (`physics.py habit`, equal classes, volume I, 41 formulas, 3 million programs, practice, 09:21 UTC 2026-12-30):*
+
+| Loss | plain price | habit without experience | true laws of the other 40 (privileged) | the same laws, symbols exchanged | told the value |
+| --- | --- | --- | --- | --- | --- |
+| 32 labels | .663 | .668 | .608 | .693 | .262 |
+| 64 labels | .435 | .426 | .427 | .436 | .255 |
+
+- **At 64 labels (P) fails its rule:** true laws over the plain price +.008 [-.007, .023], over the sham +.010 [-.010, .029]. At 32 labels over the plain price +.054 [-.011, .119], over the sham +.084 [.011, .158]: the most a habit of single symbols could ever teach here is about .05, and only with few labels.
+- *Whole parts as the richer prior are not tried:* the formulas that share a part at all (six with the Lorentz factor) have together .7 of loss to give at 64 labels, .017 in the mean of 41. The bound settles it.
+
+*Choosing rows among rival laws, outcome (`physics.py buy`, unknown class sizes, volume I, 5.1 million programs an arm, 09:28 UTC):* 32 labels .635 for both; 48 labels chance .524, disagreement .453, **+.071 [.013, .128]**; 64 labels .424 and .404, +.020 [-.025, .064]. Belief in the true computation .286 to .443 at 48, .430 to .562 at 64. **The rule asked for 64 labels and is not met.** Seen beside it: at 48 the first interval over 0 that any choice of rows has had in this program, but not the registered place; it gets one more draw of the problems, with 48 and 64 both named, before anything is built on it.
+
+*A fault of mine, 09:17:52 UTC:* a trial program read past the end of a small table (programs nested deeper than the stack, now refused where they are made); the assertion on the shared card also ended two other runs of mine, the reversed crossed test and the answer to NESTED2 (52 minutes, none of its answers stored or read). Both start again from the same frozen settings. The registered lineage was not touched. New indexing code runs on the processor first from now on.
