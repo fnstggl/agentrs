@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "./review.py", line 82, in <module>
+    replay() if sys.argv[1]=='replay' else summary()
+    ^^^^^^^^
+  File "./review.py", line 21, in replay
+    require(stable(expected)==stable(r))
+  File "./panel.py", line 15, in require
+    raise ValueError('invalid transcript')
+ValueError: invalid transcript
