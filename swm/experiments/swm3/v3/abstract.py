@@ -5,7 +5,7 @@ whose operations never return: from these the mean and full covariance of operat
 One graph is chosen among the same 64 particles by agreement with the belief before any fit, or (``after the fit``, R000085/F134) by the agreement of what the graph says after its fresh readout was fitted on the labels really bought.
 2 x 2: with words or without, crossed with what is thought of an operation nobody has met: learned from the own past, from a past of 128 mixed kinds, or a smooth random field. The same rows (by chance) for every arm.
 Absent: the same with g (and the never-met f) from another world's kind: does the learned covariance harm?
-One graph is written down after 16 labels, fitted then and unchanged at 32 without the donor's rows (nested.send's path: episode.deploy); beside it the bundle and the belief. Worlds are the units."""
+Labels are counted with the 8 of the prefix (R000087/F136): 16, 24, 32 in all are 8, 16, 24 bought. One graph is written down at 16 in all, fitted then and unchanged at 24 and 32 without the donor's rows (nested.send's path: episode.deploy); beside it the bundle and the belief. Worlds are the units."""
 import math
 import sys
 import time
@@ -21,10 +21,11 @@ import ordinary as O
 import parts as PA
 import refined as F
 
-WORD, LOTS, STOPS = 1e6, (8, 8, 16), (8, 16, 32)
+WORD, LOTS, PREFIX = 1e6, (8, 8, 8), 8
+STOPS = (16, 24, 32)                                                                         # labels in all, prefix included; every number in this file is such a total
 A_, F_, O_ = "words, maker", "one from 16, after the fit", "one from 16"
-PAIRS = [(A_, F_, *q) for q in ((A_, O_), (A_, "one from 16, after a fit on the twin's replies"), (A_ + ", crossed", F_), (A_, "split 8 + 8"), (A_, "split 8 + 8, after the fit"), ("blind", O_), ("keep", O_), ("words, mixed maker", F_), ("no words, waves", "one"))] + [
-    (A_, "split 8 + 8", A_, O_), (A_, "split 8 + 8", "keep", O_), (A_, "bundle, no donor", A_, F_), (A_, "bundle, no donor", "keep", O_), ("true", "one", A_, F_)]
+PAIRS = [(A_, F_, *q) for q in ((A_, O_), (A_, "one from 16, after a fit on the twin's replies"), (A_ + ", crossed", F_), (A_, "split"), (A_, "split, after the fit"), ("blind", O_), ("keep", O_), ("words, mixed maker", F_), ("no words, waves", "one"))] + [
+    (A_, "split", A_, O_), (A_, "split", "keep", O_), (A_, "bundle, no donor", A_, F_), (A_, "bundle, no donor", "keep", O_), ("true", "one", A_, F_)]
 
 
 def turns(v, like, steps, g, inner=10):
@@ -136,7 +137,7 @@ def world(lib, kind, foreign, priors, S, seed, steps, say, only=()):
     say("     history", round(time.time() - t0), "s")
     for who, k in (("recurring", kind), ("absent", foreign)):
         W, H = CA.recipients(S, op, 2, "drawn", seed + (5 if who == "recurring" else 6), fresh=(kind.operations if who == "recurring" else k.operations, k.operations))
-        chance, b = torch.stack([torch.randperm(256, generator=torch.Generator().manual_seed(seed + i))[:STOPS[-1]] for i in range(S)]).cuda()[st], torch.arange(2 * S, device="cuda")[:, None]
+        chance, b = torch.stack([torch.randperm(256, generator=torch.Generator().manual_seed(seed + i))[:STOPS[-1] - PREFIX] for i in range(S)]).cuda()[st], torch.arange(2 * S, device="cuda")[:, None]
         view = CO.Shop(**W).view()
         loss = lambda lp: -lp.gather(2, H.y[..., None])[..., 0].clamp(min=math.log(1e-4)).mean(1)
 
@@ -152,37 +153,39 @@ def world(lib, kind, foreign, priors, S, seed, steps, say, only=()):
             s._view = view
             fit = lambda rows, y: host.fitted(host.open[b, rows], y[b, rows], donor_rows=512)
 
-            def fork(n, p):
-                if n == 0:
+            def fork(bought, p):
+                if bought == 0:
                     return
+                n = bought + PREFIX                                                          # the labels anybody has seen by now
+                assert s.rows.shape[1] == bought and len(set(s.rows[0].tolist())) == bought, "a label too many"
                 p.believe()
                 q, J = p.part(p.kinds, seed * 31 + n), s.rows
                 q.artifact(s)
                 kept["one", n], got[n] = q.both["one"], (*fields(q.both["one"]), q.said)
-                if rank and n <= 16:
-                    kept["after the fit", n] = after_fit(q, s, fit(J[:, :n], s._heard))
-                    got[n] += tuple(fields(kept["after the fit", n]))
-                    if n == 16 and not crossed:                                              # the same panel and belief, only the ranking fit hears the twin
-                        kept["after a fit on the twin's replies", 16] = after_fit(q, s, fit(J[:, :n], other))
+                if rank and n == 16:
+                    kept["after the fit", 16] = after_fit(q, s, fit(J, s._heard))
+                    got[n] += tuple(fields(kept["after the fit", 16]))
+                    if not crossed:                                                          # the same panel and belief, only the ranking fit hears the twin
+                        kept["after a fit on the twin's replies", 16] = after_fit(q, s, fit(J, other))
                 if sealed:
                     return
                 put = lambda what, g, rows, donor=False: L.__setitem__((who, arm, what, n), loss(E.deploy(g, fit(rows, true_), None, None, None, donor=donor)))
-                put("one", kept["one", n], J[:, :n])
-                put("one from 16", kept["one", min(n, 16)], J[:, :n])
-                put("bundle", q.both["bundle"], J[:, :n], True)
-                put("bundle, no donor", q.both["bundle"], J[:, :n])
+                put("one", kept["one", n], J)
+                put("one from 16", kept["one", 16], J)
+                put("bundle", q.both["bundle"], J, True)
+                put("bundle, no donor", q.both["bundle"], J)
                 L[who, arm, "belief", n] = loss(q.said)
                 for how in ("after the fit", "after a fit on the twin's replies"):
-                    if (how, min(n, 16)) in kept:
-                        put(f"one from 16, {how}", kept[how, min(n, 16)], J[:, :n])
-                if n > 8:                                                                    # 8 rows chose, the others fit; they never touched the panel
-                    put("split 8 + 8", kept["one", 8], J[:, 8:n])
-                    if ("after the fit", 8) in kept:
-                        put("split 8 + 8, after the fit", kept["after the fit", 8], J[:, 8:n])
+                    if (how, 16) in kept:
+                        put(f"one from 16, {how}", kept[how, 16], J)
+                if n > 16:                                                                   # diagnosis at 24 and 32: 8 bought rows chose, only the others fit; they never touched the panel
+                    put("split", kept["one", 16], J[:, 8:])
+                    if rank:
+                        put("split, after the fit", kept["after the fit", 16], J[:, 8:])
             memory = (M.V[st], M.n[st])
             policy = PA.Parts(lib, memory, steps, chance, kinds=kinds) if prior is None else (Made if isinstance(prior, MK.Maker) else Learned)(prior, memory, steps, chance, kinds)
             _, _, p = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(seed), fork, policy=policy)
-            fork(STOPS[-1], p)
+            fork(STOPS[-1] - PREFIX, p)
             return got
         for words, kinds in (("words", ((True, False), (False, False))), ("no words", ((False, False),))):
             for name, prior in priors.items():
@@ -202,11 +205,11 @@ def world(lib, kind, foreign, priors, S, seed, steps, say, only=()):
             p.begin(host, torch.Generator("cuda").manual_seed(seed))
             p.artifact(host)
             for n in STOPS:
-                f_ = host.fitted(host.open[b, chance[:, :n]], true_[b, chance[:, :n]], donor_rows=512)
+                f_ = host.fitted(host.open[b, chance[:, :n - PREFIX]], true_[b, chance[:, :n - PREFIX]], donor_rows=512)
                 L[who, "blind", "one from 16", n], L[who, "blind", "bundle", n], L[who, "blind", "belief", n] = loss(E.deploy(p.both["one"], f_, None, None, None, donor=False)), loss(E.deploy(p.both["bundle"], f_, None, None, None, donor=True)), loss(p.said)
         s = CO.Shop(**W)
         for n in STOPS:
-            fit = s.fitted(s.open[b, chance[:, :n]], s._true[b, chance[:, :n]], donor_rows=512)
+            fit = s.fitted(s.open[b, chance[:, :n - PREFIX]], s._true[b, chance[:, :n - PREFIX]], donor_rows=512)
             L[who, "true", "one from 16", n] = L[who, "true", "one", n] = loss(E.deploy(H.true, fit, None, None, None, donor=False))
             L[who, "keep", "one from 16", n] = L[who, "keep", "one", n] = loss(E.deploy(CO.Composed(H.true.inner, H.true.outer, H.true.place * 0 - 1, H.true.tables, H.true.slots), fit, None, None, None, donor=False))
         say("     problems,", who, round(time.time() - t0), "s")
@@ -247,7 +250,7 @@ if __name__ == "__main__":
             L = world(lib, kinds[k], kinds[k + 1], priors, S, seed + 1000 * (k + 1), int(kw.get("steps", 100)), say, tuple(a.replace("+", ", ").replace("_", " ") for a in kw.get("only", "").split(":") if a))
             done[k] = dict(L=L, note={q: note[q] for q in ("kept", "held_out", "seconds", "maker") if q in note})
             torch.save(done, file)
-        say("world", k, done[k]["note"], round(time.time() - t0), "s", "" if quiet else {arm: [round(float(done[k]["L"]["recurring", arm, "belief", n][0::2].mean()), 3) for n in STOPS] for arm in dict.fromkeys(q[1] for q in done[k]["L"] if ("recurring", q[1], "belief", 8) in done[k]["L"])} if kw.get("short") else {arm: [round(float(done[k]["L"]["recurring", arm, "belief", n][0::2].mean()), 3) for n in STOPS] for arm in ("words, maker", "words, own past", "words, mixed past", "words, smooth field", "words, waves", "no words, own past", "no words, waves")})
+        say("world", k, done[k]["note"], round(time.time() - t0), "s", "" if quiet else {arm: [round(float(done[k]["L"]["recurring", arm, "belief", n][0::2].mean()), 3) for n in STOPS] for arm in dict.fromkeys(q[1] for q in done[k]["L"] if ("recurring", q[1], "belief", 16) in done[k]["L"])} if kw.get("short") else {arm: [round(float(done[k]["L"]["recurring", arm, "belief", n][0::2].mean()), 3) for n in STOPS] for arm in ("words, maker", "words, own past", "words, mixed past", "words, smooth field", "words, waves", "no words, own past", "no words, waves")})
     U = {key: torch.stack([torch.stack([done[k]["L"][key][q::2].mean() for q in (0, 1)]) for k in range(a, b)]) for key in done[a]["L"]}       # [worlds, (word, never met)]
     for key in dict.fromkeys(k[:3] for k in U):
         say("   ", " / ".join(key).ljust(56), {n: [round(float(v), 3) for v in U[(*key, n)].mean(0)] for n in STOPS if (*key, n) in U})
@@ -255,13 +258,13 @@ if __name__ == "__main__":
     for who in ("recurring", "absent"):
         for q, twin in enumerate(("f a word", "f never met")):                               # which graph, at the same labels
             for x, wx, y, wy in PAIRS:
-                if (who, x, wx, 16) in U and (who, y, wy, 16) in U:
-                    over[f"{who}, {twin}: {x} / {wx} over {y} / {wy}"] = {n: evidence.pair(U[who, y, wy, n][:, q], U[who, x, wx, n][:, q], n_) for n in (16, 32) if (who, x, wx, n) in U and (who, y, wy, n) in U}
+                if (who, x, wx, 32) in U and (who, y, wy, 32) in U:
+                    over[f"{who}, {twin}: {x} / {wx} over {y} / {wy}"] = {n: evidence.pair(U[who, y, wy, n][:, q], U[who, x, wx, n][:, q], n_) for n in STOPS if (who, x, wx, n) in U and (who, y, wy, n) in U}
         for what in ("one", "one from 16", "one from 16, after the fit", "bundle", "belief"):
             for x, y in [("words, maker", r) for r in ("words, mixed maker", "words, own past", "words, mixed past", "words, smooth field", "words, waves", "no words, maker", "words, maker, crossed")] + [("no words, maker", "no words, own past"), ("no words, maker", "no words, waves"),
                                                                                                                                                                                 ("words, mixed maker", "words, waves")] + [("words, own past", r) for r in ("words, mixed past", "words, smooth field", "words, waves", "no words, own past", "words, own past, crossed")] + [("no words, own past", "no words, mixed past"), ("no words, own past", "no words, waves"), ("words, waves", "no words, waves"),
                                                                                                                                                          ("words, mixed past", "words, waves"), ("words, own past", "no words, waves")]:
-                if (who, x, what, 8) in U and (who, y, what, 8) in U:
+                if (who, x, what, 16) in U and (who, y, what, 16) in U:
                     for q, twin in enumerate(("f a word", "f never met")):
                         over[f"{who}, {twin}, {what}: {x} over {y}"] = {n: evidence.pair(U[who, y, what, n][:, q], U[who, x, what, n][:, q], n_) for n in STOPS if (who, x, what, n) in U and (who, y, what, n) in U}
     for k, v in over.items():
