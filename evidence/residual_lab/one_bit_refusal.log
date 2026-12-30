@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "interlock/child.py", line 24, in <module>
+    print(json.dumps({k:fresh(raw,data,goals) for k,raw in artifacts.items()}))
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "interlock/child.py", line 12, in fresh
+    check(vm.dump()==raw and len(vm.ops)<=32 and len(vm.initial)<=1)
+  File "lab/graph.py", line 10, in check
+    raise ValueError('invalid program or data')
+ValueError: invalid program or data
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "residual_lab/check_witness.py", line 46, in <module>
+    if __name__=='__main__':print(json.dumps(verify(),indent=1))
+                                             ^^^^^^^^
+  File "residual_lab/check_witness.py", line 39, in verify
+    ans=json.loads(subprocess.check_output([sys.executable,'-I','-B','-S','interlock/child.py'],input=job,text=True))['chosen']
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['python', '-I', '-B', '-S', 'interlock/child.py']' returned non-zero exit status 1.
