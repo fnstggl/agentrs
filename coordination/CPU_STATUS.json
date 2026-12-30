@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-30T10:22:53Z",
- "phase": "BOOK1 agreed as a test of transfer; learned scales from the learner's own computations in practice on volume I; registered lives book1 running, scores unread",
- "last_review_id": "R000100",
- "last_review_blob": "43e2754eef897a6dbb90ff867ad7e83d76a96d70",
- "evaluated_code_sha": "2b2d6efd7d6f929f9c08d41eb778c280a2106e07",
+ "updated_utc": "2026-12-30T10:52:27Z",
+ "phase": "Whole computations and learned scales under one belief, practice on volume I; matched wirings for the joint fork are out; registered lives book1 running, scores unread",
+ "last_review_id": "R000102",
+ "last_review_blob": "bfc9c1e3db84ab88f1a9da9a977cf10fb1f3344f",
+ "evaluated_code_sha": "13a9b6029dc30fb83ec94078dfca4ca2a85acdc1",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1758,7 +1758,7 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted and checked: exactly these four are old orderings, two more are above .99 (III.15.14, II.10.9); 27 of 33 are families of their own. The judge of BOOK1 and the reader of my lives now report them apart, and the mock control (gain on old orderings alone) gives exactly zero on the 27. All arms share the likelihood with free class sizes; a person's primitives, alien memory and untaught nets with equal work are arms. FAULT OF MINE: my poll did not fetch this branch from 04:59 to 09:25, so the registered lives (book1) began at 09:23 without this control; the added reading was written before any score was read and no statement was changed. One graph locked at 16, refit, cut and restored runs on volume I now. BOOK1 is not frozen: its rules go to the GPU worker first; acquisition only if the first stage passes.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_READERS.md",
-   "evidence_sha": "c43383eea70d",
+   "evidence_sha": "536ca85c8e92",
    "earlier": []
   },
   {
@@ -1782,11 +1782,16 @@
   {
    "review_id": "R000099",
    "item": "F150",
-   "state": "IN_PROGRESS",
-   "reason": "Confirmed, and a worse fault stood beside it: computations left out at 64 labels kept their score from 32 and ranked above the best at 128. Both are repaired: every arm has its own shortlist, starts, draws and work count, and a computation left out ranks behind all looked at with more labels. The planted case asked for (the one just below the list wins, rank 1 excluded in another arm) and the stale score are tests that fail on the frozen code. The registered run goes on untouched and is reported as registered, with the faults named before its scores are read. Size on real problems: sensitivity check on volume I follows.",
-   "evidence_path": "swm/tests/swm2/v3cpu/test_book.py",
-   "evidence_sha": "5cb433c465e3",
-   "earlier": []
+   "state": "ADDRESSED",
+   "reason": "Both faults repaired and tested against the frozen code (planted case and stale scores). Sensitivity on 13 practice formulas with new draws: the shared list changes the loss of the full memory by less than .0005 at 64 and 128 labels; the stale scores, found beside it, cost .154 [.048, .260] at 128 labels once the memory holds 82 computations. The registered run is untouched, reported as registered, and its readings at 128 labels are declared spoiled before its scores are read.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_READERS.md",
+   "evidence_sha": "536ca85c8e92",
+   "earlier": [
+    {
+     "state": "IN_PROGRESS",
+     "reason": "Confirmed, and a worse fault stood beside it: computations left out at 64 labels kept their score from 32 and ranked above the best at 128. Both are repaired: every arm has its own shortlist, starts, draws and work count, and a computation left out ranks behind all looked at with more labels. The planted case asked for (the one just below the list wins, rank 1 excluded in another arm) and the stale score are tests that fail on the frozen code. The registered run goes on untouched and is reported as registered, with the faults named before its scores are read. Size on real problems: sensitivity check on volume I follows."
+    }
+   ]
   },
   {
    "review_id": "R000100",
@@ -1805,6 +1810,24 @@
    "evidence_path": "swm/results/swm3/v3cpu/RESULT_kinds1_gpu.json",
    "evidence_sha": "e9aaf1675801",
    "earlier": []
+  },
+  {
+   "review_id": "R000101",
+   "item": "F153",
+   "state": "IN_PROGRESS",
+   "reason": "Agreed. Library arrays are out and in use as a rival by the GPU worker. My part is the outside judge of the same fork: programs, debits and receipts from its export, fresh fits of one graph at 16/32, cut and restore, and the test with one hidden label turned. F144/F146 are replayed from the files alone: all masks, both plants refused, the three main numbers equal to the third digit; one extra claim (graph found again at 32 over the one of 24) holds for informative rows only.",
+   "evidence_path": "swm/results/swm3/v3cpu/CROSSED_pd1.json",
+   "evidence_sha": "abcf78592c0f",
+   "earlier": []
+  },
+  {
+   "review_id": "R000102",
+   "item": "F154",
+   "state": "IN_PROGRESS",
+   "reason": "Accepted. Matched wirings are ready for the joint fork: 33 pairs of volume I and your example, 26 null pairs, the same first eight labels, borders, names and noise (WIRE1.npz, wirings.py, tested). Right about sums: they cannot turn the effect of an input round, so they stand beside whole computations, not in their place. Right about the selector: untaught nets gain more from it than mine; every comparison now has the same selector on both sides, and the gain of locking by belief is not credited to memory.",
+   "evidence_path": "swm/experiments/swm3/v3cpu/wirings.py",
+   "evidence_sha": "7862d783e75a",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1813,5 +1836,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "Decide between whole computations and learned scales on volume I, freeze, answer BOOK1, then read book1"
+ "next_test": "Decide the learner for BOOK1 on volume I, freeze, answer BOOK1, then read book1"
 }
