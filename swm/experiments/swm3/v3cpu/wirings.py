@@ -112,20 +112,24 @@ def keys(pub, out):
     print(len(rows), "sides,", len({q["print"] for q in rows}), "different prints")
 
 
-FIELDS = ("first", "paid", "graph", "bill", "read")
+FIELDS = ("first", "tape", "seen", "graph", "proposals", "bill", "read")
 
 
 def check(pub, key, export):
-    """An export of the fork holds ``key`` and ``print`` [118 sides] and for EVERY arm: ``first:NAME`` [sides, rows, k] forecasts after the first eight labels, ``paid:NAME`` [sides, labels] rows opened, in order, ``graph:NAME`` [sides] the locked graph as text,
-    ``bill:NAME`` [sides, ..] what was looked at, rejects included, ``read:NAME`` [sides, 2, rows, k] forecasts of the locked graph fitted on 16 and on 32 labels. Arms that fork from one state are named STATE/ARM: same first forecasts, same rows. -> list of what is wrong"""
+    """An export of the fork holds ``key`` and ``print`` [118 sides] and for EVERY arm: ``first:NAME`` [sides, 512, k] forecasts of all questions after the first eight labels, ``tape:NAME`` [sides, 32] the rows whose labels were used, in order (the locked graph is fitted on the
+    first 16 and on all 32 of them), ``seen:NAME`` [sides] how many of them were open when the graph was locked, ``graph:NAME`` [sides] that graph as text, ``proposals:NAME`` [sides] what was still held beside it, as text, ``bill:NAME`` [sides, 2] candidates looked at (rejects
+    included) and rejected, ``read:NAME`` [sides, 2, 512, k] forecasts of the graph fitted on 16 and on 32. Arms that fork from one state are named STATE/ARM: same first forecasts, same tape. An arm that saw no more than eight labels has to be the same for twins.
+    -> list of what is wrong"""
     Z, K, E, bad = np.load(pub, allow_pickle=False), {q["key"]: q for q in json.load(open(key))["sides"]}, dict(np.load(export, allow_pickle=False)), []
     if "key" not in E or "print" not in E or len(E["key"]) != len(E["print"]):
         return ["key or print missing"]
     have = [str(q) for q in E["key"]]
     if len(set(have)) != len(have) or set(have) != set(K):
-        bad.append(f"sides: {len(set(have) & set(K))} of {len(K)}, {len(have) - len(set(have))} twice, {len(set(have) - set(K))} unknown")
-    bad += [f"{q}: other inputs or labels" for q, p in zip(have, E["print"]) if q in K and str(p) != print_of(Z, K[q]["pair"], K[q]["side"])]
-    at = {(K[q]["pair"], K[q]["side"]): j for j, q in enumerate(have) if q in K}
+        return [f"sides: {len(set(have) & set(K))} of {len(K)}, {len(have) - len(set(have))} twice, {len(set(have) - set(K))} unknown"]
+    bad += [f"{q}: other inputs or labels" for q, p in zip(have, E["print"]) if str(p) != print_of(Z, K[q]["pair"], K[q]["side"])]
+    at = {(K[q]["pair"], K[q]["side"]): j for j, q in enumerate(have)}
+    one, two = (np.array([at[i, t] for i in range(len(Z["names"]))]) for t in (0, 1))
+    k = np.array([Z["k"][K[q]["pair"]] for q in have]).astype(int)
     arms = list(dict.fromkeys(q.split(":", 1)[1] for q in E if q.split(":", 1)[0] in FIELDS and ":" in q))
     if not arms:
         bad.append("no arm")
@@ -135,22 +139,29 @@ def check(pub, key, export):
         if gone:
             bad.append(f"{a}: missing or of another length: {', '.join(gone)}")
             continue
-        first, paid, read = E[f"first:{a}"].astype(float), E[f"paid:{a}"], E[f"read:{a}"].astype(float)
-        if any(p.ndim != m or not np.isfinite(p).all() or (p < 0).any() or np.abs(p.sum(-1) - 1).max() > 2e-3 for p, m in ((first, 3), (read, 4))) or read.shape[1] != 2:
-            bad.append(f"{a}: not probabilities of the classes")
+        first, tape, seen, graph, held, bill, read = (E[f"{f}:{a}"] for f in FIELDS)
+        c = first.shape[-1]
+        if first.shape != (len(have), ASK, c) or read.shape != (len(have), 2, ASK, c) or any(not np.isfinite(p).all() or (p < 0).any() or np.abs(p.astype(float).sum(-1) - 1).max() > 2e-3 for p in (first, read)) or any(read[i, :, :, m:].any() for i, m in enumerate(k)):
+            bad.append(f"{a}: not probabilities of the classes for all {ASK} questions")
             continue
-        far = [i for i in range(len(Z["names"])) if (i, 0) in at and (i, 1) in at and np.abs(first[at[i, 0]] - first[at[i, 1]]).max() > 1e-6]
+        far = np.abs(first[one].astype(float) - first[two]).max((1, 2)) > 1e-6
+        if far.any():
+            bad.append(f"{a}: twins told apart after the first eight labels in {far.sum()} pairs")
+        if tape.shape[1] != READ[-1] or any(len(set(r.tolist())) != len(r) or set(r[:FIRST].tolist()) != set(range(FIRST)) or r.min() < 0 or r.max() >= POOL for r in tape):
+            bad.append(f"{a}: not {READ[-1]} rows, a row used twice, or not the common first eight")
+        if not set(np.unique(seen).tolist()) <= set(READ):
+            bad.append(f"{a}: locked after another number of labels than {READ}")
+        if any(not str(g).strip() for v in (graph, held) for g in v):
+            bad.append(f"{a}: a graph or the proposals are empty")
+        if bill.shape != (len(have), 2) or not np.isfinite(bill.astype(float)).all() or (bill[:, 0] <= 0).any() or (bill[:, 1] < 0).any() or (bill[:, 1] >= bill[:, 0]).any():
+            bad.append(f"{a}: a bill is empty or without its rejects")
+        w = (seen[one] <= FIRST) & (seen[two] <= FIRST)                                      # nothing was seen by which twins differ: graph, proposals and work must not either
+        far = [i for i in np.flatnonzero(w) if str(graph[one[i]]) != str(graph[two[i]]) or str(held[one[i]]) != str(held[two[i]]) or not np.array_equal(bill[one[i]], bill[two[i]])]
         if far:
-            bad.append(f"{a}: twins told apart after the first eight labels in {len(far)} pairs")
-        if paid.shape[1] != LOCK or any(len(set(r.tolist())) != len(r) or set(r[:FIRST].tolist()) != set(range(FIRST)) or r.min() < 0 or r.max() >= POOL for r in paid):
-            bad.append(f"{a}: not {LOCK} rows, a row paid twice, or not the common first eight")
-        if any(not str(g).strip() for g in E[f"graph:{a}"]):
-            bad.append(f"{a}: a graph is empty")
-        if not np.isfinite(E[f"bill:{a}"].astype(float)).all() or (E[f"bill:{a}"].reshape(len(have), -1).astype(float).sum(1) <= 0).any():
-            bad.append(f"{a}: a bill is empty")
+            bad.append(f"{a}: locked on eight labels, yet other graphs, proposals or work for twins in {len(far)} pairs")
         if "/" in a:
-            b, f, p = state.setdefault(a.split("/")[0], (a, first, paid))
-            if f.shape != first.shape or np.abs(f - first).max() > 1e-6 or not np.array_equal(p, paid):
+            b, f, p = state.setdefault(a.split("/")[0], (a, first, tape))
+            if f.shape != first.shape or np.abs(f.astype(float) - first).max() > 1e-6 or not np.array_equal(p, tape):
                 bad.append(f"{a}: other first forecasts or other rows than {b}")
     return bad
 
@@ -183,46 +194,79 @@ def fixed(X, y, k, m, asked):
     return D[b], torch.tensor((said(D[b], asked.astype(np.float64)) - mean[b]) / std[b], dtype=torch.float32), T[b]
 
 
-FORK = {"empty": dict(held=False, anew=True, swaps=True), "carried": dict(held=True, anew=True, swaps=True), "carried, nothing put forward anew": dict(held=True, anew=False, swaps=True)}
+FORK = {"empty, no exchanges": dict(held=False, anew=True, swaps=False), "empty": dict(held=False, anew=True, swaps=True), "carried": dict(held=True, anew=True, swaps=True), "carried, nothing put forward anew": dict(held=True, anew=False, swaps=True)}
+REPLAY, SWAP, CUT, SHAM, BACK = "same eight labels, more search", "carried, labels 9 to 16 of the twin", "carried, two wires exchanged", "carried, written in another order", "carried, restored"
+
+
+def turned(e):
+    """The same expression written down in another order"""
+    return tuple((b, turned(q), w) for b, q, w in e[0]), tuple(reversed(e[1]))
 
 
 def side(Z, i, t, L, first):
-    """One side, all arms -> {arm: (graph as text, looked at, forecasts read with 8, 16, 32, number at the questions)}. ``first``: what was found on the common eight labels, filled once a pair"""
-    import torch
+    """One side, all arms -> {arm: dict(graph, proposals (texts), seen: labels open when it was locked, looked: candidates looked at, held: of them kept, read: forecasts fitted on 8, 16, 32, number: at the questions)}. ``first``: found on the common eight labels, filled once a pair.
+    The number of further candidates (``cap``) is what the common search on eight labels looked at: known before a ninth label is (review R000106); only the ordinary restart ends by itself"""
     from swm2.v3cpu import chains as CH, readers as RE
     d, k, y, out = int(Z["d"][i]), int(Z["k"][i]), Z["y"][i, t].astype(int), {}
     X, Q = Z["X"][i, :, :d].astype(np.float32), Z["Z"][i, :, :d].astype(np.float32)
     U, A = (X - X.mean(0)) / X.std(0), (Q - X.mean(0)) / X.std(0)
 
-    def note(name, M, H, tried):
+    def note(name, M, H, seen, looked):
         h = M.lock(H, U[POOL // 2:])
-        out[name] = json.dumps(CH.listed(h[1])), tried, M.reading(h, U[:32], y, A, READ), M.number(h, A).numpy()
+        out[name] = dict(graph=json.dumps(CH.listed(h[1])), proposals=json.dumps([[round(v, 4), CH.listed(e)] for v, (_, e) in H]), seen=seen, looked=looked, held=len(H), read=M.reading(h, U[:32], y, A, READ), number=M.number(h, A).numpy())
+        return h
     for q, G in L.items():
-        M = CH.Speaker([G], U[:FIRST], y[:FIRST], k, seed=i)
+        at = lambda n: CH.Speaker([G], U[:n], y[:n], k, seed=i)
+        M = at(FIRST)
         if q not in first:
             H = M.search()
             w, P = M.forecasts(H, A)
             first[q] = H, M.by[0].tried, np.einsum("h,hrk->rk", w, P)
-        H8, n8 = first[q][:2]
+        H8, cap = first[q][:2]
         held = [e for _, (_, e) in H8[:12]]
-        note(f"{q}/locked at 8", M, H8, n8)
-        N = CH.Speaker([G], U[:LOCK], y[:LOCK], k, seed=i)
+        note(f"{q}/locked at 8", M, H8, FIRST, cap)
+        N = at(LOCK)
         H = N.search()
-        work = N.by[0].tried
-        note(f"{q}/restart", N, H, n8 + work)
-        if q == "own":                                                                       # the same number of further expressions in every arm
-            C = CH.Chains(G, U[:FIRST], y[:FIRST], k, seed=i)
-            H = [(v, (0, e)) for v, e in C.search(held, swaps=True, work=work)[:24]]
-            note("own/same eight labels, more search", M, H, n8 + C.tried)
-            for a, f in FORK.items():
-                C = CH.Chains(G, U[:LOCK], y[:LOCK], k, seed=i)
-                H = [(v, (0, e)) for v, e in C.search(held if f["held"] else (), anew=f["anew"], swaps=f["swaps"], work=work)[:24]]
-                note(f"own/{a}", N, H, n8 + C.tried)
+        note(f"{q}/restart", N, H, LOCK, cap + N.by[0].tried)
+        if q != "own":
+            continue
+
+        def go(n, f):
+            C = CH.Chains(G, U[:n], y[:n], k, seed=i)
+            H = [(v, (0, e)) for v, e in C.search(held if f["held"] else (), anew=f["anew"], swaps=f["swaps"], work=cap)[:24]]
+            return H, cap + C.tried
+        H, w = go(FIRST, FORK["carried"])
+        note(f"{q}/{REPLAY}", M, H, FIRST, w)
+        for a, f in FORK.items():
+            H, w = go(LOCK, f)
+            note(f"{q}/{a}", N, H, LOCK, w)
+        F = at(READ[-1])
+        note(f"{q}/restart on 32", F, F.search(), READ[-1], cap + F.by[0].tried)
+        g, base = CH.unlisted(json.loads(out[f"{q}/carried"]["graph"])), out[f"{q}/carried"]
+        p, c = CH.pattern(g)
+        T = N.number((0, g), U[POOL // 2:]).numpy()
+        two = [CH.placed(p, [c[b] if x == a else c[a] if x == b else c[x] for x in range(len(c))]) for a in range(len(c)) for b in range(a)]
+        like = lambda e: abs((z(N.number((0, e), U[POOL // 2:]).numpy()) * z(T)).mean())
+        worst = min(two, key=like, default=g)
+        if like(worst) > .95:                                                                # exchanging two of its own columns says the same: one goes to a column it does not use
+            worst = min(N.by[0].exchanged(g)[0], key=like)
+        for name, e in ((CUT, worst), (SHAM, turned(g)), (BACK, g)):
+            out[f"{q}/{name}"] = base | dict(graph=json.dumps(CH.listed(e)), read=N.reading((0, e), U[:32], y, A, READ), number=N.number((0, e), A).numpy())
     if d >= 4:
         for m, a in ((FIRST, "locked at 8"), (LOCK, "restart")):
             g, v, T = fixed(X, y, k, m, Q)
-            out[f"fixed pairs/{a}"] = " ".join(map(str, g)), len(dictionary(d)), np.stack([RE.Heard(y[:n], k).tell(T[:n], v)[0].numpy() for n in READ]), v.numpy()
+            out[f"fixed pairs/{a}"] = dict(graph=" ".join(map(str, g)), proposals="all of the list", seen=m, looked=len(dictionary(d)), held=1, read=np.stack([RE.Heard(y[:n], k).tell(T[:n], v)[0].numpy() for n in READ]), number=v.numpy())
     return out
+
+
+def swapped(Z, i, t, G, twin):
+    """The graph the twin locked, on this side's labels: rows and the first eight labels are the same, so this is the fork with labels 9 to 16 exchanged"""
+    from swm2.v3cpu import chains as CH
+    d, k, y = int(Z["d"][i]), int(Z["k"][i]), Z["y"][i, t].astype(int)
+    X, Q = Z["X"][i, :, :d].astype(np.float32), Z["Z"][i, :, :d].astype(np.float32)
+    U, A = (X - X.mean(0)) / X.std(0), (Q - X.mean(0)) / X.std(0)
+    N, h = CH.Speaker([G], U[:LOCK], y[:LOCK], k, seed=i), (0, CH.unlisted(json.loads(twin["graph"])))
+    return twin | dict(read=N.reading(h, U[:32], y, A, READ), number=N.number(h, A).numpy())
 
 
 def run(pub, folder, out, part=0, parts=1):
@@ -240,9 +284,17 @@ def run(pub, folder, out, part=0, parts=1):
         j, first = fold.get(str(Z["family"][i]), 0), {}
         L = {"own": G["own", j], "alien": G["alien", j], "person": CH.person(), "untaught": CH.Grammar(*CH.start(seed=30 + j))}
         R = [side(Z, i, t, L, first) for t in ((0,) if Z["null"][i] else (0, 1))]            # the sides of a null pair are the same problem to the bit
-        torch.save((R * 2 if Z["null"][i] else R, {q: v[1:] for q, v in first.items()}), f + ".part")
+        R = R * 2 if Z["null"][i] else R
+        for t, v in enumerate([swapped(Z, i, t, L["own"], R[1 - t]["own/carried"]) for t in (0, 1)]):
+            R[t] = R[t] | {f"own/{SWAP}": v}
+        torch.save((R, {q: v[1:] for q, v in first.items()}), f + ".part")
         os.replace(f + ".part", f)
         print(i, Z["names"][i], flush=True)
+
+
+def nothing(k):
+    """Where the fixed list is empty (under four columns)"""
+    return dict(graph="none", proposals="none", seen=LOCK, looked=1, held=0, read=np.full((3, ASK, k), 1 / k), number=None)
 
 
 def join(pub, key, out, export):
@@ -252,17 +304,17 @@ def join(pub, key, out, export):
     n, E = len(K), {"key": np.array([q["key"] for q in K]), "print": np.array([print_of(Z, q["pair"], q["side"]) for q in K])}
     for s, q in enumerate(K):
         R, first = torch.load(os.path.join(out, f"{q['pair']}.pt"), weights_only=False)
-        k = int(Z["k"][q["pair"]])
-        flat = np.full((ASK, k), 1 / k)
-        for a in dict.fromkeys([*R[q["side"]], "fixed pairs/locked at 8", "fixed pairs/restart"]):
-            g, bill, P, _ = R[q["side"]].get(a, ("none", 1, np.stack([flat] * 3), None))     # under four columns the fixed list is empty
-            for name, shape, kind in (("first", (n, ASK, 5), np.float32), ("paid", (n, LOCK), np.int16), ("bill", (n, 1), np.float64), ("read", (n, 2, ASK, 5), np.float32)):
+        R, k = R[q["side"]], int(Z["k"][q["pair"]])
+        for a in dict.fromkeys([*R, "fixed pairs/locked at 8", "fixed pairs/restart"]):
+            r = R.get(a) or nothing(k)
+            for name, shape, kind in (("first", (n, ASK, 5), np.float32), ("tape", (n, READ[-1]), np.int16), ("seen", n, np.int16), ("bill", (n, 2), np.float64), ("read", (n, 2, ASK, 5), np.float32)):
                 E.setdefault(f"{name}:{a}", np.zeros(shape, kind))
-            E.setdefault(f"graph:{a}", [""] * n)[s] = g
-            E[f"paid:{a}"][s], E[f"bill:{a}"][s] = np.arange(LOCK), bill
-            E[f"read:{a}"][s, :, :, :k] = P[1:]
+            for name in ("graph", "proposals"):
+                E.setdefault(f"{name}:{a}", [""] * n)[s] = r[name]
+            E[f"tape:{a}"][s], E[f"seen:{a}"][s], E[f"bill:{a}"][s] = np.arange(READ[-1]), r["seen"], (r["looked"], r["looked"] - max(r["held"], 1))
+            E[f"read:{a}"][s, :, :, :k] = r["read"][1:]
             w = a.split("/")[0]
-            E[f"first:{a}"][s, :, :k] = first[w][1] if w in first else R[q["side"]].get("fixed pairs/locked at 8", (0, 0, [flat]))[2][0]
+            E[f"first:{a}"][s, :, :k] = first[w][1] if w in first else (R.get("fixed pairs/locked at 8") or nothing(k))["read"][0]
     np.savez_compressed(export, **{q: np.array(v) if isinstance(v, list) else v for q, v in E.items()})
     print(check(pub, key, export) or "complete")
 
@@ -278,7 +330,8 @@ def read(pub, out):
         for t in (0, 1):
             yq, T = Z["yq"][i, t].astype(int), Z["valueq"][i].astype(float)
             for a in dict.fromkeys([*R[t], "fixed pairs/locked at 8", "fixed pairs/restart"]):
-                _, w, P, v = R[t].get(a, ("", 0, np.full((3, ASK, k), 1 / k), None))
+                r = R[t].get(a) or nothing(k)
+                w, P, v = r["looked"], r["read"], r["number"]
                 L.setdefault(a, np.full((n, 2, 3), np.nan))[i, t] = -np.log(np.maximum(P[:, np.arange(ASK), yq], 1e-4)).mean(1)
                 near.setdefault(a, np.full((n, 2), np.nan))[i, t] = np.nan if v is None else abs((z(v) * z(T[t])).mean()) > abs((z(v) * z(T[1 - t])).mean())
                 work.setdefault(a, np.full((n, 2), np.nan))[i, t] = w
@@ -291,8 +344,10 @@ def read(pub, out):
             o["nearer to its own wiring than to the twin's"] = {a: round(float(np.nanmean(v[w])), 3) for a, v in near.items()}
         over = lambda a, b: say(M[b] - M[a], w)
         o["differences, read with 16 and 32"] = {f"{a} over {b}": over(a, b) for a, b in [
-            ("own/carried", "own/same eight labels, more search"), ("own/restart", "own/locked at 8"),                                                        # eight more labels
-            ("own/carried", "own/empty"), ("own/carried", "own/carried, nothing put forward anew"), ("own/empty", "own/restart"), ("own/carried", "own/restart"),      # what was held | what is put forward anew | the exchanges | all together
+            ("own/carried", f"own/{REPLAY}"), ("own/restart", "own/locked at 8"),            # eight more labels, at equal work | as a learner would use them
+            ("own/carried", f"own/{SWAP}"), ("own/carried", f"own/{CUT}"), ("own/carried", f"own/{SHAM}"), ("own/carried", f"own/{BACK}"),
+            ("own/carried", "own/empty"), ("own/carried", "own/carried, nothing put forward anew"), ("own/empty", "own/empty, no exchanges"), ("own/carried", "own/restart"),      # what was held | what is put forward anew | the exchanges | all together
+            ("own/restart on 32", "own/restart"), (f"own/{REPLAY}", "own/locked at 8"),
             *[(f"own/{q}", f"{r}/restart") for q in ("restart", "carried") for r in ("alien", "person", "untaught", "fixed pairs")]]}
     print(json.dumps(res, indent=1))
 

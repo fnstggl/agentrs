@@ -33,3 +33,14 @@ The reviewer found three faults, all confirmed in my code: (1) the fixed rival r
 **Falsifiers.** New labels: lower bound (families, one graph, read with 16) at or below zero on pairs wired otherwise. Retention: if carried and empty are alike, no explanation by what was held is kept, in either direction, and the simpler ordinary restart stays. Null pairs: no arm may lose more than .02 by its extra work.
 
 **Expectation now.** New labels +.10 to +.20. Carried against empty: within .02, interval across zero (at equal moves a beam of twelve is found again in seconds). Then the plain restart stays my learner.
+
+## Changed again 14:09 UTC 2026-12-30 after review R000106, still before the run
+
+The reviewer found that the arm without new labels got its *amount of work* from the search with sixteen labels, so later labels could reach it. Confirmed. Now:
+
+- **The cap is known before a ninth label is:** as many further candidates as the common search on the first eight labels looked at. The ordinary restart, which ends by itself, stays beside the capped arms and is not used for the claim about new labels. New arm: "empty, no exchanges" at the cap.
+- **Test:** with labels 9 to 512 of a side shuffled, everything locked on eight labels (graph, proposals, work, number) stays the same to the bit; the capped arms look at the same count.
+- **Further arms:** *labels 9 to 16 of the twin* (rows and first eight labels are the same, so the twin's locked graph, fitted on this side's labels, is exactly the fork with the new labels exchanged); *two wires exchanged* (the exchange that changes the number most; if none does, one wire to an unused column); *written in another order* (sham); *restored* from its text; ordinary restart on all 32.
+- **Tape:** every arm says which 32 rows it used and how many were open when it locked. The checker asks for forecasts of all 512 questions and refuses an arm that locked on eight labels and yet differs between twins.
+
+**Falsifiers in numbers** (families, one graph, read with 16 *and* with 32, wired otherwise): carried over "same eight labels", over the twin's labels, over the exchanged wires: lower bounds above zero; sham within .002; restored to the bit; null pairs: carried not worse than "same eight labels" by more than .02 on average. Any of these missed: no claim that new labels change the graph for the better.

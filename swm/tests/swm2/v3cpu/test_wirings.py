@@ -45,23 +45,50 @@ def test_the_second_file_is_the_first_one_shuffled_alike_for_both_twins():
 def test_an_export_of_another_task_or_with_anything_missing_is_refused(tmp_path):
     F = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu")
     pub, key, f = os.path.join(F, "WIRE2.npz"), os.path.join(F, "WIRE2_keys.json"), str(tmp_path / "e.npz")
-    K = WI.json.load(open(key))["sides"]
-    first, paid, bill, graph, read = np.full((118, 4, 3), 1 / 3), np.tile(np.arange(16), (118, 1)), np.ones((118, 2)), np.array(["x1"] * 118), np.full((118, 2, 4, 3), 1 / 3)
+    K, k = WI.json.load(open(key))["sides"], np.load(pub)["k"].astype(int)
+    flat = np.stack([np.tile(np.r_[np.full(k[q["pair"]], 1 / k[q["pair"]]), np.zeros(5 - k[q["pair"]])], (512, 1)) for q in K]).astype(np.float32)
+    arm = dict(first=flat, tape=np.tile(np.arange(32), (118, 1)), seen=np.full(118, 16), graph=np.array(["x1"] * 118), proposals=np.array(["x2"] * 118), bill=np.tile([5, 4], (118, 1)), read=np.stack([flat, flat], 1))
     sides = {"key": np.array([q["key"] for q in K]), "print": np.array([q["print"] for q in K])}
-    good = sides | {f"{n}:s/{a}": v for a in "ab" for n, v in dict(first=first, paid=paid, bill=bill, graph=graph, read=read).items()}
+    good = sides | {f"{n}:s/{a}": v for a in "ab" for n, v in arm.items()}
     said = lambda q=good, **w: (np.savez(f, **(q | w)), WI.check(pub, key, f))[1]
+
+    def changed(name, *at, to):
+        v = arm[name].copy()
+        v[at] = to
+        return {f"{name}:s/b": v}
     assert said() == []
-    assert said(sides) == ["no arm"] and said({"first:a": first}) == ["key or print missing"]
+    assert said(sides) == ["no arm"] and said({"first:a": flat}) == ["key or print missing"]
     for n in WI.FIELDS:                                                                      # every single field of an arm is asked for
         assert any("missing" in q for q in said({a: v for a, v in good.items() if a != f"{n}:s/b"})), n
     assert said(key=good["key"][:-1]) and said(key=np.r_[good["key"][:-1], good["key"][:1]])
     other = good["print"].copy()
     other[5] = other[7]
-    apart, twice, shifted, free, blank = first.copy(), paid.copy(), paid.copy(), bill.copy(), np.array(["x1"] * 117 + [" "])
-    apart[3, 0], twice[9, 12], shifted[:, 15], free[4] = (.5, .25, .25), 3, 40, 0
-    assert len(said(print=other)) == 1 and len(said(**{"paid:s/b": shifted})) == 1           # other rows than its sister arm
-    assert len(said(**{"first:s/b": apart})) == 2 and len(said(**{"paid:s/b": twice})) == 2 and len(said(**{"bill:s/b": free})) == 1 and len(said(**{"graph:s/b": blank})) == 1
-    assert len(said(**{"read:s/b": read * .5})) == 1
+    assert len(said(print=other)) == 1
+    assert len(said(**{"first:s/b": flat[:, :4]})) == 1 and len(said(**{"read:s/b": arm["read"][:, :, :4]})) == 1          # four questions of 512
+    assert len(said(**changed("tape", 9, 20, to=3))) == 2 and len(said(**changed("tape", slice(None), 20, to=40))) == 1       # used twice; a late row exchanged against the sister arm
+    assert len(said(**changed("first", 3, 0, slice(0, 2), to=(2 / k[K[3]["pair"]], 0)))) == 2
+    assert len(said(**changed("bill", 4, to=0))) == 1 and len(said(**changed("bill", 4, to=5))) == 1 and len(said(**changed("graph", 117, to=" "))) == 1 and len(said(**changed("read", 0, to=.5))) == 1
+    blind = {"seen:s/b": np.full(118, 8)}                                                    # locked on eight labels: twins alike in everything
+    assert said(**blind) == []
+    for q in (changed("graph", 6, to="x9"), changed("proposals", 6, to="x9"), changed("bill", 6, to=(9, 4))):
+        assert said(**q) == [] and any("locked on eight" in w for w in said(**blind, **q))
+
+
+def test_nothing_locked_on_eight_labels_moves_when_the_later_ones_do():
+    """Review R000106: the budget of the arm without new labels came from the search with them"""
+    from swm2.v3cpu import chains as CH
+    Z = {q: v.copy() for q, v in np.load(os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu", "WIRE2.npz")).items()}
+    i = int(np.flatnonzero(~Z["null"] & (Z["d"] == Z["d"][~Z["null"]].min()))[0])
+    a = WI.side(Z, i, 0, {"own": CH.person()}, {})
+    Z["y"][i, 0, 8:] = np.random.default_rng(0).permutation(Z["y"][i, 0, 8:])
+    b = WI.side(Z, i, 0, {"own": CH.person()}, {})
+    for q in ("own/locked at 8", f"own/{WI.REPLAY}"):
+        assert all(a[q][f] == b[q][f] for f in ("graph", "proposals", "looked", "seen")) and a[q]["seen"] == 8 and np.array_equal(a[q]["number"], b[q]["number"])
+    free = {"own/locked at 8", "own/restart", "own/restart on 32"}                           # the ordinary restart ends by itself
+    assert len({v["looked"] for r in (a, b) for q, v in r.items() if q not in free and q.startswith("own/")}) == 1
+    assert a["own/carried"]["graph"] != b["own/carried"]["graph"]
+    c = a["own/carried"]["read"]
+    assert np.array_equal(c, a[f"own/{WI.BACK}"]["read"]) and np.abs(c - a[f"own/{WI.SHAM}"]["read"]).max() < 2e-3 and np.abs(c - a[f"own/{WI.CUT}"]["read"]).max() > .01
 
 
 def test_the_fixed_rival_reads_the_columns_as_they_are():
