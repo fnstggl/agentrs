@@ -49,15 +49,21 @@ def costs(a,rows,future,pair,mask,term='both'):
     return p,b
 
 
+def validate(n,a,advantages):
+    p,b=[np.ascontiguousarray(x,np.float64) for x in advantages]
+    check(p.shape==(n,n) and b.shape==(n,a*(a+1)))
+    check(not np.triu(p).any())
+    check(np.isfinite(p).all() and np.isfinite(b).all() and
+          (abs(p)<=1).all() and (abs(b)<=1).all())
+    return p,b
+
+
 def generate(a,rows,advantages,states=4,width=48,alternate=False):
     check(type(states) is int and 1<=states<=8 and type(width) is int and 1<=width<=512)
     check(type(alternate) is bool)
     data=evidence(rows,a)
     n=len(rows)
-    p,b=[np.ascontiguousarray(x,np.float64) for x in advantages]
-    check(p.shape==(n,n) and b.shape==(n,a*(a+1)))
-    check(np.isfinite(p).all() and np.isfinite(b).all() and
-          (abs(p)<=1).all() and (abs(b)<=1).all())
+    p,b=validate(n,a,advantages)
     # Complete assignments can occur only at a multiple of the alphabet size.
     count=states*width*states
     rec=np.empty((count,states*a+1),np.int32)
@@ -74,6 +80,7 @@ def generate(a,rows,advantages,states=4,width=48,alternate=False):
 
 def values(a,rows,tables):
     """Direct vector check of complete candidates and their fitted heads."""
+    evidence(rows,a)
     check(0<len(tables))
     n=len(tables)
     k=max(len(t)//a for t in tables)
@@ -96,7 +103,7 @@ def values(a,rows,tables):
 
 
 def rerank(a,rows,tables,advantages):
-    p,b=advantages
+    p,b=validate(len(rows),a,advantages)
     op,head,dest=values(a,rows,tables)
     ix=np.arange(len(tables))[:,None]
     join=((dest[:,:,None]==dest[:,None,:])*p[None]).sum((1,2))
