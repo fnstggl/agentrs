@@ -11,7 +11,7 @@ class Test(unittest.TestCase):
         h=4624231
         w,c=host.draw(h)
         cls.w=w
-        ask=host.instrument(*[c['lag'][0],w,c['lag'][1],host.noise(h,True)])
+        ask=host.instrument(c['lag'][0],w,c['lag'][1],host.noise(h,True))
         cls.rows=[[x,ask(x)] for x in host.stream(h,'fixture',32)]
         cls.g=np.array(c['mix'][0])
         cls.s=pair.propose(cls.rows[:16],w,True,cls.g)
@@ -54,6 +54,10 @@ class Test(unittest.TestCase):
         with torch.no_grad():
             no=self.net(*pack([self.s.context]),interaction=False)
             torch.testing.assert_close(raw[-1]-raw[1],no[-1])
+
+    def test_clean_losses(self):
+        x=pair.propose(self.rows[:8],self.w,False,self.g)
+        self.assertFalse(np.any(np.all(sim.FEED[x.tokens]==self.g[sim.DEST[x.tokens]],1)))
 
     def test_gradient(self):
         x=pack([self.s.context])

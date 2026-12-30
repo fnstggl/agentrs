@@ -53,7 +53,7 @@ def propose(rows,weights,noisy,graph):
     # replacement conditional on its destination, excluding no-ops.
     trial_graphs=np.concatenate([[g],proposals(g)])
     cost,measure,cells=trial.score(trial_graphs,True)
-    costs=cost[1:]
+    costs=cost[1:].astype(float)
     costs[(FEED==g[DEST]).all(1)]=np.inf
     rank=np.argsort(costs.reshape(8,WIDTH),1,kind='stable')[:,:K]
     tokens=(rank+np.arange(8)[:,None]*WIDTH).ravel()
