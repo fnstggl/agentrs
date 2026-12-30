@@ -195,6 +195,9 @@ def deploy(art, shop, judge, **routes):
 @torch.no_grad()
 def episode(policy, shop, budget, rng, intervention=None):
     """-> (artifact, trace, policy with its state). ``intervention``: function (labels bought, policy), called before every purchase; it may look and write down, the path must stay the same"""
+    if hasattr(policy, "goes_on"):                                                           # a policy that may end before the budget does (stopping.py)
+        from . import stopping
+        return stopping.episode(policy, shop, budget, rng, intervention)
     policy.begin(shop, rng)
     trace, lots = [], budget.lots
     if getattr(policy, "single", False):
