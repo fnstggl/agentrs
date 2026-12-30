@@ -655,6 +655,12 @@ def panels(z, y, idx, sources, lib, sizes, seed, say):
         _, _, p = E.research_episode(None, s, FO.Budget((LOTS[0], sum(LOTS[1:]))), torch.Generator("cuda").manual_seed(key), look, policy=Reader(lib, src, memory["after 16"], size[2], rows, WITH, size[0], size[1]))
         look(sum(LOTS), p)
         view = s._view
+    # which questions choose (R000093/F142): all 256; those beyond the border, where the new operation is at work and which are judged; as many drawn by chance. Told by the public rows alone
+    out_, g = s.outside(s.asked), torch.Generator("cuda").manual_seed(seed + 9)
+    r = torch.rand(out_.shape[0] // 2, out_.shape[1], device="cuda", generator=g).repeat_interleave(2, 0).argsort(1).argsort(1)
+    masks = {"all": torch.ones_like(out_), "outside": out_, "as many by chance": r < out_.sum(1, keepdim=True)}
+    for q, m in masks.items():
+        out[f"mask:{q}"] = m
     for n in (LOTS[0], sum(LOTS)):
         f = s.fitted(s.open[b, rows[:, :n]], W["labels"][b, rows[:, :n]], donor_rows=512)
         A, C = S["normal", n][0], S["normal again", n][0]
@@ -669,9 +675,18 @@ def panels(z, y, idx, sources, lib, sizes, seed, say):
         for q, cand in P.items():
             G = [A.written([v[:, i] for v in cand]) for i in range(64)]
             F_ = torch.stack([E.deploy(g, f, None, None, None, donor=False) for g in G], 1)  # [B, 64, questions, C], every candidate after its own fit
-            out[f"candidates:{q}@{t}"], out[f"graphs:{q}@{t}"] = F_.exp().half(), torch.stack([fields(g)[:, ::7] for g in G], 1).half()
+            out[f"candidates:{q}@{t}"], out[f"graphs:{q}@{t}"] = F_.exp() if q == "normal" else F_.exp().half(), torch.stack([fields(g)[:, ::7] for g in G], 1).half()
             for r, said in say_.items():
-                out[f"choice:{q}, ranked by {r}@{t}"] = (said.exp()[:, None] * F_.clamp(min=math.log(1e-4))).sum((2, 3)).argmax(1)
+                each = (said.exp()[:, None] * F_.clamp(min=math.log(1e-4))).sum(3)           # [B, 64, questions]
+                for k, m in masks.items():
+                    score = (each * m[:, None]).sum(2)
+                    out[f"choice:{q}, ranked by {r}, {k}@{t}"] = score.argmax(1)
+                    if q == r == "normal":
+                        out[f"score:{q}, ranked by {r}, {k}@{t}"] = score
+                if q == r == "normal":                                                       # forecasts inside the border changed at will: a choice made outside may not move, one made on all may
+                    upset = torch.where(out_[:, None], each, each.flip(1) * 3)
+                    must_ = (upset * out_[:, None]).sum(2).argmax(1)
+                    assert torch.equal(must_, out[f"choice:{q}, ranked by {r}, outside@{t}"]), "a question inside the border has moved a choice made outside"
         for q in say_:
             out[f"belief:{q}@{t}"] = say_[q].exp().half()
             out[f"work:{q}@{t}"] = sum(S[u, n][1] for u in (("normal", "normal again") if q == "two normal" else (q,)))
@@ -682,19 +697,28 @@ def panels_read(z, prv, some, say):
     """The judge's part (practice): losses of the chosen and of the best candidate of every panel, by history"""
     yq, away, h = prv["yq"][some].reshape(-1, 256).astype(int), np.repeat(prv["away"][some], 2, 0), np.repeat(z["history"], 2)
     H, L = sorted(set(z["history"].tolist())), {}
-    lost = lambda p: -(np.log(np.maximum(np.take_along_axis(p.astype(np.float64), yq.reshape(len(yq), *(1,) * (p.ndim - 3), 256, 1), p.ndim - 1)[..., 0], 1e-4)) * away.reshape(len(yq), *(1,) * (p.ndim - 3), 256)).sum(-1) / away.sum(1).reshape(len(yq), *(1,) * (p.ndim - 3))
+
+
+    def lost(p, on=away):
+        w = lambda v, *more: v.reshape(len(yq), *(1,) * (p.ndim - 3), *more)
+        return -(np.log(np.maximum(np.take_along_axis(p.astype(np.float64), w(yq, 256, 1), p.ndim - 1)[..., 0], 1e-4)) * w(on, 256)).sum(-1) / w(on.sum(1))
     for k in (q for q in z.files if q.startswith("candidates:")):
         each, name, t = lost(z[k]), *k[11:].split("@")
         L[f"best of {name}", t] = each.min(1)
         for c in (q for q in z.files if q.startswith(f"choice:{name}, ranked by") and q.endswith("@" + t)):
             L[f"{name}, ranked by {c.split('ranked by ')[1].split('@')[0]}", t] = np.take_along_axis(each, z[c][:, None], 1)[:, 0]
+            if name == "normal" and "ranked by normal," in c:                                # what the choice costs inside the border, where nothing had to change
+                L[f"inside: {name}, ranked by {c.split('ranked by ')[1].split('@')[0]}", t] = np.take_along_axis(lost(z[k], ~away.astype(bool)), z[c][:, None], 1)[:, 0]
         L[f"belief of {name}", t] = lost(z[f"belief:{name}@{t}"])
     by = {k: torch.tensor([v[h == q].mean() for q in H]) for k, v in L.items()}
     for (k, t), v in sorted(by.items(), key=lambda q: (q[0][1], q[0][0])):
         say(f"{t} labels  {k:44s} {float(v.mean()):.4f}")
     for t in sorted({t for _, t in by}):
-        for a, c in (("best of large", "best of normal"), ("best of large", "best of two normal"), ("best of normal again", "best of normal"), ("large, ranked by normal", "normal, ranked by normal"), ("large, ranked by large", "normal, ranked by large"), ("large, ranked by large", "two normal, ranked by two normal"),
-                     ("normal, ranked by large", "normal, ranked by normal"), ("large, ranked by large", "normal, ranked by normal"), ("normal again, ranked by normal", "normal, ranked by normal")):
+        R = lambda p, r, m="all": f"{p}, ranked by {r}, {m}"
+        for a, c in (("best of large", "best of normal"), ("best of large", "best of two normal"), ("best of normal again", "best of normal"), (R("large", "normal"), R("normal", "normal")), (R("large", "large"), R("normal", "large")),
+                     (R("large", "large"), R("two normal", "two normal")), (R("normal", "large"), R("normal", "normal")), (R("large", "large"), R("normal", "normal")), (R("normal again", "normal"), R("normal", "normal")),
+                     (R("normal", "normal", "outside"), R("normal", "normal")), (R("normal", "normal", "outside"), R("normal", "normal", "as many by chance")), (R("large", "large", "outside"), R("large", "large")),
+                     ("inside: " + R("normal", "normal", "outside"), "inside: " + R("normal", "normal"))):
             say(f"{t} labels  {a}  better than  {c}:", evidence.pair(by[c, t], by[a, t], len(H)))
 
 
@@ -909,7 +933,7 @@ if __name__ == "__main__":
     if a[0] == "panels":                                                                     # twins.py panels PAST PUBLIC REPLIES OUT PRIVATE [pairs=32 part=8]
         prv, odd = dict(np.load(a[5])), np.load(a[5])["strange"].astype(bool)
         some = np.where(~odd)[0][:int(kw.get("pairs", 1000))]
-        sizes = dict(normal=(4096, 64, 40), large=(32768, 512, 200)) if kw.get("small") else dict(normal=(16384, 256, 100), large=(65536, 512, 400))
+        sizes = dict(normal=(4096, 64, 40), large=(32768, 512, 200)) if kw.get("small") else dict(normal=(16384, 256, 100), large=(32768, 512, 200))
         parts = [some[i:i + int(kw.get("part", 8))] for i in range(0, len(some), int(kw.get("part", 8)))]
         done = []
         for i, idx in enumerate(parts):

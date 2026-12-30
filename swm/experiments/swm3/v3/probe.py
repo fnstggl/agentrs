@@ -38,6 +38,9 @@ class Prober(TW.Reader):
     def somewhere(self, n, now=None):
         return super().somewhere(n, now) if self.told is None else self.told[:, None].expand(-1, n, -1)
 
+    def forecast(self, X, curves, parts, chunk=64):
+        return super().forecast(X, curves, parts, max(4, min(chunk, 64 * 256 // X.shape[1])))      # many rows for sale: fewer particles at a time
+
     def ask(self, lot):
         """One row: by chance, by what its reply would say about everything still in doubt (places and operations together), or about the questions alone"""
         assert lot == 1
