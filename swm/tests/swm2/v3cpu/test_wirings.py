@@ -42,20 +42,56 @@ def test_the_second_file_is_the_first_one_shuffled_alike_for_both_twins():
     assert far[0][:, 8:16].mean() > far[0][:, 16:].mean() + .1 and abs(far[1][:, 8:16].mean() - far[1][:, 16:].mean()) < .06
 
 
-def test_an_export_of_another_task_or_with_a_side_missing_is_refused(tmp_path):
+def test_an_export_of_another_task_or_with_anything_missing_is_refused(tmp_path):
     F = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu")
     pub, key, f = os.path.join(F, "WIRE2.npz"), os.path.join(F, "WIRE2_keys.json"), str(tmp_path / "e.npz")
     K = WI.json.load(open(key))["sides"]
-    first, paid = np.full((118, 4, 3), 1 / 3), np.tile(np.arange(16), (118, 1))
-    good = {"key": np.array([q["key"] for q in K]), "print": np.array([q["print"] for q in K]), "first:a": first, "paid:a": paid}
-    said = lambda **q: (np.savez(f, **(good | q)), WI.check(pub, key, f))[1]
+    first, paid, bill, graph, read = np.full((118, 4, 3), 1 / 3), np.tile(np.arange(16), (118, 1)), np.ones((118, 2)), np.array(["x1"] * 118), np.full((118, 2, 4, 3), 1 / 3)
+    sides = {"key": np.array([q["key"] for q in K]), "print": np.array([q["print"] for q in K])}
+    good = sides | {f"{n}:s/{a}": v for a in "ab" for n, v in dict(first=first, paid=paid, bill=bill, graph=graph, read=read).items()}
+    said = lambda q=good, **w: (np.savez(f, **(q | w)), WI.check(pub, key, f))[1]
     assert said() == []
-    assert said(key=good["key"][:-1], print=good["print"][:-1]) and said(key=np.r_[good["key"][:-1], good["key"][:1]])
+    assert said(sides) == ["no arm"] and said({"first:a": first}) == ["key or print missing"]
+    for n in WI.FIELDS:                                                                      # every single field of an arm is asked for
+        assert any("missing" in q for q in said({a: v for a, v in good.items() if a != f"{n}:s/b"})), n
+    assert said(key=good["key"][:-1]) and said(key=np.r_[good["key"][:-1], good["key"][:1]])
     other = good["print"].copy()
     other[5] = other[7]
-    apart, twice = first.copy(), paid.copy()
-    apart[3, 0], twice[9, 12] = (.5, .25, .25), 3
-    assert len(said(print=other)) == 1 and len(said(**{"first:a": apart})) == 1 and len(said(**{"paid:a": twice})) == 1
+    apart, twice, shifted, free, blank = first.copy(), paid.copy(), paid.copy(), bill.copy(), np.array(["x1"] * 117 + [" "])
+    apart[3, 0], twice[9, 12], shifted[:, 15], free[4] = (.5, .25, .25), 3, 40, 0
+    assert len(said(print=other)) == 1 and len(said(**{"paid:s/b": shifted})) == 1           # other rows than its sister arm
+    assert len(said(**{"first:s/b": apart})) == 2 and len(said(**{"paid:s/b": twice})) == 2 and len(said(**{"bill:s/b": free})) == 1 and len(said(**{"graph:s/b": blank})) == 1
+    assert len(said(**{"read:s/b": read * .5})) == 1
+
+
+def test_the_fixed_rival_reads_the_columns_as_they_are():
+    """The witness of review R000105, and a lock that does not move with the questions"""
+    m, s, R = 3., np.array([1.5, 1, 1, 1]), np.array([[4.2, 4, 4, 3], [3.1, 3, 4, 3], [2, 3, 4, 3]])
+    q = ("product", 0, 1, 2, 3)
+    assert np.allclose(WI.said(q, R), [.2, .1, -1]) and np.allclose(WI.said(q, (R - m) / s), [-.2, .0667, -.6667], atol=1e-3)
+    r = np.random.default_rng(1)
+    X = r.uniform(1, 5, (512, 6)) * [1, 1, 1, 1, 3, .2]
+    v = WI.said(("product", 0, 4, 1, 5), X)
+    y = np.searchsorted(np.quantile(v, [.33, .66]), v)
+    A = r.uniform(1, 5, (50, 6))
+    g, a, T = WI.fixed(X, y, 3, 32, A)
+    h, b, _ = WI.fixed(X, y, 3, 32, A[:7] + 1)
+    assert g == h == ("product", 0, 4, 1, 5) and np.array_equal(a.numpy().argsort(), WI.said(g, A).argsort()) and np.allclose(a[:3], WI.fixed(X, y, 3, 32, A[:3])[1])
+
+
+def test_arms_that_differ_in_what_was_held_only_look_at_equally_many():
+    import torch
+    from swm2.v3cpu import chains as CH, formulas as FM, book as BK
+    X, y, k, _, _ = FM.problem("I.12.2", ("work",), cuts="varied")
+    U, G = BK.unit(X), CH.person()
+    held = [e for _, e in CH.Chains(G, U[:8], y[:8], k).search()[:12]]
+    N = CH.Chains(G, U[:16], y[:16], k)
+    assert N.search() and N.tried > 1000
+    for work in (N.tried, 700):
+        for f in WI.FORK.values():
+            C = CH.Chains(G, U[:16], y[:16], k)
+            H = C.search(held if f["held"] else (), anew=f["anew"], swaps=f["swaps"], work=work)
+            assert C.tried == work and (not f["held"] or set(held) & {e for _, e in H})
 
 
 def test_the_fixed_dictionary_holds_the_example_and_the_distance():

@@ -260,15 +260,16 @@ class Chains:
         y = self.heard.y[V.argsort(1)]
         return (y[:, 1:] != y[:, :-1]).sum(1).float()
 
-    def onward(self, start, rounds=None):
-        """Going on from expressions held before: they are weighed by the labels there are now and changed step by step; nothing is started afresh"""
-        return self.search(start, rounds, anew=False)
-
-    def search(self, start=(), rounds=None, anew=True):
-        """-> [(log chance with prior, expression)], best first"""
-        got, val, n = {}, {}, self.n
+    def search(self, start=(), rounds=None, anew=True, swaps=None, work=None):
+        """-> [(log chance with prior, expression)], best first. ``start``: expressions held before, weighed by the labels there are now. ``anew``: single columns, bent pairs and words are put forward too. ``swaps``: columns, scales and weights are exchanged as well as added
+        (default: only where the language has words). ``work``: exactly so many expressions are looked at, rejected ones included; the search then goes on down its list instead of ending"""
+        got, val, n, swaps = {}, {}, self.n, bool(self.lang.whole) if swaps is None else swaps
+        left = lambda: None if work is None else max(work - self.tried, 0)
 
         def look(E, V):
+            E, V = E[:left()], V[:left()]
+            if not E:
+                return
             i = torch.arange(len(E))
             if len(E) > self.close:                                                          # a quick look first, prices for the likely ones only
                 i = (-1.3 * self.runs(V[:, :n]) - 2 * torch.tensor([size(e) for e in E])).topk(min(4 * self.close, len(E))).indices
@@ -281,29 +282,30 @@ class Chains:
                 if E[j] not in got:
                     got[E[j]], val[E[j]] = x, V[j].clone()
         E = [((), ((c, a, 1.),)) for c in range(self.d) for a in range(len(self.lang.scales))]
+        if start:
+            look(list(start), torch.stack([self.value(e, self.T) for e in start]))
         if anew:
             look(E, torch.stack([self.T[e[1][0][0], e[1][0][1]] for e in E]))
             if self.P:
                 look([((q,), ()) for q in self.P], self.PV)
             if self.lang.whole:
                 look(*self.remembered())
-        if start:
-            look(list(start), torch.stack([self.value(e, self.T) for e in start]))
         done = set()
-        for _ in range(rounds or self.most):
-            top = [e for e in sorted(got, key=got.get, reverse=True)[:self.keep] if e not in done]
-            if not top:
+        for _ in range(rounds or (self.most if work is None else 10 ** 6)):
+            top = sorted(got, key=got.get, reverse=True)
+            top = [e for e in top[:self.keep] if e not in done] or ([e for e in top if e not in done][:self.keep] if work else [])
+            if not top or left() == 0:
                 break
             E, V, new = [], [], set()
             for i, e in enumerate(top):
                 done.add(e)
                 a, v = self.further(e, val[e])
-                if (self.lang.whole or not anew) and size(e) > 1:
+                if swaps and size(e) > 1:
                     b, u = self.exchanged(e)
                     a, v = a + b, u if v is None else torch.cat([v, u])
                 if v is None:
                     continue
-                if anew and i < 3 and self.P and size(e) + 2 <= self.most:                            # the best also with every bent pair beside them
+                if i < 3 and self.P and size(e) + 2 <= self.most:                            # the best also with every bent pair beside them
                     a = a + [(e[0] + ((b, q, w),), e[1]) for w in (1., -1.) for b, q, _ in self.P]
                     v = torch.cat([v, val[e] + self.PV, val[e] - self.PV])
                 keep = [i for i, q in enumerate(a) if q not in got and q not in new]

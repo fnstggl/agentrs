@@ -13,3 +13,23 @@
 **Rivals with the same reader:** languages from alien finds, a person's, untaught curves, and the fixed list of 1,260 programs (review R000104). Languages of the fold that never met the family; families outside volume I use fold 0, whose finds are all from volume I.
 
 **My expectation.** Graph changed for the better: yes, about +.15 read with 16. Anew over going on: +.02 to +.06, interval open. Own over the fixed list: yes. Own over alien: not shown.
+
+## Changed 13:37 UTC 2026-12-30 after review R000105, before the run (nothing but the three trial pairs was ever computed)
+
+The reviewer found three faults, all confirmed in my code: (1) the fixed rival read columns put on one scale each, which says another product; (2) "going on" differed from "anew" in its *moves* as well as in what it held (exchanges on, pairs beside the best off), so a gap could not be laid on what was held; (3) the checker let an export pass in which forecasts, rows, bills or graphs were missing. Repaired: the fixed rival reads the raw columns, its number is put on one scale afterwards from the pool only; the checker asks for all five fields of every arm and refuses arms of one state with different first forecasts or rows; my own run has to pass it.
+
+**Arms of my learner after labels 9 to 16** (own language; each looks at exactly as many further expressions as the ordinary restart on that problem, rejected ones included):
+
+| Arm | what was held at 8 | put forward anew | exchanges | new labels |
+| --- | --- | --- | --- | --- |
+| restart (ordinary) | no | yes | no | yes |
+| empty | no | yes | yes | yes |
+| carried | yes | yes | yes | yes |
+| carried, nothing put forward anew | yes | no | yes | yes |
+| same eight labels, more search | yes | yes | yes | **no** |
+
+*What was held* = carried over empty. *New labels* = carried over "same eight labels, more search" (this replaces the falsifier above, which did not match the work). *Fresh proposals* = carried over "nothing put forward anew". *Exchanges* = empty over restart.
+
+**Falsifiers.** New labels: lower bound (families, one graph, read with 16) at or below zero on pairs wired otherwise. Retention: if carried and empty are alike, no explanation by what was held is kept, in either direction, and the simpler ordinary restart stays. Null pairs: no arm may lose more than .02 by its extra work.
+
+**Expectation now.** New labels +.10 to +.20. Carried against empty: within .02, interval across zero (at equal moves a beam of twelve is found again in seconds). Then the plain restart stays my learner.

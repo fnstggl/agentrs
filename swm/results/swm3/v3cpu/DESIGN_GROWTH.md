@@ -12,3 +12,5 @@
 **Four lives, volume I, a quarter of the families asked in each.** Reading by families. Mixture first, one graph locked at 16 beside it. One practice draw first; if the falsifier does not strike, a registered run on formulas of volumes II and III with languages from volume I, a new salt and at least two orders of life.
 
 **My expectation:** own falls between 4 and 16 and is flat after; over "again" +.03 to +.06 at 32 labels; chance that the falsifier strikes: one in three.
+
+**Not recursion** (added 13:37 UTC 2026-12-30, review R000105 agrees): this varies the experience of one fixed procedure. It cannot support AR31-02, which needs descendants made by a changed procedure, on fresh tasks, at equal practice, memory and cost.
