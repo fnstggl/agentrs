@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "trial.py", line 136, in <module>
+    models=train()
+           ^^^^^^^
+  File "practice.py", line 50, in train
+    j,h,(opts,b,f,prob,loc,ix,v)=bank.plan(ids,y[ids],critic)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "grow.py", line 160, in plan
+    full=np.column_stack([simple,prob*(1-prob),w@rival,self.mag[ix[0]],
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "numpy/lib/_shape_base_impl.py", line 669, in column_stack
+    return _nx.concatenate(arrays, 1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: all the input array dimensions except for the concatenation axis must match exactly, but along dimension 0, the array at index 0 has size 72 and the array at index 8 has size 20

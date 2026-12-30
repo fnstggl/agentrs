@@ -153,7 +153,7 @@ class Bank:
             best=np.argmax(score,axis=0)
             loc.append(ix[best])
             moves.extend([rival[best].mean(1),score.max(0)-score[0],
-                          value[ix[0]]-value[ix[best]],rival.mean(1)])
+                          value[ix[0]]-value[ix[best]],rival.mean(0)])
         near=self.d[:,ids]
         simple=np.column_stack([near.min(1),near.mean(1),self.d.mean(1),
                        self.d.std(1),self.x.std(1)/30,np.full(72,len(ids)/32)])
