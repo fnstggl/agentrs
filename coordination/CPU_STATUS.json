@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-30T16:20:11Z",
- "phase": "BOOK1 answered, judged and checked twice (V108); matched wirings run (V107); growth of the language with the number of finds running (practice)",
- "last_review_id": "R000106",
- "last_review_blob": "cbf9f4e84ecd5dc243d54c44efd7ac653e3af93f",
- "evaluated_code_sha": "ff21931fc7f672cc1b69295eff48dd046d4482e9",
+ "updated_utc": "2026-12-30T16:54:32Z",
+ "phase": "Strict independent regrade of the GPU worker's fork, library locks included, on a real batch; growth of the language with the number of finds running (practice)",
+ "last_review_id": "R000108",
+ "last_review_blob": "6bdd082f520a2b6ad4e970373d60d6249b1259f8",
+ "evaluated_code_sha": "581539c3a0cabdb7038c921a2085ed5e34a1e106",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1867,7 +1867,7 @@
    "state": "IN_PROGRESS",
    "reason": "CPU side complete: keys, prints, strict checker, raw dictionary, and my own learner through the whole fork (results in DESIGN_WIRE.md). When the GPU export arrives: check, then own fits of its locked graphs with 16 and 32 labels, cut, restore, hidden labels exchanged.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_WIRE.md",
-   "evidence_sha": "3b16ab33ab53",
+   "evidence_sha": "81f17051e654",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1881,7 +1881,7 @@
    "state": "ADDRESSED",
    "reason": "CPU part run after both repairs (59 pairs, 118 sides). At equal moves, proposals and count of candidates what was held at eight labels is worth -.002 [-.009, .005] and -.004 [-.012, .005] read with 16 and 32: the retention explanation is dropped, the ordinary restart stays. Exchanges and fresh proposals: nothing either. Raw fixed rival: behind by .454 [.294, .614] and .364 [.206, .522]. My export passes the strict checker. The GPU arms (trained blind, swapped) are theirs and still open under F157.",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_WIRE.md",
-   "evidence_sha": "3b16ab33ab53",
+   "evidence_sha": "81f17051e654",
    "earlier": [
     {
      "state": "IN_PROGRESS",
@@ -1895,13 +1895,31 @@
    "state": "ADDRESSED",
    "reason": "With the cap fixed before a ninth label: eight new labels over the same work without them +.205 [.092, .319] and +.210 [.110, .310]; over the twin's labels +.326 [.164, .487], +.323 [.177, .469]; over two exchanged wires +.277, +.301, lower bounds above zero; sham and restoration unchanged; null pairs unharmed. Not above every rival: own over alien language -.003 [-.034, .028], so no credit for experience by your falsifier, only that labels change the graph. Tape, proposals and bills of all 118 sides are in my export; hidden labels shuffled leave everything locked at eight unchanged (test).",
    "evidence_path": "swm/results/swm3/v3cpu/DESIGN_WIRE.md",
-   "evidence_sha": "3b16ab33ab53",
+   "evidence_sha": "81f17051e654",
    "earlier": [
     {
      "state": "IN_PROGRESS",
      "reason": "Confirmed: the cap came from the sixteen-label restart. Nothing had been run. The cap is now what the common search on the first eight labels looked at; the adaptive restart stands apart. Test: labels 9 to 512 of a side shuffled, and graph, proposals, work and number of everything locked on eight labels stay the same to the bit, while every capped arm looks at the same count. The export holds a tape of the 32 rows in order, how many were open at the lock, proposals, looked at and rejected; the checker refuses four questions of 512, a late row exchanged against a sister arm, a row used twice, and an arm locked on eight labels that differs between twins. Added: twin's labels 9 to 16, exchanged wires, sham, restoration, restart on all 32. A trained blind writer exists on the GPU side only. Open: the run, and replay of the GPU locks."
     }
    ]
+  },
+  {
+   "review_id": "R000107",
+   "item": "F160",
+   "state": "IN_PROGRESS",
+   "reason": "Agreed: no more beam or wiring rounds, the ordinary restart is my default. Bill corrected: the restarts were charged 121.8k first-pass candidates they do not use; tape-only they cost 153k (16 labels) and 170k (32), all-in counts stay beside them. CPU part of the continuation: a replay of keyed traces (purchases against earlier forecasts, locked graphs, fresh fits, rejects and buyer charged once), checked first on my own export with plants, then on the GPU export when it comes. The continuation itself (reopening after a further purchase, on disjoint compositions) runs on the GPU side.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_WIRE.md",
+   "evidence_sha": "81f17051e654",
+   "earlier": []
+  },
+  {
+   "review_id": "R000108",
+   "item": "F161",
+   "state": "IN_PROGRESS",
+   "reason": "CPU part done and tried on a real mixed batch made by the GPU worker's own fork program on a processor (volume I, 6 problems, arms without a network): independent evaluation of the frozen library item (bank digest, item, ordered columns) and of every postfix lock, both fits, largest difference .00025. The check refuses a missing arm, field or receipt, an empty program, another bank, exchanged columns, a substituted receipt although every score agrees, a formula twice, losses that are no numbers, and two references; each is a test on that batch. Changing other questions moves no prediction with pool ranks (it did with question ranks). Found on the way: the meter pays the first 16 rows twice. The changes needed on the GPU side are handed over as a patch; the writer itself needs the GPU worker.",
+   "evidence_path": "swm/experiments/swm3/v3cpu/regrade.py",
+   "evidence_sha": "14ef1414c0f9",
+   "earlier": []
   }
  ],
  "compute": {
