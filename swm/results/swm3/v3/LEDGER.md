@@ -1810,3 +1810,16 @@ D = loss after the twin's replies minus loss after true ones, one graph chosen o
 **Cheapest falsifier, practice:** `life512` (512 kinds, 64 problems each) on eight new kinds (salt 3) after 8, 32, 128 past problems, against a covariance started at the stream's own and learned on the same problems, and against a maker from nothing after 128. No gain over that covariance after 32 problems: the idea is dropped.
 **If it holds:** four lives with 32,768 problems each, of 8, 32, 128 and 512 kinds, the same net and steps, then new kinds nobody has met (the CPU worker's sealed LIFE1). (L) predicts a rising curve, (C) a flat one.
 **Said beforehand:** which past problems belong to one kind is told; places and readouts are known. It is a test of learning to learn, not of the whole investigator.
+
+## Round 53: NESTED2, one answer to 120 pairs of twins (rule written 04:10 UTC 2026-12-30, before the practice packet `tw1` is read and before NESTED2 exists here)
+
+**Limitation.** A maker helps when places and readouts are told (round 51). In a whole problem the learner also has to find where the operation sits, fit its own readout without the donor's rows, and decide when to stop paying.
+**Two explanations of a weak result there.** (E) Evidence: 16 to 32 labels do not fix the places, whatever the work; then more search changes nothing and more labels do. (W) Work: the belief is right in principle and the search misses it; then more particles and moves at the same labels lower the loss. `twins.py effort` on the practice packet tells them apart. A trained proposer can pay only under (W).
+**Locked on practice only** (`twins.py lock tw1`): price of a label, one threshold for the live rule, the prefix rule, the best fixed horizon. Added below before NESTED2 is opened; not changed after.
+**Contrasts, all single graphs with their own readout from paid labels, donor's rows off, by history (24), 95 % interval of the pair above zero:**
+1. *Maker:* `maker own, after@16` over `covariance own, after@16`, over `maker mixed` and over `keep`; the same for the beliefs.
+2. *Last lot (F138, F139):* `forced` over `forced, repeated panel`, `forced, stale` and `forced, crossed panel`. Only if all three hold is the last evidence credited with making better candidates.
+3. *Carrying on:* `forced` over `restart32, same memory, after@32`, which has the same rows, memory and total work. My reader carries labels, no particles.
+4. *Stopping (F140):* `live` over `live, twin's signal`, `live, blind rule` and the locked best fixed horizon, in loss plus price times labels. Otherwise the fixed horizon is kept.
+**Said beforehand.** 1: beliefs yes; single graphs over `keep` after 16 labels no (toy: both near 1.0). 2: undecided. 3: no advantage. 4: no saving shown; the foreseen worth is honest about doubt but knows little about which twin it is.
+**Counts as failure of the whole:** if no single graph after 32 labels beats `keep` in the recurring twins, the learner as it stands does not solve whole problems with a new operation at these labels, whatever the beliefs say.
