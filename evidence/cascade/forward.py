@@ -72,7 +72,7 @@ def beam(trial,y,width=16,random=False):
     candidates=[]
     for depth in range(8):
         codes=np.arange(64)
-        out=trial.kernel[:64,trial.position,value[:,None,:]].reshape(-1,len(y))
+        out=trial.kernel[codes[None,:,None],trial.position,value[:,None,:]].reshape(-1,len(y))
         trial.meter['steps']+=out.size
         trial.meter['candidates']+=len(out)
         error=sse(out,y)
@@ -129,7 +129,7 @@ def climb(trial,y,seed):
 def library(trial,y):
     codes=np.arange(64)
     first=trial.step(trial.start,codes)
-    second=trial.kernel[:64,trial.position,first[:,None,:]].reshape(-1,len(y))
+    second=trial.kernel[codes[None,:,None],trial.position,first[:,None,:]].reshape(-1,len(y))
     trial.meter['steps']+=second.size
     trial.meter['candidates']+=1+64+len(second)
     costs=sse(np.vstack([trial.start,first,second]),y)
