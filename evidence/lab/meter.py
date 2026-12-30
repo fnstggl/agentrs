@@ -48,48 +48,78 @@ def sequences(d,table):
     return [tuple((a,table[x][y]) for a,x,y in zip(w,ys,ys[1:])) for w,ys in d]
 
 def build(d,table,seed,bill,limit=200,quota=16,max_nodes=8):
-    """Unify causal histories or allocate new states. Propagate an edge
-    through EVERY known occurrence before proposing another connection."""
-    seq=sequences(d,table)
+    # Attach each prefix to its observed outgoing effects. Identifications
+    # imply further identifications whenever outgoing edges are already bound.
+    paths=[{}]
+    for seq in sequences(d,table):
+        s=0
+        for a,y in seq:
+            if a not in paths[s]:
+                paths[s][a]=(len(paths),y)
+                paths.append({})
+            s,result=paths[s][a]
+            if result!=y:raise ValueError('contradictory observations')
     rng=Random(seed)
-    todo=[((-1,)*4,)]
     outputs=[]
-    attempts=0
-    while todo and attempts<limit and len(outputs)<quota:
-        links=todo.pop()
-        attempts+=1
-        obs=[[-1]*4 for _ in links]
-        pending=Counter()
-        failed=False
-        for w in seq:
-            s=0
-            for a,y in w:
-                if obs[s][a] not in (-1,y):
-                    failed=True
-                    break
+    tries=0
+    assigned=[[-1]*4]
+    def add(links,obs,pending,stack):
+        while stack:
+            s,node=stack.pop()
+            for a,(q,y) in paths[node].items():
+                if obs[s][a] not in (-1,y):return False
                 obs[s][a]=y
-                if links[s][a]<0:
-                    pending[s,a]+=1
-                    break
-                s=links[s][a]
-            if failed:break
-        if failed:
-            bill['reject']+=1
-            continue
+                t=links[s][a]
+                if t<0:
+                    if paths[q]:pending[s,a]=pending.get((s,a),())+(q,)
+                else:stack.append((t,q))
+        return True
+    def search(links,obs,pending,n):
+        nonlocal tries
+        if tries>=limit or len(outputs)>=quota:return
+        tries+=1
         if not pending:
-            outputs.append((links,tuple(tuple(row) for row in obs)))
-            continue
-        i,a=max(pending,key=lambda k:(pending[k],rng.random()))
-        options=list(range(len(links)))
-        rng.shuffle(options)
-        options.sort(key=lambda j:-(2*(i==j)+sum(r[a]==j for r in links)))
-        if len(links)<max_nodes:options.append(len(links))
-        for j in reversed(options):
-            row=links[i]
-            next_links=links[:i]+(row[:a]+(j,)+row[a+1:],)+links[i+1:]
-            if j==len(links):next_links+=((-1,)*4,)
-            todo.append(next_links)
-    bill.update(nodes=attempts,frontier=len(todo),models=len(outputs))
+            outputs.append((tuple(map(tuple,links)),tuple(map(tuple,obs))))
+            return
+        choice=None
+        for (s,a),waiting in pending.items():
+            required={}
+            for w in waiting:
+                for b,(_,y) in paths[w].items():
+                    if required.setdefault(b,y)!=y:
+                        bill['reject']+=1
+                        return
+            opts=[j for j,u in enumerate(obs) if all(u[b] in (-1,y) for b,y in required.items())]
+            if len(links)<n:opts.append(len(links))
+            if not opts:
+                bill['reject']+=1
+                return
+            priority=(len(opts),-len(required),-len(waiting),rng.random())
+            if choice is None or priority<choice[0]:choice=priority,s,a,opts,required
+        _,s,a,opts,need=choice
+        def order(j):
+            if j==len(links):return (1,0,0)
+            return (0,-sum(obs[j][b]==y for b,y in need.items()),rng.random())
+        for j in sorted(opts,key=order):
+            if tries>=limit or len(outputs)>=quota:break
+            q=pending.copy()
+            w=q.pop((s,a))
+            g=[r[:] for r in links]
+            y=[r[:] for r in obs]
+            g[s][a]=j
+            if j==len(g):
+                g.append([-1]*4)
+                y.append([-1]*4)
+            if add(g,y,q,[(j,m) for m in w]):search(g,y,q,n)
+            else:bill['reject']+=1
+    obs=[[-1]*4]
+    todo={}
+    if not add(assigned,obs,todo,[(0,0)]):raise ValueError('bad trie')
+    for n in range(1,max_nodes+1):
+        search(assigned,obs,todo,n)
+        if len(outputs)>=min(quota,4) or tries>=limit:break
+    outputs=list(dict.fromkeys(outputs))
+    bill.update(nodes=tries,exhausted=int(tries==limit),models=len(outputs))
     return outputs
 
 def finish(links,obs,rng=None):
@@ -97,7 +127,9 @@ def finish(links,obs,rng=None):
     for i,(q,r) in enumerate(zip(links,obs)):
         row=[]
         for a,(j,y) in enumerate(zip(q,r)):
-            if j<0:j=i if rng is None else rng.randrange(len(links))
+            if j<0:
+                dest=[s[a] for s in links if s[a]>=0]
+                j=(Counter(dest).most_common(1)[0][0] if dest else i) if rng is None else rng.randrange(len(links))
             if y<0:
                 seen=[v[a] for v in obs if v[a]>=0]
                 y=(Counter(seen).most_common(1)[0][0] if seen else 0) if rng is None else rng.randrange(4)
@@ -143,10 +175,11 @@ def predict(g,w):
         y.append(l[state])
     return tuple(y)
 
-def reader(d,table,key,limit=200,quota=16):
+def reader(d,table,key,limit=200,quota=16,archive=None):
     start=process_time_ns()
     bill=Counter()
     q=propose(d,table,key,bill,limit,quota)
+    if archive is not None:archive.extend(q[:16])
     g=product(q[0],table,d[0][1][0]) if q else [list(row) for row in BASE]
     bill.update(cpu_ns=process_time_ns()-start)
     return g,dict(bill)
@@ -181,6 +214,67 @@ def live(first,reply,table,seed,control='active'):
         d.append((w,y))
         bill.update(forecasts=len(models)*len(words))
     q=sorted(set(bank+propose(d,table,f'meter/{seed}/8',bill)),key=price)
+    if archive is not None:archive.extend(q[:16])
     g=product(q[0],table,d[0][1][0]) if q else [list(row) for row in BASE]
     bill.update(cpu_ns=process_time_ns()-start)
     return dict(data=d,events=events,graph=g,finalists=q,bill=dict(bill))
+
+def choose_code(d,prior):
+    # Compression of effects conditional on the last one and two controls.
+    # Paired conflict rate. Every candidate is a reversible transformation.
+    def risk(table):
+        bins={}
+        for w in sequences(d,table):
+            for j,(a,e) in enumerate(w):
+                for n in (1,2):
+                    if j>=n-1:
+                        k=tuple(x for x,y in w[j+1-n:j+1])
+                        bins.setdefault(k,Counter())[e]+=1
+        return sum(sum(z.values())**2-sum(x*x for x in z.values()) for z in bins.values())
+    return min((RAW,prior),key=risk)
+
+def cycle(order):
+    f=[order.index(i) for i in ORD]
+    return tuple(tuple((f[j]-f[i])%4 for j in ORD) for i in ORD)
+
+def simple(d):
+    # Cheap competing hypothesis: changes follow a four-cycle, with its
+    # ordering fitted to this problem only. Include absolute values.
+    options=[RAW]+[cycle((0,)+p) for p in permutations((1,2,3))]
+    def risk(tab):
+        cols=[Counter() for _ in ORD]
+        for w in sequences(d,tab):
+            for a,e in w:cols[a][e]+=1
+        return sum(sum(c.values())-max(c.values(),default=0) for c in cols)
+    return min(options,key=risk)
+
+def library(d):
+    # All 4^4 one-state programs under each cycle and direct emission.
+    # Vectorized predictions use only training observations. Refit each
+    # reachable state by the same majority rule as the live deployment.
+    import numpy as np
+    from itertools import product as cartesian
+    start=process_time_ns()
+    tables=[RAW]+[cycle((0,)+p) for p in permutations((1,2,3))]
+    g=np.array([[[t[x].index(v) for v in z] for x in ORD]
+                for t in tables for z in cartesian(ORD,repeat=4)],dtype=np.int32)
+    N=len(g)
+    votes=np.zeros((N,4,4),dtype=np.int32)
+    idx=np.arange(N)
+    for w,y in d:
+        state=np.full(N,y[0],dtype=np.int32)
+        votes[idx,state,y[0]]+=1
+        for a,b in zip(w,y[1:],strict=True):
+            state=g[idx,state,a]
+            votes[idx,state,b]+=1
+    hits=votes.max(2).sum(1)
+    j=int(hits.argmax())
+    q=[d[0][1][0]]
+    out=[]
+    for i in q:
+        row=[]
+        for s in g[j,i].tolist():
+            if s not in q:q.append(s)
+            row.append(q.index(s))
+        out.append(row)
+    return out,dict(candidates=N,ties=int(sum(hits==hits[j])),hits=int(hits[j]),cpu_ns=process_time_ns()-start)
