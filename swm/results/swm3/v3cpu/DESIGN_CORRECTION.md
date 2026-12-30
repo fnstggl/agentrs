@@ -32,3 +32,17 @@ It grows from 16 to 128 by +.031 [.014, .049]. Foretold were 0, +.01, +.03, +.04
 **What the check of the program found:** (1) *either .. or* is a weak rival, in truth the theory alone (the free function got weight on 5 of 41 problems), because the twelve theories were picked with the same labels and are not charged for it. (2) Averages of theory and free function without any sum already take half to three quarters of the gain. (3) **A closed-form ridge, "theory plus smooth error of its columns", is level with the sampler at 128 labels (-.009 [-.032, .013]) at a thirtieth of its cost.** (4) Controls hold: on foreign columns, with rows exchanged, or with the true value as the theory the correction gains nothing.
 **Question.** Is the closed form good enough at *few* labels to replace the sampler, on found theories and on plain columns? It was looked at only at 64 and 128 and one setting. **Mine differs:** all settings averaged by marginal likelihood instead of the best one; an *either* that weighs plain and mended theories by the chance of the same labels; 48 theories as well as 12. **Rivals without a sum:** average and geometric average of the theory and a free function (closed form too).
 **Expectation:** *either* within .01 of the sampled sum at 16 to 128, better than the theory alone at 64 and 128 by .02 to .03, no harm at 16. **It replaces the sampler in the life if** its mean loss at 32 and 64 is at most .005 above it. **Dropped if** worse by more, or worse than the theory alone at 32. Many arms are tried here: what is chosen counts only after the life with new problems.
+
+## Outcome of Mend (practice, 41 problems, 38 families, read 23:20 UTC 2026-12-30; `MEND_p1.json`)
+
+| Own language, loss at 16, 32, 64, 128 labels | | seconds at 128 |
+| --- | --- | --- |
+| theory alone | .923, .768, .589, .504 | .7 with all others |
+| *either* plain or mended, 12 theories (the arm named beforehand) | .922, .755, .571, .461 | |
+| half plain, half mended, 48 theories | **.902, .734, .559, .468** | 1.4 |
+| average of theory and a free function on its columns, never summed, 48 theories | .910, .744, .556, .467 | 1.4 |
+| sampled sum | .906, .751, .563, .472 | 13 |
+
+**By the rule written before:** *either* is .006 behind the sampled sum in the mean of 32 and 64, the line was .005: **it does not replace the sampler.** *Half and half* with 48 theories does as well as the sampler everywhere (+.004, +.017, +.004, +.003), but was picked from 14 arms after seeing them.
+**The explanation I had wanted to exclude stands in practice:** an average of the theory with a free function *on the columns the theory names* is level with every sum (-.001 [-.005, .004] at 128). What counts is a flexible learner beside the theory that looks at the right columns; that the theory's own error is modelled adds nothing shown here. V110's "told apart" is therefore too strong a name for the mechanism.
+**Consequence:** in the life (`DESIGN_ONE_LIFE.md`) theory, mended theory and free function are three parts whose weights the learner learns from paid labels; the sum against the same parts without it is registered there on new problems.
