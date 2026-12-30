@@ -73,8 +73,9 @@ def alike(a, b, rows=400, seed=5, starts=24):
     return max(seen.values())
 
 
-def problem(name, key, rows=1536, noises=(0., .1, .3), law=None):
-    """-> X [rows, d] in units of their own, y, k, the hidden value (judge only), columns that matter in the formula's order. ``law`` (inputs, function): instead of a formula"""
+def problem(name, key, rows=1536, noises=(0., .1, .3), law=None, cuts="even"):
+    """-> X [rows, d] in units of their own, y, k, the hidden value (judge only), columns that matter in the formula's order. ``law`` (inputs, function): instead of a formula. ``cuts`` "even": classes of equal size;
+    "varied": sizes drawn anew for every problem, none under a twelfth"""
     r = S.rng("v3 formulas", name, *key)
     m, f = law or F[name]
     d = m + int(r.integers(2, 6))
@@ -85,6 +86,9 @@ def problem(name, key, rows=1536, noises=(0., .1, .3), law=None):
     t = norm.ppf(np.clip((np.searchsorted(o, v) + .5) / (len(o) + 1), 1e-4, 1 - 1e-4))
     noise, k = float(r.choice(noises)), int(r.integers(2, 6))
     z = t + noise * r.normal(0, 1, len(t))
-    y = r.permutation(k)[np.searchsorted(np.quantile(z[rows:], np.linspace(0, 1, k + 1)[1:-1]), z)]
+    name_of, share = r.permutation(k), np.full(k, 1 / k)
+    if cuts == "varied":
+        share = 1 / 12 + (1 - k / 12) * r.dirichlet(np.full(k, 1.5))
+    y = name_of[np.searchsorted(np.quantile(z[rows:], np.cumsum(share)[:-1]), z)]
     unit, zero = np.exp(r.normal(0, 1.5, d)), r.normal(0, 3, d)
     return ((X + zero) * unit)[:rows], y[:rows], k, t[:rows], at

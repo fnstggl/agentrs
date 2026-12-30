@@ -6,7 +6,7 @@ import time
 import numpy as np
 import torch
 
-from . import edits as ED, formulas as FM, panel as PA, reader as RD, rivals, sharpen as SH, values as VA
+from . import edits as ED, formulas as FM, panel as PA, reader as RD, readers as RE, rivals, sharp as SP, sharpen as SH, values as VA
 
 AT, LABELS, OWN, JUDGE = (16, 24, 32, 64, 128), 1024, slice(512, 1024), slice(1024, 1536)
 MOST = {16: 999, 24: 999, 32: 999, 64: 40, 128: 24}                                          # items looked at again when there are more labels
@@ -47,14 +47,14 @@ class Trust:
 
 
 class Belief:
-    """What one memory says about one problem as labels come; ``parts`` {name: items it may use}"""
+    """What one memory says about one problem as labels come. ``reader`` "sharp": the exact chance of the labels (``sharp.py``); "smooth": a smooth surface over the number (``edits.py``)"""
 
-    def __init__(self, items, U, y, k, habit, seed, ask):
-        self.items, self.U, self.y, self.k, self.habit, self.seed, self.ask, self.found = items, U, y, k, habit, seed, ask, None
+    def __init__(self, items, U, y, k, habit, seed, ask, reader="sharp", blur=None):
+        self.items, self.U, self.y, self.k, self.habit, self.seed, self.ask, self.reader, self.blur, self.found, self.blurs = items, U, y, k, habit, seed, ask, reader, blur, None, {}
 
     def forecast(self, n, parts):
-        """-> {part: (probabilities at the rows asked, hypotheses)}; None where a part is empty"""
-        R = ED.Recall(self.items, self.U[:n], self.y[:n], self.k, seed=self.seed, habit=self.habit)
+        """parts {name: items it may use} -> {part: (probabilities at the rows asked, hypotheses)}; None where a part is empty"""
+        R = SP.Sharp(self.items, self.U[:n], self.y[:n], self.k, seed=self.seed, habit=self.habit, blur=self.blur) if self.reader == "sharp" else ED.Recall(self.items, self.U[:n], self.y[:n], self.k, seed=self.seed, habit=self.habit)
         only, seeds = list(self.items), None
         if self.found is not None:
             seeds, best = {q: [*dict.fromkeys(h[2] for h in H)][:4] for q, H in self.found.items()}, sorted(self.found, key=lambda q: -self.found[q][0][0])
@@ -65,28 +65,66 @@ class Belief:
         for name, p in parts.items():
             H = ED.merged({q: h for q, h in new.items() if q in p})
             out[name] = (R.answer(H, self.ask), H) if H else None
+            if H and self.reader == "sharp":
+                self.blurs[name] = R.blurs
         return out
 
 
+def bottleneck(U, y, k, A, members=8, width=32, steps=400, lr=2e-2, seed=0):
+    """The conventional way to use what the sharp reader knows: small nets whose only way to the classes is one number, ordered along it, from random starts on these labels alone, each with its own rows kept back -> [rows, k]"""
+    n, g = len(y), torch.Generator().manual_seed(seed)
+    x, a, t = torch.as_tensor(U, dtype=torch.float32), torch.as_tensor(A, dtype=torch.float32), torch.as_tensor(np.asarray(y)).long()
+    back = max(n // 8, 2)
+    o = torch.stack([torch.randperm(n, generator=g) for _ in range(members)])
+    kept, use, d = o[:, :back], o[:, back:], x.shape[1]
+    P = [(torch.randn(members, *s, generator=g) * f).requires_grad_(True) for s, f in (((d, width), 1 / d ** .5), ((1, width), 1.), ((width, width), 1 / width ** .5), ((1, width), .5), ((width, 1), 1 / width ** .5), ((1, k), 1.), ((1, k), .1))]
+    out = lambda z: (torch.tanh(torch.tanh(z @ P[0] + P[1]) @ P[2] + P[3]) @ P[4]) * P[5] + P[6]
+    ce = lambda q, i: torch.nn.functional.cross_entropy(q.reshape(-1, k), t[i].reshape(-1), reduction="none").reshape(members, -1).mean(1)
+    opt = torch.optim.AdamW(P, lr=lr, weight_decay=.03)
+    plan = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=steps, pct_start=.1)
+    best, state = torch.full((members,), float("inf")), [p.detach().clone() for p in P]
+    for i in range(steps):
+        opt.zero_grad()
+        ce(out(x[use]), use).sum().backward()
+        opt.step()
+        plan.step()
+        if i % 20 == 19:
+            with torch.no_grad():
+                l = ce(out(x[kept]), kept)
+                b = l < best
+                best = torch.where(b, l, best)
+                for s, p in zip(state, P):
+                    s[b] = p[b]
+    with torch.no_grad():
+        for s, p in zip(state, P):
+            p.copy_(s)
+        q = torch.softmax(out(a.expand(members, -1, -1)), -1).mean(0).numpy().astype(float)
+    return .97 * q + .03 / k
+
+
 def ordinary(U, y, k, n, A):
-    """The four parts of the strongest conventional learner -> [4, rows, k]"""
-    return np.stack([RD.networks(U[:n], y[:n], k, A), rivals.forecast(U[:n], y[:n], k, A, PA.chosen("mech", 128 if n >= 128 else 32)[0]), RD.boosted(U[:n], y[:n], k, A), SH.readout(U[:n], y[:n], k, A)])
+    """The strongest conventional learner in five parts: nets, the tuned mixture, boosted trees, forest and kernel, and nets with one number before the classes -> [5, rows, k]"""
+    return np.stack([RD.networks(U[:n], y[:n], k, A), rivals.forecast(U[:n], y[:n], k, A, PA.chosen("mech", 128 if n >= 128 else 32)[0]), RD.boosted(U[:n], y[:n], k, A), SH.readout(U[:n], y[:n], k, A), bottleneck(U[:n], y[:n], k, A)])
+
+
+PARTS = 5
 
 
 class Life:
-    """The memories, each with its habit, and the trusts of one life. ``forecast`` a problem from its first labels, ``score`` it once the other labels are there, then ``store`` what is behind it"""
+    """The memories, each with its habit and blur, and the trusts of one life. ``forecast`` a problem from its first labels, ``score`` it once the other labels are there, then ``store`` what is behind it"""
 
-    def __init__(self, known):
-        """known {memory: items}; the memory "own, no habit" is that of "own", used without counting"""
+    def __init__(self, known, twins=()):
+        """known {memory: items}; twins: "own, smooth reader" and "own, no habit" use the memory "own" in another way"""
         self.know, self.trust = known, {}
-        if "own" in known:
-            self.know["own, no habit"] = known["own"]
-        self.habit = {a: ED.Habit(learn=a != "own, no habit") for a in self.know}
+        for q in twins:
+            self.know[q] = known["own"]
+        self.habit = {a: ED.Habit(learn="no habit" not in a) for a in self.know}
+        self.blur = {a: RE.Blur(learn="no habit" not in a) for a in self.know}
 
     def forecast(self, U, y, k, ask, parts=None, seed=0, at=AT, also=()):
         """U rows in units of the rows seen, y labels (only the first ``at`` are read), ask: rows asked. parts {memory: {name: items}} -> yields n, {arm: [forecasters, rows, k] or None}, {arm: hypotheses}, seconds; ``also``: arms reported when empty"""
         parts = {a: (parts or {}).get(a) or {a: set(v)} for a, v in self.know.items() if v}
-        belief = {a: Belief(self.know[a], U, y, k, self.habit[a], seed, ask) for a in parts}
+        belief = {a: Belief(self.know[a], U, y, k, self.habit[a], seed, ask, "smooth" if "smooth" in a else "sharp", self.blur[a]) for a in parts}
         for n in at:
             O = ordinary(U, y, k, n, ask)
             arms, tops, sec = {"conventional": np.concatenate([O, soft(O.mean(0))[None]])}, {}, {}
@@ -96,24 +134,27 @@ class Life:
                     if v is not None:
                         arms[q], tops[q] = np.concatenate([O, v[0][None], soft(v[0])[None]]), v[1]
                 sec[a] = time.process_time() - z
+            self.blurs = {a: B.blurs.get(a) for a, B in belief.items()}
             yield n, {**dict.fromkeys(q for q in also if q not in arms), **arms}, tops, sec
 
     def mix(self, arm, n, P):
         return self.trust.setdefault(arm, Trust()).mix(n, P)
 
     def score(self, n, arms, tops, rows, y, d, last):
-        """The rows of the asked ones whose labels came later, y their labels; d columns; ``last``: the largest number of labels, where the habit is counted"""
+        """The rows of the asked ones whose labels came later, y their labels; d columns; ``last``: the largest number of labels, where habit and blur are counted"""
         for q, P in arms.items():
             if P is not None:
                 self.trust.setdefault(q, Trust()).note(n, P[:, rows], y)
         if last:
             for a in self.know:
                 if a in tops:
-                    self.habit[a].note(tops[a], d)
+                    self.habit[a].note(tops[a], d, extra=0 if "smooth" in a else 1)
+                    if self.blurs.get(a) is not None:
+                        self.blur[a].note(self.blurs[a])
 
 
-def store(items, name, X, y, k):
-    f, c, l = VA.find(unit(X)[:LABELS], y[:LABELS], k)
+def store(items, name, X, y, k, labels=LABELS):
+    f, c, l = VA.find(unit(X)[:labels], y[:labels], k)
     items[name] = (f, len(c))
     return c, l
 

@@ -16,25 +16,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "src"), HERE]
 from swm2.v3cpu import book as BK, formulas as FM, pins, reader as RD, revise as RV, sharpen as SH      # noqa: E402
 
-FIRST = 10
+FIRST, POOR = 10, "own, 256 labels"                                                            # the memory of the first ten formulas; a memory that found its computations with a quarter of the labels
 
 
 def live(salt, out, life, last):
     torch.set_num_threads(1)
     names = [n for n in FM.F if FM.PART[n].split(".")[0] in {"I": ("I",), "III": ("I", "II", "III")}[last]]
-    know = {"own": {}, "alien": {}, "untaught": {}, "person": BK.person(), "truth": {}}
-    L, rec, t0 = BK.Life(know), {}, time.time()
+    know = {"own": {}, "alien": {}, "untaught": {}, "person": BK.person(), "truth": {}, POOR: {}}
+    L, rec, t0 = BK.Life(know, twins=("own, smooth reader",)), {}, time.time()
     put = lambda q, v: rec.setdefault(q, []).append(v)
     path = os.path.join(out, f"life.{life}.npz")
 
     def save(p):
         h = L.habit["own"]
-        np.savez(path + ".part.npz", names=names, habit=np.concatenate([h.empty, h.joined, h.left]), **{q: np.array(v) for q, v in rec.items()})
+        np.savez(path + ".part.npz", names=names, habit=np.concatenate([h.empty, h.joined, L.blur["own"].n]), **{q: np.array(v) for q, v in rec.items()})
         os.replace(path + ".part.npz", path)
         print(p + 1, [*names, *names][p], round(time.time() - t0), "s", flush=True)
     for p, name in enumerate([*names, *names]):
         again = p >= len(names)                                                              # the second time through the book: every formula was met once, nothing more is stored or learned
-        X, y, k, t, at = FM.problem(name, (salt, life, "again") if again else (salt, life))
+        X, y, k, t, at = FM.problem(name, (salt, life, "again") if again else (salt, life), cuts="varied")
         U = BK.unit(X)
         lo = lambda q: float(-np.log(np.maximum(q[512:][np.arange(512), y[BK.JUDGE]], 1e-4)).mean())
         like = {b: FM.alike(name, b) for b in know["own"]}
@@ -42,9 +42,9 @@ def live(salt, out, life, last):
         put("likeness", max(like.values(), default=0.))
         one = [b for b in know["own"] if b.startswith("I.")]
         parts = {"own": {"own": set(know["own"]), "own, no equal": set(know["own"]) - same, "own, volume I": set(one), f"own, first {FIRST}": set(one[:FIRST])}} if one else {}
-        for n, arms, tops, sec in L.forecast(U, y, k, U[512:1536], parts, seed=p, also=("own", "own, no habit", "own, no equal", "own, volume I", f"own, first {FIRST}", "alien", "untaught", "truth")):
+        for n, arms, tops, sec in L.forecast(U, y, k, U[512:1536], parts, seed=p, also=("own", "own, smooth reader", POOR, "own, no equal", "own, volume I", f"own, first {FIRST}", "alien", "untaught", "truth")):
             put(f"value told|{n}", lo(SH.readout(t[:n, None], y[:n], k, t[512:1536, None])))
-            put(f"even mixture|{n}", lo(arms["conventional"][:4].mean(0)))
+            put(f"even mixture|{n}", lo(arms["conventional"][:BK.PARTS].mean(0)))
             [put(f"seconds, {a}|{n}", s) for a, s in sec.items()]
             put(f"conventional|{n}", lo(L.mix("conventional", n, arms["conventional"])))
             for q, P in arms.items():
@@ -56,19 +56,20 @@ def live(salt, out, life, last):
                     put(f"{q}, trust|{n}", 0.)
                     continue
                 put(f"{q}|{n}", lo(L.mix(q, n, P)))
-                put(f"{q}, alone|{n}", lo(P[4]))
-                put(f"{q}, trust|{n}", float(L.trust[q].weights(n, len(P))[4:].sum()))
+                put(f"{q}, alone|{n}", lo(P[BK.PARTS]))
+                put(f"{q}, trust|{n}", float(L.trust[q].weights(n, len(P))[BK.PARTS:].sum()))
             if not again:                                                                    # after the problem: its other labels say how good the forecasts were
                 L.score(n, arms, tops, slice(0, 512), y[BK.OWN], U.shape[1], n == BK.AT[-1])
         if again:
             save(p)
             continue
         c, l = BK.store(know["own"], name, X, y, k)
+        BK.store(know[POOR], name, X, y, k, 256)
         put("found: right columns", float(set(c) == set(at.tolist())))
         v = know["own"][name][0](torch.tensor(U[1024:][:, c])).numpy()
         put("found: likeness", abs(float(np.corrcoef(FM.rankdata(v), FM.rankdata(t[1024:]))[0, 1])))
         m = FM.F[name][0]
-        aX, ay, ak, _, _ = FM.problem(f"alien {p}", (salt, life), law=(m, FM.alien(m, (salt, life, p))))
+        aX, ay, ak, _, _ = FM.problem(f"alien {p}", (salt, life), law=(m, FM.alien(m, (salt, life, p))), cuts="varied")
         BK.store(know["alien"], f"alien {p}", aX, ay, ak)
         know["untaught"][f"untaught {p}"], know["truth"][name] = BK.blank(m, 1000 * life + p), BK.truth(name)
         save(p)
@@ -81,9 +82,15 @@ def read(out, volumes=("II", "III"), skip=0):
     if r["positions"] == 2:
         q = part(out, volumes, 0, 1)
         low = all(q["over"]["own over conventional"][str(n)][1] > 0 for n in (16, 32, 64, 128))
-        r["second time"] = {a: q[a] for a in ("formulas", "loss", "over", "change of the lead over the conventional learner", "labels the conventional learner needs for the same loss, times")}
+        r["second time"] = {a: q[a] for a in ("formulas", "loss", "over", "change of the lead over the conventional learner", "labels the conventional learner needs for the same loss, times", "bill")}
         r["verdicts"]["5 once is enough: formulas met once before, own memory over the conventional learner at 16, 32, 64, 128 labels, and less than half the labels for the same loss at 32"] = bool(low and q["labels the conventional learner needs for the same loss, times"]["32"][1] > 2)
     return r
+
+
+def bill(D, n, stored):
+    """Labels saved by the own memory at n labels (the conventional learner's need for the same loss, at most twice the largest size, less n), and after how many new problems the labels of the lived ones are paid back"""
+    need = min(RD.factor(BK.AT, [D[f"conventional|{q}"].mean() for q in BK.AT], D[f"own|{n}"].mean()), 2 * BK.AT[-1])
+    return {"saved": round(need - n, 1), "problems until paid back": round(stored / max(need - n, 1e-9)) if need > n else None}
 
 
 def times(D, n, boot=2000):
@@ -107,13 +114,13 @@ def part(out, volumes, skip, second):
     over = lambda a, b, W=slice(None): {str(n): say((D[f"{b}|{n}"] - D[f"{a}|{n}"])[W]) for n in BK.AT}
     new = D["likeness"] < .99
     r = {"lives": len(Z), "positions": 1 + twice, "formulas": len(J), "without an equal in memory": int(new.sum()), "loss": {a: [round(float(D[f"{a}|{n}"].mean()), 4) for n in BK.AT] for a in arms},
-         "over": {f"{a} over {b}": over(a, b) for a, b in (("own", "conventional"), ("own", "even mixture"), ("own", "alien"), ("own", "untaught"), ("own", "person"), ("own", f"own, first {FIRST}"), ("own", "own, volume I"), ("own", "own, no habit"), ("own, no equal", "conventional"),
+         "over": {f"{a} over {b}": over(a, b) for a, b in (("own", "conventional"), ("own", "even mixture"), ("own", "alien"), ("own", "untaught"), ("own", "person"), ("own", f"own, first {FIRST}"), ("own", "own, volume I"), ("own", POOR), (POOR, "conventional"), (POOR, "alien"), ("own", "own, smooth reader"), ("own, smooth reader", "conventional"), ("own, no equal", "conventional"),
                                                               ("own, no equal", "alien"), ("alien", "conventional"), ("untaught", "conventional"), ("person", "conventional"), ("truth", "own"))},
          "formulas without an equal: own over conventional": over("own", "conventional", new), "formulas without an equal: own over alien": over("own", "alien", new), "formulas with an equal: own over conventional": over("own", "conventional", ~new) if (~new).sum() > 1 else None,
          "change of the lead over the conventional learner": {f"{a} to {b}": say((D[f"conventional|{b}"] - D[f"own|{b}"]) - (D[f"conventional|{a}"] - D[f"own|{a}"])) for a, b in ((16, 32), (32, 64), (64, 128), (32, 128))},
          "trust in the own memory": [round(float(D[f"own, trust|{n}"].mean()), 3) for n in BK.AT] if f"own, trust|{BK.AT[0]}" in D else None, "found": {q: round(float(np.mean([z[f"found: {q}"][J].mean() for z in Z])), 3) for q in ("right columns", "likeness")},
-         "labels the conventional learner needs for the same loss, times": {str(n): times(D, n) for n in BK.AT},
-         "habit of the last life [empty 0 1 2 3+, joined no yes, remainder 0 .1 .4]": np.round(Z[-1]["habit"], 1).tolist(),
+         "labels the conventional learner needs for the same loss, times": {str(n): times(D, n) for n in BK.AT}, "bill": {str(n): bill(D, n, BK.LABELS * len(names)) for n in BK.AT},
+         "habit of the last life [empty 0 1 2 3+, joined no yes, blur from least to most]": np.round(Z[-1]["habit"], 1).tolist(),
          "by formula, 32 labels: likeness, lead over conventional, over alien": {names[j]: [round(float(v), 2) for v in (D["likeness"][i], (D["conventional|32"] - D["own|32"])[i], (D["alien|32"] - D["own|32"])[i])] for i, j in enumerate(J)}}
     low = lambda q, *at: all(q[str(n)][1] > 0 for n in at)
     r["verdicts"] = {"1 the learner's own memory pays: over the conventional learner with a trust learned in the same life, at 32, 64, 128": low(r["over"]["own over conventional"], 32, 64, 128),

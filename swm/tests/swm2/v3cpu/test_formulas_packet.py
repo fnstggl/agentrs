@@ -20,7 +20,7 @@ def test_packet_answer_and_judge(tmp_path, monkeypatch):
     assert pub["new_y"].shape == (4, 128) and pub["new_X"].shape == (4, 512, 14) and prv["met"].sum() == 2
     assert all(v.dtype != object for v in pub.values())
     monkeypatch.setattr(BK.VA, "find", lambda X, y, k, f=BK.VA.fit: (f(X[:, :2], y, k, steps=60)[0], [0, 1], 0.))
-    monkeypatch.setattr(BK, "ordinary", lambda U, y, k, n, A: np.full((4, len(A), k), 1 / k))
+    monkeypatch.setattr(BK, "ordinary", lambda U, y, k, n, A: np.full((BK.PARTS, len(A), k), 1 / k))
     C.answer(pub, str(tmp_path / "me.npz"))
     r = C.judge(pub, prv, [str(tmp_path / "me.npz")])
     assert r["new formulas (volumes II and III)"]["formulas"] == 1 and "me/own over me/conventional" in r["formulas lived once (volume I)"]["over"]

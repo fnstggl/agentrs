@@ -147,12 +147,13 @@ class Habit:
     def rest(self, t):
         return math.log(self.left[REST.index(t)] / self.left.sum())
 
-    def note(self, H, d):
-        """After a problem with many labels: what was needed"""
+    def note(self, H, d, extra=0):
+        """After a problem with many labels: what was needed. extra: entries of an assignment after the joined column"""
         if not self.learn:
             return
         w = np.exp(np.array([h[0] for h in H]) - H[0][0])
         for g, (_, name, a, t) in zip(w / w.sum(), H):
+            a = a[:len(a) - extra]
             e = tuple(c == d for c in a[:-1])
             self.empty[min(sum(e), 3)] += g
             self.joined[int(a[-1] != d)] += g

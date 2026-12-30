@@ -24,7 +24,7 @@ def draw(salt):
     lived, r = [n for n in FM.F if n.startswith("I.")], S.rng("v3 book order", salt)
     new = [(n, j) for n in FM.F if not n.startswith("I.") for j in range(2)] + [(n, "again") for n in lived]
     order = r.permutation(len(new))
-    P, Q = [FM.problem(n, (salt, "lived")) for n in lived], [FM.problem(new[i][0], (salt, "asked", new[i][1])) for i in order]
+    P, Q = [FM.problem(n, (salt, "lived"), cuts="varied") for n in lived], [FM.problem(new[i][0], (salt, "asked", new[i][1]), cuts="varied") for i in order]
     pub = {"past_X": np.stack([pad(q[0][:1024]) for q in P]), "past_y": np.stack([q[1][:1024] for q in P]).astype(np.uint8), "past_d": np.array([q[0].shape[1] for q in P]), "past_k": np.array([q[2] for q in P]),
            "new_X": np.stack([pad(q[0][:512]) for q in Q]), "new_y": np.stack([q[1][:PAID] for q in Q]).astype(np.uint8), "new_d": np.array([q[0].shape[1] for q in Q]), "new_k": np.array([q[2] for q in Q]), "labels": np.array(BK.AT)}
     prv = {"asked_y": np.stack([q[1][ASK] for q in Q]).astype(np.uint8), "value": np.stack([q[3][:512] for q in Q]).astype(np.float32), "formula": np.array([new[i][0] for i in order]), "met": np.array([new[i][1] == "again" for i in order]),

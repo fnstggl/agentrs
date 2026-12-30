@@ -88,7 +88,7 @@ def test_a_short_life_and_its_reading(tmp_path, monkeypatch):
     few = {n: FM.F[n] for n in ("I.12.1", "I.14.3", "II.15.4", "II.34.2", "II.8.7")}
     monkeypatch.setattr(FM, "F", few)
     monkeypatch.setattr(L.BK.VA, "find", lambda X, y, k, f=L.BK.VA.fit: (f(X[:, :2], y, k, steps=60)[0], [0, 1], 0.))
-    monkeypatch.setattr(BK, "ordinary", lambda U, y, k, n, A: np.full((4, len(A), k), 1 / k))
+    monkeypatch.setattr(BK, "ordinary", lambda U, y, k, n, A: np.full((BK.PARTS, len(A), k), 1 / k))
     L.live("test", str(tmp_path), 0, "III")
     r = L.read(str(tmp_path), ("II",))
     assert r["formulas"] == 3 and r["lives"] == 1 and len(r["verdicts"]) == 5 and r["second time"]["formulas"] == 3 and os.path.exists(tmp_path / "done.0")
@@ -96,3 +96,50 @@ def test_a_short_life_and_its_reading(tmp_path, monkeypatch):
     assert z["likeness"][0] == 0 and z["likeness"][3] > .99 and (z["likeness"][5:] > .99).all()  # a v r after m g z; everything the second time
     assert z["own|16"][0] == z["conventional|16"][0] and z["own, volume I|32"][2] == pytest.approx(z["own|32"][2])
     assert all(len(z[q]) == (5 if "found" in q else 10) for q in z.files if q not in ("names", "habit") and "seconds" not in q)
+
+
+def test_stretches_are_summed_out_exactly():
+    """Against the sum written down: every order of the classes, every set of borders, every blur"""
+    import itertools
+    import math
+    from swm2.v3cpu import readers as RE
+    r = np.random.default_rng(0)
+    for k in (2, 3):
+        v, y = torch.tensor(r.normal(0, 1, (2, 7)), dtype=torch.float32), r.integers(0, k, 7)
+        H, b = RE.Heard(y, k), RE.place(v).numpy()
+        a = torch.tensor([-1.2, .3])
+        want, tell = np.zeros(2), np.zeros((2, k))
+        for s in range(len(RE.SOFT)):
+            T = RE.TABLE[s].exp().numpy()
+            for order in itertools.permutations(range(k)):
+                for cuts in itertools.combinations(range(1, RE.GRID), k - 1):
+                    g = (0, *cuts, RE.GRID)
+                    p = np.stack([T[:, g[order.index(c)], g[order.index(c) + 1]] for c in range(k)], 1)      # [bins, classes]
+                    q = np.array([np.prod(p[b[h], y]) for h in range(2)]) / len(RE.SOFT) / math.factorial(k) / math.comb(RE.GRID - 1, k - 1)
+                    want += q
+                    tell += q[0] * p[RE.place(a).numpy()]
+        assert np.allclose(H.evidence(v).numpy(), np.log(want), atol=1e-4)
+        p, w = H.tell(v[0], a)
+        assert np.allclose(p.numpy(), tell / tell.sum(1, keepdims=True), atol=1e-4) and np.isclose(float(w.sum()), 1)
+
+
+def test_sharp_recall_finds_the_stored_computation_from_few_labels_and_reads_no_later_one():
+    U, y, k, at = rows("I.14.3")
+    out = []
+    for z in (y, np.r_[y[:48], np.zeros(len(y) - 48, int)]):
+        B = BK.Belief(ITEMS, U, z, k, ED.Habit(), 0, U[512:700])
+        out.append([B.forecast(n, {"all": set(ITEMS)})["all"] for n in (16, 32)][-1])
+    (p, H), (q, _) = out
+    assert np.allclose(p, q) and np.allclose(p.sum(1), 1, atol=1e-5)
+    assert H[0][1] == "I.14.3" and {j for j in H[0][2][:-1] if j != U.shape[1]} == set(at.tolist())
+    N = ED.Habit()
+    N.note(H, U.shape[1], extra=1)
+    assert max(N.uses["I.14.3"], key=N.uses["I.14.3"].get) == (False, False, False)
+
+
+def test_the_conventional_rival_may_use_one_ordered_number_too():
+    r = np.random.default_rng(0)
+    X = r.normal(0, 1, (900, 4)).astype(np.float32)
+    y = np.array([2, 0, 1])[np.searchsorted([-.5, .6], X[:, 0] + X[:, 1])]
+    p = BK.bottleneck(X[:128], y[:128], 3, X[400:])
+    assert np.allclose(p.sum(1), 1) and -np.log(p[np.arange(500), y[400:]]).mean() < .35
