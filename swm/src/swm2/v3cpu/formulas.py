@@ -1,7 +1,9 @@
 """A world I did not build: the formulas of physics listed by Udrescu and Tegmark (AI Feynman, 2020), written down from the public list, as hidden laws. A problem: the inputs of one formula in units of their own, among columns that do not matter,
 in any order; the answer cut into classes by its rank, with some noise. Which formula, which columns, how many matter: not told. ``PART`` is the volume and chapter the formula comes from, for splits by source"""
+import itertools
+
 import numpy as np
-from scipy.stats import norm
+from scipy.stats import norm, rankdata
 
 from ..investigation import sources as S
 
@@ -31,10 +33,50 @@ F = {
 PART = {n: n.rsplit(".", 1)[0] for n in F}
 
 
-def problem(name, key, rows=1536, noises=(0., .1, .3)):
-    """-> X [rows, d] in units of their own, y, k, the hidden value (judge only), columns that matter in the formula's order"""
-    r = S.rng("v3 formulas", name, *key)
+def alien(m, key, width=24):
+    """A smooth function of m inputs that no book holds: random ridges over the same range"""
+    r = S.rng("v3 alien", m, *key)
+    A, a, B = r.normal(0, 1.8 / m ** .5, (m, width)), r.normal(0, 1, width), r.normal(0, 1, width)
+    return lambda *x: np.tanh((np.stack(x, -1) - 3) @ A + a) @ B
+
+
+def standard(name, U):
+    """The formula on inputs in units of the rows seen (mean and deviation of the range 1 to 5): U [.., inputs]"""
     m, f = F[name]
+    return f(*np.moveaxis((3 + 2 / 3 ** .5 * np.asarray(U, float)).clip(1, 5)[..., :m], -1, 0))
+
+
+def alike(a, b, rows=400, seed=5, starts=24):
+    """Do two formulas order rows alike under some order of the inputs? The largest rank likeness found (all orders up to five inputs, ascent by exchanges above)"""
+    m = F[a][0]
+    if m != F[b][0]:
+        return 0.
+    g = np.random.default_rng(seed)
+    W = g.uniform(-1.732, 1.732, (rows, m))
+    z = lambda v: (lambda q: (q - q.mean()) / q.std())(rankdata(v).astype(float))
+    va, seen = z(standard(a, W)), {}
+
+    def of(p):
+        if p not in seen:
+            seen[p] = abs(float((va * z(standard(b, W[:, list(p)]))).mean()))
+        return seen[p]
+    if m <= 5:
+        return max(of(p) for p in itertools.permutations(range(m)))
+    for _ in range(starts):
+        p = tuple(g.permutation(m).tolist())
+        while True:
+            near = [tuple(p[j] if i == u else p[u] if i == j else p[i] for i in range(m)) for u in range(m) for j in range(u)]
+            q = max(near, key=of)
+            if of(q) <= of(p):
+                break
+            p = q
+    return max(seen.values())
+
+
+def problem(name, key, rows=1536, noises=(0., .1, .3), law=None):
+    """-> X [rows, d] in units of their own, y, k, the hidden value (judge only), columns that matter in the formula's order. ``law`` (inputs, function): instead of a formula"""
+    r = S.rng("v3 formulas", name, *key)
+    m, f = law or F[name]
     d = m + int(r.integers(2, 6))
     X = r.uniform(1, 5, (rows + 4096, d))
     at = r.permutation(d)[:m]
