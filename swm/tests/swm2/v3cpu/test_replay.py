@@ -1,58 +1,52 @@
-"""Repeats come only from the first four and match the operation where they can; the reader takes streams and trainings as units and sees a planted gain"""
-import importlib.util
-import json
 import os
+import sys
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-s = importlib.util.spec_from_file_location("replay_play", os.path.join(HERE, "..", "..", "..", "experiments", "swm3", "v3cpu", "replay.py"))
-RE = importlib.util.module_from_spec(s)
-s.loader.exec_module(RE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "experiments", "swm3", "v3cpu"))
+import replay as R                                                                           # noqa: E402
+
+WORDS = ["", *R.ONE, *R.TWO, "1", "2", "3", "4", "5", "0.5", "3.142", *(f"x{i}" for i in range(14))]
+code = lambda *w: [WORDS.index(q) for q in w]
 
 
-def test_repeats():
-    r = np.random.default_rng(0)
-    order = ["a", "b", "a", "b"] + ["a", "b"] * 6
-    p = RE.repeats(order, r)
-    assert len(p) == 12 and set(p) <= {0, 1, 2, 3} and all(order[i] == o for i, o in zip(p, order[4:]))
-    assert set(RE.repeats(["a"] * 4 + ["b"] * 12, r)) <= {0, 1, 2, 3}
+def test_postfix_programs_say_what_is_written():
+    X = np.random.default_rng(0).uniform(1, 5, (40, 14))
+    v = R.value(code("x0", "x1", "sub", "x2", "x3", "sub", "mul") + [0, 0], WORDS, X)
+    assert np.allclose(v, (X[:, 0] - X[:, 1]) * (X[:, 2] - X[:, 3]))
+    assert np.allclose(R.value(code("3.142", "x4", "div", "root", "cos"), WORDS, X), np.cos(np.sqrt(np.pi / X[:, 4])))
+    assert R.value(code("x0", "neg", "log"), WORDS, X) is None and R.value(code("2", "3", "add"), WORDS, X) is None and R.value(code("x0", "x1"), WORDS, X) is None
 
 
-def test_reader(tmp_path):
+def test_an_export_is_met_and_plants_are_seen(tmp_path):
     r = np.random.default_rng(1)
-    f = tmp_path / "r.jsonl"
-    with open(f, "w") as h:
-        for w in range(12):
-            loss = {}
-            for scale in ("first eight", "known"):
-                base = 1 + r.normal(0, .01, (12, len(RE.AT)))
-                gain = {"raw": 0, "frozen": 0, "four": .02, "replay": .03, "new": np.array([.03, .04, .06, .08, .08])}
-                loss[f"{scale}: raw"] = base.tolist()
-                for a in ("frozen", "four", "replay", "new"):
-                    for tail in (" and raw", ""):
-                        loss[f"{scale}: {a}{tail}"] = (base - gain[a] + r.normal(0, .001, base.shape)).tolist()
-            h.write(json.dumps(dict(world=w, stream=RE.RP.STREAMS[w % 6], unmatched=0, loss=loss)) + "\n")
-    o = RE.read(f)
-    v = o["verdicts"]
-    assert v["1 new over replay at 32"] and v["2 increase 8 to 32"] and v["3 no loss at 8"] and v["new over replay at 1024"] and not v["replay is level at 128 and 1024"]
-    assert abs(o["first eight, words and raw"]["new over replay"]["1024"]["trainings"][0] - .05) < .002
+    X, Z = r.uniform(1, 5, (2, 512, 14)).astype(np.float32), r.uniform(1, 5, (2, 512, 14)).astype(np.float32)
+    p = np.array([code("x0", "x1", "mul"), code("x2", "x3", "div")])
+    f = lambda i, A: A[:, 0] * A[:, 1] if i == 0 else A[:, 2] / A[:, 3]
+    k, cut = np.array([3, 4]), [np.quantile(f(i, X[i]), np.arange(1, q) / q) for i, q in enumerate((3, 4))]
+    y, yq = (np.stack([np.searchsorted(cut[i], f(i, A[i])) for i in (0, 1)]) for A in (X, Z))
+    more = np.stack([r.permutation(256)[:32] for _ in range(2)])
+    C = [np.zeros((2, 512, 5), np.float16) for _ in range(2)]
+    loss = np.zeros((2, 2))
+    for i in (0, 1):
+        for j, m in enumerate((16, 32)):
+            P = R.refit(p[i], WORDS, X[i].astype(float), y[i], k[i], Z[i].astype(float), more[i, :m])
+            C[j][i, :, :k[i]], loss[i, j] = P, -np.log(P[np.arange(512), yq[i]]).mean()
+            assert np.allclose(P.sum(1), 1) and loss[i, j] < .8                              # the true law, few labels
+    good = {"X": X, "Z": Z, "y": y, "yq": yq, "k": k, "words": np.array(WORDS), "locks": np.array([16]), "16/rows": more[:, :16], "16/more": more, "16/a/program": p, "16/a/loss": loss, "16/a/chances0": C[0], "16/a/chances1": C[1]}
+    path = str(tmp_path / "e.npz")
+    said = lambda **q: (np.savez(path, **(good | q)), R.fork(path)["16/a"])[1]
+    q = said()
+    assert q["fits that do not follow"] == 0 and q["fits"] == 4 and q["a row exchanged is seen in"].endswith("of 2")
+    wrong = p.copy()
+    wrong[1, 1] = WORDS.index("x5")
+    assert said(**{"16/a/program": wrong})["fits that do not follow"] == 2
+    late, base = more.copy(), R.refit(p[0], WORDS, X[0].astype(float), y[0], 3, Z[0].astype(float), more[0])
 
-
-def test_fork():
-    """Both ways start from the same words and get equal practice; the replay way never sees a problem beyond the fourth"""
-    from swm2.v3cpu import space as SP
-    try:
-        W, stands, _ = RE.RP.words(SP.load("space.waves12"), 0)
-    except FileNotFoundError:
-        import pytest
-        pytest.skip("the learned space is not in the repository")
-    seen, real = [], RE.RI.ripen
-    RE.RI.ripen = lambda W, kin, steps, seed: (seen.append([id(q[0]) for q in kin]) or W, [0.])
-    try:
-        state, order, again, trace = RE.grown(W, stands, ("test", 0), 0, 5)
-    finally:
-        RE.RI.ripen = real
-    assert [len(s) for s in seen] == [1, 2, 4, 8, 16, 8, 16] and {q: len(v) for q, v in trace.items()} == {"four": 3, "new": 2, "replay": 2}
-    four, new, rep = seen[2], seen[4], seen[6]
-    assert new[:4] == rep[:4] == four and set(rep) == set(four) and len(set(new)) == 16 and set(state) == {"frozen", "four", "new", "replay"}
+    def moved(j):
+        q = more[0].copy()
+        q[31] = j
+        return np.abs(R.refit(p[0], WORDS, X[0].astype(float), y[0], 3, Z[0].astype(float), q) - base).max()
+    late[0, 31] = max((j for j in range(256, 290)), key=moved)                               # not every row can be seen; this one can
+    assert said(**{"16/more": late})["fits that do not follow"] == 1

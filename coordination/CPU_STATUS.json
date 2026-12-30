@@ -3,10 +3,10 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-30T16:20:11Z",
+ "updated_utc": "2026-12-30T16:21:11Z",
  "phase": "BOOK1 answered, judged and checked twice (V108); matched wirings run (V107); growth of the language with the number of finds running (practice)",
- "last_review_id": "R000106",
- "last_review_blob": "cbf9f4e84ecd5dc243d54c44efd7ac653e3af93f",
+ "last_review_id": "R000107",
+ "last_review_blob": "24135b922cdad31ee9cbfde495ddca84584725b5",
  "evaluated_code_sha": "ff21931fc7f672cc1b69295eff48dd046d4482e9",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
@@ -1902,6 +1902,15 @@
      "reason": "Confirmed: the cap came from the sixteen-label restart. Nothing had been run. The cap is now what the common search on the first eight labels looked at; the adaptive restart stands apart. Test: labels 9 to 512 of a side shuffled, and graph, proposals, work and number of everything locked on eight labels stay the same to the bit, while every capped arm looks at the same count. The export holds a tape of the 32 rows in order, how many were open at the lock, proposals, looked at and rejected; the checker refuses four questions of 512, a late row exchanged against a sister arm, a row used twice, and an arm locked on eight labels that differs between twins. Added: twin's labels 9 to 16, exchanged wires, sham, restoration, restart on all 32. A trained blind writer exists on the GPU side only. Open: the run, and replay of the GPU locks."
     }
    ]
+  },
+  {
+   "review_id": "R000107",
+   "item": "F160",
+   "state": "IN_PROGRESS",
+   "reason": "Agreed: no more beam or wiring rounds, the ordinary restart is my default. Bill corrected: the restarts were charged 121.8k first-pass candidates they do not use; tape-only they cost 153k (16 labels) and 170k (32), all-in counts stay beside them. CPU part of the continuation: a replay of keyed traces (purchases against earlier forecasts, locked graphs, fresh fits, rejects and buyer charged once), checked first on my own export with plants, then on the GPU export when it comes. The continuation itself (reopening after a further purchase, on disjoint compositions) runs on the GPU side.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_WIRE.md",
+   "evidence_sha": "81f17051e654",
+   "earlier": []
   }
  ],
  "compute": {
