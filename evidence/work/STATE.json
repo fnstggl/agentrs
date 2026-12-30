@@ -1,17 +1,38 @@
 {
   "ticket": "D09",
   "gate": "G2-v2 development hold, historical G2 failed",
-  "source_sha": "1678476a635e4f842744e4f8525ff4db72438a63",
+  "source_sha": "1804a2893515dcbe9999e5b98dd486af1d13aa4a",
   "source": "matchup",
-  "revisions": 0,
+  "revisions": 1,
   "question": "Will a recurrent proposer trained solely on later ordinal decisions learn to construct useful interactions over multiple rounds on held six-term programs?",
   "last": "Pre-training screen complete. Active inverse 86.60% direct and 85.67% delayed vs 82.59/83.37 nominal. Rebuild reaches 88.79/86.72, beam 87.57 delayed. Counts 24,430 to 6,202,737 at 16, 13 to 155,785 at 32 for active structural cases.",
   "diagnosis": "Paid answer equivalence does not imply future equivalence. Multiple terms are needed and uncertainty is large. Test multi-step conditional synthesis and retain posterior averaging as a strong rival.",
   "incumbent": "Exact support with sampled posterior representative, fixed two-term library, six-step beam, statistical comparator. Posterior projection challenge under development.",
-  "run": null,
-  "partial": "All 32 pilot cases archived and reopened, 237.44 CPU seconds. Independent review and information bound pending.",
+  "run": {
+    "trainer": [
+      30321,
+      30365
+    ],
+    "shards": [
+      "0 2 4 6",
+      "1 3 5 7"
+    ],
+    "logs": "matchup/.cache/train-{0,1}.txt",
+    "checkpoints": "matchup/.cache/learn-{history}-{size}.{json,pt}",
+    "rivals": [
+      65786,
+      12846
+    ],
+    "rival_shards": [
+      "100 2 130",
+      "101 2 131"
+    ],
+    "rival_log": "matchup/.cache/rival-{100,101}.txt",
+    "rival_output": "matchup/.cache/rivals-{group}-{kind}.json"
+  },
+  "partial": "Training 8 histories and independently collecting conventional decisions on locked-design groups 100-131. Separate evaluation held until model and comparator checkpoints ready.",
   "budget": "CPU only, four shared cores, 32 GiB memory. No monetary spend.",
-  "verification": "15 tests passed plus off-panel path. 2,816 grades in registered pilot. Gate held.",
-  "next": "python -m matchup.report | cmp - matchup/summary.json",
+  "verification": "27 tests. Independent pilot replay 2,816 grades, conditional risk study complete. No external approval.",
+  "next": "python -m matchup.fit 0 1 2 3 4 5 6 7 && python -m matchup.opposition $(seq 100 131)",
   "contrast": "With fixed buyer compare zero, 100, 1000 and 10000 practice environments with decision targets intact or rotated, and strongest conventional cold solvers."
 }
