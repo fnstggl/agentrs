@@ -1825,6 +1825,7 @@ D = loss after the twin's replies minus loss after true ones, one graph chosen o
 **Counts as failure of the whole:** if no single graph after 32 labels beats `keep` in the recurring twins, the learner as it stands does not solve whole problems with a new operation at these labels, whatever the beliefs say.
 
 **Practice, effort (16 pairs of `tw1`, 04:41 UTC, first two of three settings):** ten times the work at the same labels: loss of the belief .927 to .921 after 16 labels, .796 to .792 after 32; belief in the true places 1 % and 0 % after 16, 7 % and 9 % after 32. Explanation (E) holds: the search is short of labels, not of work. A trained proposer inside this inference is dropped.
+*Corrected 04:55 UTC (R000092/F141), before anything was built on it:* this holds for the BELIEF only. What is deployed is the best-ranked of 64 candidates after a fit of their own, and candidates can get better while the belief's loss stays. The last sentence is withdrawn; `twins.py panels` compares best and chosen candidates of a normal, a repeated, a doubled and a large search under common rankers. A proposer is followed only if the large panel wins both ways against a second normal search.
 
 ## Round 54: a better observation instead of a better reader (written 04:46 UTC 2026-12-30, before the first run of `probe.py`)
 

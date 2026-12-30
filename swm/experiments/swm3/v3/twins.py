@@ -633,6 +633,71 @@ def effort(z, y, prv, sources, lib, settings, part, say, each=2):
     return {k: [torch.cat([q[j] for q in v]) for j in range(3)] for k, v in out.items()}, some
 
 
+@torch.no_grad()
+def panels(z, y, idx, sources, lib, sizes, seed, say):
+    """R000092/F141, practice only: does a larger search write better CANDIDATES, and does a better belief choose better among the same ones? Four searches on the same rows (normal, another normal, two normal ones together, large), each with a panel of 64
+    drawn by its own belief; every panel is ranked by every belief after the real fit (paid rows, no donor's rows). No label of a question is used here: the forecasts of all candidates go to whoever judges -> {name: tensor [2 pairs, ...]}"""
+    out, view = {}, None
+    W, columns, count, memory, _ = NS.problems(z, y, idx)
+    B, src = 2 * len(idx), sources["maker own"].serve(torch.as_tensor(z["history"][idx]).cuda().repeat_interleave(2) % sources["maker own"].S.shape[0])
+    rows, b, S = torch.arange(sum(LOTS), device="cuda").expand(B, -1), torch.arange(B, device="cuda")[:, None], {}
+    for name, (size, key) in {"normal": (sizes["normal"], seed), "normal again": (sizes["normal"], seed + 50), "large": (sizes["large"], seed)}.items():
+        s = CO.Shop(**W)
+        s.columns, s.count, s._view = columns, count, view
+
+        def look(bought, p):
+            if bought == 0:
+                return
+            p.believe()
+            q = p.part(p.kinds, key * 31 + bought)
+            q.artifact(s)
+            S[name, bought] = q, p.meter.clone()
+        _, _, p = E.research_episode(None, s, FO.Budget((LOTS[0], sum(LOTS[1:]))), torch.Generator("cuda").manual_seed(key), look, policy=Reader(lib, src, memory["after 16"], size[2], rows, WITH, size[0], size[1]))
+        look(sum(LOTS), p)
+        view = s._view
+    for n in (LOTS[0], sum(LOTS)):
+        f = s.fitted(s.open[b, rows[:, :n]], W["labels"][b, rows[:, :n]], donor_rows=512)
+        A, C = S["normal", n][0], S["normal again", n][0]
+        ev = torch.stack([torch.logsumexp(torch.stack([e for _, e in q.halves], 1), 1) for q in (A, C)], 1)      # two searches are weighed by what the labels say of each; places are kept in that share, no answer is looked at
+        first = (torch.softmax(ev, 1)[:, :1] * 64).round().long()
+        both = tuple(torch.where((torch.arange(64, device="cuda")[None] < first).view(B, 64, *(1,) * (t.ndim - 2)), t, u) for t, u in zip(A.sixty, C.sixty))
+        P = {q: S[q, n][0].sixty for q in ("normal", "normal again", "large")} | {"two normal": both}
+        say_ = {q: S[q, n][0].said for q in ("normal", "normal again", "large")}
+        w = torch.log_softmax(ev, 1)[..., None, None]
+        say_["two normal"] = torch.logsumexp(torch.stack([say_["normal"], say_["normal again"]], 1) + w, 1)
+        t = n + PREFIX
+        for q, cand in P.items():
+            G = [A.written([v[:, i] for v in cand]) for i in range(64)]
+            F_ = torch.stack([E.deploy(g, f, None, None, None, donor=False) for g in G], 1)  # [B, 64, questions, C], every candidate after its own fit
+            out[f"candidates:{q}@{t}"], out[f"graphs:{q}@{t}"] = F_.exp().half(), torch.stack([fields(g)[:, ::7] for g in G], 1).half()
+            for r, said in say_.items():
+                out[f"choice:{q}, ranked by {r}@{t}"] = (said.exp()[:, None] * F_.clamp(min=math.log(1e-4))).sum((2, 3)).argmax(1)
+        for q in say_:
+            out[f"belief:{q}@{t}"] = say_[q].exp().half()
+            out[f"work:{q}@{t}"] = sum(S[u, n][1] for u in (("normal", "normal again") if q == "two normal" else (q,)))
+    return {k: v.cpu() for k, v in out.items()}
+
+
+def panels_read(z, prv, some, say):
+    """The judge's part (practice): losses of the chosen and of the best candidate of every panel, by history"""
+    yq, away, h = prv["yq"][some].reshape(-1, 256).astype(int), np.repeat(prv["away"][some], 2, 0), np.repeat(z["history"], 2)
+    H, L = sorted(set(z["history"].tolist())), {}
+    lost = lambda p: -(np.log(np.maximum(np.take_along_axis(p.astype(np.float64), yq.reshape(len(yq), *(1,) * (p.ndim - 3), 256, 1), p.ndim - 1)[..., 0], 1e-4)) * away.reshape(len(yq), *(1,) * (p.ndim - 3), 256)).sum(-1) / away.sum(1).reshape(len(yq), *(1,) * (p.ndim - 3))
+    for k in (q for q in z.files if q.startswith("candidates:")):
+        each, name, t = lost(z[k]), *k[11:].split("@")
+        L[f"best of {name}", t] = each.min(1)
+        for c in (q for q in z.files if q.startswith(f"choice:{name}, ranked by") and q.endswith("@" + t)):
+            L[f"{name}, ranked by {c.split('ranked by ')[1].split('@')[0]}", t] = np.take_along_axis(each, z[c][:, None], 1)[:, 0]
+        L[f"belief of {name}", t] = lost(z[f"belief:{name}@{t}"])
+    by = {k: torch.tensor([v[h == q].mean() for q in H]) for k, v in L.items()}
+    for (k, t), v in sorted(by.items(), key=lambda q: (q[0][1], q[0][0])):
+        say(f"{t} labels  {k:44s} {float(v.mean()):.4f}")
+    for t in sorted({t for _, t in by}):
+        for a, c in (("best of large", "best of normal"), ("best of large", "best of two normal"), ("best of normal again", "best of normal"), ("large, ranked by normal", "normal, ranked by normal"), ("large, ranked by large", "normal, ranked by large"), ("large, ranked by large", "two normal, ranked by two normal"),
+                     ("normal, ranked by large", "normal, ranked by normal"), ("large, ranked by large", "normal, ranked by normal"), ("normal again, ranked by normal", "normal, ranked by normal")):
+            say(f"{t} labels  {a}  better than  {c}:", evidence.pair(by[c, t], by[a, t], len(H)))
+
+
 def packet(prefix, salt, H, each, seed, say, more=0):
     """Practice twins in the format of NESTED2: my kinds (kinds.py, ``salt``; strangers: salt + 50), my generator, readouts of the families held out from every training.
     ``more``: beside the 64 natural rows, as many more natural ones, and as many of the learner's own design: two of the 64 with some of their columns exchanged (half of them, a quarter, or one). The host's law answers them as it answers any row"""
@@ -836,6 +901,18 @@ if __name__ == "__main__":
     H, store = len(z["banks"]), a[4].replace(".npz", "")
     src, lib = sources_of(a[1], H, kw, say, store + ".sources.pt"), O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
     say("sources", round(time.time() - t0), "s")
+    if a[0] == "panels":                                                                     # twins.py panels PAST PUBLIC REPLIES OUT PRIVATE [pairs=32 part=8]
+        prv, odd = dict(np.load(a[5])), np.load(a[5])["strange"].astype(bool)
+        some = np.where(~odd)[0][:int(kw.get("pairs", 1000))]
+        sizes = dict(normal=(4096, 64, 40), large=(32768, 512, 200)) if kw.get("small") else dict(normal=(16384, 256, 100), large=(65536, 512, 400))
+        parts = [some[i:i + int(kw.get("part", 8))] for i in range(0, len(some), int(kw.get("part", 8)))]
+        done = []
+        for i, idx in enumerate(parts):
+            done.append(panels(z, y, idx, src, lib, sizes, 500 + i, say))
+            say("  pairs", (i + 1) * len(parts[0]), "of", len(some), round(time.time() - t0), "s")
+        np.savez_compressed(a[4].replace(".npz", ".panels.npz"), history=z["history"][some], pairs=some, sizes=np.array([f"{k}={v}" for k, v in sizes.items()]), **{k: torch.cat([d[k] for d in done]).numpy() for k in done[0]})
+        panels_read(np.load(a[4].replace(".npz", ".panels.npz")), prv, some, say)
+        raise SystemExit
     if a[0] == "effort":                                                                     # twins.py effort PAST PUBLIC REPLIES OUT PRIVATE
         prv = dict(np.load(a[5]))
         settings = {f"guesses {q}, chains {w}, moves {m}": ("maker own", True, q, w, m) for q, w, m in ((4096, 64, 40), (16384, 256, 100), (32768, 512, 200))}
