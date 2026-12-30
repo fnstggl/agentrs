@@ -633,8 +633,9 @@ def effort(z, y, prv, sources, lib, settings, part, say, each=2):
     return {k: [torch.cat([q[j] for q in v]) for j in range(3)] for k, v in out.items()}, some
 
 
-def packet(prefix, salt, H, each, seed, say):
-    """Practice twins in the format of NESTED2: my kinds (kinds.py, ``salt``; strangers: salt + 50), my generator, readouts of the families held out from every training"""
+def packet(prefix, salt, H, each, seed, say, more=0):
+    """Practice twins in the format of NESTED2: my kinds (kinds.py, ``salt``; strangers: salt + 50), my generator, readouts of the families held out from every training.
+    ``more``: beside the 64 natural rows, as many more natural ones, and as many of the learner's own design: two of the 64 with some of their columns exchanged (half of them, a quarter, or one). The host's law answers them as it answers any row"""
     from swm2.investigation import episodes as EP
     r, g, own, odd = np.random.default_rng(seed), torch.Generator("cuda").manual_seed(seed), KI.draw(salt, H), KI.draw(salt + 50, H)
     P, Y, V, banks, T = [], [], [], np.zeros((H, 3, 4, 65, 65), np.float16), 256
@@ -660,8 +661,14 @@ def packet(prefix, salt, H, each, seed, say):
                 Xt = torch.as_tensor(X, device="cuda", dtype=torch.float32)
                 do = lambda o, i, a, b: o(torch.stack([a, b], -1)[None], few(i))[0]
                 unit = lambda v: (v - v[-2048:].mean()) / (v[-2048:].std() + 1e-9)
-                Q = [unit(do(lived, two[i], Xt[:, cols[2 * i]], Xt[:, cols[2 * i + 1]])) for i in (0, 1)]
                 node, side, e = int(r.integers(2)), int(r.choice([-1, 1])), cols[4:7]
+                if more:
+                    r2 = np.random.default_rng([seed, h, len(P), t])
+                    base = X[1024:3072][side * X[1024:3072, cols[7]] >= 0][:64]
+                    i, j, share = r2.integers(64, size=more), r2.integers(64, size=more), r2.choice([.5, .5, .25, 1.01 / d], size=more)
+                    X = np.concatenate([X[:3072], np.where(r2.random((more, d)) < share[:, None], base[j], base[i]), X[3072:]])
+                    n, Xt = len(X), torch.as_tensor(X, device="cuda", dtype=torch.float32)
+                Q = [unit(do(lived, two[i], Xt[:, cols[2 * i]], Xt[:, cols[2 * i + 1]])) for i in (0, 1)]
                 laws = [torch.stack(Q, 1)]
                 for f in ((O_, 0) if strange else (lived, two[c]), (O_, 1)):
                     u = Q.copy()
@@ -681,8 +688,10 @@ def packet(prefix, salt, H, each, seed, say):
             zero, scale = r.normal(0, 3, (2, d)), np.exp(r.normal(0, 1, (2, d)))
             see = lambda i, x: np.concatenate([(x + zero[i]) * scale[i], np.zeros((len(x), 20 - d))], 1).astype(np.float32)
             true = [np.where(inside, L[0], L[1 + i]) for i in turn]
-            P.append(dict(d=d, k=k, history=h, donor_X=see(0, X[:1024]), donor_y=names[L[0][:1024]].astype(np.uint8), first_y=names[L[0][ins[:8]]].astype(np.uint8), here=see(1, X[np.r_[ins[:8], off[:64], asked]]), binding=np.array([cols[:2], cols[2:4]])))
-            Y.append(np.stack([names[v[off[:64]]] for v in true]).astype(np.uint8))
+            sold = np.r_[off[:64], off[328:328 + more], 3072:3072 + more] if more else off[:64]
+            assert len(off) >= 328 + more and not inside[sold].any(), "a row on the wrong side of the border"
+            P.append(dict(lots=len(sold), d=d, k=k, history=h, donor_X=see(0, X[:1024]), donor_y=names[L[0][:1024]].astype(np.uint8), first_y=names[L[0][ins[:8]]].astype(np.uint8), here=see(1, X[np.r_[ins[:8], sold, asked]]), binding=np.array([cols[:2], cols[2:4]])))
+            Y.append(np.stack([names[v[sold]] for v in true]).astype(np.uint8))
             V.append(dict(unseen=turn, node=node, place=np.array(e), strange=strange, inner=c, away=~inside[asked], yq=np.stack([names[v[asked]] for v in true]).astype(np.uint8), rate=np.array(rate)))
         say("  history", h, "tries of the last", t + 1)
     o, st = r.permutation(len(P)), lambda D: {q: np.stack([np.asarray(D[i][q]) for i in o]) for q in D[0]}
@@ -821,7 +830,7 @@ if __name__ == "__main__":
         raise SystemExit
     say("card", RD.cap(float(kw.get("gb", 8))), "GB")
     if a[0] == "make":
-        packet(a[1], int(kw.get("salt", 1)), int(kw.get("histories", 8)), int(kw.get("each", 2)), int(kw.get("seed", 9400)), say)
+        packet(a[1], int(kw.get("salt", 1)), int(kw.get("histories", 8)), int(kw.get("each", 2)), int(kw.get("seed", 9400)), say, int(kw.get("pool", 0)))
         raise SystemExit
     z, y = dict(np.load(a[2], allow_pickle=False)), np.load(a[3], allow_pickle=False)["replies"]
     H, store = len(z["banks"]), a[4].replace(".npz", "")

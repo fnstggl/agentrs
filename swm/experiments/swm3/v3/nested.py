@@ -95,7 +95,8 @@ class Words(PA.Parts):
 
 def opened(z):
     e = {n: (z[f"{n}_half"].astype(np.float32) * z[f"{n}_scale"] + z[f"{n}_zero"]).astype(np.float32) for n in ("donor_X", "here")}
-    return e["donor_X"], e["here"][:, :8], e["here"][:, 8:72], e["here"][:, 72:]
+    end = 8 + (int(z["lots"][0]) if "lots" in z else 64)                                     # rows for sale; packets with rows of the learner's own design have more of them
+    return e["donor_X"], e["here"][:, :8], e["here"][:, 8:end], e["here"][:, end:]
 
 
 @torch.no_grad()
@@ -139,7 +140,7 @@ def problems(z, y, idx, twins=(0, 1)):
     rest = [[c for c in range(int(d[b])) if c not in slots[b].tolist() and c != int(border[b])] for b in range(n)]
     most, two = max(map(len, rest)), lambda v: v.repeat_interleave(2, 0)
     fields = dict(first=two(F_), first_y=two(t(z["first_y"][idx], torch.long)), open_=two(L_), asked=two(A_), donor_X=two(D), donor_y=two(t(z["donor_y"][idx], torch.long)), k=two(k), slots=two(slots), tables=two(T), missing=torch.zeros(2 * n, dtype=torch.long, device="cuda"),
-                  labels=t(y[idx].reshape(2 * n, 64), torch.long))
+                  labels=t(y[idx].reshape(2 * n, -1), torch.long))
     return fields, two(torch.tensor([c + [0] * (most - len(c)) for c in rest], device="cuda")), two(torch.tensor([len(c) for c in rest], device="cuda")), {b: (two(banks[:, i]), two(on[:, i])) for i, b in enumerate(BANKS)}, nodes
 
 
