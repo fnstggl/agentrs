@@ -1,6 +1,6 @@
 --- a/swm/experiments/swm3/v3/twins.py
 +++ b/swm/experiments/swm3/v3/twins.py
-@@ -178,6 +178,22 @@
+@@ -178,6 +178,24 @@
  class Live(Reader):
      """Ends by itself. ``rule``: (lot, worth [B], numbers of the problems) -> goes on [B]"""
  
@@ -10,6 +10,8 @@
 +        self.believe()
 +
 +    def listen(self, j, y):
++        if self.j.shape[1] == 16:
++            self.panel24 = self.halves
 +        super().listen(j, y)
 +        # Finish on the same RNG stream as the fixed reader's next fork.
 +        # A final purchase has no subsequent ask to refresh the population.
@@ -23,7 +25,7 @@
      def goes_on(self, rows, lot):
          self.believe()
          q = copy.copy(self)
-@@ -240,20 +256,21 @@
+@@ -240,20 +258,21 @@
          s.given = none.scatter(1, j.long(), True) if j.shape[1] else none
          return s
  
@@ -49,7 +51,7 @@
          out["graph:" + name] = fields(g) if full else torch.cat([g.place.float(), g.inner[:, ::16, ::16].flatten(1), g.outer[:, ::16, ::16].flatten(1)], 1)
  
      def run(name, source, kinds, heard=true_, labels=true_, rank=True, full=False, stops=TOTALS):
-@@ -282,8 +299,9 @@
+@@ -282,8 +301,9 @@
              q, j, had, at, later = p.part(p.kinds, seed * 31 + n), s.rows, s.taken.clone(), "" if n == 16 else f" at {n}", [m for m in TOTALS if m >= n]
              q.artifact(s)
              work, f = p.meter, fit(j)
@@ -61,7 +63,7 @@
              some = {"before": q.both["one"]}
              if rank:
                  some["after"], best = after_fit(q, s, fit(j, heard))
-@@ -291,11 +309,12 @@
+@@ -291,28 +311,47 @@
                  if full and n == 16 and heard is true_ and labels is true_:
                      some["after, ranking crossed"] = after_fit(q, s, fit(j, other))[0]
              for how, g in some.items():
@@ -76,15 +78,36 @@
          art, trace, p = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(seed), fork, policy=p0)
          fork(sum(LOTS), p)
          note[name] = note.get(name, 0) + time.time() - t1
-@@ -306,13 +325,15 @@
+ 
+-    def ends(name, rule, labels=true_):
++    locked = {}
++
++    def ends(name, rule, labels=true_, heard=None, stale=False, fixed_rank=False):
+         """The episode that really ends -> the labels every problem has bought [B]"""
+-        t1, s, p0 = time.time(), shop(labels, make=ST.Ledger), Live(lib, sources["maker own"], bank, steps, rows, WITH)
++        t1, s, p0 = time.time(), shop(labels, heard, make=ST.Ledger), Live(lib, sources["maker own"], bank, steps, rows, WITH)
          s._view, p0.rule, p0.key, p0.meter = view, rule, seed, torch.zeros(B, device="cuda")
          done, trace, _ = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(seed), policy=p0)
          lp, bought, G = torch.zeros(B, 256, I.C, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), torch.zeros(B, 4 + 2 * 65 * 65, device="cuda")
 +        selected = none.clone()
          for i, p, own in done:
 +            selected[i] = none[i].scatter(1, p.j.long(), True)
++            if stale:
++                # Same true update work, but intervene on the population only.
++                if p.j.shape[1] != 24:
++                    raise RuntimeError("last lot required for stale control")
++                p = copy.copy(p)
++                p.halves = p.panel24
++                p.weigh()
              q = p.part(p.kinds, seed * 31 + PREFIX + p.j.shape[1])
              q.artifact(own)
++            if name == "forced32":
++                if not torch.equal(i, every):
++                    raise RuntimeError("full panel required")
++                locked["reference"] = q.said.clone()
++            if fixed_rank:
++                # Same target distribution and fresh true fit on every last-panel fork.
++                q.said = locked["reference"][i]
              f = own.paid(p.j)
              g, _ = after_fit(q, own, f)
              lp[i], bought[i], G[i] = E.deploy(g, f, None, None, None, donor=False), p.j.shape[1], fields(g)
@@ -93,7 +116,7 @@
          out["graph:" + name], out["bought:" + name] = G, bought.float()
          assert bool(s.book.closed.all()) and bool(((s.book.released > 0).sum(1) == bought).all()), "the book and the stop differ"
          for t in trace:                                                                      # what was foreseen, by lot; problems that had stopped have none
-@@ -337,7 +358,17 @@
+@@ -337,7 +376,25 @@
      # the episode that ends by itself, and its controls
      G, bar, blind = torch.stack([out[f"gain:maker own@{n}"] for n in (8, 16, 24)], 1), torch.tensor(locks["stop"], device="cuda"), torch.tensor(locks["blind"], device="cuda")
      early = (G[:, 0] + G[twin, 0]) / 2                                                       # known before any reply, the same for both twins
@@ -102,6 +125,14 @@
 +    if not (torch.equal(out["graph:forced32"], out["graph:maker own at 32, after"])
 +            and torch.equal(out["arm:forced32"], out["arm:maker own at 32, after@32"])):
 +        raise RuntimeError("forced and fixed deployment disagree")
++    go_all = lambda t, w, i: torch.ones_like(w, dtype=torch.bool)
++    last_only = (torch.arange(64, device="cuda") >= 16) & (torch.arange(64, device="cuda") < 24)
++    ends("stale32", go_all, stale=True, fixed_rank=True)
++    ends("crossed generation32", go_all, heard=torch.where(last_only, other, true_), fixed_rank=True)
++    ends("restored32", go_all, fixed_rank=True)
++    if not all(torch.equal(out[t + "restored32"], out[t + "forced32"])
++               for t in ("graph:", "arm:", "used:", "work:")):
++        raise RuntimeError("restoration failed")
      bought = ends("live", lambda t, w, i: w > bar[t])
 +    own = out["worth:live"]
 +    replayed = ends("live, own signal", lambda t, w, i: own[i, t] > bar[t])
@@ -111,7 +142,7 @@
      late = torch.arange(64, device="cuda")[None] >= bought[:, None]
      again = ends("live, poisoned", lambda t, w, i: w > bar[t], torch.where(late, (true_ + 1) % W["k"][:, None], true_))
      assert torch.equal(bought, again) and torch.equal(out["arm:live"], out["arm:live, poisoned"]) and torch.equal(out["graph:live"], out["graph:live, poisoned"]), "a label nobody bought has spoken"
-@@ -345,6 +376,8 @@
+@@ -345,6 +402,8 @@
      ends("live, blind rule", lambda t, w, i: early[i] > blind[t])
      assert int(ends("stop at 8", lambda t, w, i: torch.zeros_like(w, dtype=torch.bool)).sum()) == 0 and not bool(out["released:stop at 8"].any()), "a forced stop has bought"
      out["arm:planted@16"], out["used:planted@16"], out["released:planted@16"] = out["arm:maker own, after@16"], out["used:maker own, after@16"], out["released:maker own, after@16"].clone()

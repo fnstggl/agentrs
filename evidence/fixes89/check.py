@@ -16,7 +16,10 @@ HASH = dict(gpu='2a3f7550e8f60aaf1a7fbedd65c7e5ea3a1815271352bddb3b358f496b82175
 
 def sources(name, source):
     raw = Path(source).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != HASH[name]:
+    allowed = {HASH[name]}
+    if name == 'gpu':
+        allowed.add('3350df6b479f0db945b375596e976712290cacba292857eebca16521cc87cece')
+    if hashlib.sha256(raw).hexdigest() not in allowed:
         raise ValueError('unexpected base for ' + name)
     patch = Path(__file__).with_name(name + '.patch')
     revised = subprocess.check_output(['patch', '-s', '-F', '0', '-o', '-', str(Path(source).resolve())],
@@ -37,8 +40,10 @@ class Reader:
     """Cache protocol double. No tensor or numerical parity claim."""
     def begin(self, shop, rng):
         self.n, self.now, self.updates = 8, None, []
+        self.j = np.zeros((1, 0))
     def listen(self, j, y):
         self.n += len(y)
+        self.j = np.zeros((1, self.n-8))
         self.now = None
     def believe(self):
         if self.now is None:
