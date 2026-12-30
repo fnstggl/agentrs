@@ -4,7 +4,9 @@ names and noise. The first eight labels are the same for both, so only later row
   wirings.py run OUT.npz BANK.pt RESULT.npz      my learner: one graph locked at 8 or at 16 labels, read with 16 and 32
   wirings.py read OUT.npz RESULT.npz
 File: names, family, order [pairs, m] (-1 beyond), null, k, d; X [pairs, 512, 10], Z [pairs, 512, 10] standardized by the pool (0 beyond d), y, yq [pairs, 2, rows], value, valueq (hidden number of either twin, for the judge); at [pairs, 9] columns that matter.
-Rows of the pool are in natural order after the first eight; a learner opens y one paid row at a time."""
+A learner opens y one paid row at a time.
+WIRE1 (first file, kept as it was): standardized columns, and behind the first eight rows the skipped ones, on all of which the twins differ, came first: whoever bought the first rows had an advantage nobody earned (R000103/F156).
+WIRE2 (``again``): the same problems in the units of the formulas (1 to 5), 14 columns with ones beyond d, the pool behind the first eight shuffled, alike for both twins and without a look at the labels; ``rows`` says which row of WIRE1 stands where."""
 import itertools
 import os
 import sys
@@ -31,7 +33,7 @@ def orders(f, m, rows=1500):
     return [(float((v * z(f(*U[:, list(p)].T))).mean()), p) for p in P if p != tuple(range(m))]
 
 
-def pair(f, m, p, key):
+def pair(f, m, p, key, raw=False):
     r = S.rng("v3 wirings", *key)
     d, k, noise = m + int(r.integers(2, WIDE - m + 1)) if m < 8 else WIDE, int(r.integers(2, 5)), float(r.choice((0., .1)))
     at, e = r.permutation(d)[:m], None
@@ -45,6 +47,8 @@ def pair(f, m, p, key):
     same = np.flatnonzero(y[0, :POOL] == y[1, :POOL])[:FIRST]                                # eight rows on which both agree go first
     rows = np.r_[same, np.setdiff1d(np.arange(POOL), same), np.arange(POOL, POOL + ASK)]
     X, y, T = X[rows], y[:, rows], T[:, rows]
+    if raw:
+        return X, y, T, k, d, at
     U = np.zeros((POOL + ASK, WIDE), np.float32)
     U[:, :d] = (X - X[:POOL].mean(0)) / X[:POOL].std(0)
     return U, y, T, k, d, at
@@ -70,6 +74,23 @@ def draw(out, key="wire1"):
           "| labels that differ in the pool", round(float(np.mean([(y[0] != y[1]).mean() for y, o in zip(keep["y"], keep["null"]) if not o])), 2))
 
 
+def again(old, out, key="wire1"):
+    Z, L = dict(np.load(old, allow_pickle=False)), dict(FM.F) | GIVEN
+    X, A, rows = np.ones((len(Z["names"]), POOL, 14), np.float32), np.ones((len(Z["names"]), ASK, 14), np.float32), np.zeros((len(Z["names"]), POOL), np.int16)
+    for i, n in enumerate(Z["names"].tolist()):
+        m, f = L[n]
+        R, y, T, k, d, at = pair(f, m, [int(j) for j in Z["order"][i][:m]], (key, n, bool(Z["null"][i])), raw=True)
+        U = (R - R[:POOL].mean(0)) / R[:POOL].std(0)
+        if not ((y[:, :POOL] == Z["y"][i]).all() and (y[:, POOL:] == Z["yq"][i]).all() and np.abs(U[:POOL] - Z["X"][i, :, :d]).max() < 2e-3):
+            raise ValueError(f"{n}: not the problem of the first file")
+        o = np.r_[np.arange(FIRST), FIRST + S.rng("v3 wirings", key, "shuffled pool", i).permutation(POOL - FIRST)]
+        X[i, :, :d], A[i, :, :d], rows[i] = R[:POOL][o], R[POOL:], o
+        Z["y"][i], Z["value"][i] = Z["y"][i][:, o], Z["value"][i][:, o]
+    np.savez_compressed(out, **(Z | {"X": X, "Z": A, "rows": rows}))
+    far = (Z["y"][:, 0] != Z["y"][:, 1])[~Z["null"]]
+    print("share of rows on which twins differ: rows 9 to 16", round(float(far[:, 8:16].mean()), 3), "| rows 17 to 512", round(float(far[:, 16:].mean()), 3))
+
+
 def run(pub, bank, out):
     import torch
     from swm2.v3cpu import book as BK, single as SI, sums as SU
@@ -79,6 +100,7 @@ def run(pub, bank, out):
     for i, n in enumerate(Z["names"].tolist()):
         d, k = int(Z["d"][i]), int(Z["k"][i])
         U, A = Z["X"][i, :, :d].astype(np.float32), Z["Z"][i, :, :d].astype(np.float32)
+        A, U = (A - U.mean(0)) / U.std(0), (U - U.mean(0)) / U.std(0)
         for t in range(2):
             y, yq, truth = Z["y"][i, t], Z["yq"][i, t], Z["valueq"][i]
             far = Z["yq"][i, 0] != Z["yq"][i, 1]                                             # rows on which the wirings answer otherwise
@@ -116,4 +138,4 @@ def read(pub, res):
 
 
 if __name__ == "__main__":
-    {"draw": draw, "run": run, "read": read}[sys.argv[1]](*sys.argv[2:])
+    {"draw": draw, "again": again, "run": run, "read": read}[sys.argv[1]](*sys.argv[2:])

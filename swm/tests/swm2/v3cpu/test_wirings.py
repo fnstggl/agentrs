@@ -25,3 +25,18 @@ def test_the_witness_and_why_no_sum_can_tell_it():
     assert f(4, 5, 3, 1) == -2 and f(4, 3, 5, 1) == 4                                        # (a-b)(c-d) and (a-c)(b-d) on the same row
     up = [f(5, 3, c, d) - f(4, 3, c, d) for c, d in ((4, 1), (1, 4))]
     assert up[0] > 0 > up[1]                                                                 # the effect of a turns round: not so in any fixed sum
+
+
+def test_the_second_file_is_the_first_one_shuffled_alike_for_both_twins():
+    F = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu")
+    a, b = (np.load(os.path.join(F, f"WIRE{i}.npz"), allow_pickle=False) for i in (1, 2))
+    r, i = b["rows"].astype(int), np.arange(len(a["names"]))[:, None]
+    assert (r[:, :8] == np.arange(8)).all() and (np.sort(r, 1) == np.arange(512)).all() and b["X"].shape[2] == 14 and b["X"].min() >= 1 and b["X"].max() <= 5
+    for t in (0, 1):
+        assert (a["y"][:, t][i, r] == b["y"][:, t]).all() and (a["yq"][:, t] == b["yq"][:, t]).all()
+    for j in range(len(r)):
+        d = int(b["d"][j])
+        X = b["X"][j, :, :d]
+        assert np.abs((X - X.mean(0)) / X.std(0) - a["X"][j][r[j], :d]).max() < 3e-3 and (b["X"][j, :, d:] == 1).all()
+    far = [(z["y"][:, 0] != z["y"][:, 1])[~z["null"]] for z in (a, b)]
+    assert far[0][:, 8:16].mean() > far[0][:, 16:].mean() + .1 and abs(far[1][:, 8:16].mean() - far[1][:, 16:].mean()) < .06
