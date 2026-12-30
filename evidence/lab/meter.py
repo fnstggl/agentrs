@@ -214,7 +214,6 @@ def live(first,reply,table,seed,control='active'):
         d.append((w,y))
         bill.update(forecasts=len(models)*len(words))
     q=sorted(set(bank+propose(d,table,f'meter/{seed}/8',bill)),key=price)
-    if archive is not None:archive.extend(q[:16])
     g=product(q[0],table,d[0][1][0]) if q else [list(row) for row in BASE]
     bill.update(cpu_ns=process_time_ns()-start)
     return dict(data=d,events=events,graph=g,finalists=q,bill=dict(bill))
