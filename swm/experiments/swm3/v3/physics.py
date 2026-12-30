@@ -131,6 +131,49 @@ def work(names, key, labels, millions, say, part=4, **kw):
     return out
 
 
+def together(tables):
+    """One habit per problem of a batch -> a prior for Search"""
+    T = torch.stack([h.table() for h in tables])                                             # [B, places, kinds]
+
+    def prior(p, columns, which):
+        seat, kind, used = FM.seats(p)
+        l = T.flatten(1)[which[:, None], seat * FM.KINDS + kind]
+        choice = torch.where(kind == FM.KINDS - 2, (columns[:, None] - used).clamp(min=1).float().log(), torch.where(kind == FM.KINDS - 1, used.clamp(min=1).float().log(), 0.))
+        return ((l - choice) * (p > 0)).sum(1)
+    return prior
+
+
+@torch.no_grad()
+def habit(names, key, labels, million, say, part=8, strength=20., **kw):
+    """Is it the prior? The same search under the plain prior; the habit without experience; the habit learned from the true laws of the OTHER formulas (privileged: an upper mark for learning from solved ones); from the laws of the others with every symbol exchanged for another of its class"""
+    P, out, by = [problem(n, key) for n in names], {}, {}
+    every = {n: torch.tensor([written(n, list(range(F[n][0])))], device="cuda") for n in NAMES}
+    g = torch.Generator("cuda").manual_seed(5)
+    swap = torch.arange(FM.WORDS, device="cuda")
+    for lo, hi in ((FM.U0, FM.B0), (FM.B0, FM.C0), (FM.C0, FM.X0)):
+        swap[lo:hi] = lo + torch.randperm(hi - lo, device="cuda", generator=g)
+    for p in P:
+        by.setdefault(p["k"], []).append(p)
+    for n in labels:
+        for k, ps in sorted(by.items()):
+            for i in range(0, len(ps), part):
+                some, t0 = ps[i:i + part], time.time()
+                H = {a: [FM.Habit(strength) for _ in some] for a in ("no experience", "true laws of the others", "their symbols exchanged")}
+                for b, p in enumerate(some):
+                    for o in NAMES:
+                        if o != p["name"]:
+                            H["true laws of the others"][b].learn(every[o], torch.ones(1, device="cuda")), H["their symbols exchanged"][b].learn(swap[every[o]], torch.ones(1, device="cuda"))
+                for arm in ("plain", *H):
+                    S = FM.Search(torch.stack([p["X"][:n] for p in some]), torch.stack([p["y"][:n] for p in some]), k, torch.tensor([p["d"] for p in some], device="cuda"), 7 * key + n, prior=None if arm == "plain" else together(H[arm]), **kw)
+                    S.go(int(million * 1e6 / (S.I * S.K)))
+                    A, v, prog, l = S.answer(torch.stack([p["Z"] for p in some]))
+                    for b, p in enumerate(some):
+                        a = alike(v[b], p["value"][ROWS:])
+                        out[p["name"], n, arm] = dict(loss=float(lost(A[b], p["yq"])), told=told(p, n), found=float((l[b].exp() * (a > .99)).sum()), alike=float(a[0]), k=k, program=FM.text(prog[b, 0].tolist()))
+                say(f"  {n} labels, {[p['name'] for p in some]} {time.time() - t0:.0f} s")
+    return out
+
+
 if __name__ == "__main__":
     contract.check()
     what, dest, *a = sys.argv[1:]
@@ -151,4 +194,15 @@ if __name__ == "__main__":
                 say(f"{n} labels, {m:g} M programs: loss {np.mean([z['loss'] for z in v]):.3f}  told the value {np.mean([z['told'] for z in v]):.3f}  belief in the true computation {np.mean([z['found'] for z in v]):.3f}  the law scores higher than anything found in {np.mean([z['true'] > z['score'] + .5 for z in v]):.3f}, found or beaten by an equal {np.mean([z['alike'] > .99 for z in v]):.3f}")
             if len(millions) > 1:
                 say("   most work over least:", evidence.pair(torch.tensor([R[z, n, millions[0]]["loss"] for z in names]), torch.tensor([R[z, n, millions[-1]]["loss"] for z in names]), len(names)))
+    if what == "habit":
+        labels = [int(z) for z in kw.get("labels", "64").split(",")]
+        R = habit(names, int(kw.get("key", 1)), labels, float(kw.get("million", 3)), say, part=int(kw.get("part", 12)), strength=float(kw.get("strength", 20)), islands=int(kw.get("islands", 16)), wide=int(kw.get("wide", 1024)))
+        torch.save(R, dest)
+        arms = ("plain", "no experience", "true laws of the others", "their symbols exchanged")
+        for n in labels:
+            for m in arms:
+                v = [R[z, n, m] for z in names]
+                say(f"{n} labels, {m:26s} loss {np.mean([z['loss'] for z in v]):.3f}  told the value {np.mean([z['told'] for z in v]):.3f}  belief in the true computation {np.mean([z['found'] for z in v]):.3f}")
+            for a, b in ((0, 1), (1, 2), (3, 2), (0, 2)):
+                say(f"   '{arms[b]}' better than '{arms[a]}':", evidence.pair(torch.tensor([R[z, n, arms[a]]["loss"] for z in names]), torch.tensor([R[z, n, arms[b]]["loss"] for z in names]), len(names)))
     say("done", round(time.time() - t0), "s", round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")

@@ -1,7 +1,8 @@
 """Practice only (R000095/F144): informative rows gave a better belief and a WORSE deployed graph (round 54). Is it the graph that was chosen, or the rows its readout was fitted on? From one 24-label state two disjoint lots of eight are bought of the same natural
 rows, each from its own random half (roles exchanged on every other pair): one lot by what it tells, one by chance; a third, blind, by what it would tell a reader who heard the twin's replies, from the half of the first. One graph is locked per lot on its own 32 rows;
 then every graph meets every fit. Swaps have seen 40 labels: they diagnose, they are not offered as a result.
-    crossfit.py run PREFIX SOURCES OUT [part=8 guesses=8192 chains=128 moves=60 only=outside]      crossfit.py read PREFIX OUT"""
+    crossfit.py run PREFIX SOURCES OUT [part=8 guesses=8192 chains=128 moves=60 only=outside order=forward|reverse]      crossfit.py read PREFIX OUT
+    crossfit.py same OUT OUT2      two runs, field for field (the order of the arms is a sham)      crossfit.py export OUT FILE.npz      whole graphs, masks of rows, budgets, forecasts, bills (F146)"""
 import copy
 import math
 import sys
@@ -23,7 +24,7 @@ LOTS = ("told most", "chance", "crossed replies")
 
 
 @torch.no_grad()
-def one(z, y, idx, lib, source, sizes, mask, say):
+def one(z, y, idx, lib, source, sizes, mask, say, turned=False):
     W, columns, count, memory, _ = NS.problems(z, y, idx)
     B, out = 2 * len(idx), {}
     source.serve(torch.as_tensor(z["history"][idx]).cuda().repeat_interleave(2) % source.S.shape[0])
@@ -45,10 +46,12 @@ def one(z, y, idx, lib, source, sizes, mask, say):
         TW.Reader.listen(p, j, y)
         return p
     base, heard = reader(start, lab[b, start], SEED), reader(start, lab[twin][b, start], SEED)
-    rows = {}
-    for name, sale, p0 in (("told most", told, base), ("crossed replies", told, heard), ("chance", by_chance, base)):
-        p0.believe()
+    rows, in_order = {}, (lambda q: list(q)[::-1] if turned else list(q))
+    base.believe(), heard.believe()                                                          # the common state is whole before anybody forks it
+    prefix = {"told most": base.meter.clone(), "chance": base.meter.clone(), "crossed replies": heard.meter.clone()}
+    for name, sale, p0 in in_order((("told most", told, base), ("crossed replies", told, heard), ("chance", by_chance, base))):
         p, taken, j, before = copy.copy(p0), torch.zeros(B, M, dtype=torch.bool, device="cuda"), start, []
+        p.meter = p0.meter.clone()                                                           # a fork pays for itself only
         p.shop, p.sale, p.how_ = copy.copy(s), sale, "chance" if name == "chance" else "all"
         p.g, p.every = torch.Generator("cuda").manual_seed(SEED + 7), 10 ** 6                # between purchases the particles are weighed by the replies
         for i in range(LOT):
@@ -60,6 +63,8 @@ def one(z, y, idx, lib, source, sizes, mask, say):
             p.listen(r, (lab[twin] if name == "crossed replies" else lab)[b, r])
             j = torch.cat([j, r], 1)
         rows[name], out[f"rows:{name}"], out[f"said before:{name}"] = j, j, torch.stack(before, 1).exp()
+        out[f"bill, common state:{name}"], out[f"bill, buying:{name}"], out[f"sale:{name}"] = prefix[name], p.meter - prefix[name], sale
+        assert torch.equal(p0.meter, prefix[name]), "a fork charged the common state"
         assert bool((torch.gather(sale, 1, j[:, COMMON:])).all()) and all(len(set(q)) == COMMON + LOT for q in j.tolist()), "a row twice or from the wrong half"
     assert not bool((torch.zeros(B, M, device="cuda").scatter(1, rows["told most"][:, COMMON:], 1.) * by_chance).any()), "the lots overlap"
     fits = {"common 24": s.fitted(s.open[b, start], lab[b, start], donor_rows=512)} | {n: s.fitted(s.open[b, j], lab[b, j], donor_rows=512) for n, j in rows.items()}
@@ -73,14 +78,14 @@ def one(z, y, idx, lib, source, sizes, mask, say):
         best = ((say_[:, None] * F.clamp(min=math.log(1e-4))).sum(3) * on).sum(2).argmax(1)
         return r.written([t[torch.arange(B, device="cuda"), best] for t in r.sixty]), r.said, best
     graphs = {"locked at 24": lock(base, fits["common 24"], SEED + 1)}
-    for n, j in rows.items():
-        p = reader(j, lab[b, j], SEED + 2)
-        p.believe()
-        graphs[n], out[f"work:{n}"] = lock(p, fits[n], SEED + 1), p.meter.clone() + base.meter + (heard.meter if n == "crossed replies" else 0)
+    for n in in_order(rows):
+        p = reader(rows[n], lab[b, rows[n]], SEED + 2)
+        graphs[n] = lock(p, fits[n], SEED + 1)
+        out[f"bill, reading again:{n}"] = p.meter.clone()
     again = lock(reader(rows["told most"], lab[b, rows["told most"]], SEED + 2), fits["told most"], SEED + 1)[0]
     assert torch.equal(TW.fields(again), TW.fields(graphs["told most"][0])), "the replay of a transcript gives another graph"
     for n, (g_, said, best) in graphs.items():
-        out[f"belief:{n}"], out[f"graph:{n}"], out[f"choice:{n}"] = said.exp(), TW.fields(g_)[:, ::7], best
+        out[f"belief:{n}"], out[f"graph:{n}"], out[f"choice:{n}"] = said.exp(), TW.fields(g_), best
         for f, fit in fits.items():
             out[f"arm:{n} | {f}"] = E.deploy(g_, fit, None, None, None, donor=False).exp()
     return {k: v.cpu() for k, v in out.items()}
@@ -103,11 +108,47 @@ def read(R, z, prv, say):
         c("told most | told most", f"{a} | {a}", f"whole path at 32 labels, informative better than '{a}'")
     c("told most | told most", "locked at 24 | told most", "a new graph better than the one locked at 24, same fit")
     c("belief:told most", "belief:chance", "belief, informative better than chance")
+    for n in LOTS:
+        say(f"  million values of operations a problem, '{n}':", {k.split(":")[0][6:]: round(float(v.mean()) / 1e6, 2) for k, v in R["out"].items() if k.startswith("bill") and k.endswith(":" + n)})
+
+
+def same(A, B, say):
+    """The same arms run in another order: every graph, forecast, row and bill, bit for bit"""
+    for k in sorted(set(A["out"]) | set(B["out"])):
+        a, b = A["out"].get(k), B["out"].get(k)
+        if a is None or b is None or a.shape != b.shape:
+            say(f"  {k}: only in one, or of another shape")
+        elif not torch.equal(a, b):
+            say(f"  {k}: DIFFERS in {int((a != b).flatten(1).any(1).sum())} of {len(a)} problems, by at most {float((a.float() - b.float()).abs().max()):.3g}")
+    say("compared", len(set(A["out"]) & set(B["out"])))
+
+
+def export(R, dest):
+    out, D = {}, R["out"]
+    M, pairs = D["sale:chance"].shape[1], lambda v: np.asarray(v.reshape(-1, 2, *v.shape[1:]))
+    of = {"common 24": torch.arange(COMMON).expand(len(D["rows:chance"]), -1)} | {n: D[f"rows:{n}"] for n in LOTS}
+    seen = {n: torch.zeros(len(j), M, dtype=torch.bool).scatter(1, j, True) for n, j in of.items()}
+    names = []
+    for g in ("locked at 24", *LOTS):
+        out[f"graph:{g}"], out[f"arm:{g}, belief"] = pairs(D[f"graph:{g}"]), pairs(D[f"belief:{g}"])
+        mine = seen["common 24" if g == "locked at 24" else g]
+        for f in of:
+            a, both = f"{g} | {f}", mine | seen[f]
+            names.append((a, g))
+            out[f"arm:{a}"], out[f"fitted:{a}"], out[f"used:{a}"], out[f"released:{a}"], out[f"budget:{a}"] = pairs(D[f"arm:{a}"]), pairs(seen[f]), pairs(both), pairs(both), np.array(8 + int(both.sum(1).max()))
+    for k, v in D.items():
+        if k.startswith(("bill", "sale:", "rows:", "said before:", "choice:")):
+            out[k] = pairs(v)
+    np.savez_compressed(dest, graph_of=np.array(names), pairs=np.asarray(R["pairs"]), sizes=np.array(R["sizes"]), **out)
 
 
 if __name__ == "__main__":
     contract.check()
     what, prefix, *a = sys.argv[1:]
+    if what in ("same", "export"):
+        R = torch.load(prefix, weights_only=False)
+        same(R, torch.load(a[0], weights_only=False), print) if what == "same" else export(R, a[0])
+        sys.exit()
     a, kw, say, t0 = [q for q in a if "=" not in q], dict(q.split("=", 1) for q in a if "=" in q), (lambda *q: print(*q, flush=True)), time.time()
     z, prv = np.load(prefix + "_public.npz", allow_pickle=False), np.load(prefix + "_private.npz", allow_pickle=False)
     if what == "run":
@@ -117,7 +158,7 @@ if __name__ == "__main__":
         src = TW.sources_of(prefix + "_past.npz", H, kw, say, a[0])["maker own"]
         sizes, part, done = tuple(int(kw.get(k, v)) for k, v in (("guesses", 8192), ("chains", 128), ("moves", 60))), int(kw.get("part", 8)), []
         for i in range(0, len(some), part):
-            done.append(one(z, y, some[i:i + part], lib, src, sizes, kw.get("only", "outside"), say))
+            done.append(one(z, y, some[i:i + part], lib, src, sizes, kw.get("only", "outside"), say, kw.get("order") == "reverse"))
             torch.save(dict(out={k: torch.cat([d[k] for d in done]) for k in done[0]}, pairs=some[:i + part], sizes=sizes, only=kw.get("only", "outside")), a[1])
             say("  pairs", i + part, "of", len(some), round(time.time() - t0), "s")
         a = a[1:]

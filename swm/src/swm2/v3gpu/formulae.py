@@ -133,6 +133,64 @@ def price(p, columns, per=1.):
     return -per * (un * (math.log(len(UNARY)) + 1.9) + bi * (math.log(len(BINARY)) + 1.) + co * (math.log(len(CONST)) + 2.3) + x * (columns[:, None].float().log() + .9)).sum(1)
 
 
+PLACES, KINDS = 1 + len(UNARY) + 2 * len(BINARY), len(UNARY) + len(BINARY) + len(CONST) + 2            # where a symbol stands (whose argument it is); the symbols, a new column, a column used before
+
+
+def seats(p):
+    """Every symbol's seat [Q, L] (0 the root, else the operation it feeds and as which argument; both sides of + and * are one seat) and kind [Q, L], used columns so far [Q, L]"""
+    Q, L = p.shape
+    r, a = torch.arange(Q, device=p.device), arity(p)
+    st, sp, seat = torch.zeros(Q, DEEP + 2, dtype=torch.long, device=p.device), torch.zeros(Q, dtype=torch.long, device=p.device), torch.zeros(Q, L + 1, dtype=torch.long, device=p.device)
+    for t in range(L):
+        w, on = p[:, t], p[:, t] > 0
+        top, below = st[r, (sp - 1).clamp(0, DEEP + 1)], st[r, (sp - 2).clamp(0, DEEP + 1)]
+        two, one_ = a[:, t] == 2, a[:, t] == 1
+        first = 1 + len(UNARY) + 2 * (w - B0)
+        second = first + ((w == sub) | (w == div)).long()
+        seat[r, torch.where(two | one_, top, L)] = torch.where(two, second, w - U0 + 1).clamp(min=0)
+        seat[r, torch.where(two, below, L)] = first.clamp(min=0)
+        at = torch.where(on, (sp - a[:, t]).clamp(0, DEEP + 1), DEEP + 1)
+        st[r, at] = t
+        sp = torch.where(on, sp - a[:, t] + 1, sp)
+    H = torch.nn.functional.one_hot((p - X0 + 1).clamp(min=0), MOST + 1)[..., 1:].cumsum(1) > 0
+    before = torch.nn.functional.pad(H, (0, 0, 1, 0))[:, :-1]                                # columns used in earlier places
+    seen = before.gather(2, (p - X0).clamp(min=0)[..., None])[..., 0]
+    kind = torch.where(p >= X0, KINDS - 2 + seen.long(), (p - 1).clamp(min=0))
+    return seat[:, :L], kind, before.sum(2)
+
+
+BASE = torch.tensor([math.exp(-1.9) / len(UNARY)] * len(UNARY) + [math.exp(-1.) / len(BINARY)] * len(BINARY) + [math.exp(-2.3) / len(CONST)] * len(CONST) + [.75 * math.exp(-.9), .25 * math.exp(-.9)])
+
+
+class Habit:
+    """A prior over programs, learned from programs with weights: what stands in which seat, mixed with the plain prior by its strength. Without experience it is the plain prior, a used column told from a new one"""
+
+    def __init__(self, strength=20.):
+        self.counts, self.strength = torch.zeros(PLACES, KINDS, device="cuda"), strength
+
+    def learn(self, p, weight):
+        seat, kind, _ = seats(p)
+        self.counts.view(-1).index_add_(0, (seat * KINDS + kind).flatten(), ((p > 0) * weight[:, None]).flatten().float())
+        return self
+
+    def table(self):
+        base = (BASE / BASE.sum()).cuda()
+        whole = self.counts.sum(0)
+        middle = (whole + self.strength * base) / (whole.sum() + self.strength)              # every seat leans on all seats together, these on the plain prior
+        return ((self.counts + self.strength * middle) / (self.counts.sum(1, keepdim=True) + self.strength)).log()
+
+    def __call__(self, p, columns):
+        seat, kind, used = seats(p)
+        T, on = self.table() if not hasattr(self, "fixed") else self.fixed, p > 0
+        l = T.view(-1)[seat * KINDS + kind]
+        choice = torch.where(kind == KINDS - 2, (columns[:, None] - used).clamp(min=1).float().log(), torch.where(kind == KINDS - 1, used.clamp(min=1).float().log(), 0.))
+        return ((l - choice) * on).sum(1)
+
+    def fix(self):
+        self.fixed = self.table()
+        return self
+
+
 def drawn(Q, L, columns, g, longest=None):
     """Random programs of random odd or even length: at every place a leaf, a one-place or a two-place operation, whatever can still be finished"""
     dev, rand = "cuda", lambda *s: torch.rand(*s, device="cuda", generator=g)
@@ -220,8 +278,10 @@ class Search:
     """One problem batch: X [B, n, MOST] scaled to 1..5 as the inputs of the list are, y [B, n], k one number for all. Islands of a population each; children compete with their parents (annealed), islands trade their best now and then.
     ``worked`` counts programs run"""
 
-    def __init__(self, X, y, k, columns, seed, islands=16, wide=512, L=23, per=1., start=None):
+    def __init__(self, X, y, k, columns, seed, islands=16, wide=512, L=23, per=1., start=None, prior=None):
+        """prior: programs [Q, L], columns [Q], problem of each [Q] -> log prior; none: the plain price"""
         self.X, self.y, self.k, self.columns, self.per, self.L = X, y, k, columns, per, L
+        self.prior = prior or (lambda p, columns, which: price(p, columns, per))
         self.B, self.I, self.K, self.g = len(X), islands, wide, torch.Generator("cuda").manual_seed(seed)
         Q = self.B * islands * wide
         self.which, self.worked = torch.arange(self.B, device="cuda").repeat_interleave(islands * wide), 0
@@ -240,7 +300,7 @@ class Search:
             q = p[i, :long]
             v, fine = run(q, self.X, self.which[i], *([fused("place")] if len(i) >= 4096 else []))
             e, _ = ranked(v, self.y[self.which[i]], self.k)
-            out[i] = torch.where(fine, e + price(q, self.columns[self.which[i]], self.per), -1e9)
+            out[i] = torch.where(fine, e + self.prior(q, self.columns[self.which[i]], self.which[i]), -1e9)
         self.worked += len(p) // self.B
         return out
 
@@ -293,7 +353,7 @@ class Search:
         m = self.X.shape[1]
         ref = both[:, m:]
         e, w = heard(scores(both[:, :m], ref), self.y[which], self.k)                        # by rank among many rows now, not among the few labelled
-        e = torch.where(fine, e + price(q, self.columns[which], self.per), -1e9).view(self.B, n)
+        e = torch.where(fine, e + self.prior(q, self.columns[which], which), -1e9).view(self.B, n)
         P = foretold(scores(ref, ref), w, self.k).view(self.B, n, -1, self.k)
         l = torch.log_softmax(e, 1)
         return torch.einsum("bn,bnmk->bmk", l.exp(), P), ref.view(self.B, n, -1), p, l
