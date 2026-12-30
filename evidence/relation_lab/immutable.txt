@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "./abstract.py", line 142, in <module>
+    if g:roots.append(anonymous(g))
+                      ^^^^^^^^^^^^
+  File "./abstract.py", line 68, in anonymous
+    return min(swap(g,p) for p in permutations(range(len(used(g)))))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./abstract.py", line 68, in <genexpr>
+    return min(swap(g,p) for p in permutations(range(len(used(g)))))
+               ^^^^^^^^^
+  File "./abstract.py", line 65, in swap
+    return stamp(tuple(tuple(atom(a) for a in c) for c in g))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./synth.py", line 55, in stamp
+    return tuple(sorted(set(tuple(sorted(set(c))) for c in g)))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./synth.py", line 55, in <genexpr>
+    return tuple(sorted(set(tuple(sorted(set(c))) for c in g)))
+                                         ^^^^^^
+TypeError: unhashable type: 'list'

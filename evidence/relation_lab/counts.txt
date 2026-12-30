@@ -1,0 +1,40 @@
+Traceback (most recent call last):
+  File "./rewrite.py", line 167, in <module>
+    r=run(prior,json.loads(line))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./rewrite.py", line 152, in run
+    s.grow(8)
+  File "./rewrite.py", line 94, in grow
+    check(len(self.bank)-len(self.prior.first)==self.bill['proposed']-self.bill['invalid']-self.bill['duplicate'])
+  File "./synth.py", line 10, in check
+    if not ok:raise ValueError('invalid proposal')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: invalid proposal
+Traceback (most recent call last):
+  File "./rewrite.py", line 167, in <module>
+    r=run(prior,json.loads(line))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./rewrite.py", line 150, in run
+    plan.grow(8)
+  File "./rewrite.py", line 94, in grow
+    check(len(self.bank)-len(self.prior.first)==self.bill['proposed']-self.bill['invalid']-self.bill['duplicate'])
+  File "./synth.py", line 10, in check
+    if not ok:raise ValueError('invalid proposal')
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: invalid proposal
+Traceback (most recent call last):
+  File "./compare.py", line 114, in <module>
+    data=run(seed,task,ports,judge,prior,library)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "./compare.py", line 71, in run
+    arms=play(ports,f,seed,w)
+         ^^^^^^^^^^^^^^^^^^^^
+  File "./panel.py", line 40, in play
+    code,v=receive()
+           ^^^^^^^^^
+  File "./panel.py", line 16, in receive
+    check(s)
+  File "./host.py", line 7, in check
+    if not x:raise ValueError('invalid transcript')
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: invalid transcript
