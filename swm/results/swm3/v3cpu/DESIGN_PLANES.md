@@ -40,3 +40,13 @@
 **Two explanations.** (a) Joining is something laws share: what one law taught is worth labels in others. Then kept over free is above 0 at 32 and 64 labels, over alien too, the cut takes it away, and at 128 it shrinks because the free function catches up. (b) Operations are peculiar to their laws: kept = free, alien = kept.
 
 **Falsifier:** kept over free, mean of 32 and 64 labels, lower bound not above 0. **My expectation:** 1 to 4 operations a life, one of them like the signed product in three of four lives; kept over free +.02 at 32, +.03 at 64, +.01 at 128; holds with 5 in 10 (33 laws, perhaps six of them need the operation).
+
+## Outcome of act two (read once, 21:49 UTC 2026-12-30, `JOINS_p1.json`, 33 later laws, 31 families)
+
+**The falsifier strikes.** Kept over free -.003, +.003 [-.007, .012], +.005 [-.011, .021], -.011 at 16, 32, 64, 128 labels; over alien memories the same, the cut changes nothing. Stages: 112 problems lived, 224 operations proposed, 8 kept (2, 2, 1, 3 a life), **none served a second time**; like a signed product in two of four lives (expected three).
+
+**Why, by replacement:** the operation *told* by me gains no more (+.004 [-.017, .025], +.002 [-.003, .008] over free). So neither finding nor keeping was the limit here: hardly any of these laws need it once free functions and corrected sums are there. The gain on I.44.4 (.78 to .40) was real and rare. *A memory can only pay as often as what it holds comes back.*
+
+**Besides:** free over sums again of the same size on these laws: +.021 [.005, .037], +.036 [-.011, .082], +.025 [-.017, .066], +.021 [-.006, .047].
+
+**Consequence:** no further round of this kind on these laws. One closed look at sources where differences are frequent (Part D of `DESIGN_ELSEWHERE.md`), nothing tuned before it.

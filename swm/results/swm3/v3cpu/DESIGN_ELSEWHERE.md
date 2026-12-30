@@ -44,3 +44,17 @@ State at this moment: the frozen answers of Part A are joined and **not judged**
 | **C5** against the falling lead: what the correction gives plain columns grows from 32 to 128 | +.04; 8 in 10 |
 
 Seven contrasts, Holm among them. **Harm:** at 16 labels against the theory alone the lower bound has to stay above -.02. **C1 fails:** the gain was volume I's; the correction is dropped. **C4 fails:** a flexible correction makes the experience superfluous at 128 labels. Reported besides: the change of the lead over the conventional learner between 32 and 128. Read together with Parts A and B, once.
+
+## Part D: free operations on two found parts, and operations kept from a life among physics laws (registered 21:49 UTC 2026-12-30)
+
+State at this moment: Parts A, B, C are answered completely and **not judged**; no loss on any fresh law is known. Programs `planes.py`, `joins.py`, `elsewhere_joined.py`; languages of Part B; operations of the four practice lives `joins_p1` (volume I, 256 labels a problem), digests in `else1_lives.sha256`. On the later physics laws the kept operations gained nothing, told ones neither (`DESIGN_PLANES.md`). *I wrote this list of laws, before the mechanism, and know that differences between two like quantities are frequent in it; that is why it is asked, and why a gain here would not speak for physics.*
+
+| Statement (lower bound above 0, intervals over 50 laws) | My expectation |
+| --- | --- |
+| **D1** kept over free, mean of 32 and 64 labels | +.01; 3 in 10 |
+| **D2** kept over alien memories, same mean | +.01; 3 in 10 |
+| **D3** kept over cut (without the operation used most; at equal use the first) | 0; 2 in 10 |
+| **D4** free over corrected sums at 128 | +.03; 6 in 10 |
+| **D5** kept over the frozen conventional learner, mean of 32 and 64 | +.15; 9 in 10 |
+
+Five contrasts, Holm among them. *Previous discoveries make later ones cheaper* needs D1, D2 and D3 together. Only reported: the operation told by me (*signed*) over free, which says whether there was anything to gain. Parts A to C are judged as soon as this is frozen; that changes nothing in D.
