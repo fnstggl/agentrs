@@ -12,6 +12,7 @@ Sources of an operation nobody has met: maker or covariance learned from the own
 the prefix three times. the prefix three times, "compute": blind after the same work, no replay. Every arm carries the rows the shop had released when its graph was written (``released``), those its fit has read (``fitted``), their union (``used``) and its work.
 "live" (R000088/F137) really ends: before a lot it writes down rival forecasts and what the lot should be worth, goes on only if that is above ``stop`` (a number for each lot), and a problem that stops gets no further label and no further work
 (stopping.py). "live, twin's signal": goes on by the twin's worth, its labels are its own. "live, blind rule": the horizon is set by what is known before any reply (``blind``: three numbers for the worth foreseen at the prefix). "stop at 8": forced.
+"forced": the live path when nobody stops, equal to the fixed arm at 32; "forced, stale": its candidates come from the belief before the last lot; "forced, last replies crossed": they are made with the twin's last replies.
 "live, poisoned": the same episode with every label a problem has not bought replaced by a wrong one: must give the same to the last digit. "planted": a ninth released row while ``used`` says eight: a judge has to refuse it."""
 import copy
 import math
@@ -22,6 +23,7 @@ import time
 import numpy as np
 import torch
 from torch import nn
+from torch.overrides import TorchFunctionMode
 
 from swm2.v3gpu import bank as BK, compose as CO, contract, episode as E, forge as FO, inventor as I, kinds as KI, maker as MK, records as RD, span as SP, stopping as ST
 import abstract as AB
@@ -86,6 +88,27 @@ class Spans:
         return torch.einsum("bknd,bkd->bkn", torch.cos(x @ self.W + self.b), w) * math.sqrt(2 / self.D)
 
 
+class Lanes(TorchFunctionMode):
+    """Chance by problem: whatever is drawn for the problems present is drawn for ALL problems of the set and the lanes of those present are taken, so a problem meets the same chance whoever else is still there (R000089/F138)"""
+
+    def __init__(self, who, total):
+        super().__init__()
+        self.who, self.total = who, total
+
+    def __torch_function__(self, func, types, args=(), kwargs=None):
+        kwargs, n = kwargs or {}, len(self.who)
+        if kwargs.get("generator") is None or n == self.total:
+            return func(*args, **kwargs)
+        if func is torch.multinomial:
+            w = torch.ones(self.total, args[0].shape[1], device="cuda", dtype=args[0].dtype)
+            w[self.who] = args[0]
+            return func(w, *args[1:], **kwargs)[self.who]
+        assert func in (torch.randn, torch.rand, torch.randint), func
+        head, size = (args[:-1], args[-1]) if func is torch.randint else ((), args if isinstance(args[0], int) else args[0])
+        assert size[0] == n, (func, args)
+        return func(*head, (self.total, *size[1:]), **kwargs)[self.who]
+
+
 class Reader(NS.Words):
     """f a word of the bank (read as its table) or an operation nobody has met; g always one nobody has met. ``source``: Makers, Spans or None (waves)"""
 
@@ -93,22 +116,90 @@ class Reader(NS.Words):
         super().__init__(lib, memory, steps, given, kinds=kinds, pool=pool, wide=wide)
         self.source, self.size = source, 40 if source is None else source.D if isinstance(source, Spans) else source.z + 1
         self.meter, self.target = None, None                                                 # [all problems] values of operations computed; what a deaf reader has to spend as well
+        self.key, self.awake = None, None                                                    # chance is keyed by this number, the labels heard and the step; [B] who still moves
 
     def begin(self, shop, rng):
         super().begin(shop, rng)
         if self.meter is None:
             self.meter = torch.zeros(self.B, device="cuda")
         self.who = getattr(shop, "at", torch.arange(self.B, device="cuda"))
+        self.key = rng.initial_seed() if self.key is None else self.key
+
+    def believe(self):
+        if self.now is None:
+            with Lanes(self.who, len(self.meter)):
+                super().believe()
+        return self.now
+
+    def some(self, n):
+        self.believe()
+        with Lanes(self.who, len(self.meter)):
+            return super().some(n)
 
     def proofs(self, p, f, h):
         l = super().proofs(p, f, h)
         return l if self.target is None else l * 0.                                          # a reader who hears the prefix again: its rows lie inside the border and tell nothing about any candidate
 
     def grown(self, kind):
-        out = super().grown(kind)
+        out, more = self.once(kind, 0), 1
         while self.target is not None and float(self.meter.mean()) < self.target[self.y.shape[1]] * (self.kinds.index(kind) + 1) / len(self.kinds):
-            out = super().grown(kind)
+            out, more = self.once(kind, more), more + 1
         return out
+
+    def once(self, kind, again):
+        """As parts.Parts.grown (labels let in as fast as half of the particles stay effective, then ``steps`` moves), but every problem by itself: it sleeps when it has had its moves, whoever else is still busy, and its chance is keyed by the step"""
+        B, K, r, new, g = self.B, self.wide, torch.arange(self.B, device="cuda")[:, None], [q for q in (0, 1) if not kind[q]], self.g
+        keyed = lambda t: g.manual_seed((((self.key * 1009 + self.y.shape[1]) * 7 + self.kinds.index(kind) if kind in self.kinds else 0) * 101 + again) * 211 + t)
+        keyed(0)
+        draw = lambda q, n: self.stored(n) if kind[q] else (self.lists(n), torch.full((B, n), -1, device="cuda"))
+        p, fs, ids = self.somewhere(self.pool), *map(list, zip(draw(0, self.pool), draw(1, self.pool)))
+        ev, step, had, rounds, stage = torch.zeros(B, device="cuda"), torch.zeros(B, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), self.steps // 10, 0
+        assert rounds >= 4, "at least 40 steps"
+        each, keep = torch.cat([self.proofs(*(t[:, i:i + 1024] for t in (p, *fs))) for i in range(0, p.shape[1], 1024)], 1).sum(2), None
+        eps, pick = torch.full((B,), .1, device="cuda"), lambda on, x, y: torch.where(on.view(-1, *(1,) * (x.ndim - 1)), x, y)
+        while bool((had < rounds).any()):
+            stage += 1
+            keyed(stage)
+            growing, awake = step < 1, had < rounds
+            ess = lambda s: 1 / (torch.softmax((s - step)[:, None] * each, 1) ** 2).sum(1)
+            lo, hi = step.clone(), torch.ones(B, device="cuda")
+            for _ in range(20):                                                              # how far this problem may go
+                mid = (lo + hi) / 2
+                ok = ess(mid) >= .5 * K
+                lo, hi = torch.where(ok, mid, lo), torch.where(ok, hi, mid)
+            to = torch.where(ess(torch.ones_like(step)) >= .5 * K, 1., torch.maximum(lo, (step + .02).clamp(max=1.)))
+            to = torch.where(growing, torch.ones_like(to) if stage >= 60 else to, step)
+            w = (to - step)[:, None] * each
+            i = torch.multinomial(torch.softmax(w, 1), K, replacement=True, generator=g)
+            if stage > 1:
+                i = torch.where(growing[:, None], i, torch.arange(K, device="cuda"))          # who has all labels already is not drawn again
+            ev = ev + torch.where(growing, torch.logsumexp(w, 1) - math.log(w.shape[1]), 0.)
+            step = to
+            p, fs, ids, was = p[r, i], [f[r, i] for f in fs], [d[r, i] for d in ids], None
+            was, full, eps0 = (p, *fs, *ids), step == 1, eps
+            self.awake = awake
+            score = lambda p, *f: self.proofs(p, *f).sum(2) * step[:, None]
+            now = score(p, *fs)
+            if new:
+                v, like = torch.stack([fs[q] for q in new], 2) if len(new) == 2 else fs[new[0]], lambda v: score(p, *(fs[q] if q not in new else (v[:, :, new.index(q)] if len(new) == 2 else v) for q in (0, 1)))
+                v, now, eps = PA.flows(v, like, 4, g, eps)
+                v, now = self.slid(v, like, 2)
+                for q in new:
+                    fs[q] = v[:, :, new.index(q)] if len(new) == 2 else v
+            for _ in range(3 if new else 12):
+                p, fs, ids, now = self.jump(kind, p, fs, ids, now, score)
+            p, f0, f1, d0, d1 = (pick(awake, x, y) for x, y in zip((p, *fs, *ids), was))
+            fs, ids, eps = [f0, f1], [d0, d1], torch.where(awake, eps, eps0)
+            if keep is None:
+                keep = [x[:, None].expand(-1, 4, *(-1,) * (x.ndim - 1)).clone() for x in (p, *fs, torch.stack(ids, 2))]
+            slot = (had - (rounds - 4)).clamp(0, 3)                                            # the last four rounds are kept
+            save = awake & full & (had >= rounds - 4)
+            for k, x in zip(keep, (p, *fs, torch.stack(ids, 2))):
+                k[torch.arange(B, device="cuda"), slot] = pick(save, x, k[torch.arange(B, device="cuda"), slot])
+            had = had + (awake & full).long()
+            each = self.proofs(p, *fs).sum(2) if bool((step < 1).any()) else each[:, :K]
+        self.awake, self.stages = None, stage
+        return tuple(k.flatten(1, 2) for k in keep), ev
 
     def lists(self, n):
         return super().lists(n) if self.source is None else torch.randn(self.B, n, self.size, device="cuda", generator=self.g)
@@ -129,7 +220,7 @@ class Reader(NS.Words):
     def value(self, X, p, f, h):
         r, Xt = torch.arange(self.B, device="cuda")[:, None], X.transpose(1, 2)
         a, b, c = (Xt[r, p[..., i]] for i in (1, 2, 3))
-        self.meter.index_add_(0, self.who, torch.full((self.B,), float(p.shape[1] * X.shape[1]), device="cuda"))
+        self.meter.index_add_(0, self.who, float(p.shape[1] * X.shape[1]) * (torch.ones(self.B, device="cuda") if self.awake is None else self.awake.float()))
         word = f[..., -1] == WORD
         u = self.at(torch.where(word[..., None], 1., f), a, b)
         if self.memory is not None and bool(word.any()):
@@ -164,10 +255,11 @@ class Reader(NS.Words):
     @torch.no_grad()
     def gain(self, rows, asked=slice(None, None, 4), K=256, S=32):
         """Expected fall of the doubt about the questions, a question, if the labels of ``rows`` [B, lot] were heard: by the belief itself"""
-        q, g = self.some(K), self.g
-        r = torch.arange(self.B, device="cuda")[:, None]
+        q, g, r = self.some(K), self.g, torch.arange(self.B, device="cuda")[:, None]
         P, Q = self.forecast(self.shop.open[r, rows], self.D["open"].transpose(1, 2)[r, rows].transpose(1, 2), q), self.forecast(self.shop.asked[:, asked], self.D["asked"][:, :, asked], q).exp()
-        y = (P[:, :S] - torch.rand(P[:, :S].shape, device="cuda", generator=g).clamp(min=1e-9).log().neg().log()).argmax(-1)      # what the first S particles would reply
+        with Lanes(self.who, len(self.meter)):
+            chance = torch.rand(P[:, :S].shape, device="cuda", generator=g)
+        y = (P[:, :S] - chance.clamp(min=1e-9).log().neg().log()).argmax(-1)      # what the first S particles would reply
         w = torch.zeros(self.B, S, K, device="cuda")
         for i in range(rows.shape[1]):
             w = w + P[:, None, :, i].expand(-1, S, -1, -1).gather(3, y[:, :, None, i, None].expand(-1, -1, K, -1))[..., 0]
@@ -190,7 +282,7 @@ class Live(Reader):
         q.shop, q.D, q.B, q.who = shop, shop.view(), len(i), shop.at
         for k in ("j", "y", "given", "columns", "count"):
             setattr(q, k, getattr(self, k)[i])
-        q.memory, q.eps, q.past = tuple(t[i] for t in self.memory), {k: v[i] for k, v in self.eps.items()}, {}
+        q.memory = tuple(t[i] for t in self.memory)
         if self.source is not None:
             q.source = copy.copy(self.source)
             q.source.of = self.source.of[i]
@@ -300,19 +392,32 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note):
         fork(sum(LOTS), p)
         note[name] = note.get(name, 0) + time.time() - t1
 
-    def ends(name, rule, labels=true_):
-        """The episode that really ends -> the labels every problem has bought [B]"""
+    def ends(name, rule, labels=true_, last=None):
+        """The episode that really ends -> the labels every problem has bought [B]. ``last``, for problems that buy everything: "stale": the candidates come from the belief held before the last lot; "crossed": they are made with the twin's last
+        replies; ranking and fit always see the true ones (R000089/F138)"""
         t1, s, p0 = time.time(), shop(labels, make=ST.Ledger), Live(lib, sources["maker own"], bank, steps, rows, WITH)
         s._view, p0.rule, p0.key, p0.meter = view, rule, seed, torch.zeros(B, device="cuda")
         done, trace, _ = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(seed), policy=p0)
         lp, bought, G = torch.zeros(B, 256, I.C, device="cuda"), torch.zeros(B, dtype=torch.long, device="cuda"), torch.zeros(B, 4 + 2 * 65 * 65, device="cuda")
+        said, best = torch.zeros_like(lp), torch.zeros_like(bought)
         for i, p, own in done:
+            if p.now is None and last != "stale":                                            # the last lot was heard after the last look: the belief is made anew before anything is written down
+                heard = p.y
+                if last == "crossed":
+                    p.y = torch.cat([heard[:, :-LOTS[-1]], other[i][:, rows[0, -LOTS[-1]:]]], 1)
+                p.believe()
+                p.y = heard
+            elif p.now is None:
+                p.weigh()
             q = p.part(p.kinds, seed * 31 + PREFIX + p.j.shape[1])
             q.artifact(own)
             f = own.paid(p.j)
-            g, _ = after_fit(q, own, f)
+            g, chosen = after_fit(q, own, f)
+            said[i], best[i] = q.said, chosen
             lp[i], bought[i], G[i] = E.deploy(g, f, None, None, None, donor=False), p.j.shape[1], fields(g)
         put(name, None, lp, s.book.released > 0, s.book.read, p0.meter)
+        put(f"{name}, belief", None, said, s.book.released > 0, work=p0.meter)
+        out["choice:" + name] = best.float()
         out["graph:" + name], out["bought:" + name] = G, bought.float()
         assert bool(s.book.closed.all()) and bool(((s.book.released > 0).sum(1) == bought).all()), "the book and the stop differ"
         for t in trace:                                                                      # what was foreseen, by lot; problems that had stopped have none
@@ -337,10 +442,20 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note):
     # the episode that ends by itself, and its controls
     G, bar, blind = torch.stack([out[f"gain:maker own@{n}"] for n in (8, 16, 24)], 1), torch.tensor(locks["stop"], device="cuda"), torch.tensor(locks["blind"], device="cuda")
     early = (G[:, 0] + G[twin, 0]) / 2                                                       # known before any reply, the same for both twins
+    same = lambda x, y: torch.equal(out["arm:" + x], out["arm:" + y]) and torch.equal(out["graph:" + x], out["graph:" + y]) if "graph:" + y in out else torch.equal(out["arm:" + x], out["arm:" + y])
+    on = lambda t, w, i: torch.ones_like(w, dtype=torch.bool)
+    ends("forced", on)                                                                       # through the live path, nobody stops: must be the fixed reference at 32
+    assert same("forced", "maker own at 32, after@32") and same("forced, belief", "maker own at 32, belief@32"), "the live path is another path"
+    ends("forced, stale", on, last="stale"), ends("forced, last replies crossed", on, last="crossed"), ends("forced, restored", on)
+    assert same("forced", "forced, restored"), "not restored"
     bought = ends("live", lambda t, w, i: w > bar[t])
+    full_ = bought == TOTALS[-1] - PREFIX
+    out["alike:live"] = (out["arm:live"] == out["arm:forced"]).flatten(1).all(1).float()     # a problem that bought everything is as in the reference, whoever stopped beside it
     late = torch.arange(64, device="cuda")[None] >= bought[:, None]
     again = ends("live, poisoned", lambda t, w, i: w > bar[t], torch.where(late, (true_ + 1) % W["k"][:, None], true_))
-    assert torch.equal(bought, again) and torch.equal(out["arm:live"], out["arm:live, poisoned"]) and torch.equal(out["graph:live"], out["graph:live, poisoned"]), "a label nobody bought has spoken"
+    assert torch.equal(bought, again) and same("live", "live, poisoned"), "a label nobody bought has spoken"
+    again = ends("live, own signal", lambda t, w, i: G[i, t] > bar[t])                        # the signal of the fixed run, before it is exchanged between twins
+    say("    live as the reference where everything was bought:", int(out["alike:live"][full_].sum()), "of", int(full_.sum()), "; own signal replayed:", bool(torch.equal(bought, again)) and same("live", "live, own signal"))
     ends("live, twin's signal", lambda t, w, i: G[twin[i], t] > bar[t])
     ends("live, blind rule", lambda t, w, i: early[i] > blind[t])
     assert int(ends("stop at 8", lambda t, w, i: torch.zeros_like(w, dtype=torch.bool)).sum()) == 0 and not bool(out["released:stop at 8"].any()), "a forced stop has bought"
