@@ -198,11 +198,26 @@ def complete(m,rng,simple):
         return i if simple else rng.randrange(-3,len(m))
     return tuple(tuple(v if v is not None else fill(i) for v in row) for i,row in enumerate(m))
 
-def generate(data,c,key,bill,cap=160,quota=14):
+def generate(data,c,key,bill,cap=160,quota=14,method="depth"):
     labels,root=start(data)
     seq=examples(data,labels)
     rng=Random(key)
-    parts=solve(root,seq,bill,key,cap,quota)
+    if method=="depth":
+        # Spend a single expansion budget across all widths. Include one
+        # more width for dissent when only a tiny solution set was found.
+        parts=[]
+        seen=set()
+        start_n=bill['expanded']
+        for n in range(1,6):
+            free=cap-(bill['expanded']-start_n)
+            if free<=0 or len(parts)>=quota:break
+            for g in solve(root,seq,bill,key,free,quota-len(parts),n):
+                if g not in seen:
+                    parts.append(g)
+                    seen.add(g)
+    else:
+        from .spool_first import solve as first
+        parts=(first if method=="original" else solve)(root,seq,bill,key,cap,quota)
     raw=[]
     for m in parts:
         raw.append(complete(m,rng,True))
@@ -230,8 +245,12 @@ def encode(m,states):
         if new==block:break
         block=new
     seen=set()
-    return tuple((s[i][0],*(block[t] for t in g[i])) for i in range(len(g))
-                 if block[i] not in seen and not seen.add(block[i]))
+    signature=[]
+    for i,row in enumerate(g):
+        if block[i] not in seen:
+            seen.add(block[i])
+            signature.append((s[i][0],*(block[t] for t in row)))
+    return tuple(signature)
 
 def rank(models,c,bill):
     seen=set()
@@ -299,9 +318,11 @@ def interact(first,reply,c,seed,forced=None,retain=True):
     return dict(data=data,events=events,winner=winner,bill=dict(bill),
                 finalists=pool,retained=winner in bank)
 
-def batch(d,c,key,cap=1440,quota=126):
+def batch(d,c,key,cap=1440,quota=126,method="depth"):
     t=process_time_ns()
     bill=Counter()
-    pool=rank(generate(d,c,key,bill,cap,quota),c,bill)
+    # rank() removes aliases after sorting, so the first item is unchanged.
+    pool=generate(d,c,key,bill,cap,quota,method)
+    pool=sorted(pool,key=lambda m:(cost(m,c),m))[:1]
     bill['cpu_ns']=process_time_ns()-t
     return (pool[0] if pool else incumbent(start(d)[1])),dict(bill)
