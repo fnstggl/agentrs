@@ -3,8 +3,8 @@ names and noise. The first eight labels are the same for both, so only later row
   wirings.py draw OUT.npz [KEY]
   wirings.py keys WIRE2.npz KEYS.json             for the judge: an opaque key and the fingerprint of the inputs of every side, the family to leave out
   wirings.py check WIRE2.npz KEYS.json EXPORT.npz  is it this task, are both sides there, do twins say the same at eight labels (names of the fields: ``check``)
-  wirings.py run OUT.npz BANK.pt RESULT.npz      my learner: one graph locked at 8 or at 16 labels, read with 16 and 32
-  wirings.py read OUT.npz RESULT.npz
+  wirings.py run WIRE2.npz FOLDER RESULT.npz      my learner: one graph locked at 8 or at 16 labels, read with 8, 16 and 32
+  wirings.py read WIRE2.npz RESULT.npz
 File: names, family, order [pairs, m] (-1 beyond), null, k, d; X [pairs, 512, 10], Z [pairs, 512, 10] standardized by the pool (0 beyond d), y, yq [pairs, 2, rows], value, valueq (hidden number of either twin, for the judge); at [pairs, 9] columns that matter.
 A learner opens y one paid row at a time.
 WIRE1 (first file, kept as it was): standardized columns, and behind the first eight rows the skipped ones, on all of which the twins differ, came first: whoever bought the first rows had an advantage nobody earned (R000103/F156).
@@ -139,50 +139,85 @@ def said(q, X):
     return u * v if f == "product" else u ** 2 + v ** 2
 
 
-def run(pub, bank, out):
+def run(pub, folder, out):
+    """My learner on every side. ``folder`` holds lang_own_J.pt and lang_alien_J.pt, languages of four folds of families of volume I (chains.learned), and folds.json: family -> the fold whose language never met it.
+    One expression is locked at eight labels, one at sixteen (searched anew, or going on from what was held at eight), each read with 8, 16 and 32"""
     import torch
-    from swm2.v3cpu import book as BK, single as SI, sums as SU
+    from swm2.v3cpu import chains as CH, readers as RE
     torch.set_num_threads(1)
-    Z, B, R = dict(np.load(pub, allow_pickle=False)), torch.load(bank, weights_only=False), {}
-    fam = FM.families()
+    Z, fold, R = dict(np.load(pub, allow_pickle=False)), json.load(open(os.path.join(folder, "folds.json"))), {}
+    L = {(q, j): torch.load(os.path.join(folder, f"lang_{q}_{j}.pt"), weights_only=False)[0] for q in ("own", "alien") for j in range(4)}
     for i, n in enumerate(Z["names"].tolist()):
-        d, k = int(Z["d"][i]), int(Z["k"][i])
+        d, k, j = int(Z["d"][i]), int(Z["k"][i]), fold.get(str(Z["family"][i]), 0)
         U, A = Z["X"][i, :, :d].astype(np.float32), Z["Z"][i, :, :d].astype(np.float32)
         A, U = (A - U.mean(0)) / U.std(0), (U - U.mean(0)) / U.std(0)
+        far, truth = Z["yq"][i, 0] != Z["yq"][i, 1], Z["valueq"][i].astype(float)            # rows on which the wirings answer otherwise
+        D = dictionary(d) if d >= 4 else []
         for t in range(2):
-            y, yq, truth = Z["y"][i, t], Z["yq"][i, t], Z["valueq"][i]
-            far = Z["yq"][i, 0] != Z["yq"][i, 1]                                             # rows on which the wirings answer otherwise
-            for q in ("own", "alien", "person", "plain sums"):
-                items = BK.person() if q == "person" else {} if q == "plain sums" else {b: v for b, v in B[q].items() if fam[b] != fam.get(n, n)}
-                lang = SU.person() if q == "person" else SU.plain() if q == "plain sums" else SU.language(items)
+            y, yq = Z["y"][i, t].astype(int), Z["yq"][i, t].astype(int)
+
+            def note(q, a, p):
+                l = -np.log(np.maximum(p[np.arange(ASK), yq], 1e-4))
+                for s, w in (("all", np.ones(ASK, bool)), ("telling", far)):
+                    R.setdefault(f"{q}|{a}|{s}", []).append(l[w].mean() if w.any() else np.nan)
+
+            def number(q, v):
+                R.setdefault(f"{q}|like own", []).append(abs((z(v) * z(truth[t])).mean()))
+                R.setdefault(f"{q}|like twin", []).append(abs((z(v) * z(truth[1 - t])).mean()))
+            for q, G in (("own", L["own", j]), ("alien", L["alien", j]), ("person", CH.person()), ("untaught", CH.Grammar(*CH.start(seed=30 + j)))):
+                held = ()
+                for m, name in ((8, "8"), (16, "16"), (16, "16, going on")):
+                    M = CH.Speaker([G], U[:m], y[:m], k, seed=i)
+                    if name == "16, going on":                                               # only what was held at eight, weighed anew and changed step by step: no fresh start
+                        C = M.by[0]
+                        H = [(v, (0, e)) for v, e in C.onward([e for _, e in held])[:24]]
+                    else:
+                        H = M.search()
+                    held = [h for _, h in H[:12]] if m == 8 else held
+                    h = M.lock(H, U[256:])
+                    for a, p in zip((8, 16, 32), M.reading(h, U[:32], y, A, (8, 16, 32))):
+                        note(f"{q}, locked at {name}", a, p)
+                    number(f"{q}, locked at {name}", M.number(h, A).numpy())
+            if D:                                                                            # the fixed rival: the likeliest of its programs, read by the same reader
+                V, W = (torch.tensor(np.stack([said(q, X) for q in D]), dtype=torch.float32) for X in (U, A))
+                u = (V.mean(1, keepdim=True), V.std(1, keepdim=True))
+                V, W = (V - u[0]) / u[1], (W - u[0]) / u[1]
                 for m in (8, 16):
-                    M = SI.Mind(items, lang, U[:m], y[:m], k, seed=i)
-                    h = M.lock(M.search(), U[256:])
-                    P, v = M.reading(h, U[:32], y, A, (8, 16, 32)), M.number(h, A).numpy()
-                    lo = -np.log(np.maximum(P[:, np.arange(ASK), yq], 1e-4))
-                    for a, l in zip((8, 16, 32), lo):
-                        for s, w in (("all", np.ones(ASK, bool)), ("telling", far)):
-                            R.setdefault(f"{q}, locked at {m}|{a}|{s}", []).append(l[w].mean() if w.any() else np.nan)
-                    R.setdefault(f"{q}, locked at {m}|like own", []).append(abs((z(v) * z(truth[t])).mean()))
-                    R.setdefault(f"{q}, locked at {m}|like twin", []).append(abs((z(v) * z(truth[1 - t])).mean()))
-        if i % 5 == 4:
-            print(i + 1, {q: round(float(np.nanmean(v)), 3) for q, v in R.items() if q.endswith("16|all") or q.endswith("like own")}, flush=True)
+                    e = RE.Heard(y[:m], k).evidence(V[:, :m])
+                    best = e.topk(min(24, len(e))).indices
+                    w = torch.softmax(e[best], 0).numpy()
+                    P = np.stack([RE.Heard(y[:m], k).tell(V[b, :m], V[b, 256:])[0].numpy() for b in best])
+                    b = best[int(np.einsum("rk,hrk->h", np.einsum("h,hrk->rk", w, P), np.log(np.maximum(P, 1e-4))).argmax())]
+                    for a in (8, 16, 32):
+                        note(f"fixed pairs, locked at {m}", a, RE.Heard(y[:a], k).tell(V[b, :a], W[b])[0].numpy())
+                    number(f"fixed pairs, locked at {m}", W[b].numpy())
+            else:
+                for m in (8, 16):
+                    for a in (8, 16, 32):
+                        note(f"fixed pairs, locked at {m}", a, np.full((ASK, k), 1 / k))
+                    number(f"fixed pairs, locked at {m}", np.arange(ASK) % 7. + 1e-6 * np.arange(ASK))
+        if i % 5 == 4 or i == len(Z["names"]) - 1:
+            print(i + 1, {q: round(float(np.nanmean(v)), 3) for q, v in R.items() if q.endswith("|16|all")}, flush=True)
         np.savez(out, **{q: np.array(v).reshape(-1, 2) for q, v in R.items()})
 
 
 def read(pub, res):
     from swm2.v3cpu import revise as RV
     Z, R = np.load(pub, allow_pickle=False), dict(np.load(res))
-    null, fam = Z["null"][:len(next(iter(R.values())))], Z["family"]
-    say = lambda d: "%+.3f [%.3f, %.3f]" % tuple(RV.interval(np.array([np.nanmean(d[fam[:len(d)] == f]) for f in dict.fromkeys(fam[:len(d)]) if np.isfinite(d[fam[:len(d)] == f]).any()])))
-    for name, w in (("wired otherwise", ~null), ("null", null)):
-        put = lambda q: np.where(w, R[q].mean(1), np.nan)
-        print(f"\n{name}: {int(w.sum())} pairs")
-        for q in dict.fromkeys(a.split(", locked")[0] for a in R):
-            print(f"{q:11s}", {m: [round(float(np.nanmean(put(f"{q}, locked at {m}|{a}|all"))), 3) for a in (8, 16, 32)] for m in (8, 16)}, "| eight more labels change the graph for the better, read with 16 and 32:", *(say(put(f"{q}, locked at 8|{a}|all") - put(f"{q}, locked at 16|{a}|all")) for a in (16, 32)),
-                  "| nearer to its own wiring than to the twin's:", *(f"{100 * np.nanmean(np.where(w[:, None], R[f'{q}, locked at {m}|like own'] > R[f'{q}, locked at {m}|like twin'] + 1e-9, np.nan)):.0f}% at {m}" for m in (8, 16)))
-        for q in ("alien", "person", "plain sums"):
-            print("own over", q, *(say(put(f"{q}, locked at 16|{a}|all") - put(f"own, locked at 16|{a}|all")) for a in (16, 32)))
+    n = len(next(iter(R.values())))
+    null, fam, out = Z["null"][:n], Z["family"][:n], {}
+    say = lambda d: [round(float(v), 4) for v in RV.interval(np.array([np.nanmean(d[fam == f]) for f in dict.fromkeys(fam.tolist()) if np.isfinite(d[fam == f]).any()]))]
+    for name, w in (("wired otherwise", ~null), ("null pairs", null)):
+        put = lambda q: np.where(w, np.nanmean(R[q], 1), np.nan)
+        arms = list(dict.fromkeys(q.split("|")[0] for q in R))
+        o = out[name] = {"pairs": int(w.sum()), "loss read with 8, 16, 32": {q: [round(float(np.nanmean(put(f"{q}|{a}|all"))), 3) for a in (8, 16, 32)] for q in arms}}
+        if name == "wired otherwise":
+            o["nearer to its own wiring than to the twin's"] = {q: round(float(np.mean((R[f"{q}|like own"] > R[f"{q}|like twin"])[w])), 3) for q in arms}
+        kinds = list(dict.fromkeys(q.split(", locked")[0] for q in arms))
+        o["eight more labels change the graph for the better (read with 16, 32)"] = {q: [say(put(f"{q}, locked at 8|{a}|all") - put(f"{q}, locked at 16|{a}|all")) for a in (16, 32)] for q in kinds}
+        o["searched anew over going on from eight"] = {q: [say(put(f"{q}, locked at 16, going on|{a}|all") - put(f"{q}, locked at 16|{a}|all")) for a in (16, 32)] for q in kinds if f"{q}, locked at 16, going on|16|all" in R}
+        o["own over, one graph locked at 16 (read with 16, 32)"] = {q: [say(put(f"{q}, locked at 16|{a}|all") - put(f"own, locked at 16|{a}|all")) for a in (16, 32)] for q in kinds if q != "own"}
+    print(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

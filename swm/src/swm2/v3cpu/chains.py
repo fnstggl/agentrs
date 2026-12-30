@@ -260,7 +260,11 @@ class Chains:
         y = self.heard.y[V.argsort(1)]
         return (y[:, 1:] != y[:, :-1]).sum(1).float()
 
-    def search(self, start=(), rounds=None):
+    def onward(self, start, rounds=None):
+        """Going on from expressions held before: they are weighed by the labels there are now and changed step by step; nothing is started afresh"""
+        return self.search(start, rounds, anew=False)
+
+    def search(self, start=(), rounds=None, anew=True):
         """-> [(log chance with prior, expression)], best first"""
         got, val, n = {}, {}, self.n
 
@@ -277,11 +281,12 @@ class Chains:
                 if E[j] not in got:
                     got[E[j]], val[E[j]] = x, V[j].clone()
         E = [((), ((c, a, 1.),)) for c in range(self.d) for a in range(len(self.lang.scales))]
-        look(E, torch.stack([self.T[e[1][0][0], e[1][0][1]] for e in E]))
-        if self.P:
-            look([((q,), ()) for q in self.P], self.PV)
-        if self.lang.whole:
-            look(*self.remembered())
+        if anew:
+            look(E, torch.stack([self.T[e[1][0][0], e[1][0][1]] for e in E]))
+            if self.P:
+                look([((q,), ()) for q in self.P], self.PV)
+            if self.lang.whole:
+                look(*self.remembered())
         if start:
             look(list(start), torch.stack([self.value(e, self.T) for e in start]))
         done = set()
@@ -293,12 +298,12 @@ class Chains:
             for i, e in enumerate(top):
                 done.add(e)
                 a, v = self.further(e, val[e])
-                if self.lang.whole and size(e) > 1:
+                if (self.lang.whole or not anew) and size(e) > 1:
                     b, u = self.exchanged(e)
                     a, v = a + b, u if v is None else torch.cat([v, u])
                 if v is None:
                     continue
-                if i < 3 and self.P and size(e) + 2 <= self.most:                            # the best also with every bent pair beside them
+                if anew and i < 3 and self.P and size(e) + 2 <= self.most:                            # the best also with every bent pair beside them
                     a = a + [(e[0] + ((b, q, w),), e[1]) for w in (1., -1.) for b, q, _ in self.P]
                     v = torch.cat([v, val[e] + self.PV, val[e] - self.PV])
                 keep = [i for i, q in enumerate(a) if q not in got and q not in new]
