@@ -1,6 +1,6 @@
 """One life, nothing given beforehand, every label counted (results/swm3/v3cpu/DESIGN_ONE_LIFE.md). LONG problems from many sources come one after another; each brings PAID labels and is forecast from the first 16, 32, 64 of them before the others are read. What is learned (a shared language, trust in parts) is learned from these paid labels and from nothing else.
 Lives come in mirrored pairs: the same problems in the opposite order, so that every law is met early in one life and late in the other
-  one_life.py common SALT DIR PART PARTS      what does not hang on a life: six conventional parts, plain columns with a corrected error
+  one_life.py common SALT DIR PART PARTS      what does not hang on a life: six conventional parts, plain columns
   one_life.py live SALT DIR PAIR WAY KIND     KIND own (school on the problems of the life) or alien (school on as many functions no book holds); WAY 0 or 1 (mirrored)
   one_life.py read DIR SALT
 Labels of the asked rows are used by ``read`` alone"""
@@ -17,9 +17,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "src"), HERE]
 import growth as GR                                                                          # noqa: E402
 from swm2.investigation import sources as S                                                  # noqa: E402
-from swm2.v3cpu import book as BK, chains as CH, correction as CO, direct as DI, formulas as FM, laws as LA, pins, revise as RV      # noqa: E402
+from swm2.v3cpu import book as BK, chains as CH, correction as CO, direct as DI, formulas as FM, laws as LA, mend as ME, pins, revise as RV      # noqa: E402
 
-PAIRS, LONG, PAID, AT, SCHOOLS, ROUNDS, ASK = 4, 28, 96, (16, 32, 64), (4, 8, 16), 4, 512
+PAIRS, LONG, PAID, AT, SCHOOLS, ROUNDS, ASK, MOST = 4, 28, 96, (16, 32, 64), (4, 8, 16), 4, 512, 48
+PARTS = ("theory", "mended", "free")
+ARMS = {"own": ("own", (0, 1, 2)), "line": ("line", (0, 1, 2)), "alien": ("alien", (0, 1, 2)), "conventional": (None, ()), "own, theory alone": ("own", (0,)), "own, never summed": ("own", (0, 2)), "line, theory alone": ("line", (0,))}
 
 
 def sources():
@@ -44,10 +46,11 @@ def problem(salt, n, kind="own"):
     return np.concatenate([U[:PAID], U[512:512 + ASK]]), y[:PAID], k, y[512:512 + ASK]
 
 
-def corrected(G, U, y, k, n, seed):
-    """Chances at all rows after the first n, from the first n labels"""
+def spoken(G, U, y, k, n, seed):
+    """Chances at all rows after the first n, from the first n labels: theories of language G, the same with their own error, free functions on the columns they name -> [3, rows, k]"""
     M = CH.Chains(G, U[:n], y[:n], k, seed=seed)
-    return CO.Corrected(*CO.theories(M, M.search(), U[:n], U[n:]), U[:n], U[n:], y[:n], k, "sum", seed=seed, resample=True).forecasts()[0].astype(np.float32)
+    P, _ = ME.forecasts(*CO.theories(M, M.search(), U[:n], U[n:], MOST), U[:n], U[n:], y[:n], k)
+    return np.stack([P[q] for q in PARTS]).astype(np.float32)
 
 
 def common(salt, d, part, parts):
@@ -55,7 +58,7 @@ def common(salt, d, part, parts):
     for j, n in [(j, n) for j, n in enumerate(sum(streams(salt), []))][int(part)::int(parts)]:
         def make():
             U, y, k, _ = problem(salt, n)
-            return {("six", m): BK.ordinary(U, y, k, m, U[m:]).astype(np.float32) for m in AT} | {("line", m): corrected(CH.line(), U, y, k, m, j) for m in AT}
+            return {("six", m): BK.ordinary(U, y, k, m, U[m:]).astype(np.float32) for m in AT} | {("line", m): spoken(CH.line(), U, y, k, m, j) for m in AT}
         GR.kept(GR.file(d, "common", j), make)
         print("common", j, flush=True)
 
@@ -72,7 +75,7 @@ def live(salt, d, pair, way, kind):
         U, y, k, _ = problem(salt, n)
         if G is not None:
             for m in AT:
-                out[n, m] = corrected(G, U, y, k, m, t)
+                out[n, m] = spoken(G, U, y, k, m, t)
         out[n, "position"] = t
         V = (U, y, k) if kind == "own" else problem(salt, n, "alien")[:3]                    # only now the paid labels go to the memory
         held[n] = V[0][:PAID], V[1], V[2]
@@ -94,32 +97,33 @@ def read(d, salt):
     C = {n: torch.load(GR.file(d, "common", j), weights_only=False) for n, j in index.items()}
     Y = {n: problem(salt, n)[1::2] for n in index}                                           # paid labels, labels of the asked rows
     nll = lambda P, y: float(-np.log(np.maximum(P[np.arange(ASK), y], 1e-4)).mean())
-    arms, loss = ("own", "line", "alien", "conventional"), {}
+    loss = {}
     for p, names in enumerate(L):
         for way in (0, 1):
             R = {q: torch.load(GR.file(d, "life", q, p, way), weights_only=False) for q in ("own", "alien")}
-            T = {q: BK.Trust() for q in arms}
+            T = {q: BK.Trust() for q in ARMS}
             for t, n in enumerate(names[::-1] if way else names):
                 assert R["own"][n, "position"] == t
                 for m in AT:
                     O, late = C[n]["six", m].astype(float), PAID - m
                     O = np.concatenate([O, BK.soft(O.mean(0))[None]])
-                    for q in arms:
-                        part = None if q == "conventional" else (C[n]["line", m] if q == "line" or t < SCHOOLS[0] else R[q][n, m]).astype(float)
-                        if part is not None:
-                            loss[f"{q}, alone", n, way, m] = nll(part[late:], Y[n][1])
-                        loss[q, n, way, m] = nll(trusted(O if part is None else np.concatenate([O, part[None], BK.soft(part)[None]]), Y[n][0], T[q], m), Y[n][1])
+                    for q, (speech, which) in ARMS.items():
+                        part = None if speech is None else (C[n]["line", m] if speech == "line" or t < SCHOOLS[0] else R[speech][n, m]).astype(float)[list(which)]
+                        if part is not None and len(which) == 3:
+                            loss[f"{q}, alone", n, way, m] = nll(part[:2, late:].mean(0), Y[n][1])      # half plain, half mended: no trust, no conventional part
+                        loss[q, n, way, m] = nll(trusted(O if part is None else np.concatenate([O, part, BK.soft(part.mean(0))[None]]), Y[n][0], T[q], m), Y[n][1])
     names = sum(L, [])
     late = {n: (index[n] % LONG) >= LONG // 2 for n in names}                                 # in the first life of its pair this law comes in the second half
     get = lambda q, when: np.array([[loss[q, n, int(late[n]) if when == "early" else 1 - int(late[n]), m] for m in AT] for n in names])
     say = lambda v: {str(m): [round(float(x), 4) for x in RV.interval(v[:, j])] for j, m in enumerate(AT)}
     one = lambda v: [round(float(x), 4) for x in RV.interval(v)]
-    E = {(q, w): get(q, w) for q in [*arms, *[f"{a}, alone" for a in arms[:3]]] for w in ("early", "late")}
+    E = {(q, w): get(q, w) for q in [*ARMS, *[f"{a}, alone" for a in ("own", "line", "alien")]] for w in ("early", "late")}
     lead = lambda a, b, w: E[b, w] - E[a, w]
     few = lambda v: v[:, 1:].mean(1)                                                         # mean of 32 and 64 labels
     reg = {"O1 late in a life: own over plain columns": few(lead("own", "line", "late")), "O2 the same law late over early, own over plain columns": few(lead("own", "line", "late") - lead("own", "line", "early")),
            "O3 late in a life: own over alien": few(lead("own", "alien", "late")), "O4 late in a life: own over conventional": few(lead("own", "conventional", "late")),
-           "O5 this lead grows with the labels, 16 to 64": lead("own", "conventional", "late")[:, -1] - lead("own", "conventional", "late")[:, 0]}
+           "O5 this lead grows with the labels, 16 to 64": lead("own", "conventional", "late")[:, -1] - lead("own", "conventional", "late")[:, 0],
+           "O6 late, most labels: own over its theories alone": lead("own", "own, theory alone", "late")[:, -1], "O7 late, most labels: own over the same parts never summed": lead("own", "own, never summed", "late")[:, -1]}
     odds, holm, worst = {q: float(ttest_1samp(v, 0).pvalue) if np.ptp(v) > 0 else 1. for q, v in reg.items()}, {}, 0.
     for i, q in enumerate(sorted(odds, key=odds.get)):
         worst = max(worst, min(1., odds[q] * (len(odds) - i)))
@@ -127,7 +131,7 @@ def read(d, salt):
     pos = lambda q, w: (index[q] % LONG) if w == 0 else LONG - 1 - (index[q] % LONG)
     curve = {f"{a} to {b}": {m: round(float(np.mean([loss["line", n, w, m] - loss["own", n, w, m] for n in names for w in (0, 1) if a <= pos(n, w) < b])), 4) for m in AT} for a, b in zip((0, *SCHOOLS), (*SCHOOLS, LONG))}
     return {"laws": len(names), "labels": AT, "paid a problem": PAID, "registered": {q: {"interval": one(v), "holds": one(v)[1] > 0, "median": round(float(np.median(v)), 4), "laws ahead": f"{int((v > 0).sum())} of {len(v)}", "chance after Holm": holm[q]} for q, v in reg.items()},
-            "loss": {f"{q}, {w}": np.round(v.mean(0), 4).tolist() for (q, w), v in E.items()}, "over": {f"{a} over {b}, {w}": say(lead(a, b, w)) for w in ("early", "late") for a, b in (("own", "line"), ("own", "alien"), ("own", "conventional"), ("line", "conventional"), ("own, alone", "line, alone"), ("own, alone", "alien, alone"))},
+            "loss": {f"{q}, {w}": np.round(v.mean(0), 4).tolist() for (q, w), v in E.items()}, "over": {f"{a} over {b}, {w}": say(lead(a, b, w)) for w in ("early", "late") for a, b in (("own", "line"), ("own", "alien"), ("own", "conventional"), ("line", "conventional"), ("own, alone", "line, alone"), ("own, alone", "alien, alone"), ("own", "own, theory alone"), ("own", "own, never summed"), ("line", "line, theory alone"))},
             "own over plain columns by position in the life": curve}
 
 

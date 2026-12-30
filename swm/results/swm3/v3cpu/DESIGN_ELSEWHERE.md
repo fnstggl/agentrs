@@ -98,4 +98,6 @@ Five contrasts, Holm among them. *Previous discoveries make later ones cheaper* 
 
 **Besides:** the corrected sums, sampled here with resampling, repeat Part C: .794, .515, .418, .357 at 16 to 128 labels (.792, .518, .420, .364 there).
 
+**Checked independently** (`VERIFY_else1.md`): numbers and integrity stand; what the sentences may say is cut there and in V109 to V111.
+
 **Opened now that every part is judged:** `ELSE1_public.npz`, `ELSE1_private.npz`; salt `3f2f5a3b47bc90465bb096b6`.

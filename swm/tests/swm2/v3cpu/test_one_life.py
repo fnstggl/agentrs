@@ -16,8 +16,6 @@ def small(monkeypatch):
     monkeypatch.setattr(O, "sources", lambda: {n: O.FM.F[n] for n in names})
     for q, v in (("PAIRS", 1), ("LONG", 4), ("AT", (16, 32)), ("SCHOOLS", (2,)), ("PAID", 48), ("ASK", 128)):
         monkeypatch.setattr(O, q, v)
-    plain = O.CO.Corrected.forecasts
-    monkeypatch.setattr(O.CO.Corrected, "forecasts", lambda self, **kw: plain(self, warm=3, steps=3))
     monkeypatch.setattr(O.BK, "ordinary", lambda U, y, k, n, A: np.full((6, len(A), k), 1 / k))
     monkeypatch.setattr(O.DI, "learned", lambda P, rounds, seed: (CH.person(), {n: ([], float(v[1].sum())) for n, v in P.items()}))
     return names
@@ -34,12 +32,12 @@ def test_a_life_uses_only_what_was_paid_before(tmp_path, monkeypatch):
     order = O.streams("t")[0]
     assert sorted(order) == sorted(names) and [list(s) for s in seen] == [order[:2]] * 2 + [order[::-1][:2]] * 2 and all(v[0] == 48 for s in seen for v in s.values())      # the school of a life: the problems before it, paid rows only
     a, b = (torch.load(O.GR.file(d, "life", "own", 0, w), weights_only=False) for w in (0, 1))
-    assert (order[0], 16) not in a and (order[3], 16) in a and (order[3], 16) not in b and a[order[3], 32].shape == (48 - 32 + 128, O.problem("t", order[3])[2])
+    assert (order[0], 16) not in a and (order[3], 16) in a and (order[3], 16) not in b and a[order[3], 32].shape == (3, 48 - 32 + 128, O.problem("t", order[3])[2])
     assert np.array_equal(a[order[2], "position"], 2) and b[order[2], "position"] == 1
     U, y, k, asked = O.problem("t", order[2])                                                # labels after the first m change nothing in the forecast at m
     z = y.copy()
     z[16:] = (z[16:] + 1) % k
-    assert np.array_equal(O.corrected(CH.person(), U, y, k, 16, 2), O.corrected(CH.person(), U, z, k, 16, 2)) and np.array_equal(O.corrected(CH.person(), U, y, k, 16, 2), a[order[2], 16])
+    assert np.array_equal(O.spoken(CH.person(), U, y, k, 16, 2), O.spoken(CH.person(), U, z, k, 16, 2)) and np.array_equal(O.spoken(CH.person(), U, y, k, 16, 2), a[order[2], 16])
     monkeypatch.setattr(O.RV, "interval", lambda v: (float(np.mean(v)), float(np.min(v)), float(np.max(v))))
     J = O.read(d, "t")
     assert J["laws"] == 4 and J["own over plain columns by position in the life"]["0 to 2"] == {16: 0., 32: 0.}      # before the first school the learner is the one with plain columns
