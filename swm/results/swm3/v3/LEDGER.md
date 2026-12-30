@@ -1742,6 +1742,27 @@ Mean loss after 8, 16, 32, 64 bought labels, new problem put together from two k
 **Not claimed:** a general saving of labels; it is a saving in the search for the graph, and it pays in full only where the readout can be fitted on something else.
 **What follows:** the gain is large where both parts are known and the price is a false hope early: after 8 labels the belief that both parts are old is .20 for parts never met. Harm sits where labels are few. Next lever: parts that are sharper reject faster (round 49 reads never-met compositions too); equal odds of the four populations were given and may be learned from the stream's own past.
 
+### Round 49, *waves* half: outcome (`lf49_waves`, 128 fresh lives in four parts, read once when all four were joined; 05:10 UTC 2026-12-30)
+
+Labels here are BOUGHT ones (add the 8 of the prefix). Loss after 8, 16, 32 bought labels; "one" = one graph with its own readout, no donor's rows; "belief" = the forecast before any export.
+
+| Parts | belief | one graph | distance of the parts |
+| --- | --- | --- | --- |
+| as the history left them | .863 .720 .632 | 1.103 .986 .873 | .381 |
+| **after use in 8 composed problems** | .828 .658 .569 | 1.079 .970 .836 | **.259** |
+| after as many plain, rightly attributed labels | .840 .667 .598 | 1.086 .970 .847 | .298 |
+| read again without new replies | .862 .718 .633 | 1.109 .988 .869 | .381 |
+| with the twin's replies | .912 .853 .773 | 1.141 1.082 1.004 | .578 |
+| exact parts (ceiling) | .781 .600 .550 | 1.054 .949 .819 | 0 |
+
+By the rule written 21:05 UTC on 12-29:
+1. **Deployed graph: not credited, narrowly.** Graph frozen after 16, first counts, over *reread*: +.018 [-.002, .037] fitted at 16, +.033 [.014, .053] fitted at 32; over *swapped* +.112 [.084, .140], +.126 [.099, .153]. Three of four lower bounds hold, the rule asks for four. **Forecast credit: yes**, all four bounds: over *reread* +.060 [.044, .076], +.064 [.051, .076]; over *swapped* +.194, +.204, both far above zero.
+3. **No harm shown, no forgetting:** never-met compositions, graph frozen after 16: used less stored -.014 [-.031, .002] and -.012 [-.019, -.004] (upper bounds below .01); distance of the parts under stored .121 [.104, .137].
+4. Later counts add .008 [.004, .012] to the belief at 16 and nothing at 32: retrieval is a small part of it.
+5. **Price:** composed problems teach their parts at least as well as the same number of plain labels: belief +.009 [-.007, .025] and +.028 [.016, .041] in favour of use.
+**Reading:** the largest effect of *experience by working* so far: about half of the way from the first reading of a part to the exact operation is made up by eight ordinary uses. A repetition without new replies moves nothing (distance .381 to .381), so it is not the moves alone; equal numbers of moves are F133's control (`credit.py`), run only if the *named* half would change the decision. It is ordinary inference with a memory: no trained part, no recursion.
+**Open:** the *named* half (four parts, running). Only both together answer the rule.
+
 ### Round 49, practice life: outcome (`li1`, 32 lives, 8 problems, *waves*; not a claim, the rule above stands for `lf49`)
 
 Distance of the kept parts from the true operations, before and after 8 problems: .346 (stored); used .199, plain direct practice of the parts .251, reread .346, twin's replies .590. Belief after 8, 16, 32 labels of a new problem at age 8: used .717 .536 .447, stored .759 .610 .523, direct .744 .561 .482, exact parts .681 .484 .429. Bundle, used over reread: +.001, +.071 [.027, .115], +.076 [.036, .117]; one graph frozen after 16: +.019, +.059 [.008, .110], +.077 [.024, .130]. Never-met parts: no shown harm (belief +.001, +.011, +.016).

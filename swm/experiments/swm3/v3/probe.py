@@ -17,7 +17,7 @@ import nested as NS
 import ordinary as O
 import parts as PA
 import twins as TW
-from swm2.v3gpu import compose as CO, contract, episode as E, forge as FO, records as RD
+from swm2.v3gpu import compose as CO, contract, episode as E, forge as FO, inventor as I, records as RD
 
 FIRST, NATURAL = 8, 64
 LOOKS = (8, 24, 56)                                                                          # bought; with the 8 of the prefix 16, 32, 64
@@ -45,8 +45,7 @@ class Prober(TW.Reader):
         if self.how_ == "chance":
             u = torch.rand(self.B // 2, free.shape[1], device="cuda", generator=self.g).repeat_interleave(2, 0)      # twins meet the same chance
             j = u.masked_fill(~free, -1.).argmax(1)[:, None]
-            q = self.some(256)
-            return j, torch.logsumexp(self.forecast(self.shop.open[r, j], self.D["open"].transpose(1, 2)[r, j].transpose(1, 2), q), 1) - math.log(256)
+            return j, torch.zeros(self.B, 1, I.C, device="cuda")                             # chance needs no reading; nothing is foretold of the row
         q = self.some(256)
         P = self.forecast(self.shop.open, self.D["open"], q)                                 # [B, 256, rows, C]
         p = P.exp()
