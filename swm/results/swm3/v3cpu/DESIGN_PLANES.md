@@ -14,6 +14,17 @@
 
 **My expectation:** both over sums 0 at 16 and 32, +.01 at 64, +.04 at 128, without the four +.02; holds at 128 with 8 in 10.
 
+## Outcome of act one (read once, 20:38 UTC 2026-12-30, `PLANES_p1.json`)
+
+| labels | 16 | 32 | 64 | 128 |
+| --- | --- | --- | --- | --- |
+| both over corrected sums, 41 laws (38 families) | -.005 [-.023, .015] | +.020 [-.031, .071] | +.025 [-.012, .062] | **+.029 [.004, .055]** |
+| without the four laws seen before | -.003 | +.017 | +.029 [-.011, .069] | +.018 [-.005, .042] |
+
+**The falsifier does not strike, but narrowly, and not at all without the four laws on which the evidence was repaired: INCONCLUSIVE for laws not looked at.** The mean is small because five laws carry it (.15 to .36 each at 128) and thirty others gain nothing. Free functions on planes alone are no better than the sums (.477 and .473). Choosing between the groups is not the limit at 128 (loss .433 over problems, the better of the two in hindsight .429), at 16 and 32 labels it costs .05 and .03. My expectation (+.04; without the four +.02) was about right.
+
+**What it means:** a free operation is dear, as explanation (b) said: at 32 and 64 labels it does not find what it would need. The next act tests whether an operation that need not be learned anew is cheaper.
+
 # Act two: operations found once and kept (`joins.py`, `join_life.py`; written 20:10 UTC 2026-12-30, while the first of four lives was at its eighth problem and no later law had been asked)
 
 **Seen before this was written:** from *one* lived law (I.13.12, 256 labels) the fit on the plane the learner found itself gives an operation that orders rows like `exp(p) q` (rank likeness .991; a sum .71). Handed to I.44.4 at 64 labels: .40, against .78 for corrected sums and .76 for a free function there.
