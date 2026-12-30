@@ -1,0 +1,17 @@
+1400 [(0, (1, 38, 35), (2, 38, 35)), (0, 0, 1)] [True, False] 1
+1401 [(2, (0, 48, 39), (1, 48, 39)), (1, (1, 14, 54), (2, 14, 54))] [True, True] 2
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "contours/pilot.py", line 14, in <module>
+    t,X,Y,h,m,S=acquire(T,terms,(0,a,b),data,f)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/contour.py", line 150, in acquire
+    B=split(B,classes(X),classes(X+offers))
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/contour.py", line 106, in split
+    check(len(parts)<=2)
+  File "lab/graph.py", line 10, in check
+    raise ValueError('invalid program or data')
+ValueError: invalid program or data
+450 10 [0, 1, 2, (0, 0, 1), (1, 0, 1), (0, 0, 2), (1, 0, 2), (0, 1, 2), (1, 1, 2), (0, 0, (0, 1, 2)), (1, 0, (0, 1, 2)), (0, 0, (1, 1, 2)), (1, 0, (1, 1, 2)), (1, 1, (0, 0, 2)), (0, 1, (1, 0, 2)), (1, 2, (0, 0, 1)), (0, 2, (1, 0, 1)), (1, (0, 0, 1), (0, 2, (1, 0, 1)))]
