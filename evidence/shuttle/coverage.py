@@ -224,7 +224,7 @@ def design(rows):
     concentration=(counts.reshape(len(u),16)**2).sum(axis=1)
     ties=np.flatnonzero(concentration==concentration.min())
     best=int(ties[Random(len(rows)).randrange(len(ties))])
-    stats.update(votes=counts.reshape(len(u),16)[best,::(-1 if flip else 1)].tolist())
+    stats["votes"]=counts.reshape(len(u),16)[best,::(-1 if flip else 1)].tolist()
     stats.update(candidates=len(u),sampled=len(samples),retained=len(basis),min_misses=int(miss.min()),
                  exact=int((miss==0).sum()),steps=4*(len(data)*len(samples)+len(basis)*len(u)))
     return (int(u[best]),tuple(map(int,w[best]))),dict(stats)
