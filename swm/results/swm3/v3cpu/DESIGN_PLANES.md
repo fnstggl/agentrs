@@ -27,7 +27,7 @@
 
 # Act two: operations found once and kept (`joins.py`, `join_life.py`; written 20:10 UTC 2026-12-30, while the first of four lives was at its eighth problem and no later law had been asked)
 
-**Seen before this was written:** from *one* lived law (I.13.12, 256 labels) the fit on the plane the learner found itself gives an operation that orders rows like `exp(p) q` (rank likeness .991; a sum .71). Handed to I.44.4 at 64 labels: .40, against .78 for corrected sums and .76 for a free function there.
+**Seen before this was written:** from *one* lived law (I.13.12, 256 labels) the fit on the plane the learner found itself gives an operation that orders rows like `exp(p) q` (rank likeness .991; a sum .71; *corrected 21:17 UTC 2026-12-30: the signed part alone already .965, so this number says little; what counts is the use in another law*). Handed to I.44.4 at 64 labels: .40, against .78 for corrected sums and .76 for a free function there.
 
 **A life.** 28 problems of volume I in random order, 256 labels each. Every problem is first forecast with what is held; then
 1. *propose:* the two best planes of the quick search, one operation J(p, q) = a_1(p) b_1(q) + a_2(p) b_2(q) fitted to 192 labels on the exact chance;
