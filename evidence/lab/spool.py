@@ -287,7 +287,7 @@ def fit_all(m,d,labels):
 def incumbent(root):
     return (tuple(0 if v is None else v for v in root[0]),)
 
-def interact(first,reply,c,seed,forced=None,retain=True):
+def interact(first,reply,c,seed,forced=None,retain=True,buyer=ask):
     data=list(first)
     labels,root=start(first)
     bank=[]
@@ -298,7 +298,7 @@ def interact(first,reply,c,seed,forced=None,retain=True):
         key=f'{seed}/{i}'
         fresh=generate(data,c,key,bill)
         pool=rank(bank+fresh,c,bill)
-        w,ev,candidates=ask(pool,labels,key,bill)
+        w,ev,candidates=buyer(pool,labels,key,bill)
         if forced is not None:
             w=tuple(forced[i])
             ev['predictions']=[forecast(m,w,labels) for m in candidates]
