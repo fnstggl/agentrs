@@ -47,7 +47,7 @@ def lock(models, data, paid):
         vm = compile_edit(spec, edits)
         obj = vm.dump().encode()
         body['arms'][arm] = dict(choices=edits, score=score.tolist(), bytes=len(obj), nodes=len(vm.ops),
-                                 raw=digest(obj), literals=sum(len(a[1]) for op, a in vm.ops if op=='gather'),
+                                 raw=digest(obj), literals=sum(len(a[1]) for op, *a in vm.ops if op=='gather'),
                                  eligible=len(score), rejected=len(score)-len(edits))
         costs[arm] = since(t)
     return body, costs
