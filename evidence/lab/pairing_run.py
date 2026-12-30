@@ -61,7 +61,7 @@ def examine(public,buy,seed,i):
         assert root.digest()==snap
         # Refresh through the independent batch path with exactly the live observations.
         batch,mode,wt,pt=restart(space,x,y,test)
-        assert np.allclose(w,wt,atol=1e-12) and np.allclose(p,pt,atol=1e-12)
+        assert np.allclose(w,wt,atol=1e-12,rtol=0) and np.allclose(p,pt,atol=1e-12,rtol=0)
         assert g.dump()==space.graph(batch).dump()
         clock(arm+'_restart')
         record=dict(x=x,y=y,trace=trace,k=encode(space,k),g=g.dump(),snap=snap)
@@ -94,7 +94,7 @@ def examine(public,buy,seed,i):
                 clock(name+'_both')
         out[arm]=record
     return dict(seed=seed,i=i,arms=out,work_ns=bill,possible=len(space.cells),stored_bytes=len(space.cells.tobytes())+
-                sum(t.nbytes for t in (space.prior,root.log,root.prob,root.seen)),peak_kb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+                sum(t.nbytes for t in (space.prior,root.log,root.prob,root.seen,root.balance)),peak_kb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
 
 def run(seed,folder):
     with (Path(folder)/('h%d.jsonl'%seed)).open('x') as f:

@@ -58,3 +58,11 @@ class Checks(unittest.TestCase):
             for axis in (lambda x:x//16,lambda x:x%16):
                 self.assertFalse(set(axis(test))&set(axis(sale)))
             self.assertEqual(len(set(np.r_[sale,test,other])),256)
+
+    def test_late_reversal(self):
+        root=Belief(self.space)
+        for r in (1,0):
+            for _ in range(32):
+                root.observe(1,r)
+        self.assertTrue(np.all(root.prob==.5))
+        np.testing.assert_allclose(root.current()[0],np.exp(self.space.prior),atol=1e-12,rtol=0)

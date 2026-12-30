@@ -135,19 +135,21 @@ class Belief:
         self.space=space
         self.log=space.prior.copy()
         self.prob=np.full((len(self.log),16),.5)
+        self.balance=np.zeros_like(self.prob,dtype=np.int32)
         self.seen=np.zeros_like(self.prob,dtype=bool)
         self.n=0
 
     def fork(self):
         other=Belief(self.space)
         other.log,other.prob,other.seen=self.log.copy(),self.prob.copy(),self.seen.copy()
+        other.balance=self.balance.copy()
         other.n=self.n
         return other
 
     def digest(self):
         import hashlib
         h=hashlib.sha256()
-        for t in (self.space.cells,self.space.prior,self.log,self.prob,self.seen,np.array([self.n])):
+        for t in (self.space.cells,self.space.prior,self.log,self.prob,self.seen,self.balance,np.array([self.n])):
             h.update(t.tobytes())
         return h.hexdigest()
 
@@ -157,7 +159,8 @@ class Belief:
         good,bad=(.99,.01) if y else (.01,.99)
         ev=p*good+(1-p)*bad
         self.log+=np.log(ev)
-        self.prob[a]=p*good/ev
+        self.balance[a]+=2*int(y)-1
+        self.prob[a]=np.exp(-np.logaddexp(0.,-np.log(99.)*self.balance[a]))
         self.seen[a]=True
         self.n+=1
 
