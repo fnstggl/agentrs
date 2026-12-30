@@ -1,6 +1,6 @@
 """The shared deployment test (R000085/F134, R000086/F135, R000087/F136) on the CPU worker's sealed twins NESTED2 (DESIGN_NESTED.md), and practice packets of my own in the same format.
 twins.py make PREFIX [salt=1 histories=8 each=2 seed=9400]           -> PREFIX_past.npz, PREFIX_public.npz, PREFIX_replies.npz, PREFIX_private.npz (my kinds, my generator)
-twins.py answer PAST.npz PUBLIC.npz REPLIES.npz OUT.npz [part=6 steps=100 rest=32 its=1500 gb=8]      resumable: OUT.part.pt
+twins.py answer PAST.npz PUBLIC.npz REPLIES.npz OUT.npz [part=12 steps=100 rest=32 its=2000 price=.002 gb=8]      resumable: OUT.part.pt
 twins.py read PUBLIC.npz PRIVATE.npz OUT.npz                         my own reading of a practice packet; the sealed one is judged by the CPU worker
 
 A history has a past of 1,024 problems (24 paid labels each, places known, no operation twice), as much of mixed kinds, and a bank of words found in 16 full problems. Beyond a border one of the donor's two quantities is g(f(a, b), c), places hidden
@@ -192,10 +192,11 @@ def answered(z, y, idx, sources, steps, seed, price, lib, say, note):
 
     def put(name, total, lp, chose, fitted, spent=None):
         """``chose``, ``fitted``: how many of the rows bought were heard by the choice and by the fit (with the 8 of the prefix the cost is their union)"""
-        key, both = f"{name}@{total}", torch.cat([chose, fitted], 1)
+        key, both = f"{name}@{total}", torch.cat([chose, fitted], 1).long()
         out["arm:" + key] = lp.exp().half()
         out["chose:" + key], out["fitted:" + key] = ids(chose, 1), ids(fitted, 1)
         out["cost:" + key] = torch.tensor([PREFIX + len(set(q)) for q in both.tolist()], dtype=torch.float)
+        out["used:" + key] = torch.zeros(B, 64, dtype=torch.bool, device="cuda").scatter(1, both, True) if both.shape[1] else torch.zeros(B, 64, dtype=torch.bool, device="cuda")      # every lot row whose label reached this arm on any way (the judge refuses one too many)
         assert bool((out["cost:" + key] <= total).all()), "a label too many"                  # the ninth purchase of a graph of 16
 
     def send(name, g, j, totals=TOTALS, donor=False, full=False):
@@ -280,7 +281,7 @@ def answered(z, y, idx, sources, steps, seed, price, lib, say, note):
     for n, arm in ((24, "maker own at 24, after@24"), (16, "maker own, after@16"), (PREFIX, "blind, before@8")):
         on = out[f"gain:maker own@{n}"] < price * 8
         stop, lp = torch.where(on, n, stop), torch.where(on[:, None, None], out["arm:" + arm], lp)
-    out["arm:live"], out["cost:live"] = lp, stop.float()
+    out["arm:live"], out["cost:live"], out["used:live"] = lp, stop.float(), torch.arange(64, device="cuda")[None] < (stop - PREFIX)[:, None]
     say("    all", round(time.time() - t0), "s; stops at", {n: int((stop == n).sum()) for n in (PREFIX, *TOTALS)})
     return {k: v.cpu() for k, v in out.items()}
 
@@ -364,7 +365,7 @@ def sources_of(past, H, kw, say, store):
             continue
         D, t = P(h), time.time()
         torch.manual_seed(0)
-        M, note = MK.practise(MK.Maker(z=8, wide=96, layers=3, rest=int(kw.get("rest", 32))).cuda(), D, FA.cut, its=int(kw.get("its", 1500)), batch=int(kw.get("batch", 256)), codes=int(kw.get("codes", 256)), K=int(kw.get("K", 8)))
+        M, note = MK.practise(MK.Maker(z=8, wide=96, layers=3, rest=int(kw.get("rest", 32))).cuda(), D, FA.cut, its=int(kw.get("its", 2000)), batch=int(kw.get("batch", 64)), codes=int(kw.get("codes", 2048)), K=int(kw.get("K", 32)))
         S, _ = SP.practise(SP.Span(D=192, lengths=(.5, 1., 2.)), D, FA.cut)
         have[h] = (M.cpu().state_dict(), S.m.cpu(), S.L.cpu(), {k: v for k, v in note.items() if k != "book"})
         torch.save(have, store + ".tmp"), os.replace(store + ".tmp", store)
@@ -420,7 +421,7 @@ if __name__ == "__main__":
     src, lib = sources_of(a[1], H, kw, say, store + ".sources.pt"), O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
     say("sources", round(time.time() - t0), "s")
     done, note = torch.load(store + ".part.pt", weights_only=False) if os.path.exists(store + ".part.pt") else ([], {})
-    parts = np.array_split(np.arange(len(z["k"])), max(1, math.ceil(len(z["k"]) / int(kw.get("part", 24)))))[:int(kw.get("parts", 1000))]
+    parts = np.array_split(np.arange(len(z["k"])), max(1, math.ceil(len(z["k"]) / int(kw.get("part", 12)))))[:int(kw.get("parts", 1000))]
     for i, idx in enumerate(parts):
         if i < len(done):
             continue
@@ -428,5 +429,5 @@ if __name__ == "__main__":
         torch.save((done, note), store + ".part.tmp"), os.replace(store + ".part.tmp", store + ".part.pt")
         say("  pairs", int(idx[-1]) + 1, "of", len(z["k"]), round(time.time() - t0), "s")
     pairs = lambda v: v.view(-1, 2, *v.shape[1:]).numpy()
-    np.savez_compressed(a[4], **{k: pairs(torch.cat([d[k] for d in done])) for k in done[0]}, seconds=np.array([f"{k}={v:.0f}" for k, v in note.items()]))
+    np.savez_compressed(a[4], **{k: pairs(torch.cat([d[k] for d in done])) for k in done[0]}, **{"budget:" + k[4:]: np.array(int(k.split("@")[1]) if "@" in k else TOTALS[-1]) for k in done[0] if k.startswith("arm:")}, seconds=np.array([f"{k}={v:.0f}" for k, v in note.items()]))
     say("done", round(time.time() - t0), "s", {k: round(v) for k, v in note.items()}, round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "GB")
