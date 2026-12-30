@@ -91,7 +91,7 @@ def test_a_short_life_and_its_reading(tmp_path, monkeypatch):
     monkeypatch.setattr(BK, "ordinary", lambda U, y, k, n, A: np.full((BK.PARTS, len(A), k), 1 / k))
     L.live("test", str(tmp_path), 0, "III")
     r = L.read(str(tmp_path), ("II",))
-    assert r["formulas"] == 3 and r["lives"] == 1 and len(r["verdicts"]) == 5 and r["second time"]["formulas"] == 3 and os.path.exists(tmp_path / "done.0")
+    assert r["formulas"] == 3 and r["lives"] == 1 and len(r["verdicts"]) == 6 and r["second time"]["formulas"] == 3 and os.path.exists(tmp_path / "done.0")
     z = np.load(tmp_path / "life.0.npz")
     assert z["likeness"][0] == 0 and z["likeness"][3] > .99 and (z["likeness"][5:] > .99).all()  # a v r after m g z; everything the second time
     assert z["own|16"][0] == z["conventional|16"][0] and z["own, volume I|32"][2] == pytest.approx(z["own|32"][2])

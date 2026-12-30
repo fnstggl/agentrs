@@ -73,13 +73,14 @@ def alike(a, b, rows=400, seed=5, starts=24):
     return max(seen.values())
 
 
-def problem(name, key, rows=1536, noises=(0., .1, .3), law=None, cuts="even"):
+def problem(name, key, rows=1536, noises=(0., .1, .3), law=None, cuts="even", ranges="same"):
     """-> X [rows, d] in units of their own, y, k, the hidden value (judge only), columns that matter in the formula's order. ``law`` (inputs, function): instead of a formula. ``cuts`` "even": classes of equal size;
-    "varied": sizes drawn anew for every problem, none under a twelfth"""
+    "varied": sizes drawn anew for every problem, none under a twelfth. ``ranges`` "same": every input between 1 and 5 as in the public list; "moved": every input of every problem on a range of its own inside it"""
     r = S.rng("v3 formulas", name, *key)
     m, f = law or F[name]
     d = m + int(r.integers(2, 6))
-    X = r.uniform(1, 5, (rows + 4096, d))
+    lo, hi = (r.uniform(1, 2.5, d), r.uniform(3.5, 5, d)) if ranges == "moved" else (1, 5)
+    X = r.uniform(lo, hi, (rows + 4096, d))
     at = r.permutation(d)[:m]
     v = f(*X[:, at].T)
     o = np.sort(v[rows:])

@@ -113,13 +113,13 @@ PARTS = 5
 class Life:
     """The memories, each with its habit and blur, and the trusts of one life. ``forecast`` a problem from its first labels, ``score`` it once the other labels are there, then ``store`` what is behind it"""
 
-    def __init__(self, known, twins=()):
-        """known {memory: items}; twins: "own, smooth reader" and "own, no habit" use the memory "own" in another way"""
+    def __init__(self, known, twins=(), counting=False):
+        """known {memory: items}; twins: "NAME, smooth reader" uses the memory NAME with the other reader. ``counting`` of reuse and blur gave nothing in six practice lives and is off"""
         self.know, self.trust = known, {}
         for q in twins:
-            self.know[q] = known["own"]
-        self.habit = {a: ED.Habit(learn="no habit" not in a) for a in self.know}
-        self.blur = {a: RE.Blur(learn="no habit" not in a) for a in self.know}
+            self.know[q] = known[q.split(",")[0]]
+        self.habit = {a: ED.Habit(learn=counting) for a in self.know}
+        self.blur = {a: RE.Blur(learn=counting) for a in self.know}
 
     def forecast(self, U, y, k, ask, parts=None, seed=0, at=AT, also=()):
         """U rows in units of the rows seen, y labels (only the first ``at`` are read), ask: rows asked. parts {memory: {name: items}} -> yields n, {arm: [forecasters, rows, k] or None}, {arm: hypotheses}, seconds; ``also``: arms reported when empty"""

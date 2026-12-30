@@ -1,5 +1,5 @@
 """BOOK1: the book of physics formulas as a closed packet for any learner (results/swm3/v3cpu/DESIGN_FORMULAS.md)
-  formulas_packet.py draw SALT PUBLIC PRIVATE        41 lived problems of volume I with 1,024 labels each; asked: two new problems of every formula of volumes II and III and one more of every lived formula, in one shuffled order, 128 labels each
+  formulas_packet.py draw SALT PUBLIC PRIVATE        41 lived problems of volume I with 1,024 labels each; asked: two new problems of every formula of volumes II and III and one more of every lived formula, in one shuffled order, 128 labels each; every input on a range of its own (``ranges="moved"``), classes of varied size
   formulas_packet.py answer PUBLIC OUT               my frozen learner; reads the public file and nothing else
   formulas_packet.py judge PUBLIC PRIVATE FILE ...   losses and intervals over formulas
 An answer file holds arm:NAME [problems, labels, 256, 5]: probabilities at the asked rows after the first 16, 24, 32, 64, 128 labels (classes above k: 0). Every problem is answered by itself: from the lived problems and its own rows, not from other
@@ -24,7 +24,7 @@ def draw(salt):
     lived, r = [n for n in FM.F if n.startswith("I.")], S.rng("v3 book order", salt)
     new = [(n, j) for n in FM.F if not n.startswith("I.") for j in range(2)] + [(n, "again") for n in lived]
     order = r.permutation(len(new))
-    P, Q = [FM.problem(n, (salt, "lived"), cuts="varied") for n in lived], [FM.problem(new[i][0], (salt, "asked", new[i][1]), cuts="varied") for i in order]
+    P, Q = [FM.problem(n, (salt, "lived"), cuts="varied", ranges="moved") for n in lived], [FM.problem(new[i][0], (salt, "asked", new[i][1]), cuts="varied", ranges="moved") for i in order]
     pub = {"past_X": np.stack([pad(q[0][:1024]) for q in P]), "past_y": np.stack([q[1][:1024] for q in P]).astype(np.uint8), "past_d": np.array([q[0].shape[1] for q in P]), "past_k": np.array([q[2] for q in P]),
            "new_X": np.stack([pad(q[0][:512]) for q in Q]), "new_y": np.stack([q[1][:PAID] for q in Q]).astype(np.uint8), "new_d": np.array([q[0].shape[1] for q in Q]), "new_k": np.array([q[2] for q in Q]), "labels": np.array(BK.AT)}
     prv = {"asked_y": np.stack([q[1][ASK] for q in Q]).astype(np.uint8), "value": np.stack([q[3][:512] for q in Q]).astype(np.float32), "formula": np.array([new[i][0] for i in order]), "met": np.array([new[i][1] == "again" for i in order]),

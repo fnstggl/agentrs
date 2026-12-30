@@ -20,3 +20,38 @@
 | stretches summed out exactly | .630 | .438 | .311 | .262 | .237 | .223 |
 
 (b) was tried by controlled replacement (10 formulas, smooth reader, equals taken out): true formulas .665 and .497 at 32 and 64 labels, a person's primitives .671 and .524, both together .667 and .498, a person's primitives inside each other (407 more) .718 and .513, everything .717 and .500. A richer library does not lower the loss. The habit of reuse gave nothing either (-.003 to +.001, three lives).
+
+## Practice on volume I (09:18 UTC 2026-12-30)
+
+**Screen** (21 formulas, 41 computations in memory, forecasts of the memory alone, loss at 16, 32, 64 labels): conventional 1.052, .926, .755; own .740, .532, .446; own without equals .902, .599, .509; alien .874, .713, .630; untaught .898, .690, .577; a person's primitives .791, .614, .532; own with the smooth reader 1.272, .812, .571.
+**Lives** (three, formulas 11 to 41, every formula met once, 28 of 31 without an equal in memory, trust learned in the life; lead at 16, 32, 64, 128 labels):
+
+| own memory over | 16 | 32 | 64 | 128 |
+|---|---|---|---|---|
+| conventional learner (five parts) | +.181 [.128, .234] | +.234 [.181, .288] | +.194 [.154, .233] | +.104 [.080, .127] |
+| alien memory | +.013 [-.014, .039] | +.050 [.024, .076] | +.046 [.029, .064] | +.041 [.029, .053] |
+| untaught nets | +.023 [.002, .043] | +.053 [.030, .076] | +.051 [.032, .069] | +.038 [.024, .052] |
+| the same memory, smooth reader | +.148 [.103, .192] | +.188 [.143, .232] | +.085 [.062, .108] | +.006 [-.010, .021] |
+| its first ten formulas | +.022 [.009, .035] | +.034 [.013, .055] | +.033 [.014, .052] | +.030 [.019, .042] |
+| **a person's primitives** | -.044 [-.092, .003] | **-.034 [-.056, -.011]** | -.019 [-.039, .001] | -.011 |
+
+**Read honestly.** Most of the lead over the conventional learner is the reader and the form, which I built and which works with nets nobody taught. What the learner *found* is worth about .05, growing with the book, and is still less than what a person writes down in sixteen lines; the true formulas are .03 to .05 better than the found ones, so the found ones are not exact enough. **Positive learning with declining relative performance** after 32 labels over the conventional learner.
+**One encounter** (second pass, first 7 formulas only): own .882, .592, .496, .431 at 16, 32, 64, 128 labels, conventional 1.011, .898, .768, .641, alien 1.014, .837, .712, .623.
+**Dropped:** counting how computations and blurs were used (-.003 to +.005, six lives).
+**Ranges moved** (every input on a range of its own; found computations need other units; 16 formulas, memory alone): own .680, .469, .404, without equals .706, .513, .433, alien .788, .544, .447, conventional .928, .777, .660: the lead over alien is smaller.
+
+## Registration (`book1`, written 09:18 UTC 2026-12-30, before the salt is made; the salt is secret and made after this commit)
+
+**Question.** In a book of physics nobody here wrote, do computations the learner itself found in earlier formulas make later formulas cheaper to learn, also formulas without an equal in the past, and is the judging of evidence what decided it?
+**Lives.** `formulas_life.py live SALT`: lives 0 to 2 through all three volumes, 74 formulas in the order of the book, each met once (forecast from its first 16, 24, 32, 64, 128 labels, then lived with 1,024 labels, then its number is found and stored), then each once more as another problem, when nothing is learned any more. Class sizes drawn anew for every problem, ranges as in the public list. Life 3: the same with moved ranges, read apart, always reported, no statement.
+**Units:** the 33 formulas of volumes II and III, averaged over the three lives, 95% t interval. No learner with a memory has seen them; the conventional learner has (`DESIGN_FORMULAS.md`).
+**Statements** (every lower bound above zero):
+1. *The memory pays:* own memory over the strongest conventional learner (five parts, among them nets with one ordered number), both with a trust learned in the same life, at 16, 32, 64, 128 labels.
+2. *What was found, not the form:* over a memory of alien computations and over nets nobody taught, same reader, search and trust, at 32, 64, 128.
+3. *Without an equal:* with every formula that orders rows like the asked one (likeness above .99) taken out of memory, over the conventional learner, alien and untaught at 32 and 64.
+4. *It grows:* over the memory of the first ten formulas at 32 and 64.
+5. *The reader decides:* the same memory with the sharp reader over the smooth one at 16, 32, 64.
+6. *Once is enough:* the second time, over the conventional learner at 16, 32, 64, 128, and at 32 labels fewer than a third of the labels the conventional learner needs for the same loss (lower bound of the factor above 3).
+**Always reported:** a person's primitives and the true formulas as memory, a memory found with 256 labels a formula, the change of the lead between sizes (declining relative performance is said), what the reader does to the worth of what was found (own over alien, sharp less smooth: the falsifier of the design), every formula, likeness to the nearest one, the whole bill in labels.
+**Expected:** 1 +.18, +.22, +.18, +.10; 2 +.04 to +.06; 3 +.03 to +.05; 4 +.03; 5 +.15, +.18, +.08; 6 +.13 to +.30; a person's primitives a little better than the own memory at few labels.
+**What it would not show:** learning of the form (stretches, edits, search are mine), inputs whose ranges move, answers that are not cuts of one number, lower total cost.
