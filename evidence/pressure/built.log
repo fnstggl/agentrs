@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "pressure/try_live.py", line 7, in <module>
+    m,X,Y,ev,bill=rollout(s,b,fn,setup(s))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/pressure_live.py", line 44, in rollout
+    offers,count,tries=splice(panel,offers)
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "lab/pressure_live.py", line 136, in splice
+    w=tuple((quiet,ALL,0)[a] for a in path)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "lab/pressure_live.py", line 136, in <genexpr>
+    w=tuple((quiet,ALL,0)[a] for a in path)
+                   ^^^
+NameError: name 'ALL' is not defined. Did you mean: 'all'?
