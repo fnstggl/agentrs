@@ -3,8 +3,6 @@ from dataclasses import dataclass
 from itertools import product
 from random import Random
 from collections import Counter
-import json
-from pathlib import Path
 from lab.graph import check,Program
 from work.route import canonical,digest
 from splice.inverse import build
@@ -129,7 +127,8 @@ def witness(rows):
         for t in range(1,len(w)):
             p=w[:t]
             if p in labels:
-                groups.setdefault((w[t:],labels[p]),{})[y]=p
+                row=groups.setdefault((w[t:],labels[p]),{})
+                row[y]=min(p,row.get(y,p),key=lambda z:(len(z),z))
     options=[(len(q),len(p[0])+len(p[1]),p[0],p[1],q) for (q,_),p in groups.items() if len(p)>1]
     return min(options)[2:] if options else None
 
