@@ -96,7 +96,7 @@ if __name__ == "__main__":
         elif who in ("maker", "life"):                                                       # round 51: a net from a short code to an operation, from nothing; "life": the same after a life of other kinds (round 52), then this kind's past
             if who == "maker":
                 torch.manual_seed(0)
-                n, note = MK.practise(MK.Maker(z=8, wide=96, layers=3).cuda(), P, FA.cut, its=2000)
+                n, note = MK.practise(MK.Maker(z=8, wide=96, layers=3, rest=32).cuda(), P, FA.cut, its=2000)      # frozen 00:58 UTC 2026-12-30 (ledger, round 51): batch 64, 2,048 codes, 32 drawn, seed 0
             else:
                 import makers as ML
                 n, note = KM.learned(ML.loaded(kw["life"])[0], P, FA.cut, how=kw.get("way", "tuned"), its=int(kw.get("tune", 300)))

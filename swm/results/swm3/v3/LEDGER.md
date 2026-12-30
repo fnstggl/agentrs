@@ -1787,3 +1787,17 @@ D = loss after the twin's replies minus loss after true ones, one graph chosen o
 2. **It is surer than it should be where it cannot make the operation:** gap to the known kind .017, .051, .066 with more labels, and a foreign maker does far more harm than a foreign covariance (.917 against .825 after 8). Two remedies run on the same kinds: an unknown roughness of every operation (the CPU worker's, `mk3`) and beside it a small free field of 32 numbers (`mk4`).
 3. My first ceiling was wrong (the likeliest 1,024 of the list, labels trusted by .85: .724 where the maker had .677). Replaced by `known`: all 65,536 weighed by the labels, drawn by weight. Numbers of "the kind known" in rounds before this one after 8 labels are too high by .01 to .05.
 **Next:** the better of the two remedies is frozen and answers KINDS1 (24 kinds) and MAKERS1 (16 kinds, registered by the CPU worker before drawing), own and mixed, once.
+
+**Round 51, the remedies and what is frozen** (`mk3`, `mk4`, `mk5`; the same four kinds; 00:56 UTC 2026-12-30). Mean loss after 8, 24, 48 labels: plain maker .683 .613 .582; with an unknown roughness .685 .614 .580; with roughness and a small free field of 32 numbers .686 .614 .579.
+
+| kind | plain | roughness | roughness + free field |
+| --- | --- | --- | --- |
+| 1.0 | .680 .593 .562 | .672 .592 .557 | **.669 .582 .550** |
+| 1.1 | .677 .592 .561 | .679 .594 .564 | **.678 .586 .546** |
+| 1.2 | .688 .650 .640 | **.688 .646 .622** | .689 .653 .624 |
+| 1.3 | **.686 .618 .564** | .702 .622 .576 | .708 .636 .595 |
+
+1. **Neither remedy helps on average** (all within .003); both repair the kind where the plain maker was too sure (1.2 after 48 labels: .640 to .623) and pay for it on 1.3. The choice between them is a tie; the free field is taken because it can learn from labels where the form is wrong.
+2. Three starts averaged by evidence (kind 1.0): .670 .589 .547 against .676 .599 .558 for one of them; not worth three trainings. `mk5` was stopped after this kind.
+3. **Frozen for KINDS1 and MAKERS1, before either is read:** code 8, width 96, three layers, free field 32, 2,000 steps of 64 problems, 2,048 codes heard, 32 drawn, start 0, the state with the best held-out past problems; rival: covariance of 192 waves. Own and mixed past; every problem by itself; no twin, no `crossed_y`.
+4. **Expectation, in writing:** own maker over own covariance +.03 to +.05 after 8 labels, +.02 to +.04 after 48, on at least 18 of 24 and 12 of 16 kinds; mixed maker not better than mixed covariance. If the own maker does not win with a lower bound above zero on both packets, the covariance stays the memory of kinds inside compositions.
