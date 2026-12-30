@@ -58,3 +58,28 @@ State at this moment: Parts A, B, C are answered completely and **not judged**; 
 | **D5** kept over the frozen conventional learner, mean of 32 and 64 | +.15; 9 in 10 |
 
 Five contrasts, Holm among them. *Previous discoveries make later ones cheaper* needs D1, D2 and D3 together. Only reported: the operation told by me (*signed*) over free, which says whether there was anything to gain. Parts A to C are judged as soon as this is frozen; that changes nothing in D.
+
+## Outcome of Parts A, B, C (read once, together, 21:51 UTC 2026-12-30; `ELSE1_judged.json`; 50 laws, 100 problems; in brackets 95% over laws, then the chance after Holm)
+
+| Statement | Outcome | |
+| --- | --- | --- |
+| **P1** frozen own over conventional, 64 | +.052 [.021, .083], .010 | holds |
+| **P2** this lead grows 16 to 64 | +.038 [.012, .065], .022 | holds |
+| **P3** frozen own over alien, 64 | +.037 [.014, .061], .015 | holds |
+| **B1** own over plain columns, 64; grows 16 to 128 | +.052 [.019, .085], .015; +.065 [.028, .102], .007 | holds |
+| **B2** own over alien, 64 | +.040 [.026, .055], < .001 | holds |
+| **B3** 28 finds over 4; 28 laws over 28 finds of four | +.015 [.001, .030], .099; **+.004 [-.009, .018]** | **fails** |
+| **B4** one graph of 64 over plain columns; over alien | +.038 [.003, .072], .099; +.040 [.021, .059], .001 | holds, the first not after Holm |
+| **C1** sum over either .. or, 64; 128 | +.018 [.010, .025]; +.027 [.017, .036], both < .001 | holds |
+| **C2** this lead grows 16 to 128 | +.020 [.011, .030], < .001 | holds |
+| **C3** corrected own over conventional, 128 | +.085 [.061, .108], < .001 | holds |
+| **C4** both corrected, 128: own over plain columns; over alien | **+.009 [-.004, .022]**, .16; +.015 [.005, .026], .010 | **fails** |
+| **C5** what the correction gives plain columns grows 32 to 128 | +.048 [.032, .063], < .001 | holds |
+
+**Harm at 16:** -.008 [-.015, -.001] against the theory alone: inside the bound of -.02, but a real small loss.
+
+**By the registered readings.** *What was found in physics helps with laws of other sources, and up to 64 labels the more so the more evidence there is:* SUPPORTED. *Each discovery makes the next cheaper:* UNSUPPORTED (28 over 4 is +.039, +.025, +.015, -.001: a head start that shrinks; which laws were met does not matter). *A flexible correction makes experience superfluous at 128 labels:* by my own rule yes (at 64 own still leads corrected plain columns by +.021 [.002, .039]; not registered).
+
+**The question of the contract.** Lead over the frozen conventional learner of six parts at 16, 32, 64, 128 labels: corrected own **-.041, +.041, +.073, +.085** (32 to 128 +.044 [.018, .069]); corrected plain columns -.035, +.037, +.052, +.075 (+.039 [.017, .060]); frozen own with its trust +.014, +.036, +.052, +.060. *Here positive learning comes with rising relative performance.* At 16 labels a language alone, without the trust in ordinary learners, is worse than these.
+
+**My expectations** were right in 9 of 12; wrong: B3 (as foreseen after V109), C4 over plain columns (+.05 expected, +.009 found), sizes of A and C1 mostly smaller than foretold.

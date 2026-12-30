@@ -18,3 +18,18 @@
 `growth_p1` shows that **four finds are as good as 28**. Four finds cost 4,096 labels, 28 problems of 128 cost 3,584: *the equal-label rival is own at 4 finds*, not only the nets on 128 labels, and "eight times cheaper than 28 finds" would be an empty sentence. New arm **direct at 32 labels a problem** (896 labels in all); the alien arm is left out (its lesson is known, +.04). Seen until now: the training curve of one life and, on its ten asked formulas, direct 128 level with own 28 (.402 and .401 at 64 labels).
 
 **Claim that remains possible:** a language as good as from four full finds for *a quarter* of their labels. **Falsifier:** direct at 896 labels is worse than own at 4 finds by .03 or more at 64 labels, or not better than plain columns there. **Expectation:** direct 128 level with own 4 (7 in 10); direct 32 within .03 of it (4 in 10).
+
+## Outcome (practice, read once, 21:54 UTC 2026-12-30, `DIRECT_p1.json`, 41 formulas, 38 families, families left out of the language they are asked in)
+
+| loss at 16, 32, 64 labels | labels paid for the language | |
+| --- | --- | --- |
+| **direct, 32 labels a problem** | **896** | .903, .742, .585 |
+| direct, 128 labels a problem | 3,584 | .901, .743, .575 |
+| short (the find route on nets of 128 labels) | 3,584 | .977, .814, .645 |
+| own, 4 full finds | 4,096 | .930, .764, .606 |
+| own, 28 full finds | 28,672 | .913, .761, .588 |
+| plain columns | 0 | .911, .770, .670 |
+
+**The falsifier does not strike:** direct 32 over own at four finds +.027, +.022, **+.021 [-.016, .057]**, over plain columns +.008, +.028, **+.085 [.024, .147]**; in one locked graph over own 4 +.036 [.001, .071], +.004, +.013, over plain columns +.016, +.024, +.063 [-.003, .130]. The old route on the same few labels does not work (+.060 [.018, .103] behind at 64). 128 instead of 32 labels a problem add nothing sure (+.010 [-.011, .030]).
+**What it says:** many problems with few labels each are a better school than few problems known well: 28 times 32 labels for the price of less than one find. The net in between was the waste.
+**Limits:** practice on volume I; the curve route was chosen after a look at one of the four lives; 28 different laws were needed for it (four laws of 32 labels not tried); climbing costs about 20 minutes of one core a life.
