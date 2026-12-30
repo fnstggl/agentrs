@@ -267,7 +267,7 @@ class Reader(NS.Words):
         return v, i
 
     def at(self, v, a, b):
-        return CA.at(v, a, b) if self.source is None else self.source(v, torch.stack([a, b], -1)).clamp(-4, 4)
+        return CA.at(v, a, b) if self.source is None else self.source(v, torch.stack([a, b], -1)).nan_to_num().clamp(-4, 4)      # a path of a move that has run away: its place in the tables must exist, the move itself is refused afterwards
 
     def value(self, X, p, f, h):
         r, Xt = torch.arange(self.B, device="cuda")[:, None], X.transpose(1, 2)
