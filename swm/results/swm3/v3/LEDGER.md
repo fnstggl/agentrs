@@ -1892,3 +1892,19 @@ The CPU worker's own maker (another program and training rule) is level with it 
 - **The ceiling:** being told the places is worth .061, .085, .080. In this family at 16 to 64 labels that is all a perfect finder of places could add. No buyer, designer or proposer is worth training here.
 - Left out, because the rule was already decided: designed and natural rows chosen by the questions, both pools together.
 **Decision:** the family changes. Next question (round 55): where labels are plenty, is ordinary search short of *work*? Only there can something learned pay.
+
+### F143, outcome (`turned.py`, practice packet tw1 without its strangers: 8 kinds, 32 pairs, 16,384 tables a kind, 06:25 UTC 2026-12-30): tied, the attribution is withheld
+
+Places and the stored inner operation GIVEN, eight-label state, same rows bought, same uniform numbers, one neutral belief ranks by the questions beyond the border, one graph locked at 16 labels, readout from paid rows only. Labels in all.
+
+| Tables of the outer operation | belief 16 | belief 32 | locked graph, fitted at 16 | at 32 | best of 64 at 16 |
+| --- | --- | --- | --- | --- | --- |
+| the maker's tables | 0.849 | 0.775 | 0.880 | 0.819 | 0.784 |
+| the same, turned (every mean and covariance kept) | 0.852 | 0.793 | 0.892 | 0.813 | 0.794 |
+| learned covariance | 0.832 | 0.776 | 0.877 | 0.818 | 0.785 |
+| waves, no past | 0.855 | 0.806 | 0.899 | 0.828 | 0.798 |
+
+- Native over turned: graph [0.0116, -0.0135, 0.0367] at 16, [-0.0057, -0.0316, 0.0202] at 32. Native over covariance: [-0.0027, -0.0214, 0.0159], [-0.0007, -0.0277, 0.0264]. Asked: all four lower bounds above zero. None is.
+- Checks: every cell's mean and all 17.9 million covariances kept to 2e-8 before clipping; rows exchanged with their numbers carried along: no change at all; turned back: at most 8e-6. After clipping at 4 the covariances of three kinds differ (up to .2 to 1 of 2): that is an effect *for* the native tables, and there is none to explain.
+- The first try with 4,096 tables said the same (+.004 [-.017, .025], +.005 [-.023, .033]).
+**So:** round 51's gain is a better *forecast* when places, inner operation and readout are all told and up to 48 labels go to one operation. Here even a past-free prior is as good in the deployed graph (+.019 [-.012, .050]). No claim that structure beyond the covariance, or any learned prior of a kind, improves a deployed graph at 16 to 32 labels. The cheapest equally good prior is kept for deployment; supplied-kind priors end here. What is short is labels for the readout, not knowledge of the operation.
