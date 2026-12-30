@@ -31,7 +31,7 @@ def digest(g):
     return sha256(g.encode()).hexdigest()
 
 
-def one(h,j,kind,raw,model,blind,live):
+def one(h,j,kind,raw,model,blind,live,opening_plan=None,engine=Search):
     target=device(h,j,kind)
     rng=stream(h,j,2)
     audit=[]
@@ -39,8 +39,9 @@ def one(h,j,kind,raw,model,blind,live):
         bit=read(target,w)
         audit.append((w,bit))
         return bit
-    search=Search(raw)
-    opening=[(w,ask(w)) for side in (0,1) for w in offers(rng,search.keys,4,side)]
+    search=engine(raw)
+    probes=opening_plan if opening_plan is not None else [w for side in (0,1) for w in offers(rng,search.keys,4,side)]
+    opening=[(w,ask(w)) for w in probes]
     log=[]
     def before(event):
         check(len(audit)==8+len(log))
@@ -64,7 +65,7 @@ def one(h,j,kind,raw,model,blind,live):
     for k in (16,32):
         prefix=rows[:k]
         t=time.process_time()
-        cold=Search(raw)
+        cold=engine(raw)
         C=cold.start(prefix)
         picked=cold.pick(C)
         seconds=time.process_time()-t
