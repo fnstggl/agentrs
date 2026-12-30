@@ -1,0 +1,823 @@
+{
+  "cases": 16,
+  "conditional": {
+    "16": {
+      "bayes": [
+        0.1397526883,
+        0.1363628202,
+        0.1459046923
+      ],
+      "best_of_six": [
+        0.1563180376,
+        0.1520301559,
+        0.1622171784
+      ],
+      "groups": {
+        "observed_max": 0.1545926174,
+        "observed_min": 0.1238096086,
+        "observed_sd": 0.0098417771,
+        "paired_marginal_means": [
+          0.1238096086,
+          0.1435706485,
+          0.1361853289,
+          0.1545926174,
+          0.1483822274,
+          0.1340749534,
+          0.1445085248,
+          0.1328975973
+        ],
+        "simulation_down": 0.0095879949,
+        "simulation_up": 0.0123501307
+      },
+      "inverse_regret": [
+        0.0181766085,
+        0.0086347364,
+        0.0249563447
+      ],
+      "mismatch": [
+        0.1955047487,
+        0.1892541296,
+        0.2017553679
+      ],
+      "offers": {
+        "beam": [
+          0.1876572848,
+          0.1833694032,
+          0.1919451665
+        ],
+        "inverse": [
+          0.1579292968,
+          0.1536414151,
+          0.1622171784
+        ],
+        "library": [
+          0.1722333327,
+          0.167945451,
+          0.1765212144
+        ],
+        "logit": [
+          0.1932382736,
+          0.1889503919,
+          0.1975261552
+        ],
+        "random": [
+          0.2322770628,
+          0.2279891811,
+          0.2365649444
+        ],
+        "start": [
+          0.188964036,
+          0.1846761543,
+          0.1932519177
+        ]
+      }
+    },
+    "32": {
+      "bayes": [
+        0.11466952,
+        0.1112796519,
+        0.120821524
+      ],
+      "best_of_six": [
+        0.1329652609,
+        0.1286773793,
+        0.1381605061
+      ],
+      "groups": {
+        "observed_max": 0.1215263829,
+        "observed_min": 0.1055828049,
+        "observed_sd": 0.0058480155,
+        "paired_marginal_means": [
+          0.1079884502,
+          0.1215263829,
+          0.1174536953,
+          0.1055828049,
+          0.1179867038,
+          0.1102174479,
+          0.117960202,
+          0.1186404731
+        ],
+        "simulation_down": 0.0095879949,
+        "simulation_up": 0.0123501307
+      },
+      "inverse_regret": [
+        0.0192031044,
+        0.0096612324,
+        0.0259828406
+      ],
+      "mismatch": [
+        0.1606465234,
+        0.1543959043,
+        0.1668971426
+      ],
+      "offers": {
+        "beam": [
+          0.1450365801,
+          0.1407486984,
+          0.1493244618
+        ],
+        "frozen_inverse": [
+          0.1453167456,
+          0.1410288639,
+          0.1496046272
+        ],
+        "inverse": [
+          0.1338726244,
+          0.1295847428,
+          0.1381605061
+        ],
+        "library": [
+          0.1527869206,
+          0.1484990389,
+          0.1570748023
+        ],
+        "logit": [
+          0.153953543,
+          0.1496656613,
+          0.1582414246
+        ],
+        "random": [
+          0.2192817447,
+          0.2149938631,
+          0.2235696264
+        ],
+        "start": [
+          0.1765840521,
+          0.1722961704,
+          0.1808719338
+        ]
+      }
+    }
+  },
+  "contrasts": {
+    "frozen_minus_rebuilt_given_32": [
+      0.0114441211,
+      0.0028683578,
+      0.0200198845
+    ],
+    "limit16_minus_inverse32": [
+      0.0058800639,
+      0.0004140658,
+      0.0141081978
+    ],
+    "limit16_minus_limit32": [
+      0.0250831683,
+      0.017527035,
+      0.0326393016
+    ]
+  },
+  "interval_allocation": 384,
+  "methods": [
+    "inverse",
+    "beam",
+    "library",
+    "logit",
+    "random",
+    "start"
+  ],
+  "n_models": 32768,
+  "n_queries": 32768,
+  "paired_groups": 8,
+  "per_case": {
+    "bayes_down": 0.0135594724,
+    "bayes_up": 0.0163216082,
+    "conventional": 0.0171515266,
+    "discord": 0.0250024766
+  },
+  "rows": [
+    {
+      "16": {
+        "D": 2491,
+        "H": 573776,
+        "bayes": 0.1213959642,
+        "discord": 0.1703941435,
+        "errors": {
+          "beam": 0.1527909376,
+          "inverse": 0.1403859984,
+          "library": 0.1346152537,
+          "logit": 0.1672984399,
+          "random": 0.2228657603,
+          "start": 0.1458279528
+        },
+        "immediate_draws": 13269,
+        "immediate_mass": 0.4098994586,
+        "transcript": "e13a2c814a35e9496bc9e08ef9d0336063eef8758dd459aaf66530bd19c112f8"
+      },
+      "32": {
+        "D": 113,
+        "H": 39354,
+        "bayes": 0.1081908774,
+        "discord": 0.1522144482,
+        "errors": {
+          "beam": 0.1316179149,
+          "frozen_inverse": 0.139298616,
+          "inverse": 0.127351502,
+          "library": 0.1277269162,
+          "logit": 0.1437223982,
+          "random": 0.2030895706,
+          "start": 0.1278268863
+        },
+        "immediate_draws": 10304,
+        "immediate_mass": 0.3147961138,
+        "transcript": "7c8bee1ae01abdc035decb057dacb1208137e2c526cff00c687cef3949d3279e"
+      },
+      "group": 0,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 13366,
+        "H": 1241304,
+        "bayes": 0.1262232531,
+        "discord": 0.1767561827,
+        "errors": {
+          "beam": 0.1633791197,
+          "inverse": 0.1425094996,
+          "library": 0.1344431657,
+          "logit": 0.2019879725,
+          "random": 0.2241641525,
+          "start": 0.1768814139
+        },
+        "immediate_draws": 20753,
+        "immediate_mass": 0.6327355184,
+        "transcript": "fe39ede91362fbb3e866f56877f55a1e39110b720ae5180af42c7c1ba36e77a2"
+      },
+      "32": {
+        "D": 512,
+        "H": 40594,
+        "bayes": 0.1077860231,
+        "discord": 0.1513105633,
+        "errors": {
+          "beam": 0.1343977237,
+          "frozen_inverse": 0.1338353874,
+          "inverse": 0.12374702,
+          "library": 0.1401187154,
+          "logit": 0.1328993132,
+          "random": 0.1970502501,
+          "start": 0.1663831519
+        },
+        "immediate_draws": 22010,
+        "immediate_mass": 0.6686582758,
+        "transcript": "ca20288c4c0a41862490fd03c2c344258c13a05e4cbcc6ccaefe6a1efd25301c"
+      },
+      "group": 0,
+      "slot": 1
+    },
+    {
+      "16": {
+        "D": 4882,
+        "H": 2042616,
+        "bayes": 0.1573442258,
+        "discord": 0.2201854655,
+        "errors": {
+          "beam": 0.252285108,
+          "inverse": 0.1724381614,
+          "library": 0.1877163015,
+          "logit": 0.2416693363,
+          "random": 0.2235261463,
+          "start": 0.2006629072
+        },
+        "immediate_draws": 9113,
+        "immediate_mass": 0.2766264268,
+        "transcript": "6b29992ba3d83f55d071aa4ac0adf2a4102b00edbcfe25641dea187f23e72797"
+      },
+      "32": {
+        "D": 559,
+        "H": 136881,
+        "bayes": 0.1264306204,
+        "discord": 0.1771892908,
+        "errors": {
+          "beam": 0.1501794485,
+          "frozen_inverse": 0.1439163731,
+          "inverse": 0.1439163731,
+          "library": 0.1476478493,
+          "logit": 0.1853257949,
+          "random": 0.2021520818,
+          "start": 0.170863525
+        },
+        "immediate_draws": 12907,
+        "immediate_mass": 0.3951909014,
+        "transcript": "5cddc2c87a102062527191d05db8ebe2c51f4acefc104425dd452ce3e620ed0e"
+      },
+      "group": 1,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 495,
+        "H": 38608,
+        "bayes": 0.1297970712,
+        "discord": 0.1812191222,
+        "errors": {
+          "beam": 0.1958080791,
+          "inverse": 0.152110314,
+          "library": 0.1943176221,
+          "logit": 0.2465450149,
+          "random": 0.2467774209,
+          "start": 0.1882799696
+        },
+        "immediate_draws": 21995,
+        "immediate_mass": 0.6722803205,
+        "transcript": "c162383b4a95343ecde60f24fe32ff1f67743357139cdc9874b65532f5c0d640"
+      },
+      "32": {
+        "D": 152,
+        "H": 7432,
+        "bayes": 0.1166221453,
+        "discord": 0.1633132217,
+        "errors": {
+          "beam": 0.1700930418,
+          "frozen_inverse": 0.1398820048,
+          "inverse": 0.1398820048,
+          "library": 0.1477070814,
+          "logit": 0.1637930414,
+          "random": 0.242150181,
+          "start": 0.1793518467
+        },
+        "immediate_draws": 25195,
+        "immediate_mass": 0.765936004,
+        "transcript": "4790635fedcaf6ff4f5b9428647625a526c07a4c872f133759397f79c14f6427"
+      },
+      "group": 1,
+      "slot": 1
+    },
+    {
+      "16": {
+        "D": 2057,
+        "H": 166554,
+        "bayes": 0.125779124,
+        "discord": 0.1764228953,
+        "errors": {
+          "beam": 0.1621553991,
+          "inverse": 0.1393355746,
+          "library": 0.1727895886,
+          "logit": 0.1621553991,
+          "random": 0.2740337681,
+          "start": 0.1853188127
+        },
+        "immediate_draws": 21625,
+        "immediate_mass": 0.6639847965,
+        "transcript": "958239b7dd4245ad8212740126a439c5091cc394d3e3d7b0ba154c6dbe8debe5"
+      },
+      "32": {
+        "D": 94,
+        "H": 950,
+        "bayes": 0.1081739888,
+        "discord": 0.1513133578,
+        "errors": {
+          "beam": 0.1294394396,
+          "frozen_inverse": 0.1375260297,
+          "inverse": 0.1323732045,
+          "library": 0.1713430863,
+          "logit": 0.1340133231,
+          "random": 0.2430266086,
+          "start": 0.204579724
+        },
+        "immediate_draws": 30779,
+        "immediate_mass": 0.9405878674,
+        "transcript": "8943d61aadf941962707a21a5d3ad74e6bcabdabe21ac747eda70d32f03d1106"
+      },
+      "group": 2,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 268,
+        "H": 355217,
+        "bayes": 0.1465915339,
+        "discord": 0.2047029622,
+        "errors": {
+          "beam": 0.1714257794,
+          "inverse": 0.1661416041,
+          "library": 0.1670853524,
+          "logit": 0.198412816,
+          "random": 0.2333761407,
+          "start": 0.1899547009
+        },
+        "immediate_draws": 3508,
+        "immediate_mass": 0.1077124419,
+        "transcript": "a43c9d181006de28365b712173153024893b0a614013dbbf6784bfb6b0c3fe8f"
+      },
+      "32": {
+        "D": 1,
+        "H": 1976,
+        "bayes": 0.1267334018,
+        "discord": 0.1777666765,
+        "errors": {
+          "beam": 0.1503406689,
+          "frozen_inverse": 0.1762028877,
+          "inverse": 0.1462124679,
+          "library": 0.1540796589,
+          "logit": 0.1634741705,
+          "random": 0.2151039578,
+          "start": 0.2037848961
+        },
+        "immediate_draws": 2430,
+        "immediate_mass": 0.074906367,
+        "transcript": "2646b763a142825f90653d84ca36e9ac4299352cf6452f127449c43447bcc124"
+      },
+      "group": 2,
+      "slot": 1
+    },
+    {
+      "16": {
+        "D": 621,
+        "H": 23809,
+        "bayes": 0.1554524191,
+        "discord": 0.2173779646,
+        "errors": {
+          "beam": 0.2107685171,
+          "inverse": 0.1807877738,
+          "library": 0.2062645368,
+          "logit": 0.2107685171,
+          "random": 0.3143955059,
+          "start": 0.237769315
+        },
+        "immediate_draws": 26390,
+        "immediate_mass": 0.8066964902,
+        "transcript": "3cbf247ccdbb3972891f8fd209e09d21dff7e38714b7267d97459084b5c6dd3b"
+      },
+      "32": {
+        "D": 5,
+        "H": 8,
+        "bayes": 0.0926636495,
+        "discord": 0.1258719545,
+        "errors": {
+          "beam": 0.1251194756,
+          "frozen_inverse": 0.1671110075,
+          "inverse": 0.1199961826,
+          "library": 0.1972878408,
+          "logit": 0.1620134618,
+          "random": 0.3037993368,
+          "start": 0.2137746066
+        },
+        "immediate_draws": 32443,
+        "immediate_mass": 0.9900990099,
+        "transcript": "f79958f69b46bb871a8949dd285ad7f0c06b325cc1fb0c4051e74e9c9fa1ec69"
+      },
+      "group": 3,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 1240,
+        "H": 253851,
+        "bayes": 0.1537328158,
+        "discord": 0.2146983924,
+        "errors": {
+          "beam": 0.18856363,
+          "inverse": 0.1691182535,
+          "library": 0.2122077681,
+          "logit": 0.2016485296,
+          "random": 0.2197392061,
+          "start": 0.1944352053
+        },
+        "immediate_draws": 14490,
+        "immediate_mass": 0.4386944418,
+        "transcript": "ea6446cd2a7de4d46c561fb5585e5ddba0e8110db84024b1ce13cd1af8bc63ef"
+      },
+      "32": {
+        "D": 15,
+        "H": 983,
+        "bayes": 0.1185019603,
+        "discord": 0.1663822284,
+        "errors": {
+          "beam": 0.1720664995,
+          "frozen_inverse": 0.1516370932,
+          "inverse": 0.1365759959,
+          "library": 0.1433441499,
+          "logit": 0.1746982997,
+          "random": 0.2167816842,
+          "start": 0.1762879482
+        },
+        "immediate_draws": 23170,
+        "immediate_mass": 0.7094295004,
+        "transcript": "65b3f27c49d850e05bd77ce6bdbcee2991521e96e600106b7aa7e31b3c69b6a6"
+      },
+      "group": 3,
+      "slot": 1
+    },
+    {
+      "16": {
+        "D": 10465,
+        "H": 2395359,
+        "bayes": 0.1398605043,
+        "discord": 0.1957218077,
+        "errors": {
+          "beam": 0.177395477,
+          "inverse": 0.1589772282,
+          "library": 0.1650584368,
+          "logit": 0.1757208696,
+          "random": 0.2256398601,
+          "start": 0.1721431026
+        },
+        "immediate_draws": 13435,
+        "immediate_mass": 0.4114248534,
+        "transcript": "e3393921b44441051a3fc382309d913378711819c8c901aee316cdda9f0a2ca6"
+      },
+      "32": {
+        "D": 104,
+        "H": 66673,
+        "bayes": 0.1202496318,
+        "discord": 0.169101962,
+        "errors": {
+          "beam": 0.1358170966,
+          "frozen_inverse": 0.1486025127,
+          "inverse": 0.1404580502,
+          "library": 0.1443517832,
+          "logit": 0.1439428506,
+          "random": 0.1899442608,
+          "start": 0.1581357708
+        },
+        "immediate_draws": 6515,
+        "immediate_mass": 0.1997287338,
+        "transcript": "fee50718dfa0a53016a2d4d22b20e5867b415217af615bc3a1cdc3d8cea97ade"
+      },
+      "group": 4,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 1698,
+        "H": 298101,
+        "bayes": 0.1569039505,
+        "discord": 0.218852323,
+        "errors": {
+          "beam": 0.1988178492,
+          "inverse": 0.1775993295,
+          "library": 0.2022638619,
+          "logit": 0.2024740335,
+          "random": 0.245810071,
+          "start": 0.2094657682
+        },
+        "immediate_draws": 15478,
+        "immediate_mass": 0.4768147762,
+        "transcript": "f4a605bd69450396bad7272c2c60acce627d902a1d75537d9ad4819fa7354caf"
+      },
+      "32": {
+        "D": 12,
+        "H": 4385,
+        "bayes": 0.1157237757,
+        "discord": 0.1628782234,
+        "errors": {
+          "beam": 0.1437519267,
+          "frozen_inverse": 0.1474827398,
+          "inverse": 0.1407780666,
+          "library": 0.1439633705,
+          "logit": 0.146546036,
+          "random": 0.2363106664,
+          "start": 0.172002485
+        },
+        "immediate_draws": 9891,
+        "immediate_mass": 0.304520222,
+        "transcript": "481ff06af83699fb8d6b12c64179620ce8a838289aaf92fe04b3b810d7f9acc7"
+      },
+      "group": 4,
+      "slot": 1
+    },
+    {
+      "16": {
+        "D": 13935,
+        "H": 6188802,
+        "bayes": 0.1434452478,
+        "discord": 0.200788786,
+        "errors": {
+          "beam": 0.1760487687,
+          "inverse": 0.1590260845,
+          "library": 0.1659833603,
+          "logit": 0.1906154845,
+          "random": 0.2140915003,
+          "start": 0.1730724946
+        },
+        "immediate_draws": 8641,
+        "immediate_mass": 0.2648483643,
+        "transcript": "708cad3a6a501a37e3c33adbabdad9832618b4271d8a56ee9d371bd33520ad5f"
+      },
+      "32": {
+        "D": 707,
+        "H": 155078,
+        "bayes": 0.1224653069,
+        "discord": 0.1718677531,
+        "errors": {
+          "beam": 0.1667263228,
+          "frozen_inverse": 0.138283262,
+          "inverse": 0.1371780615,
+          "library": 0.1551086828,
+          "logit": 0.1718519963,
+          "random": 0.219431499,
+          "start": 0.1675889622
+        },
+        "immediate_draws": 13886,
+        "immediate_mass": 0.4217779402,
+        "transcript": "53fac78da8b6948a209d7192147752e476bcdcf8daf80d720c2fc20492df33b1"
+      },
+      "group": 5,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 8243,
+        "H": 592973,
+        "bayes": 0.124704659,
+        "discord": 0.1748777885,
+        "errors": {
+          "beam": 0.1831888556,
+          "inverse": 0.1466518398,
+          "library": 0.1381592155,
+          "logit": 0.175610438,
+          "random": 0.204391377,
+          "start": 0.1751863398
+        },
+        "immediate_draws": 22561,
+        "immediate_mass": 0.6898438321,
+        "transcript": "b9d7a112e240c3a784c7328ec5952eb4f41da2bf190322bba4e9ba10e4d5323b"
+      },
+      "32": {
+        "D": 381,
+        "H": 16538,
+        "bayes": 0.0979695888,
+        "discord": 0.137585529,
+        "errors": {
+          "beam": 0.1324289227,
+          "frozen_inverse": 0.1322154338,
+          "inverse": 0.1170829097,
+          "library": 0.1474684728,
+          "logit": 0.1362939654,
+          "random": 0.1920319805,
+          "start": 0.1454406185
+        },
+        "immediate_draws": 25776,
+        "immediate_mass": 0.7866009445,
+        "transcript": "bc1c53006e1f6c3df8b6f91f8be597d7c9ad93c3f64cc7ca4bacf297ab93abaa"
+      },
+      "group": 5,
+      "slot": 1
+    },
+    {
+      "16": {
+        "D": 1720,
+        "H": 464580,
+        "bayes": 0.1587877739,
+        "discord": 0.2213228972,
+        "errors": {
+          "beam": 0.1985863,
+          "inverse": 0.1721484829,
+          "library": 0.1980387401,
+          "logit": 0.1980387401,
+          "random": 0.2291026693,
+          "start": 0.2097447962
+        },
+        "immediate_draws": 12204,
+        "immediate_mass": 0.3720024872,
+        "transcript": "6e52f16205ba799bf36c39e045df77a46b78ef7a88629dc6f5aa705ca8419d86"
+      },
+      "32": {
+        "D": 192,
+        "H": 22739,
+        "bayes": 0.1237036977,
+        "discord": 0.1737830814,
+        "errors": {
+          "beam": 0.1632771026,
+          "frozen_inverse": 0.1437195465,
+          "inverse": 0.1383878142,
+          "library": 0.1528265942,
+          "logit": 0.1792448275,
+          "random": 0.2149215546,
+          "start": 0.1809029896
+        },
+        "immediate_draws": 18769,
+        "immediate_mass": 0.5746459904,
+        "transcript": "89b76256633fbf1c8b5fb20cbee27ff59ed71057105bdb9d6705edc2d891f0ea"
+      },
+      "group": 6,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 6259,
+        "H": 377079,
+        "bayes": 0.1302292757,
+        "discord": 0.1826542854,
+        "errors": {
+          "beam": 0.1752513479,
+          "inverse": 0.1490758415,
+          "library": 0.1456253976,
+          "logit": 0.1816237979,
+          "random": 0.2153862361,
+          "start": 0.1801176183
+        },
+        "immediate_draws": 23716,
+        "immediate_mass": 0.7264607887,
+        "transcript": "7f5b5c757762036cf692c793ca0d828853bf83a8067247138523194826e873ff"
+      },
+      "32": {
+        "D": 857,
+        "H": 26881,
+        "bayes": 0.1122167064,
+        "discord": 0.157546608,
+        "errors": {
+          "beam": 0.1360397646,
+          "frozen_inverse": 0.1353045804,
+          "inverse": 0.12838211,
+          "library": 0.1582585992,
+          "logit": 0.1323776236,
+          "random": 0.206494444,
+          "start": 0.1664914312
+        },
+        "immediate_draws": 27399,
+        "immediate_mass": 0.8360924629,
+        "transcript": "4e1fa70e4fa91af555ae42d79c1c213938ff25f9ddb1616bab0d1094dc85da6a"
+      },
+      "group": 6,
+      "slot": 1
+    },
+    {
+      "16": {
+        "D": 3418,
+        "H": 468750,
+        "bayes": 0.1386410622,
+        "discord": 0.1939867977,
+        "errors": {
+          "beam": 0.1736868424,
+          "inverse": 0.1526506348,
+          "library": 0.1560326023,
+          "logit": 0.1701879883,
+          "random": 0.2089058803,
+          "start": 0.1911113085
+        },
+        "immediate_draws": 17735,
+        "immediate_mass": 0.5384638106,
+        "transcript": "814cdf13c8ad728caf22d6449270a4417a593ce6d688efcbcf4bccee5aa1ee85"
+      },
+      "32": {
+        "D": 27,
+        "H": 15008,
+        "bayes": 0.1316937786,
+        "discord": 0.1844362936,
+        "errors": {
+          "beam": 0.1590845753,
+          "frozen_inverse": 0.1580847111,
+          "inverse": 0.1513484698,
+          "library": 0.1444053724,
+          "logit": 0.1551752221,
+          "random": 0.212700583,
+          "start": 0.197204724
+        },
+        "immediate_draws": 7391,
+        "immediate_mass": 0.2235099338,
+        "transcript": "6f2997c9580d7c5d63dc6d0329ae2402239b176f656fed5e4c8c726b75f65886"
+      },
+      "group": 7,
+      "slot": 0
+    },
+    {
+      "16": {
+        "D": 3193,
+        "H": 232488,
+        "bayes": 0.1271541324,
+        "discord": 0.1781141658,
+        "errors": {
+          "beam": 0.2223645467,
+          "inverse": 0.1479121279,
+          "library": 0.17513212,
+          "logit": 0.1670549996,
+          "random": 0.2142273095,
+          "start": 0.1934528705
+        },
+        "immediate_draws": 22510,
+        "immediate_mass": 0.6872504601,
+        "transcript": "8bb304fbc84e84e7958ff5a45329847184bd3242e61bb5b928eb184b7e3c4cb8"
+      },
+      "32": {
+        "D": 121,
+        "H": 1538,
+        "bayes": 0.1055871677,
+        "discord": 0.1477831833,
+        "errors": {
+          "beam": 0.1202053577,
+          "frozen_inverse": 0.1319657434,
+          "inverse": 0.118291758,
+          "library": 0.1689525563,
+          "logit": 0.1378843635,
+          "random": 0.2135192566,
+          "start": 0.1947252676
+        },
+        "immediate_draws": 30367,
+        "immediate_mass": 0.9264044406,
+        "transcript": "519893ab9d39d8e5faa62f44900b055bb72b386650a48d23376dd1090699f079"
+      },
+      "group": 7,
+      "slot": 1
+    }
+  ],
+  "simultaneous_alpha": 0.05,
+  "work": {
+    "deployment_frames": 6815744,
+    "mask_ands": 17694024235,
+    "model_frames": 34384904192,
+    "popcounts": 5637382372,
+    "recounts": 502779,
+    "selectors": 99425254,
+    "tested_words": 5637382372
+  }
+}
