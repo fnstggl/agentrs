@@ -55,7 +55,7 @@ class StopSearch(Exception):
     """The next attempted visit would exceed the declared node limit."""
 
 
-def enumerate_profiles(data,y,budget=9000,targets=None):
+def enumerate_profiles(data,y,budget=9000,targets=None,profile_limit=None):
     # Independent binary partition on one signature at a time. Each
     # branch sets its mass to zero or to one of the possible totals.
     matrix,groups = blocks(data)
@@ -73,6 +73,8 @@ def enumerate_profiles(data,y,budget=9000,targets=None):
             if not any(v for m,v in eq):
                 n = count(groups,chosen)
                 if n:
+                    if profile_limit is not None and len(results)>=profile_limit:
+                        raise StopSearch
                     total += n
                     results.append((sum(v for _,v in chosen),tuple(sorted(chosen)),n))
             return

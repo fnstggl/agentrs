@@ -40,7 +40,9 @@ Every block mean loss, clipping norm, parameter hash and optimizer state
 matched at 0, 100, 1,000 and 10,000. A separate reload of the live 1,000
 checkpoint reproduced both the final weights and AdamW moments. Other
 groups' validation was recomputed from checkpoints. Reported time and
-peak memory were sanity checked only. The production reload checks model
+peak memory were sanity checked only. New local runs must match the archived
+deterministic fields. Their CPU, wall, collection time and peak need only
+match their own local records. The production reload checks model
 weights, configuration and code, but does not recompute the paid-prefix
 digest or independently authenticate optimizer moments.
 

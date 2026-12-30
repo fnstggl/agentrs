@@ -213,7 +213,12 @@ def load(mode,h,n):
     file=f'{mode}-{h}-{n}'
     bundle=torch.load(ROOT/f'model-{file}.pt',weights_only=True,map_location='cpu')
     meta=json.loads((ROOT/f'meta-{file}.json').read_text())
-    ensure(meta==bundle['stats']==archive()[mode,h,n],f'mismatched metadata {file}')
+    ensure(meta==bundle['stats'],f'local metadata {file}')
+    # New runs have different acquisition and training time and process peaks.
+    # Keep every deterministic field bound to the original training ledger.
+    def evidence(row):
+        return {k:v for k,v in row.items() if k not in ('cpu','wall','peak','collected')}
+    ensure(evidence(meta)==evidence(archive()[mode,h,n]),f'archived metadata {file}')
     return bundle,meta
 
 
