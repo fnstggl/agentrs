@@ -86,6 +86,7 @@ def values(a,rows,tables):
     k=max(len(t)//a for t in tables)
     op=np.zeros((n,k*a),np.int32)
     for i,t in enumerate(tables):
+        check(all(type(x) is int for x in t))
         check(len(t)%a==0 and len(t)>0 and min(t)>=0 and max(t)<len(t)//a)
         op[i,:len(t)]=t
     index=np.arange(n)
