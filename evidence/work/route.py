@@ -59,10 +59,25 @@ def base():
 
 
 def unit(name, verdict, raw='regression.json', review='test_regression.py'):
+    for rel in (raw, review):
+        require(Path(rel).name == rel and (HERE/rel).resolve().parent == HERE, 'foreign path')
+    require(raw != review, 'self review')
     return dict(id='D09', name=name, verdict=verdict, status='pass', lock=digest(canonical(PIN)),
                 controls=rules, parent=digest(canonical(base()[-1])), raw=raw,
                 raw_sha=digest((HERE/raw).read_bytes()), review=review,
                 review_sha=digest((HERE/review).read_bytes()))
+
+
+def authorized(trust, row):
+    key = digest(canonical(row))
+    if key not in trust:
+        return False
+    review = trust[key]
+    require(isinstance(review, dict) and set(review) == {'decision', 'reader', 'tests', 'evidence'}
+            and review['decision'] == 'independently accepted' and review['tests'] == 'passed'
+            and review['evidence'] == key and isinstance(review['reader'], str)
+            and len(review['reader']) == 64 and review['reader'] != key, 'invalid approval')
+    return True
 
 
 def project(history, trust=None):
@@ -79,8 +94,8 @@ def project(history, trust=None):
         require(verdict in ('pass', 'fail', 'inconclusive'), 'verdict')
         require(receipt == unit(name, verdict, receipt['raw'], receipt['review']), 'altered receipt')
         route = {'fail': 'research D09', 'inconclusive': 'power D09', 'pass': 'verify D09'}[verdict]
-        if verdict == 'pass' and digest(canonical(receipt)) in trust:
-            if digest(canonical(rows[32])) not in trust:
+        if verdict == 'pass' and authorized(trust, receipt):
+            if not authorized(trust, rows[32]):
                 route = 'verify C14'
             else:
                 rows[-1] = dict(root, verdict='pass', historical=digest(canonical(root)),
@@ -90,7 +105,8 @@ def project(history, trust=None):
 
 
 if __name__ == '__main__':
-    records = [json.loads(s) for s in (HERE/'attempts.jsonl').read_text().splitlines()]
+    from work.attempt import chain
+    records, _ = chain()
     rows, action = project([r['gate_receipt'] for r in records if 'gate_receipt' in r])
     p = HERE/'ACTIVE.jsonl'
     atomic(p, b''.join(canonical(row)+b'\n' for row in rows))

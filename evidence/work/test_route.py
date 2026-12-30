@@ -16,9 +16,18 @@ class Route(unittest.TestCase):
         with self.assertRaises(ValueError):
             project([dict(r, approved=True)])
         # Test-only trusted review digest, never installed in the actual trust set.
-        trust = {digest(canonical(r)): 'fixture'}
+        key = digest(canonical(r))
+        with self.assertRaises(ValueError):
+            project([r], {key: False})
+        with self.assertRaises(ValueError):
+            unit('x', 'pass', '../g1.md')
+        def fixture(k):
+            return dict(evidence=k, tests='passed', reader=digest(b'synthetic test only'),
+                        decision='independently accepted')
+        trust = {key: fixture(key)}
         self.assertEqual(project([r], trust)[1], 'verify C14')
-        trust[digest(canonical(base()[32]))] = 'fixture'
+        k = digest(canonical(base()[32]))
+        trust[k] = fixture(k)
         active, route = project([r], trust)
         self.assertEqual(route, 'execute E01')
         self.assertEqual(len(active), len(set(a['id'] for a in active)))
