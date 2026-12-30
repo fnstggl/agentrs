@@ -599,11 +599,12 @@ def answered(z, y, idx, sources, steps, seed, locks, lib, say, note, real=True):
 
 
 @torch.no_grad()
-def effort(z, y, prv, sources, lib, settings, part, say, true_places=False):
+def effort(z, y, prv, sources, lib, settings, part, say, each=2):
     """Practice packets only: how good the belief gets with more work (first guesses, moves, chains). Is the search short of labels or short of work? -> {setting: (loss [3 totals, pairs, 2], right places, work a problem)}"""
-    out = {}
-    for i0 in range(0, len(z["k"]), part):
-        idx = np.arange(i0, min(len(z["k"]), i0 + part))
+    out, ours = {}, np.where(~prv["strange"].astype(bool))[0]
+    some = np.array([i for h in sorted(set(z["history"].tolist())) for i in ours[z["history"][ours] == h][:each]])      # the first pairs of every history whose operations are of its kind
+    for i0 in range(0, len(some), part):
+        idx = some[i0:i0 + part]
         W, columns, count, memory, _ = NS.problems(z, y, idx)
         B, of, view = 2 * len(idx), torch.as_tensor(z["history"][idx]).cuda().repeat_interleave(2), None
         rows, yq = torch.arange(sum(LOTS), device="cuda").expand(B, -1), torch.as_tensor(prv["yq"][idx]).cuda().long().flatten(0, 1)
@@ -625,11 +626,11 @@ def effort(z, y, prv, sources, lib, settings, part, say, true_places=False):
                 l = -(said.gather(2, yq[..., None])[..., 0] * away).sum(1) / away.sum(1)
                 same = ((q == place[:, None]).all(2) | (q == place[:, None, [0, 2, 1, 3]]).all(2)).float()
                 out.setdefault((name, bought + PREFIX), []).append((l.cpu(), (same * w.exp()).sum(1).cpu(), p.meter.clone().cpu()))
-            _, _, p = E.research_episode(None, s, FO.Budget(LOTS), torch.Generator("cuda").manual_seed(100 + i0), look, policy=Reader(lib, src, memory["after 16"], steps, rows, WITH if kinds else WITHOUT, pool, wide))
+            _, _, p = E.research_episode(None, s, FO.Budget((LOTS[0], sum(LOTS[1:]))), torch.Generator("cuda").manual_seed(100 + i0), look, policy=Reader(lib, src, memory["after 16"], steps, rows, WITH if kinds else WITHOUT, pool, wide))
             look(sum(LOTS), p)
             view = s._view
-            say("   ", name, "pairs from", i0, round(time.time() - t0), "s", {n: round(float(out[name, n][-1][0].mean()), 4) for n in TOTALS})
-    return {k: [torch.cat([q[j] for q in v]) for j in range(3)] for k, v in out.items()}
+            say("   ", name, "pairs from", i0, round(time.time() - t0), "s", {n: (round(float(out[name, n][-1][0].mean()), 4), round(float(out[name, n][-1][1].mean()), 3)) for n in (TOTALS[0], TOTALS[-1])})
+    return {k: [torch.cat([q[j] for q in v]) for j in range(3)] for k, v in out.items()}, some
 
 
 def packet(prefix, salt, H, each, seed, say):
@@ -827,12 +828,12 @@ if __name__ == "__main__":
     src, lib = sources_of(a[1], H, kw, say, store + ".sources.pt"), O.Lib(PA.N, torch.Generator("cuda").manual_seed(4300))
     say("sources", round(time.time() - t0), "s")
     if a[0] == "effort":                                                                     # twins.py effort PAST PUBLIC REPLIES OUT PRIVATE
-        prv, h = dict(np.load(a[5])), torch.as_tensor(z["history"]).repeat_interleave(2)
-        settings = {f"guesses {q}, chains {w}, moves {m}": ("maker own", True, q, w, m) for q, w, m in ((2048, 64, 20), (8192, 128, 50), (16384, 256, 100), (65536, 512, 300))}
-        R = effort(z, y, prv, src, lib, settings, int(kw.get("part", 20)), say)
-        names = list(settings)
+        prv = dict(np.load(a[5]))
+        settings = {f"guesses {q}, chains {w}, moves {m}": ("maker own", True, q, w, m) for q, w, m in ((4096, 64, 40), (16384, 256, 100), (32768, 512, 200))}
+        R, some = effort(z, y, prv, src, lib, settings, int(kw.get("part", 16)), say, int(kw.get("each", 2)))
+        names, h = list(settings), torch.as_tensor(z["history"][some]).repeat_interleave(2)
         by = {k: torch.tensor([float(v[0][h == g].mean()) for g in range(H)]) for k, v in R.items()}
-        for n in TOTALS:
+        for n in (TOTALS[0], TOTALS[-1]):
             for q in names:
                 say(f"{n} labels, {q}: loss {float(by[q, n].mean()):.4f} right places {float(R[q, n][1].mean()):.3f} work {float(R[q, n][2].mean()) / 1e6:.0f} million; better than the one before",
                     evidence.pair(by[names[names.index(q) - 1], n], by[q, n], H) if q != names[0] else "")
