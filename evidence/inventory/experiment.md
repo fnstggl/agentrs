@@ -38,3 +38,14 @@ If pooling wins, isolate admission or ranking and predict effect on fresh
 goals directly. If a full grammar still has a selection gap, test a
 composition outside the conditional triple library. Retire after two
 substantive revisions without change of decision. No protected sources.
+
+Additional rival proposed independently before learner outcomes. For
+non-depleted tools the terminal bit availability is .8817. Maximize
+posterior expected final agreement over viable triples sharing a viable
+anchor, using integer overlap counts. Else compare 512 posterior draws
+on 512 independent design probes. Prefer no change while compatible.
+For acquisition on each original policy fit both the 10,000-episode ranking
+and this new conventional solver at the cutoff. Live uses the public
+shared buyer unchanged. Identity uses only logged replies. Reverse ordering
+is a separate structural fit. Monitor a freshly reconstructed same-batch
+optimum. All architectures frozen at 16 except explicit reopened controls.
