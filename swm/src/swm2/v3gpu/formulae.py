@@ -4,6 +4,7 @@ Law of reading (given): the value's rank as a normal score t, z = t + noise * no
 from __future__ import annotations
 
 import itertools
+import copy
 import math
 
 import torch
@@ -301,6 +302,19 @@ def grown(Q, L, columns, table, g):
     return torch.where((whole & ~deep)[:, None], p, 0), whole & ~deep
 
 
+def severed(p):
+    """Every program that comes from cutting ONE connection of p (a list of words): a two-place operation loses one argument and passes the other on"""
+    p, st, out = [w for w in p if w > 0], [], []
+    for i, w in enumerate(p):                                                                # st: where the subtrees now on the stack begin
+        if w >= C0:
+            st.append(i)
+        elif w >= B0:
+            b, a = st.pop(), st.pop()
+            out += [p[:b] + p[i + 1:], p[:a] + p[b:i] + p[i + 1:]]                           # the first argument alone, the second alone
+            st.append(a)
+    return out
+
+
 def drawn(Q, L, columns, g, longest=None):
     """Random programs of random odd or even length: at every place a leaf, a one-place or a two-place operation, whatever can still be finished"""
     dev, rand = "cuda", lambda *s: torch.rand(*s, device="cuda", generator=g)
@@ -404,6 +418,14 @@ class Search:
             self.p.view(self.B, islands * wide, L)[:, torch.arange(m, device="cuda") * wide % (islands * wide) + torch.arange(m, device="cuda") // islands] = start[:, :m]
         self.s = self.score(self.p)
         self.keep = [self.best(self.p, self.s, 64)]
+
+    def fork(self):
+        """A copy that goes its own way: population, memory, bill and random stream"""
+        S = copy.copy(self)
+        S.g = torch.Generator("cuda")
+        S.g.set_state(self.g.get_state())
+        S.p, S.s, S.keep = self.p.clone(), self.s.clone(), [(p.clone(), s.clone()) for p, s in self.keep]
+        return S
 
     def score(self, p, chunk=65536, which=None):
         """Programs of all problems, equally many of each, problem after problem"""

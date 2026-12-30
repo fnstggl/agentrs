@@ -364,7 +364,7 @@ class Dreams:
 
 
 class Guided:
-    """A formulae.Search whose population also takes programs an investigator writes after seeing where the best eight fail. ``ear``: "own" the true failings; "exchanged" rows and failings of the next problem of the batch (the control of
+    """A formulae.Search whose population also takes programs an investigator writes after seeing where the best eight fail. ``ear``: "own" the true failings; "swapped" every program gets the failings of the next one, all else fixed; "exchanged" rows and failings of the next problem of the batch (the control of
     equal work); "none" no programs shown"""
 
     def __init__(self, S, net, g, ear="own", write=512, heat=1., turns=None):
@@ -391,6 +391,11 @@ class Guided:
         X, y = S.X, S.y
         if self.ear == "exchanged":
             X, y, t, lo, hi, lp = (q.roll(1, 0) for q in (X, y, t, lo, hi, lp))
+        if self.ear == "swapped":                                                            # the same rows, labels and programs; only what is said about their failures goes to the next program (F149)
+            m = on.sum(1, keepdim=True).clamp(min=1)
+            i = torch.arange(HELD, device="cuda").expand(len(on), -1)
+            i = torch.where(on, (i + 1) % m, i)                                              # the shown programs stand first
+            t, lo, hi, lp = (q.gather(1, i[..., None].expand_as(q)) for q in (t, lo, hi, lp))
         if self.ear == "none":
             on = torch.zeros_like(on)
         with torch.autocast("cuda", dtype=torch.bfloat16):
