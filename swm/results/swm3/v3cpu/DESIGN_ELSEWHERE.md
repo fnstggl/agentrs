@@ -27,4 +27,6 @@ Ten contrasts with P1 to P3; the chance after Holm's correction is given beside 
 
 **Order:** both parts run to the end, then one reading.
 
+**Not to be read into B4** (review R000109): a graph is searched and locked anew at every number of labels. This is not the joint rule of one graph locked at 16 and read with later labels, and says nothing about keeping a graph.
+
 **What this cannot say:** I wrote the list; its laws are smooth, of 2 to 6 inputs, one value, no memory in time. One own language, one alien memory. Two workers, one author of the learner and of the list: another person's list would be better evidence.

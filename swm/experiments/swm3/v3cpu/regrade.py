@@ -1,7 +1,8 @@
 """Independent replay of locked graphs from their text (reviews R000104 to R000107): own interpreter of the GPU worker's postfix programs and own lines for their published readout, nothing of theirs is imported
-  regrade.py fork EXPORT.npz [arms=a,b,..] [bank=LIBRARY1.npz]      every lock of a fork57 export (programs and items of the library) fitted afresh on the rows it names, against its published chances; refuses with the reasons (R000108/F161)
+  regrade.py fork EXPORT.npz [expected=FORK57_expected.json] [bank=LIBRARY1.npz]      every lock of a fork57 export (programs and items of the library) fitted afresh on the rows it names, against its published chances; refuses with the reasons (R000108/F161)
 A program is a list of numbers of ``words`` (0 nothing); the readout: rank of the value among the questions as a normal score, every order of the names, borders at any place between labelled rows or on a grid of 33, noise .02, .1 or .3, one percent of doubt.
 Forecasts cannot prove a tape: for a program that is the law, a row well inside its class says almost nothing, and exchanged for another one it is seen in part of the cases only (the plant counts how many). Rows have to be compared with the purchases themselves"""
+import functools
 import hashlib
 import json
 import os
@@ -13,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, "..", "..", "..", "src"), HERE]
 from scipy.special import logsumexp, ndtr, ndtri                                             # noqa: E402
 
-from swm2.v3cpu import pins                                                                  # noqa: E402
+from swm2.v3cpu import formulas as FM, pins                                                                  # noqa: E402
 
 ONE = {"neg": lambda a: -a, "inv": lambda a: 1 / a, "square": lambda a: a * a, "root": lambda a: np.exp(.5 * np.log(a)), "exp": lambda a: np.exp(np.minimum(a, 60)), "log": np.log, "sin": np.sin, "cos": np.cos}
 TWO = {"add": lambda b, a: b + a, "sub": lambda b, a: b - a, "mul": lambda b, a: b * a, "div": lambda b, a: b / a}
@@ -102,19 +103,34 @@ def refit(lock, words, X, y, k, Z, rows, bank=None, against="questions", kind=np
 BASE = ("formulas", "words", "locks", "k", "X", "y", "Z", "yq")
 ARMS = ("investigator", "failures swapped", "trained blind", "ordinary search", "pooled restart", "graph from before", "library lookup", "common state")
 LOOK = "library lookup"
+kin = functools.cache(FM.families)                                                           # formula -> first formula with the same ordering, up to the order of its inputs
 
 
-def fork(path, arms=ARMS, bank=None, digest=None):
-    """Every lock of the export against its own published chances, both fits. Faults (any one refuses the export): an arm, a formula or a field is missing; an empty program; a loss that is not a number; the library lock without item and columns, or
-    with a bank other than ``digest``; rows that are not the paid receipts in their order; two arms ranked against different rows; a chance off by more than CLOSE. Plants: how often one exchanged row, one exchanged pair of columns is seen"""
-    E, fault, out = dict(np.load(path, allow_pickle=False)), [], {}
+def expected(formulas=None, locks=(16, 64), arms=ARMS, bank=None):
+    """What an export has to hold, fixed before it is made (FORK57_expected.json): nothing of this is taken from the export"""
+    return {"formulas": sorted(formulas or [n for n in FM.F if n.startswith("I.")]), "locks": list(locks), "arms": list(arms), "bank": bank}
+
+
+def fork(path, want, bank):
+    """Every lock of the export against its own published chances, both fits. Faults (any one refuses the export): an arm, a formula or a field is missing; an empty program; a loss that is not a number; other targets, horizons or arms than ``want`` names; an item of the bank that orders rows like the asked formula (looked up here by the two names in my own map, whatever family the export states: R000109/F162); the library lock without item and columns, or
+    with a bank other than the frozen one; rows that are not the paid receipts in their order; two arms ranked against different rows; a chance off by more than CLOSE. Plants: how often one exchanged row, one exchanged pair of columns is seen"""
+    E, fault, out, arms, digest = dict(np.load(path, allow_pickle=False)), [], {}, want["arms"], want["bank"]
     miss = [q for q in BASE if q not in E]
     if miss:
         return {"accepted": False, "faults": [f"missing {q}" for q in miss]}
     words, names, B = E["words"].tolist(), E["formulas"].tolist(), len(E["formulas"])
     if len(set(names)) != B:
         fault.append("a formula stands twice")
-    held = None if bank is None else dict(np.load(bank, allow_pickle=False))
+    if sorted(set(names)) != want["formulas"]:
+        fault.append(f"targets: missing {sorted(set(want['formulas']) - set(names))}, not asked for {sorted(set(names) - set(want['formulas']))}")
+    if E["locks"].tolist() != want["locks"]:
+        fault.append(f"horizons {E['locks'].tolist()}, asked for {want['locks']}")
+    fam = kin()
+    if [n for n in names if n not in fam]:
+        return {"accepted": False, "faults": fault + [f"no such formula {n}" for n in names if n not in fam]}
+    held, true = dict(np.load(bank, allow_pickle=False)), hashlib.sha256(open(bank, "rb").read()).hexdigest()
+    if true != digest:
+        return {"accepted": False, "faults": fault + ["the bank here is not the frozen one"]}
     have = lambda q, shape: q in E and E[q].shape[:len(shape)] == shape
     for n in E["locks"].tolist():
         if not all(have(f"{n}/{q}", (B,)) for q in ("rows", "more")):
@@ -140,7 +156,7 @@ def fork(path, arms=ARMS, bank=None, digest=None):
             if not (np.isfinite(E[b + "loss"]).all() and np.isfinite(E[b + "chances0"]).all() and np.isfinite(E[b + "chances1"]).all() and have(b + "loss", (B, 2)) and np.isfinite(E.get(b + "bill", np.zeros(1))).all() and (E.get(b + "bill", np.zeros(1)) >= 0).all()):
                 fault.append(f"{b} losses, chances or bills missing or no numbers")
                 continue
-            if a == LOOK and (held is None or str(E[b + "bank"]) != digest):
+            if a == LOOK and str(E[b + "bank"]) != digest:
                 fault.append(f"{b} bank {str(E[b + 'bank'])[:16]} is not the frozen one")
                 continue
             for i, k in enumerate(E["k"].astype(int).tolist()):
@@ -148,8 +164,8 @@ def fork(path, arms=ARMS, bank=None, digest=None):
                 go = lambda lock, r, kind=np.float64: refit(lock, words, X, y, k, Z, r, held, against[a], kind)
                 try:
                     lock = (int(E[b + "item"][i]), E[b + "columns"][i].tolist()) if a == LOOK else E[b + "program"][i].tolist()
-                    if a == LOOK and "family" in E and str(held["family"][lock[0]]) == str(E["family"][i]):
-                        fault.append(f"{b} {names[i]}: an item of the asked family")
+                    if a == LOOK and fam[str(held["source"][lock[0]])] == fam[names[i]]:
+                        fault.append(f"{b} {names[i]}: the item of {held['source'][lock[0]]} is of the asked family")
                     P = [go(lock, r) for r in (rows[i], more[i])]
                 except (ValueError, IndexError) as e:
                     fault.append(f"{b} {names[i]}: {e}")
@@ -176,7 +192,13 @@ def fork(path, arms=ARMS, bank=None, digest=None):
 if __name__ == "__main__":
     receipt = pins.preflight()
     a, kw = [q for q in sys.argv[1:] if "=" not in q], dict(q.split("=", 1) for q in sys.argv[1:] if "=" in q)
-    bank = kw.get("bank", os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu", "LIBRARY1.npz"))
-    r = fork(a[1], kw["arms"].split(",") if "arms" in kw else ARMS, bank, hashlib.sha256(open(bank, "rb").read()).hexdigest())
-    print(json.dumps({"checked_with": receipt, "bank": hashlib.sha256(open(bank, "rb").read()).hexdigest(), **r}, indent=1))
+    home = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu")
+    bank = kw.get("bank", os.path.join(home, "LIBRARY1.npz"))
+    if a[0] == "expect":                                                                     # regrade.py expect OUT.json [formulas=a,b locks=16,64 arms=..]
+        q = lambda s, f=str: [f(v) for v in kw[s].split(",")] if s in kw else None
+        json.dump(expected(q("formulas"), q("locks", int) or (16, 64), q("arms") or ARMS, hashlib.sha256(open(bank, "rb").read()).hexdigest()), open(a[1], "w"), indent=1)
+        sys.exit()
+    want = json.load(open(kw.get("expected", os.path.join(home, "FORK57_expected.json"))))
+    r = fork(a[1], want, bank)
+    print(json.dumps({"checked_with": receipt, "expected": want, **r}, indent=1))
     sys.exit(not r["accepted"])

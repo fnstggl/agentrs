@@ -22,23 +22,25 @@ def test_postfix_programs_say_what_is_written():
 FILE = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu", "dev", "mixed_fork57.npz")      # made by the GPU worker's own program (fork57_F161.patch, on a processor), three practice formulas of volume I
 BANK = os.path.join(HERE, "..", "..", "..", "results", "swm3", "v3cpu", "LIBRARY1.npz")
 HAVE = ("ordinary search", "pooled restart", "graph from before", R.LOOK, "common state")
-SHA = "8929ee3caefe8b45c010d3cb30c616053b3af381fff25a8e499216ca59b3af22"
+WANT = R.expected(["I.12.1", "I.12.4", "I.14.3"], (16,), HAVE, "8929ee3caefe8b45c010d3cb30c616053b3af381fff25a8e499216ca59b3af22")
 
 
 def test_a_real_mixed_export_is_met_and_every_fault_is_refused(tmp_path):
     E = dict(np.load(FILE))
     path, L = str(tmp_path / "e.npz"), "16/library lookup/"
 
-    def said(arms=HAVE, digest=SHA, **q):
+    def said(want=WANT, **q):
         np.savez(path, **{a: v for a, v in (E | {a.replace("__", "/"): v for a, v in q.items()}).items() if v is not None})
-        return R.fork(path, arms, BANK, digest)
+        return R.fork(path, want, BANK)
     good = said()
     assert good["accepted"], good["faults"]
     assert all(good[f"16/{a}"]["fits"] == 6 for a in HAVE) and good[L[:-1]]["two inputs exchanged are seen in"] == "3 of 3"
-    assert any("investigator" in f for f in said(R.ARMS)["faults"])                          # an arm that was promised is missing
+    assert any("investigator" in f for f in said(WANT | {"arms": list(R.ARMS)})["faults"])                          # an arm that was promised is missing
     for q in ("item", "columns", "bank", "loss", "bill"):
         assert not said(**{L + q: None})["accepted"], q
-    assert not said(digest="0" * 64)["accepted"]
+    assert not said(WANT | {"bank": "0" * 64})["accepted"] and not said(**{L + "bank": np.array("0" * 64)})["accepted"]
+    assert any("targets" in f for f in said(WANT | {"formulas": WANT["formulas"] + ["I.25.13"]})["faults"])      # a target lost on the way
+    assert any("horizons" in f for f in said(WANT | {"locks": [16, 64]})["faults"])
     p = E["16/ordinary search/program"].copy()
     p[1] = 0
     assert any("empty program" in f for f in said(**{"16/ordinary search/program": p})["faults"])
@@ -66,3 +68,28 @@ def test_questions_do_not_move_one_another_when_values_are_ranked_among_the_pool
         assert np.array_equal(go(Z)[:100], go(other)[:100])
         if isinstance(lock, list):
             assert np.abs(go(Z, "questions")[:100] - go(other, "questions")[:100]).max() > .01      # why ranks among the questions were given up
+
+
+def test_a_remembered_computation_of_the_asked_family_is_refused_although_every_number_is_right(tmp_path):
+    """F162: own item, and another formula of the same ordering, both honestly graded; the export's own family field says what it likes"""
+    E, bank = dict(np.load(FILE)), dict(np.load(BANK))
+    path, L, names, source = str(tmp_path / "e.npz"), "16/library lookup/", E["formulas"].tolist(), bank["source"].tolist()
+
+    def planted(target, name, item, columns):
+        """Problem ``target`` stands in the export as formula ``name`` and is answered by ``item``"""
+        q = {a: v.copy() for a, v in E.items()}
+        i, j, k = names.index(target), source.index(item), int(E["k"][names.index(target)])
+        q["formulas"] = np.array([name if n == target else n for n in names])
+        q["family"] = np.arange(100, 100 + len(names))                                       # renumbered
+        q[L + "item"][i], q[L + "columns"][i] = j, columns + [-1] * (9 - len(columns))
+        X, Z, y, yq = E["X"][i].astype(float), E["Z"][i].astype(float), E["y"][i].astype(int), E["yq"][i].astype(int)
+        for f, r in enumerate(("rows", "more")):
+            P = R.refit((j, columns), E["words"].tolist(), X, y, k, Z, E[f"16/{r}"][i].astype(int), bank, "pool")
+            q[f"{L}chances{f}"][i, :, :k], q[L + "loss"][i, f] = P, -np.log(np.maximum(P[np.arange(len(yq)), yq], 1e-4)).mean()
+        np.savez(path, **q)
+        return R.fork(path, WANT | {"formulas": sorted(q["formulas"].tolist())}, BANK)
+    assert planted("I.12.4", "I.12.4", "I.12.4", [0, 1, 2])["faults"] == ["16/library lookup/ I.12.4: the item of I.12.4 is of the asked family"]
+    assert R.FM.families()["I.39.11"] == R.FM.families()["I.47.23"]
+    assert planted("I.12.4", "I.39.11", "I.47.23", [0, 1, 2])["faults"] == ["16/library lookup/ I.39.11: the item of I.47.23 is of the asked family"]
+    free = planted("I.12.4", "I.12.4", "I.18.12", [2, 0, 1])
+    assert free["accepted"], free["faults"]
