@@ -138,10 +138,13 @@ def load(raw,net,opt=None):
     return state['log']
 
 
-def practice(mode,steps=4,stop=None):
+def practice(mode,steps=4,stop=None,transform=None):
     folder=CACHE/mode
     folder.mkdir(parents=True,exist_ok=True)
     data=read_data()
+    if transform is not None:
+        check(mode=='within')
+        data=[transform(*part) for part in data]
     net,opt=initialize()
     rotated=mode=='rotate'
     path=folder/'current.pt'
