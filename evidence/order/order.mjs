@@ -318,8 +318,9 @@ function study(h){
     const pair=[0,1].map(t=>task(h,k,t,mem,priors,fixed.script))
     for(const mode of ["live","blind","uniform","rewired","rigid"]){
       const [a,b]=pair.map(t=>t.arms[mode])
-      check(JSON.stringify(a.rows.slice(0,8))===JSON.stringify(b.rows.slice(0,8)))
-      check(JSON.stringify(a.trace[0])===JSON.stringify(b.trace[0]))
+      check(a[0]===b[0])
+      check(JSON.stringify(pair[0].open)===JSON.stringify(pair[1].open))
+      check(JSON.stringify(a[3][0].slice(0,4))===JSON.stringify(b[3][0].slice(0,4)))
     }
     tasks.push(...pair)
   }
