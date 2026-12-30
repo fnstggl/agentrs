@@ -85,47 +85,87 @@ def replace(m,i,a,t):
     return m[:i]+(r[:a]+(t,)+r[a+1:],)+m[i+1:]+((FREE,) if t==len(m) else ())
 
 def solve(root,seq,bill,seed,cap=160,quota=14,max_size=5):
-    """Depth-first unification. Each node binds a single wire. As soon as
-    two observations need distinct values at the same constant, split them
-    by routing to a previously unseen memory element or reuse another one.
+    """Infer which past reading each wire must reproduce. A pair (slot,
+    input history) has at most one value, even at intermediate hidden slots.
+    Extend only bindings that can satisfy every implied reading to date.
     """
     rng=Random(seed)
-    todo=[root]
+    ids={():0}
+    parents=[None]
+    demands={}
+    for w,y in seq:
+        if w not in ids:
+            ids[w]=len(ids)
+            parents.append((w[0],ids[w[1:]]))
+        assert demands.setdefault(ids[w],y)==y
+    def close(m,known,stack):
+        pending={}
+        while stack:
+            s,h,y=stack.pop()
+            bill['propagated']+=1
+            if h==0:
+                if y!=0:return None
+                continue
+            if h in known[s]:
+                if known[s][h]!=y:return None
+                continue
+            known[s][h]=y
+            a,k=parents[h]
+            t=m[s][a]
+            if t is None:pending.setdefault((s,a),{})[k]=y
+            elif t<0:
+                if -1-t!=y:return None
+            else:stack.append((t,k,y))
+        return pending
+    # Only the unresolved frontier needs to be updated when an edge binds.
+    init=[{0:0}]
+    q=close(root,init,[(0,h,y) for h,y in demands.items()])
+    if q is None:return []
+    todo=[(root,init,q)]
     ans=[]
     local=0
     while todo and local<cap and len(ans)<quota:
-        m=todo.pop()
+        m,known,pending=todo.pop()
         local+=1
-        pending={}
-        bad=False
-        for w,y in seq:
-            s=0
-            for a in w:
-                t=m[s][a]
-                if t is None:
-                    pending.setdefault((s,a),[]).append(y)
-                    break
-                if t<0:
-                    bad= -1-t!=y
-                    break
-                s=t
-            else:bad=y!=0
-            if bad:break
-        if bad:
-            bill['conflicts']+=1
-            continue
         if not pending:
             ans.append(m)
             continue
-        i,a=max(pending,key=lambda k: (len(set(pending[k])),len(pending[k]),rng.random()))
-        obs=set(pending[i,a])
-        opts=list(range(min(max_size,len(m)+1)))
-        rng.shuffle(opts)
-        if len(m) in opts and rng.random()<.8:
-            opts.remove(len(m))
-            opts.append(len(m))
-        if len(obs)==1:opts.insert(0,-1-next(iter(obs)))
-        todo.extend(replace(m,i,a,t) for t in reversed(opts))
+        choice=None
+        for edge,req in pending.items():
+            values=set(req.values())
+            opts=[]
+            if len(values)==1:opts.append(-1-next(iter(values)))
+            for j,row in enumerate(known):
+                if all(row.get(k,y)==y for k,y in req.items()):opts.append(j)
+            if len(m)<max_size and req.get(0,0)==0:opts.append(len(m))
+            if not opts:
+                choice=None
+                break
+            key=(len(opts),-len(values),-len(req),rng.random())
+            if choice is None or key<choice[0]:choice=key,edge,opts
+        if choice is None:
+            bill['conflicts']+=1
+            continue
+        _,(i,a),opts=choice
+        req=pending[i,a]
+        # Existing sources explaining many forced values are cheap.
+        def order(t):
+            if t<0:return -1,0,0
+            if t==len(m):return 1,0,0
+            return 0,-sum(k in known[t] for k in req),rng.random()
+        for t in sorted(opts,key=order,reverse=True):
+            child=replace(m,i,a,t)
+            ks=[v.copy() for v in known]
+            q=pending.copy()
+            del q[i,a]
+            if t>=0:
+                if t==len(m):ks.append({0:0})
+                add=close(child,ks,[(t,k,y) for k,y in req.items()])
+                if add is None:
+                    bill['conflicts']+=1
+                    continue
+                for key,u in add.items():q[key]=q.get(key,{})|u
+            todo.append((child,ks,q))
     bill.update(expanded=local,frontier=len(todo),partial=len(ans))
     return ans
 
