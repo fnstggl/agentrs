@@ -1495,3 +1495,19 @@ So most of the gain is the *form* (averaging over whole readouts instead of fitt
 **A tempting repair that failed:** with *true* quantities, reading them without the raw inputs beside them saves .03 to .08 at every number of rows. Letting the labels decide between the two ways repaired the true arm (.846 to .800 at 64) and *harmed every learned word* (maker .865 to .943, bed .871 to 1.139): a word chosen and moved by these labels looks better on them than it is, so the vote always goes to "words alone".
 The same mechanism as F130 (reuse, not scarcity). Taken back. A vote needs labels the word has not seen.
 **Next lever:** joint inference: places, code of the operation and code of the readout weighed by one marginal probability, so that nothing is fitted and then judged on the same labels.
+
+## V100. A kind of operation is a way of making operations: `makers1`, registered, read once 05:11 UTC 2026-12-30, all five statements hold; an independent maker of the GPU worker gives the same (verification running)
+
+16 secret kinds, 1,024 past problems of 24 labels each, places and readouts told, operations never return. Loss at 8, 24, 48 labels: **own maker .450 .364 .334**, own learned covariance .595 .500 .445, covariance of 3,000 *true* operations .588 .489 .434, maker of a mixed past .703 .617 .580, of a foreign kind .913 .798 .744, 20,000 true operations as hypotheses .401 .278 .246.
+
+1. *Better form:* over the learned covariance **+.145 [.106, .184], +.136 [.098, .174], +.111 [.070, .151]**, 16, 15, 15 of 16 kinds (expected .12, .08, .07).
+2. *Better than any covariance could be:* +.138 [.094, .183], +.125 [.075, .175], +.100 [.044, .155] over the one of 3,000 true operations.
+3. *Experience, not capacity:* over the mixed maker +.253, +.253, +.246, all kinds; a foreign one does great harm.
+4. *It grows:* 1,024 over 256 problems +.038, +.063; 256 over 64 +.088, +.105 at 8 and 24. With 256 problems it beats the covariance of 1,024 (+.107, +.073, at 48 +.038 [-.008, .084]).
+5. *It uses labels:* 24 more after 8 +.100 [.075, .125]; the twin's instead ruin it (+1.05).
+
+**Said as it is:** the lead over the covariance grows to 16 labels and then *declines*, 24 to 48 labels -.025 [-.033, -.017], one of 16 kinds the other way: positive learning with declining relative performance. The gap to the exact kind *widens* from .049 at 8 to .088 at 48 labels: the maker's own operations are not exact enough (training-limited or code too short).
+With mixed experience a maker is no better than a covariance and worse at 32 and 48 labels (-.025, -.047): it helps only where the past has one shape. New operations are alike to the nearest past one to .975 (median); in the less alike half the lead is +.135, +.125, +.096.
+**Independent replication:** the GPU worker answered the same packet with its own program, another training rule and settings frozen beforehand: its maker .454 .359 .321, over its own covariance +.155 [.120, .191], +.157 [.125, .188], +.141 [.107, .175], 16 of 16 kinds. The two makers are level (-.004, +.005, +.013); mixed evenly they gain .012 and .021 at 24 and 48 labels over mine. `RESULT_makers1.json`, `RESULT_makers1_gpu.json`; answers opened as `MAKERS1_private_opened.npz`.
+**Not shown:** unknown places and readouts (there, by V99, the form does not matter yet), unmarked streams, operations unlike the past, buying, fewer labels in all.
+**Decision:** the question of the form is settled for supplied kinds; no more rounds on it. What limits whole problems is finding places and reading quantities from few labels.
