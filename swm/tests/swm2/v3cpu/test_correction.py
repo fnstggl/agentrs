@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import torch
 
 from swm2.v3cpu import correction as CO, readers as RE
@@ -13,21 +14,23 @@ def world(n, m, bump, seed=0, k=3):
     return U, y, k
 
 
-def test_the_sampler_agrees_with_weighing_draws_from_the_prior():
+@pytest.mark.parametrize("resample", (False, True))
+def test_the_sampler_agrees_with_weighing_draws_from_the_prior(resample):
     """Eight labels, two theories: shares of theories and of modes against 60,000 draws of everything from the prior, weighed by the exact chance of the labels"""
     torch.set_num_threads(1)
     U, y, k = world(8, 6, 1.)
-    M = CO.Corrected(np.stack([U[:8, 0], U[:8, 1]]), np.stack([U[8:, 0], U[8:, 1]]), [(0, 1), (0, 1)], np.log([.5, .5]), U[:8], U[8:], y[:8], k, "sum", chains=64, seed=1)
+    M = CO.Corrected(np.stack([U[:8, 0], U[:8, 1]]), np.stack([U[8:, 0], U[8:, 1]]), [(0, 1), (0, 1)], np.log([.5, .5]), U[:8], U[8:], y[:8], k, "sum", chains=64, seed=1, resample=resample)
     P, share, who = M.forecasts(warm=20, steps=120, every=10)
     g, Q = torch.Generator().manual_seed(5), 60000
     h, m = torch.multinomial(M.logp.exp(), Q, True, generator=g), torch.multinomial(M.prior.exp(), Q, True, generator=g)
     w = M.like(h, m, torch.randn(Q, 8, generator=g, dtype=torch.float64))
+    chance = float(torch.logsumexp(w, 0)) - np.log(Q)
     w = torch.softmax(w, 0)
     true = torch.zeros(len(M.M), dtype=torch.float64).index_add(0, m, w)
     kinds = lambda s: np.array([s[0], s[1:13].sum(), s[13:].sum()])
     assert 1 / float((w ** 2).sum()) > 500
     assert np.abs(kinds(share) - kinds(true.numpy())).max() < .06 and abs(who[0] - float(w[h == 0].sum())) < .06
-    assert np.allclose(P.sum(1), 1)
+    assert np.allclose(P.sum(1), 1) and abs(M.evidence - chance) < .3                        # the chance of all labels, from the heating
 
 
 def test_theory_alone_is_the_ordinary_mixture():

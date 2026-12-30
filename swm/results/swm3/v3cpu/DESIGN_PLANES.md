@@ -1,0 +1,15 @@
+# An operation on two inner parts that is on no list (`planes.py`; written 19:51 UTC 2026-12-30, before the run on all practice laws)
+
+## The six questions
+
+1. **What is missing?** After the correction the learner stands at .47 at 128 labels where the true value gives .28. A third of what is left sits in laws that *multiply by something that can be negative* (`n k T log(b/a)`, `g m n (1/r - 1/t)`, `r f sin t`): no sum of bent sums can say that, and a free function of 4 to 6 columns needs more labels than there are. **Controlled replacement (nine laws, four numbers of labels):** told only the two inner sums p and q, never how they are joined, a free smooth function h(p, q) reaches .47, .07, .21, .11, .67, .35, .14, .29, .96 at 64 labels against .78, .31, .41, .26, .79, 1.03, .28, .66, 1.22. So the parts are what matters, and the missing thing is a *way of joining*.
+2. **Two explanations of why the learner does not have it.** (a) It cannot say it: give it a free operation on two parts and it finds the parts itself. (b) It cannot find it: with few labels thousands of pairs of parts explain the labels equally well, and a free operation only adds to the confusion.
+3. **What each foretells.** (a) a gain that starts at 64 to 128 labels and stands in the signed laws; (b) a loss at 16 to 64 labels, no gain at 128.
+4. **Mechanism.** *Act one, within a problem:* pairs of sums of scaled columns are searched with a quick closed evidence (a Gaussian process on the marks of the classes); the best 12 planes with a free smooth function on them compete with the learner's corrected theories under the exact chance of the labels, both groups weighed by their annealed evidence (sequential Monte Carlo, checked against brute force) and by what they were worth before any label.
+   *Act two, over a life:* the function found on a plane is kept as an operation. A later problem may put it on *its* parts at once: a table with nothing free, found with few labels. **This is where earlier discoveries would make later ones cheaper**: with the operation known the loss at 64 labels is .13, .07, .15, .10 instead of .47, .07, .21, .11.
+5. **Controls.** Act one: corrected theories alone (same labels, same sampler). Act two: operations from alien lives, the first operation only, the free function without memory.
+6. **Cheapest falsifier.** Act one: *both* over *sums alone* at 128 labels, 41 practice laws, lower bound not above 0; or more than .02 lost at 16 or 32. Then (b).
+
+**Seen before this was written:** four of the 41 laws (I.44.4, I.13.12, I.18.12, I.6.2b), on which the evidence of a group and the cut were repaired: at 128 labels both .43, .22, .19, .60 against .67, .23, .39, .75; at 32 nothing sure. The run therefore also reports the other 37 alone.
+
+**My expectation:** both over sums 0 at 16 and 32, +.01 at 64, +.04 at 128, without the four +.02; holds at 128 with 8 in 10.

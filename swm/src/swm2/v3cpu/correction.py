@@ -29,22 +29,23 @@ def smooth(x, z, length, base):
 
 
 class Corrected:
-    """V [theories, n], W [theories, m]: values in units at labelled and asked rows; C: columns of every theory; logp: their log chance before any label"""
+    """V [theories, n], W [theories, m]: values in units at labelled and asked rows; C: columns of every theory, or its own places (labelled rows, asked rows, rows to centre on) where the error lives on something else than columns; logp: their log chance before any label"""
 
-    def __init__(self, V, W, C, logp, U, A, y, k, kind="sum", chains=16, seed=0, blur=None):
+    def __init__(self, V, W, C, logp, U, A, y, k, kind="sum", chains=16, seed=0, blur=None, resample=False):
         f = lambda v: torch.as_tensor(np.asarray(v), dtype=torch.float64)
         self.V, self.W, self.logp, self.n, self.heard = f(V), f(W), f(logp), len(y), RE.Heard(y, k, blur)
         self.M, self.prior = modes(kind)
         self.a, self.b = (torch.tensor([m[i] for m in self.M], dtype=torch.float64) for i in (0, 1))
         self.at = [LENGTHS.index(m[2]) for m in self.M]
-        self.g, self.chains, self.kind = torch.Generator().manual_seed(seed), chains, kind
+        self.g, self.chains, self.kind, self.resample = torch.Generator().manual_seed(seed), chains, kind, resample
         base = (torch.rand(256, U.shape[1], generator=torch.Generator().manual_seed(12), dtype=torch.float64) * 2 - 1) * 1.732
         U, A, seen = f(U), f(A), {}
         self.L, self.P, self.S = [], [], []
         for c in C:                                                                          # per theory and length: root of the kernel, weights and spread at the asked rows
-            c = tuple(sorted(c))
+            own = isinstance(c[0], np.ndarray)
+            c, places = (c[3], [f(v) for v in c[:3]]) if own else (tuple(sorted(c)), None)
             if c not in seen:
-                u, a, b, out = U[:, c], A[:, c], base[:, c], []
+                (u, a, b), out = places or (U[:, c], A[:, c], base[:, c]), []
                 for l in LENGTHS if kind != "theory" else LENGTHS[:1]:
                     K = smooth(u, u, l, b) + 1e-4 * torch.eye(len(u), dtype=torch.float64)
                     R = torch.linalg.cholesky(K)
@@ -105,14 +106,20 @@ class Corrected:
         q = self.chains
         h = torch.multinomial(torch.softmax(self.logp, 0), q, replacement=True, generator=self.g)
         m = torch.multinomial(self.prior.exp(), q, replacement=True, generator=self.g)
-        x, out = torch.randn(q, self.n, generator=self.g, dtype=torch.float64), []
-        now = self.like(h, m, x)
+        x, out, last = torch.randn(q, self.n, generator=self.g, dtype=torch.float64), [], 0.
+        now, w, total = self.like(h, m, x), torch.zeros(q, dtype=torch.float64), 0.
         for s in range(warm + steps):
             heat = min(1., (s + 1) / warm)
+            w, last = w + (heat - last) * now, heat                                          # annealed importance (Neal 2001): the weights estimate the chance of all labels under this model
+            if self.resample and s < warm and (s == warm - 1 or float(torch.softmax(w, 0).square().sum()) > 2 / q):      # sequential Monte Carlo (Del Moral, Doucet, Jasra 2006): what explains the labels badly gives way
+                total, p = total + float(torch.logsumexp(w, 0)) - math.log(q), torch.softmax(w, 0)
+                i = torch.searchsorted(p.cumsum(0), (torch.arange(q) + torch.rand(1, generator=self.g, dtype=torch.float64)) / q).clamp(max=q - 1)
+                h, m, x, now, w = h[i], m[i], x[i].clone(), now[i].clone(), torch.zeros(q, dtype=torch.float64)
             x, now = self.step(h, m, x, now, heat)
             h, m, now = self.choose(h, m, x, now, heat, "theory" if s % 2 else "mode")
             if s >= warm:
                 out.append((h.clone(), m.clone(), x.clone()))
+        self.evidence, self.spread = total + float(torch.logsumexp(w, 0)) - math.log(q) + float(torch.logsumexp(self.logp, 0)), float(w.std())      # with what the theories kept here were worth before any label: they were chosen by the labels
         return out
 
     def forecasts(self, every=2, **kw):
