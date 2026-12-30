@@ -1,8 +1,8 @@
 """One life, nothing given beforehand, every label counted (results/swm3/v3cpu/DESIGN_ONE_LIFE.md). LONG problems from many sources come one after another; each brings PAID labels and is forecast from the first 16, 32, 64 of them before the others are read. What is learned (a shared language, trust in parts) is learned from these paid labels and from nothing else.
 Lives come in mirrored pairs: the same problems in the opposite order, so that every law is met early in one life and late in the other
-  one_life.py common SALT DIR PART PARTS      what does not hang on a life: six conventional parts, plain columns
+  one_life.py common SALT DIR PART PARTS [PAIRS]      what does not hang on a life: six conventional parts, plain columns
   one_life.py live SALT DIR PAIR WAY KIND     KIND own (school on the problems of the life) or alien (school on as many functions no book holds); WAY 0 or 1 (mirrored)
-  one_life.py read DIR SALT
+  one_life.py read DIR SALT [PAIRS]          PAIRS below 4 for practice only
 Labels of the asked rows are used by ``read`` alone"""
 import json
 import os
@@ -53,9 +53,9 @@ def spoken(G, U, y, k, n, seed):
     return np.stack([P[q] for q in PARTS]).astype(np.float32)
 
 
-def common(salt, d, part, parts):
+def common(salt, d, part, parts, pairs=PAIRS):
     os.makedirs(d, exist_ok=True)
-    for j, n in [(j, n) for j, n in enumerate(sum(streams(salt), []))][int(part)::int(parts)]:
+    for j, n in [(j, n) for j, n in enumerate(sum(streams(salt)[:int(pairs)], []))][int(part)::int(parts)]:
         def make():
             U, y, k, _ = problem(salt, n)
             return {("six", m): BK.ordinary(U, y, k, m, U[m:]).astype(np.float32) for m in AT} | {("line", m): spoken(CH.line(), U, y, k, m, j) for m in AT}
@@ -91,8 +91,8 @@ def trusted(parts, y_paid, trust, m):
     return P
 
 
-def read(d, salt):
-    L = streams(salt)
+def read(d, salt, pairs=PAIRS):
+    L = streams(salt)[:int(pairs)]
     index = {n: j for j, n in enumerate(sum(L, []))}
     C = {n: torch.load(GR.file(d, "common", j), weights_only=False) for n, j in index.items()}
     Y = {n: problem(salt, n)[1::2] for n in index}                                           # paid labels, labels of the asked rows

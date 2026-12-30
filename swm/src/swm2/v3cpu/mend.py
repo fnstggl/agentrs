@@ -42,18 +42,33 @@ def mend(v, a, U, A, columns, y, k, free=False):
     return (own - m) / u, (out - m) / u, float(w @ np.array([q[1] for q in said], float))
 
 
-def forecasts(V, W, C, logp, U, A, y, k):
-    """Theories as from ``correction.theories`` -> {"theory", "mended", "either" (each theory plain or mended, by the chance of the labels), "half" (theory and mended), "free", "average" and "geometric" (theory and free function, never summed)}: chances at the asked rows; weights of "either" """
+def soft(e):
+    return np.exp(e - np.logaddexp.reduce(e))
+
+
+def told(V, W, C, logp, U, A, y, k, kinds=("theory", "mended", "free")):
+    """Theories as from ``correction.theories`` -> {kind: (log chance of the labels with the price [theories], chances at the asked rows [theories, rows, k])}"""
     y, f = np.asarray(y), lambda v: torch.as_tensor(np.asarray(v), dtype=torch.float64)
-    R, Z = ([mend(np.asarray(v, float), np.asarray(a, float), np.asarray(U, float), np.asarray(A, float), c, y, k, free) for v, a, c in zip(V, W, C)] for free in (False, True))
-    H, p = RE.Heard(y, k), np.asarray(logp, float)
-    S = {"theory": (np.asarray(V, float), np.asarray(W, float)), "mended": (np.stack([r[0] for r in R]), np.stack([r[1] for r in R])), "free": (np.stack([r[0] for r in Z]), np.stack([r[1] for r in Z]))}
-    E = {q: H.evidence(f(v)).numpy().astype(float) + p for q, (v, _) in S.items()}
-    P = {q: np.stack([H.tell(f(v), f(a))[0].numpy().astype(float) for v, a in zip(*S[q])]) for q in S}
-    soft = lambda e: np.exp(e - np.logaddexp.reduce(e))
-    out = {q: np.tensordot(soft(E[q]), P[q], 1) for q in S}
-    w = soft(np.concatenate([E["theory"], E["mended"]]))
-    out["either"], out["half"] = np.tensordot(w, np.concatenate([P["theory"], P["mended"]]), 1), (out["theory"] + out["mended"]) / 2
+    V, W, U, A = (np.asarray(v, float) for v in (V, W, U, A))
+    H, p, out = RE.Heard(y, k), np.asarray(logp, float), {}
+    for q in kinds:
+        v, a = (V, W) if q == "theory" else (np.stack(r) for r in list(zip(*[mend(v, a, U, A, c, y, k, q == "free") for v, a, c in zip(V, W, C)]))[:2])
+        out[q] = H.evidence(f(v)).numpy().astype(float) + p, np.stack([H.tell(f(x), f(z))[0].numpy().astype(float) for x, z in zip(v, a)])
+    return out
+
+
+def forecasts(V, W, C, logp, U, A, y, k):
+    """-> {"theory", "mended", "either" (each theory plain or mended, by the chance of the labels), "half" (theory and mended), "free", "average" and "geometric" (theory and free function, never summed)}: chances at the asked rows; weights of "either" """
+    S = told(V, W, C, logp, U, A, y, k)
+    out = {q: np.tensordot(soft(e), P, 1) for q, (e, P) in S.items()}
+    w = soft(np.concatenate([S["theory"][0], S["mended"][0]]))
+    out["either"], out["half"] = np.tensordot(w, np.concatenate([S["theory"][1], S["mended"][1]]), 1), (out["theory"] + out["mended"]) / 2
     g = np.sqrt(np.maximum(out["theory"], 1e-9) * np.maximum(out["free"], 1e-9))
     out["average"], out["geometric"] = (out["theory"] + out["free"]) / 2, g / g.sum(1, keepdims=True)
     return out, w
+
+
+def committee(*a):
+    """Plain and mended theories, half of the weight each -> weights [2 theories], chances [2 theories, rows, k]; their mean is "half" """
+    S = told(*a, kinds=("theory", "mended"))
+    return np.concatenate([soft(e) / 2 for e, _ in S.values()]), np.concatenate([P for _, P in S.values()])
