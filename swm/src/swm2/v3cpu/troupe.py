@@ -87,18 +87,19 @@ class Troupe:
         Z = torch.stack([self.M(v.reshape(-1, len(ix), 2), flat)[:, 0] for v in x], -1)
         return -len(ix) * quick(Z, self.y[J][:, ix].repeat_interleave(V, 0), self.k[J].repeat_interleave(V)).reshape(len(J), V)
 
-    def learn(self, steps, lr=5e-3, batch=8, hold=.5, codes=64, moves=3, tell=None):
-        """Every step some problems look for voices, then maker and codes follow the gradient. ``hold``: how much a code that is moved is drawn to the prior"""
+    def learn(self, steps, lr=5e-3, batch=8, hold=.5, codes=64, moves=3, tell=None, blur=0., most=1.):
+        """Every step some problems look for voices, then maker and codes follow the gradient. ``hold``: how much a code that is moved is drawn to the prior. ``blur``: the net has to serve
+        a whole neighbourhood of every code (share of fresh noise in the code), else the space between the codes means nothing; ``most``: how far the labels are trusted at the end when voices are drawn"""
         o, run = torch.optim.AdamW(self.M.parameters(), lr=lr, weight_decay=1e-4), []
         for t in range(steps):
             for q in o.param_groups:
                 q["lr"] = lr * min(1, (t + 1) / 20) * (.52 + .48 * np.cos(np.pi * t / steps))
             J = torch.randperm(len(self.X), generator=self.g)[:batch]
-            run.append(np.mean([self.look(int(j), codes, sure=min(1., .1 + 1.5 * t / steps)) for j in J]))
+            run.append(np.mean([self.look(int(j), codes, sure=most * min(1., .1 + 1.5 * t / steps)) for j in J]))
             z = torch.stack([self.z[int(j)] for j in J])
             for _ in range(moves):
                 z.requires_grad_(True)
-                l = self.said(J, torch.randperm(self.N, generator=self.g)[:self.rows], z)
+                l = self.said(J, torch.randperm(self.N, generator=self.g)[:self.rows], (1 - blur ** 2) ** .5 * z + blur * torch.randn(z.shape, generator=self.g))
                 e = l - hold * (z ** 2).sum(-1)
                 o.zero_grad()
                 (-e.mean() / self.rows).backward()
@@ -131,3 +132,59 @@ def word(M, z):
         with torch.no_grad():
             return M(torch.tensor(np.stack([a.ravel(), b.ravel()], -1))[None], z[None, None])[0, 0].double().numpy().reshape(a.shape)
     return f
+
+
+def birth(M, X, y, k, where, ask, seed=0, codes=384, judge=384, keep=24, moves=25, speak=6, olds=(), hold=1.):
+    """A new problem with labels on its first len(y) rows, X in units of these rows. Hypotheses: codes of the maker and old words at every likely place in every order; the likeliest codes are moved by the labels; the best few speak, weighed by the
+    left-out loss of the rows heard -> probabilities at the rows ``ask``, {places: weight}, (place, order), word of the best"""
+    from . import chorus as CH
+    g, x, n = torch.Generator().manual_seed(seed), torch.as_tensor(np.asarray(X), dtype=torch.float32), len(y)
+    ix = torch.randperm(n, generator=g)[:judge]
+    t, m, W = torch.as_tensor(np.asarray(y)).long(), len(ix), orders(where)
+    slow = lambda Z: torch.cat([CH.left(b, t[ix].expand(len(b), -1), torch.full((len(b),), k)) for b in Z.split(32)])
+    H = []                                                                                   # [score a row, order, code or None, old word or None]
+    with torch.no_grad():
+        for a, (p, q) in enumerate(W):
+            z = torch.randn(codes, M.z, generator=g)
+            Z = torch.stack([M(x[ix][:, list(v)][None], z[None])[0] for v in (p, q)], -1)
+            l = torch.cat([quick(b, t[ix].expand(len(b), -1), torch.full((len(b),), k)) for b in Z.split(128)])
+            H += [(float(l[i]), a, z[i]) for i in l.argsort()[:keep]]
+    H.sort(key=lambda h: h[0])
+    H = H[:keep]
+    at, z = torch.tensor([h[1] for h in H]), torch.stack([h[2] for h in H])
+    rows = [torch.stack([x[ix][:, list(W[int(a)][s])] for a in at]) for s in (0, 1)]
+    best, bz = torch.full((len(z),), float("inf")), z.clone()
+    z = z.clone().requires_grad_(True)
+    o = torch.optim.Adam([z], lr=.08)
+    for i in range(moves + 1):
+        Z = torch.stack([M(r, z[:, None])[:, 0] for r in rows], -1)
+        l = quick(Z, t[ix].expand(len(z), -1), torch.full((len(z),), k)) + hold * (z ** 2).sum(-1) / 2 / m
+        with torch.no_grad():
+            up = l < best
+            best, bz = torch.where(up, l, best), torch.where(up[:, None], z, bz)
+        o.zero_grad()
+        l.sum().backward()
+        o.step()
+    with torch.no_grad():
+        cols = [torch.stack([M(x[:, list(W[int(a)][s])][None], c[None, None])[0, 0] for s in (0, 1)], -1) for a, c in zip(at, bz)]
+        place, words = at.tolist(), [word(M, c) for c in bz]
+        for w in olds:
+            for a, (p, q) in enumerate(W):
+                cols.append(torch.as_tensor(np.stack([w(x[:, v[0]].numpy(), x[:, v[1]].numpy()) for v in (p, q)], -1), dtype=torch.float32))
+                place.append(a), words.append(w)
+        cols = torch.stack(cols)
+        if olds:                                                                             # many old words: the quick loss first
+            l = torch.cat([quick(b, t[ix].expand(len(b), -1), torch.full((len(b),), k)) for b in cols[:, ix].split(128)])
+            i = l.argsort()[:2 * keep]
+            cols, place, words = cols[i], [place[j] for j in i], [words[j] for j in i]
+        s = slow(cols[:, ix])
+    w = torch.softmax(-n * s, 0)
+    top = w.argsort(descending=True)[:speak]
+    w = (w[top] / w[top].sum()).numpy()
+    X = np.asarray(X, np.float32)
+    P = sum(b * SH.readout(np.c_[cols[i][:n].numpy(), X[:n]], np.asarray(y), k, np.c_[cols[i][ask].numpy(), X[ask]]) for b, i in zip(w, top) if b > .02) / max(1e-9, sum(b for b in w if b > .02))
+    say = {}
+    for b, i in zip(w, top):
+        q = frozenset(map(frozenset, W[place[i]]))
+        say[q] = say.get(q, 0) + float(b)
+    return P, say, W[place[int(top[0])]], words[int(top[0])]
