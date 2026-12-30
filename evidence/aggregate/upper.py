@@ -67,7 +67,7 @@ def one(root,g,k):
         fitted=refit(vm,len(winner),rows[:n])
         pred=infer(vm,fitted,words)
         check(int((pred==y).sum())==hits)
-        result[n]=dict(original=original,hits=hits,position=i,predicate=j,
+        result[str(n)]=dict(original=original,hits=hits,position=i,predicate=j,
                      ties=int((a==hits).sum()),better=int((a>original).sum()),
                      digest=digest(a.astype('<i2').tobytes()),verified=digest(vm.encode()),
                      population=int((a>=0).sum()))
