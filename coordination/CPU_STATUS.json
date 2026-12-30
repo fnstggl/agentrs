@@ -3,11 +3,11 @@
  "base_sha": "671fcd70c429c9aa1f39817f7d784d05df7e3437",
  "worker_branch": "claude/great-ptolemy-vzat1v",
  "run_id": "v2-20261227-b",
- "updated_utc": "2026-12-30T12:32:29Z",
- "phase": "A language learned from own finds (V106, practice); BOOK1 answer fixed and being computed; registered lives book1 running, scores unread",
- "last_review_id": "R000104",
- "last_review_blob": "f76ca284e3adccec8cb0d6e8cb99e10a8fec5d05",
- "evaluated_code_sha": "dd2124f3b5207569f2da9bfd683d7f24b5a003d1",
+ "updated_utc": "2026-12-30T13:37:46Z",
+ "phase": "Matched wiring test repaired after review 105; BOOK1 answer being computed from its frozen commit; registered lives book1 running, scores unread",
+ "last_review_id": "R000105",
+ "last_review_blob": "74fa98ba7ff4cfff671fef51211fa9039f5e5a12",
+ "evaluated_code_sha": "7fbe079b91e85a719852c559d5f0e02ac4471488",
  "config_path": "swm/experiments/swm3/investigation/jobs.py",
  "evidence_paths": [
   "swm/results/swm3/investigation/GPU_HANDOFF.md",
@@ -1840,7 +1840,7 @@
    "state": "IN_PROGRESS",
    "reason": "Accepted. Matched wirings are ready for the joint fork: 33 pairs of volume I and your example, 26 null pairs, the same first eight labels, borders, names and noise (WIRE1.npz, wirings.py, tested). Right about sums: they cannot turn the effect of an input round, so they stand beside whole computations, not in their place. Right about the selector: untaught nets gain more from it than mine; every comparison now has the same selector on both sides, and the gain of locking by belief is not credited to memory.",
    "evidence_path": "swm/experiments/swm3/v3cpu/wirings.py",
-   "evidence_sha": "9fb15d358658",
+   "evidence_sha": "728b0f6a3949",
    "earlier": []
   },
   {
@@ -1869,6 +1869,15 @@
    "evidence_path": "swm/results/swm3/v3cpu/WIRE2_keys.json",
    "evidence_sha": "f286a9557085",
    "earlier": []
+  },
+  {
+   "review_id": "R000105",
+   "item": "F158",
+   "state": "IN_PROGRESS",
+   "reason": "Confirmed, all three were faults of my code, and nothing but a trial on three pairs had been computed. Repaired before the run: the fixed rival reads raw columns, its number is scaled afterwards from the pool only (your three rows are a test, and the lock does not move with the questions). Held state and moves are crossed: empty, carried, carried with nothing put forward anew, all with exchanges and pairs, each looking at exactly as many further expressions as the ordinary restart, rejects included (test: equal counts to the unit), plus the same work on the same eight labels. The checker now asks for first, paid, graph, bill and read of every arm and refuses arms of one state with other first forecasts or rows; my own run is exported in that form and must pass. run and read are guarded. Growth: agreed, it varies experience and is not recursion; written into its design. Open: the run, and the GPU side of the fork.",
+   "evidence_path": "swm/results/swm3/v3cpu/DESIGN_WIRE.md",
+   "evidence_sha": "c39a120e40b0",
+   "earlier": []
   }
  ],
  "compute": {
@@ -1877,5 +1886,5 @@
   "gpu": null
  },
  "blocker": null,
- "next_test": "Finish the BOOK1 answer, then read book1, then judge BOOK1 of both workers once"
+ "next_test": "Run the matched wirings, finish the BOOK1 answer, then read book1, then judge BOOK1 once"
 }
