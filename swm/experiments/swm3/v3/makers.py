@@ -84,9 +84,13 @@ if __name__ == "__main__" and sys.argv[1] == "new":
                 c, note = SP.practise(base, P, FA.cut)
                 put("covariance, learned on", H, k, {m: -SP.read(c, D, m).mean(1) for m in AT}, note["seconds"])
             for n, (M, q) in lives.items():
-                for way in (("code", "tuned") if M.w else ("net",)):
+                for way in (tuple(kw.get("ways", "code,tuned").split(",")) if M.w else ("net",)):
                     N, note = KM.learned(M, P, FA.cut, how=way, **how)
                     put(f"{n}, {way}", H, k, MK.examined(N, D, AT, FA.cut), note["seconds"])
+                if M.w:
+                    G, w, note = KM.guessed(M, P, FA.cut)
+                    put(f"{n}, eight guesses", H, k, MK.together(G, D, AT, FA.cut, before=w), note["seconds"])
+                    print("     weights of the guesses", H, note["weights"], flush=True)
             if kw.get("scratch", "1") == "1" and H >= 128:
                 torch.manual_seed(k)
                 t1 = time.time()

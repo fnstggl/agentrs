@@ -131,3 +131,50 @@ def learned(M, past, cut, how="code", its=300, codes=1024, K=32, batch=64, lr=.0
     if how != "code":
         go(its, list(M.net.parameters()), tune)
     return M.of(w[None]), dict(seconds=round(time.time() - t0, 1))
+
+
+class Guess:
+    """A life's net with one guess of what kind this is; behaves as a maker"""
+
+    def __init__(self, M, w):
+        self.M, self.w, self.z, self.rough = M, w, M.z, M.rough
+
+    def __call__(self, z, x):
+        return self.M.of(self.w[None])(z, x)
+
+
+@torch.no_grad()
+def worth(M, W, past, cut, codes=1024, part=16, seed=3):
+    """log probability of all labels of the past problems under every guess W [G, w]: the same codes for all guesses -> [G]"""
+    g, out = torch.Generator("cuda").manual_seed(seed), torch.zeros(len(W), device="cuda")
+    for i in torch.arange(len(past.k), device="cuda").split(part):
+        d, z = cut(past, i), torch.randn(len(i), codes, M.z + 1, device="cuda", generator=g)
+        for j, w in enumerate(W):
+            out[j] += (torch.logsumexp(MK.proof(M.of(w[None]), d)(z), 1) - math.log(codes)).sum()
+    return out
+
+
+def guessed(M, past, cut, many=8, its=200, codes=512, K=16, batch=16, lr=.03, seed=0, prior=1.):
+    """A new kind held as several guesses: the most plausible kinds lived with, each moved by its own noisy path towards the past problems (a normal prior as wide as the kinds lived with), weighed by what they say of all of them -> guesses, log weights, notes"""
+    g, t0, H, n = torch.Generator("cuda").manual_seed(seed), time.time(), len(past.k), past.y.shape[1]
+    few = cut(past, torch.arange(min(16, H), device="cuda"))
+    first = worth(M, M.table, few, cut, codes=256)
+    m, sd = M.table.detach().mean(0), M.table.detach().std(0).clamp(min=.05)
+    W = M.table.detach()[(first + torch.distributions.Gumbel(0., 1.).sample(first.shape).cuda()).topk(min(many, len(first))).indices].clone().requires_grad_(True)
+    o = torch.optim.Adam([W], lr=lr)
+    keep = [p.requires_grad for p in M.parameters()]
+    for p in M.parameters():
+        p.requires_grad_(False)
+    for it in range(1, its + 1):
+        for q in o.param_groups:
+            q["lr"] = lr * min(1, it / 20) * (.05 + .95 * .5 * (1 + math.cos(math.pi * it / its)))
+        i = torch.randint(H, (min(batch, H),), device="cuda", generator=g) if H > batch else torch.arange(H, device="cuda")
+        both = i.repeat(len(W))                                                              # every guess meets the same problems
+        l, _ = lift(M.of(W.repeat_interleave(len(i), 0)), cut(past, both), g, codes, K)
+        (l * len(W) + prior * ((W - m) / sd).square().sum() / (2 * H * n)).backward()
+        o.step(), o.zero_grad(set_to_none=True)
+    for p, k in zip(M.parameters(), keep):
+        p.requires_grad_(k)
+    W = W.detach()
+    w = worth(M, W, past, cut) - ((W - m) / sd).square().sum(1) / 2
+    return [Guess(M, v) for v in W], torch.log_softmax(w, 0), dict(seconds=round(time.time() - t0, 1), weights=[round(float(v), 3) for v in torch.softmax(w, 0)])
