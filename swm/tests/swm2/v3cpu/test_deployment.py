@@ -52,8 +52,19 @@ def test_pack_and_judge(tmp_path):
     h = g.copy()
     h[0, 1, 3] += 1                                                                          # one place of one graph is another one: seen, and named
     s = DE.judge(pub, prv, {"arm:truth": m, "arm:restored": m, "arm:other": m, "graph:truth": g, "graph:restored": g, "graph:other": h}, ["restored:SAME:truth", "other:SAME:truth"])["same"]
-    assert s["restored and truth"] == {"graphs alike in every field": 1., "fields that ever differ": [], "largest difference of a forecast": 0.}
-    assert s["other and truth"]["graphs alike in every field"] < 1 and s["other and truth"]["fields that ever differ"] == [3]
+    assert s["restored and truth"]["same"] and s["restored and truth"]["fields that ever differ"] == [] and s["restored and truth"]["largest difference of a forecast"] == 0
+    assert not s["other and truth"]["same"] and s["other and truth"]["fields that ever differ"] == [3] and s["other and truth"]["largest difference of a forecast"] == 0       # a graph alone was changed, not a forecast
+    named = {"graph_of": np.array([["truth@16", "truth"], ["other", "other"], ["bare", ""]]), "graph:truth": g, "graph:other": h}
+    w = {"arm:truth@16": m, "arm:other": m, "arm:bare": m}
+    assert DE.alike(w, "truth@16", "truth@16", named)["same"] and not DE.alike(w, "truth@16", "other", named)["same"] and not DE.alike(w, "truth@16", "bare", named)["same"]
+    # a label that left the shop or was read by the fit counts, whatever the arm says it used
+    out = used.copy()
+    out[2, 0, 30] = True
+    for way in ("released", "fitted"):
+        lied = DE.seen({**z, f"{way}:memory": out})["memory"]
+        assert not lied["allowed"] and "not told" in lied["why"] and lied["labels, mean and most"][1] == 17
+    honest = DE.seen({**z, "released:memory": out, "used:memory": out, "budget:memory": 32})["memory"]
+    assert honest["allowed"] and honest["ways"] == ["released", "used"]
     d = {g: r[g]["memory over scratch"] for g in ("recurring", "novel", "strange")}
     assert d["recurring"][1] > .1 and abs(d["novel"][0]) < 1e-9 and d["strange"][2] < 0 and r["costs"]["recurring"]["memory"] == 24 and r["costs"]["strange"]["memory"] == 40
 

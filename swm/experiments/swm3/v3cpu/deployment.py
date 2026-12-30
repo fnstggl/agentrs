@@ -74,19 +74,39 @@ def pack(secret, count, folder, each, fams=E.HELD_FAM, **sizes):
     return past, pub, rep, {**prv, "salt": np.array(secret), "kinds": asked["kinds"]}
 
 
+WAYS = "released", "fitted", "used"
+
+
 def seen(z, first=NE.FIRST):
-    """Distinct labels of every arm with the prefix -> {arm: facts}"""
+    """Distinct labels of every arm with the prefix, rebuilt from every way a label can have come in (rows that left the shop, rows its fit has read, rows it says it used) -> {arm: facts}. An arm that says less than it has seen is refused, whatever its budget"""
     out = {}
     for a in (q[4:] for q in z if q.startswith("arm:")):
-        if f"used:{a}" not in z or f"budget:{a}" not in z:
+        have = [w for w in WAYS if f"{w}:{a}" in z]
+        if "used" not in have or f"budget:{a}" not in z:
             out[a] = {"allowed": False, "why": "no list of labels"}
             continue
-        n, b = first + np.asarray(z[f"used:{a}"]).astype(bool).sum(-1), int(z[f"budget:{a}"])
-        out[a] = {"allowed": bool(n.max() <= b), "budget": b, "labels, mean and most": [round(float(n.mean()), 2), int(n.max())]}
+        M = {w: np.asarray(z[f"{w}:{a}"]).astype(bool) for w in have}
+        all_, b = np.logical_or.reduce(list(M.values())), int(np.max(z[f"budget:{a}"]))
+        n, hidden = first + all_.sum(-1), int((all_ & ~M["used"]).sum())
+        why = (["more labels than its budget"] if n.max() > b else []) + ([f"{hidden} labels seen and not told"] if hidden else [])
+        out[a] = {"allowed": not why, "budget": b, "labels, mean and most": [round(float(n.mean()), 2), int(n.max())], "ways": have} | ({"why": ", ".join(why)} if why else {})
     return out
 
 
-def judge(pub, prv, z, ask=()):
+def alike(z, a, b, graphs=None):
+    """Are two arms the same artifact? Every field of the full graphs decides, forecasts are compared beside them; an arm without a graph is not the same as anything"""
+    g, names = dict(z) | dict(graphs or {}), {}
+    for q, w in np.asarray(g["graph_of"]).tolist() if "graph_of" in g else ():
+        names[q] = w
+    far = float(np.abs(z[f"arm:{a}"].astype(float) - z[f"arm:{b}"].astype(float)).max())
+    G = [g.get(f"graph:{names.get(n) or n}") for n in (a, b)]
+    if G[0] is None or G[1] is None or G[0].shape != G[1].shape:
+        return {"same": False, "why": "no two graphs to compare", "largest difference of a forecast": far}
+    bad = (np.asarray(G[0]) != np.asarray(G[1])).reshape(-1, G[0].shape[-1])
+    return {"same": bool(not bad.any() and far == 0), "graphs alike in every field": round(float(1 - bad.any(1).mean()), 4), "fields that ever differ": np.flatnonzero(bad.any(0)).tolist()[:20], "fields": int(G[0].shape[-1]), "precision": str(G[0].dtype), "largest difference of a forecast": far}
+
+
+def judge(pub, prv, z, ask=(), graphs=None):
     S = seen(z)
     over = [q for q in ask if ":OVER:" in q]
     refused = [q for q in over if not all(S[a]["allowed"] for a in q.split(":OVER:"))]
@@ -95,9 +115,7 @@ def judge(pub, prv, z, ask=()):
     out = NS.judge(pub, prv, z, [q for q in over if q not in refused], G)
     out["labels"], out["refused"] = S, refused
     for a, b in (q.split(":SAME:") for q in ask if ":SAME:" in q):
-        g = [np.asarray(z[f"graph:{n}"]) for n in (a, b)]
-        out.setdefault("same", {})[f"{a} and {b}"] = {"graphs alike in every field": round(float((g[0] == g[1]).reshape(*g[0].shape[:2], -1).all(-1).mean()), 4), "fields that ever differ": np.flatnonzero((g[0] != g[1]).reshape(-1, g[0].shape[-1]).any(0)).tolist(),
-                                                      "largest difference of a forecast": float(np.abs(z[f"arm:{a}"].astype(float) - z[f"arm:{b}"].astype(float)).max())}
+        out.setdefault("same", {})[f"{a} and {b}"] = alike(z, a, b, graphs)
     H = sorted(set(pub["history"].tolist()))
     out["costs"] = {g: {a[5:]: round(float(np.mean([z[a][pub["history"] == h][w[pub["history"] == h]].mean() for h in H])), 3) for a in z if a.startswith("cost:")} for g, w in G.items()}
     return out
@@ -118,4 +136,4 @@ if __name__ == "__main__":
         np.savez_compressed(a[5], **past), np.savez_compressed(a[6], **NE.compact(pub)), np.savez_compressed(a[7], **rep), np.savez_compressed(a[8], **prv)
         print({q: v.shape for q, v in (past | pub).items()})
     else:
-        print(json.dumps({"read_with": receipt, **judge(dict(np.load(a[1])), dict(np.load(a[2])), dict(np.load(a[3])), a[4:])}, indent=1).replace("\n    ", " "))
+        print(json.dumps({"read_with": receipt, **judge(dict(np.load(a[1])), dict(np.load(a[2])), dict(np.load(a[3])), [q for q in a[4:] if not q.startswith("graphs=")], next((dict(np.load(q[7:])) for q in a[4:] if q.startswith("graphs=")), None))}, indent=1).replace("\n    ", " "))
