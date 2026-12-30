@@ -355,7 +355,7 @@ def slide_search(raw,y,stats):
     return mean
 
 
-def fit(rows):
+def fit(rows,*,search=None):
     # The word meter charges denominator tests, each DFS partial assignment,
     # all proposed beam extensions including the rejected ones, every public
     # probe, and upper bounds on positive-fit iterations and reconstruction.
@@ -374,7 +374,9 @@ def fit(rows):
     raw=design(words)
     public=public_design()
     stats['words']+=(len(y)+len(public))*568+57*len(y)
-    candidates,groups=snap_search(raw[:,:NS],y,stats)
+    if search is None:
+        search=snap_search
+    candidates,groups=search(raw[:,:NS],y,stats)
     stats['words']+=stats['branches']*len(y)
     if candidates:
         result=snap_predict(candidates,groups,public)
