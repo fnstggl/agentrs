@@ -40,7 +40,7 @@ def evaluate(spec,x):
     return out
 
 
-def issue(spec):
+def issue(spec,equalize=False):
     if len(spec)==2 and spec[0]!=8:
         return emit(spec)
     c=Emitter()
@@ -72,9 +72,11 @@ def issue(spec):
             src=c.eq(a,c.literal(i))
             incoming=c.eq(c.choose(src,one,c.gather(col,left)),one)
             adopted=c.choose(incoming,c.gather(c.add(post,old),UNION),old)
-            if m==7:
+            if m==7 or equalize:
                 clean=c.gather(col,DROP)
                 repaired=c.choose(src,c.gather(c.add(clean_post,clean),UNION),clean)
+                if equalize:
+                    repaired=c.choose(c.eq(c.literal(m-6),one),repaired,old)
             else:
                 repaired=old
             c.write(cell,c.choose(conflict,repaired,adopted))
