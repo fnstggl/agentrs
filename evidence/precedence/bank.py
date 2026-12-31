@@ -56,6 +56,8 @@ def inspect(t,data,grades,methods):
         n=32 if arm.endswith('-cold') else 16
         sets=w['terminal']
         final=score(t,[[p[0],p[1:31]] for p in sets],n,goal,gold)
+        if 'rank' in w:
+            final['chosen']=final['hits'][w['rank']]
         require(final['paid']==[p[31] for p in sets] and
                 grades['arms'][arm][str(n)]['hits']==final['chosen'],'terminal repricing')
         initial=None
