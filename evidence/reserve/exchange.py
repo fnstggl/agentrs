@@ -1,5 +1,6 @@
 """Hold parents and contractions fixed while changing which coupled edits are sampled."""
 import ctypes as ct
+from collections import Counter
 from functools import lru_cache
 import json
 import sys
@@ -33,6 +34,34 @@ def exchange(x,y,bank,guide,weight):
     return json.loads(out.value)
 
 
+def rank_terms(x,y,cap):
+    terms = Counter()
+    for word,row in zip(x,y):
+        accepted = []
+        for role,reply in zip(word,row):
+            if not role:
+                continue
+            if reply!=y[0][0]:
+                accepted.append(role)
+            elif len(accepted)<cap:
+                terms[tuple(sorted(accepted))] -= 1
+                terms[tuple(sorted(accepted+[role]))] += 1
+        terms[tuple(sorted(accepted))] -= 2
+    return sum(bool(k) and v!=0 for k,v in terms.items())
+
+
+def billed(x,y,parent,w):
+    active = [v[0] for v in parent[:6]]
+    sizes = {m:rank_terms(x,y,m+8) for m in (1,2)}
+    require(w['search']['problems']==sum(sizes.values()),'objectives')
+    require(w['blocks']==135*len(active),'block count')
+    excess = w['search']['scored_ranks']-sum(sizes[m] for m in active)
+    rates = {sizes[m] for m in active}
+    lo,hi = min(rates),max(rates)
+    require(lo*w['offers']<=excess<=hi*w['offers'] and
+            (hi==lo or (excess-lo*w['offers'])%(hi-lo)==0),'rank terms')
+
+
 def expand(x,y,h,previous,seed,m):
     require(previous['prefix']==digest(canonical([x,y])),'prefix')
     parent = previous['bank']
@@ -47,8 +76,7 @@ def expand(x,y,h,previous,seed,m):
     w = out['work']
     require(w['best']<=previous['best'],'dropped minimum')
     require(0<=w['triple']<=w['multi']<=w['offers'] and (weight or not w['changed']),'offer counts')
-    require(w['blocks']==135*min(len(parent),6) and w['search']['scored_ranks']==
-            w['offers']+min(len(parent),6),'budget')
+    billed(x,y,parent,w)
     w.update(meta,parent=source,identity=False,prefix=previous['prefix'],weight=weight)
     return out['chosen'],w
 

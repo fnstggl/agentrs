@@ -1,7 +1,6 @@
 import unittest
 import numpy as np
-from itertools import product
-from .exchange import exchange,ALPHABET
+from .exchange import exchange,ALPHABET,billed
 from .test_rival import fixture,observed
 from .coverage import decode,PAIRS
 from .port import program,OPEN
@@ -23,6 +22,9 @@ class Blocks(unittest.TestCase):
             self.assertEqual(active['work']['blocks'],135)
             self.assertEqual(active['work']['best'],0)
             self.assertGreater(active['work']['triple'],0)
+            billed(x,y,bank,active['work'])
+            altered = dict(active['work'],search=dict(active['work']['search'],scored_ranks=0))
+            self.assertRaises(ValueError,billed,x,y,bank,altered)
             for row in active['work']['bank']:
                 k,jobs = decode(row)
                 program(k,list(map(list,jobs)))
