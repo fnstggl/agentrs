@@ -67,7 +67,10 @@ def collect(index,name,reply):
         a=reply(w.copy(),j)
         y.append(a.copy())
         return a
-    if name=='rival':
+    if name=='bridge':
+        from .review.profile_limit import buyer
+        result=buyer(ask)
+    elif name=='rival':
         from .review.rival import buyer
         result=buyer(ask)
     elif name=='active':

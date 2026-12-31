@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parent
 CACHE=HERE/'.cache'/'pallet'
 FIRST=1074800
 RULES=('Keep','Code','Slab','Relief','Keyed')
-DESIGNS=('plain','cover','gauge','active','rival')
+DESIGNS=('plain','cover','gauge','active','rival','bridge')
 
 
 def units(start=FIRST):
