@@ -21,8 +21,9 @@ def fit(x,y):
 
 
 def rival(x,y):
-    from .review.rival import solve
-    return {'discrete':release(*measure(solve,x,y))},{}
+    from .rival import solve_both
+    z,fee=measure(solve_both,x,y)
+    return {m:release(z[m],fee) for m in ('peak','distilled')},dict(work=z['work'])
 
 
 def unit(t,fn,limits=(16,32)):
