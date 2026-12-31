@@ -1,0 +1,13 @@
+# Evaluator-only supplement to the interval visibility probes
+
+This follow-up addresses only the ten [original cases](interval_check.json) that lacked a pair with different eighth answers. Retain every original count. Never give the input choices, state calculations or observations from this follow-up to a buyer or learner.
+
+Compare opening zero with one nonzero first row followed by the same seven zero rows. On reset let the two unsigned first-row totals be a and b. The controller reports their difference before the unknown fixed sign. Zero input makes all four expressions zero. Under Cascade, A stays at a and B becomes zero if a is negative. The final unsigned reply is a in that case and a − b otherwise. Under Feedback, each negative lane causes the other to clear. The next pair is (a if b ≥ 0 else 0, b if a ≥ 0 else 0). All such resulting pairs remain fixed under further zero input.
+
+In the privileged reference computation, take the first nonzero terminal in the ternary cube of six coordinates −1, 0, 1. Traverse nonzero rows by ascending count of nonzero coordinates, breaking ties by lexicographic order. Keep any unresolved case. A successful choice is checked on a fresh clone with both compulsory openings and that one additional lot. Use the measured first opening as the zero reference. Verify all replies against an independent prefix-sum calculation and the compiled program. Count the privileged arithmetic candidates separately. At most ten clones require 30 resets, 1,440 settings, 480 packed tokens and 240 replies. These are charges additional to the original study.
+
+## Result
+
+The [supplementary records](impulse.json) preserve all 30 measured logs with their prefix commitments. All ten choices used a single coordinate of −1. Across the ten devices the evaluator compared 17 nonzero arithmetic candidates. Every selected first row exposed a difference at the eighth reply. The additional charges were 30 resets including 20 openings, 1,440 settings, 480 tokens and 240 replies. Cascade groups 1 and 13 began with equal payloads of −1. Their first reply matched the empty history, then B cleared and A remained negative. This shows why the visible difference alone can miss a later effect.
+
+The resulting terminal gap disproves sufficiency of the last seven rows on the 10 affected devices. The other 22 already had separating histories in the original random blocks. This does not establish a unique mechanism or a strategy for choosing a probe without privileged information. Run `python -B -m intervals.review.impulse` for a read-only check. The separate `--measure` switch reproduces the supplementary inquiries with new clone charges.
