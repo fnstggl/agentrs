@@ -163,7 +163,9 @@ struct Session {
                     mutate(trial,free);
                 }
                 fit(trial,free);
-                if(trial.loss<best.loss || (trial.loss==best.loss&&pick(8)==0))best=trial;
+                // A fixed stream of positions cannot branch on a fitted loss.
+                bool replace_tie=style!=2 && trial.loss==best.loss && pick(8)==0;
+                if(trial.loss<best.loss || replace_tie)best=trial;
                 if(style!=2 && (trial.loss<=m.loss ||
                                uniform()<exp((m.loss-trial.loss)/temp))){
                     m=trial;
