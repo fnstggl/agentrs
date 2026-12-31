@@ -23,6 +23,8 @@ def sequence(name,ask):
         r = Random(400601+FIXED.index(name))
     elif name=='rival':
         from .rival import buy
+    elif name=='mix':
+        from .review.mix import buy
     else:
         raise ValueError(name)
     for n in range(32):
@@ -64,5 +66,5 @@ if __name__=='__main__':
     if b=='goals':
         archive('goals',goalset,n)
     else:
-        require(b in (*FIXED,'rival'),'buyer')
+        require(b in (*FIXED,'mix','rival'),'buyer')
         archive('tapes-'+b,lambda g,k:paid(g,k,b),n)

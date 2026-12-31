@@ -48,6 +48,14 @@ class Reservation(unittest.TestCase):
             self.assertEqual(state(x),state(y))
             self.assertNotEqual(evaluate(env,x+[1])[-1],evaluate(env,y+[1])[-1])
 
+    def test_exchange(self):
+        for k in NAMES:
+            r = sequence('mix',device(world(379300,k)))
+            self.assertEqual(r['prices']['32'],prices(32))
+            self.assertEqual(r['log'][5]['work']['step'],
+                             {'Reserve':'forest','Fill':'double'}.get(k,'single'))
+            self.assertEqual(r,sequence('mix',device(world(379300,k))))
+
     def test_caps(self):
         for name in FIXED:
             ask = device(world(87,'Fill'))
