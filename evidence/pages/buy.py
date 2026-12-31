@@ -65,7 +65,10 @@ def collect(index,name,reply):
         a=reply(w.copy(),j)
         y.append(a.copy())
         return a
-    if name=='active':
+    if name=='distinct':
+        from .dedup import buyer
+        r=buyer(ask)
+    elif name=='active':
         from .active import buyer
         r=buyer(ask)
     elif name=='rival':
