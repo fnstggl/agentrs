@@ -20,12 +20,38 @@ def base(g,k):
     return arms
 
 
-def conventional(x,y):
-    from .rival import solve
+def longer(x,y):
+    from .rival import _call
+    sign = y[0][0]
+    paths = 144 if len(x)<=16 else 96
+    def ruled_out(w,v):
+        seen = set()
+        for t,r in zip(w,v):
+            if t:
+                if r^sign:
+                    if t in seen or len(seen)==9:
+                        return True
+                    seen.add(t)
+                elif len(seen)<2:
+                    return True
+        return False
+    if not any(ruled_out(*z) for z in zip(x,y)):
+        paths //= 2
+    answer = _call(x,y,False,(paths,96,8))
+    return dict(answer.pop('chosen'),work=answer)
+
+
+def conventional(x,y,stage):
+    if stage=='deep':
+        solve = longer
+        labels = ('deep','best')
+    else:
+        from .rival import solve
+        labels = ('rival','first')
     arms = {}
     for n,tag in [(16,''),(32,'-cold')]:
         d,cost = measure(solve,x[:n],y[:n])
-        for label,choice in [('rival',d),('first',d['work']['first'])]:
+        for label,choice in zip(labels,(d,d['work']['first'])):
             row,fee = measure(emit,choice['kind'],choice['jobs'])
             total = dict(cpu=cost['cpu']+fee['cpu'],wall=cost['wall']+fee['wall'],
                          kib=max(cost['kib'],fee['kib']))
@@ -40,8 +66,8 @@ def solve_case(stage,tape):
     g,k = tape['g'],tape['k']
     if stage=='base':
         arms = base(g,k)
-    elif stage=='fit':
-        arms = conventional(x,y)
+    elif stage in ('fit','deep'):
+        arms = conventional(x,y,stage)
     else:
         raise ValueError(stage)
     return dict(g=g,k=k,sha=tape['sha'],arms=arms)
