@@ -16,7 +16,7 @@ def bill(*terms):
 
 
 def decide(label,section):
-    default = label if label in NAMES else 'live'
+    default = label if label in section['banks'] else 'live'
     bank = section['banks'][default]
     row = bank['proposals']
     score = section['objective']['values']
@@ -32,13 +32,13 @@ def decide(label,section):
     return dict(appeal=appeal,ranks=ranks,raw=raw,work=dict(key=candidate,bank=default))
 
 
-def block(x,y,models,ref):
+def block(x,y,models,ref,names=NAMES):
     n = len(x)
     history(x,y,n)
     def produce(name):
         item,cost = measure(generate,name,models,x,y)
         return dict(item,cost=cost)
-    banks = {name:produce(name) for name in (NAMES if n==16 else ['fresh'])}
+    banks = {name:produce(name) for name in (names if n==16 else ['fresh'])}
     anchor = code(ref['appeal'],ref['ranks'])
     codes = sorted({v for b in banks.values() for v in b['proposals']}|{anchor})
     objective,charge = measure(rank,x,y,codes)
@@ -46,7 +46,7 @@ def block(x,y,models,ref):
     section = dict(banks=banks,objective=objective,charge=charge,baseline=anchor,
                    prefix=digest(canonical([x,y])))
     arms = {}
-    for label in (LABELS if n==16 else ['fresh']):
+    for label in ((*names,*LABELS[len(NAMES):]) if n==16 else ['fresh']):
         record,fee = measure(decide,label,section)
         costs = [banks[record['work']['bank']]['cost'],charge,fee]
         if label=='union':
@@ -55,12 +55,12 @@ def block(x,y,models,ref):
     return section,arms
 
 
-def fit(tape,models,refs):
+def fit(tape,models,refs,names=NAMES):
     x,y = tape['x'],tape['y']
     require(tape['sha']==refs['sha']==digest(canonical([x,y])),'evidence mismatch')
     arms,blocks = {},{}
     for n,tag in ((16,''),(32,'-cold')):
-        section,items = block(x[:n],y[:n],models,refs['arms']['projected'+tag])
+        section,items = block(x[:n],y[:n],models,refs['arms']['projected'+tag],names)
         blocks[str(n)] = section
         arms.update(items)
     require(arms['restore']['raw']==arms['live']['raw'],'restoration')
@@ -87,23 +87,24 @@ def repeat(record,tape,models):
     return dict(g=tape['g'],k=tape['k'],sha=tape['sha'],replay=report,cost=cost)
 
 
-def run(buyer,replay=False,stop=0):
-    tag = ('identity-' if replay else 'ballots-')+buyer
+def run(buyer,replay=False,stop=0,*,initializer=setup,names=NAMES,
+        prefix='ballots-',check='identity-'):
+    tag = (check if replay else prefix)+buyer
     if path(tag).exists():
         read(tag)
         return
     p = CACHE/tag
     p.mkdir(exist_ok=True,parents=True)
-    models,cost = measure(setup)
+    models,cost = measure(initializer)
     setups = lambda:sorted(p.glob('setup-*.json'))
     commit_once(p/f'setup-{len(setups())}.json',canonical(cost))
     tapes = read('tapes-'+buyer)
     if replay:
-        source = read('ballots-'+buyer)
+        source = read(prefix+buyer)
         archive(tag,lambda g,k:repeat(source[g,k],tapes[g,k],models[g-375500]),stop)
     else:
         refs = read('fit-'+buyer)
-        archive(tag,lambda g,k:fit(tapes[g,k],models[g-375500],refs[g,k]),stop)
+        archive(tag,lambda g,k:fit(tapes[g,k],models[g-375500],refs[g,k],names),stop)
     if path(tag).exists():
         commit_once(ROOT/(tag+'-setup.json'),canonical([json.loads(f.read_bytes()) for f in setups()])+b'\n')
 

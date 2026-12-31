@@ -57,18 +57,18 @@ def relation(orders):
     return (ranks[:,:,None]>ranks[:,None,:]).sum(0)>len(orders)//2
 
 
-def strength(net,x,y):
+def strength(net,x,y,features=counts):
     if net is None:
         return np.zeros((25,25),np.int32),0.,None
     with torch.no_grad():
-        logits,policy = net(counts([x],[y]))
+        logits,policy = net(features([x],[y]))
     raw = logits[0].numpy()
     margin = np.rint(1000*np.tanh(raw.astype(float)/2)).astype(np.int32)
     return margin,float(policy[0]),digest(raw.tobytes())
 
 
-def turn(name,n,net,x,y,bank):
-    p,route,forecast = strength(net,x[:n],y[:n])
+def turn(name,n,net,x,y,bank,features=counts):
+    p,route,forecast = strength(net,x[:n],y[:n],features)
     rng = Random(862000+n)
     natural = NATURAL[1:]
     first = sorted(natural,key=lambda i:int(p[i,1:].sum()))
@@ -130,13 +130,13 @@ def turn(name,n,net,x,y,bank):
 
 
 def generate(name,models,x,y):
-    require(name in NAMES and len(x)==len(y),'proposer')
     source = 'live' if name=='fresh' else name
-    net,sha = models.get(source,(None,None))
+    require((name=='flat' or source in models) and len(x)==len(y),'proposer')
+    net,sha,*features = models.get(source,(None,None))
     stages = [len(x)] if name=='fresh' else list(range(4,len(x)+1,4))
     bank,trace = [],[]
     for n in stages:
-        item,bank,last = turn(name,n,net,x,y,bank)
+        item,bank,last = turn(name,n,net,x,y,bank,*features)
         trace.append(item)
     return dict(theta=sha,trace=trace,proposals=last[0],utility=last[1])
 
