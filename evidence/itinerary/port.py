@@ -36,6 +36,9 @@ def check(x,y):
 def valid(spec):
     require(type(spec) is list and len(spec)==2,'spec')
     thread,word=spec
+    if type(thread) is int and thread==-1:
+        require(type(word) is list and not word,'constant')
+        return
     require(type(thread) is int and thread in (0,1) and type(word) is list and
             len(word) in (0,1,18) and (len(word)==18 or not thread)
             and all(type(c) is int and 0<=c<6 for c in word),'references')

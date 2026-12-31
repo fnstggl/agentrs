@@ -29,7 +29,7 @@ def emit(s):
             e.write(old,e.choose(end,cur,e.read(old)))
             e.write(seen,e.choose(end,e.literal(1),e.read(seen)))
     else:
-        cur=x
+        cur=e.literal(0) if thread==-1 else x
     p=e.finish(cur)
     raw=p.dump()
     return dict(raw=raw,sha=digest(raw.encode()),bytes=len(raw),nodes=len(p.ops),
