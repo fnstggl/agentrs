@@ -2,9 +2,10 @@
 import sys
 from random import Random
 from .port import OPEN,history,prices,request
-from .records import archive,digest,measure,canonical,require
+from .records import FIRST,archive,digest,measure,canonical,require
 
 FIXED = ('uniform','distinct','doubled')
+INVESTIGATORS = ('two','one','blind','shuffle')
 
 
 def order(name,r):
@@ -17,7 +18,7 @@ def order(name,r):
     raise ValueError(name)
 
 
-def sequence(name,ask):
+def sequence(name,ask,history_number=None):
     x,y,log = [],[],[]
     if name in FIXED:
         r = Random(400601+FIXED.index(name))
@@ -27,6 +28,13 @@ def sequence(name,ask):
         from .review.mix import buy
     elif name=='atlas':
         from .atlas import buy
+    elif name in INVESTIGATORS:
+        from .inquiry import INITIAL,choose,candidates,recover
+        from .value import load
+        require(history_number in range(8),'prior')
+        theta = load(history_number)
+        if name!='blind':
+            params,_ = recover(history_number,'real',12)
     else:
         raise ValueError(name)
     for n in range(32):
@@ -35,6 +43,17 @@ def sequence(name,ask):
             w = OPEN[n].copy()
         elif name in FIXED:
             w = order(name,r)
+        elif name in INVESTIGATORS:
+            if n==2:
+                w = INITIAL.copy()
+            elif name=='blind':
+                score = theta['blind'][int(n>=10)].tolist()
+                options = candidates(n,24)
+                index = score.index(max(score))
+                w = [next(options) for _ in range(4)][index]
+                info = dict(prior=theta['sha'],values=score,index=index,offered=4)
+            else:
+                w,info = choose(x,y,24,params,theta,name)
         else:
             w,info = buy([w.copy() for w in x],[v.copy() for v in y])
         request(w)
@@ -48,7 +67,7 @@ def sequence(name,ask):
 
 def paid(g,k,b):
     from .host import device,world
-    row,fee = measure(sequence,b,device(world(g,k)))
+    row,fee = measure(sequence,b,device(world(g,k)),g-FIRST)
     return dict(g=g,k=k,cost=fee,**row)
 
 
@@ -68,5 +87,5 @@ if __name__=='__main__':
     if b=='goals':
         archive('goals',goalset,n)
     else:
-        require(b in (*FIXED,'mix','rival','atlas'),'buyer')
+        require(b in (*FIXED,'mix','rival','atlas',*INVESTIGATORS),'buyer')
         archive('tapes-'+b,lambda g,k:paid(g,k,b),n)

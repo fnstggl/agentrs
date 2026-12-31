@@ -2,7 +2,7 @@
 import sys
 from .acquire import sequence
 from .solve import solve_case
-from .records import archive,read,digest,canonical,require,measure
+from .records import FIRST,archive,read,digest,canonical,require,measure
 
 
 def decisions(b,t):
@@ -12,7 +12,7 @@ def decisions(b,t):
         require(w==t['x'][index],f'first divergent purchase {index+1}')
         index += 1
         return t['y'][index-1].copy()
-    result = sequence(b,answer)
+    result = sequence(b,answer,t['g']-FIRST)
     for name in result:
         require(canonical(result[name])==canonical(t[name]),'mismatch '+name)
     require(index==32,'incomplete')
