@@ -1,0 +1,556 @@
+{
+  "cuts": {
+    "Flexible": {
+      "0": {
+        "case": [
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "correct": 1,
+        "cut": 0,
+        "differences": 14176
+      },
+      "1": {
+        "case": [
+          [
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "correct": 1,
+        "cut": 2,
+        "differences": 3892
+      },
+      "2": {
+        "case": [
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "correct": 1,
+        "cut": 0,
+        "differences": 14176
+      }
+    },
+    "Queue": {
+      "0": {
+        "case": [
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "correct": 1,
+        "cut": 0,
+        "differences": 13040
+      },
+      "1": {
+        "case": [
+          [
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "correct": 1,
+        "cut": 2,
+        "differences": 3998
+      },
+      "2": {
+        "case": [
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "correct": 1,
+        "cut": 0,
+        "differences": 13040
+      },
+      "3": {
+        "case": [
+          [
+            0
+          ],
+          [
+            0
+          ]
+        ],
+        "correct": 1,
+        "cut": 0,
+        "differences": 13040
+      }
+    }
+  },
+  "discovery": {
+    "behavior": {
+      "held_ambiguous": 10,
+      "held_exact_selected": 50,
+      "held_flexible": 22,
+      "held_tie": 10,
+      "held_wrong": 7,
+      "train_ambiguous": 198,
+      "train_exact_selected": 1000,
+      "train_flexible": 521,
+      "train_tie": 198,
+      "train_wrong": 97
+    },
+    "classes": {
+      "Flexible": {
+        "mass": 0.5236095432870048,
+        "rules": [
+          [
+            1,
+            1,
+            1,
+            0,
+            1
+          ]
+        ]
+      },
+      "Queue": {
+        "mass": 0.4762383189899916,
+        "rules": [
+          [
+            1,
+            1,
+            2,
+            1,
+            2
+          ],
+          [
+            1,
+            1,
+            3,
+            2,
+            3
+          ],
+          [
+            1,
+            2,
+            2,
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    "controls": {
+      "10000_flat": {
+        "held_loss": 4677.167416944743,
+        "mass": [
+          0.006666666666666666,
+          0.006666666666666666
+        ],
+        "rules": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "support": [
+          300,
+          700
+        ]
+      },
+      "10000_rotated": {
+        "held_loss": 472.8688381192705,
+        "mass": [
+          0.1312663872388033,
+          0.03028553477544241
+        ],
+        "rules": [
+          [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        ],
+        "support": [
+          1000,
+          0
+        ]
+      },
+      "10000_trained": {
+        "held_loss": 10.103927877569985,
+        "mass": [
+          0.5236095432870048,
+          0.1587461063299972
+        ],
+        "rules": [
+          [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            2,
+            1,
+            2
+          ]
+        ],
+        "support": [
+          618,
+          382
+        ]
+      },
+      "1000_flat": {
+        "held_loss": 4677.167416944743,
+        "mass": [
+          0.0066666666666666645,
+          0.0066666666666666645
+        ],
+        "rules": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "support": [
+          23,
+          77
+        ]
+      },
+      "1000_rotated": {
+        "held_loss": 472.8688381192705,
+        "mass": [
+          0.0941806110735832,
+          0.053823257378289725
+        ],
+        "rules": [
+          [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            2,
+            1,
+            2
+          ]
+        ],
+        "support": [
+          100,
+          0
+        ]
+      },
+      "1000_trained": {
+        "held_loss": 10.103927877569985,
+        "mass": [
+          0.48706670720184303,
+          0.17048324320942487
+        ],
+        "rules": [
+          [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            2,
+            1,
+            2
+          ]
+        ],
+        "support": [
+          58,
+          42
+        ]
+      },
+      "100_flat": {
+        "held_loss": 4677.167416944743,
+        "mass": [
+          0.006666666666666666,
+          0.006666666666666666
+        ],
+        "rules": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "support": [
+          3,
+          7
+        ]
+      },
+      "100_rotated": {
+        "held_loss": 4233.377231819552,
+        "mass": [
+          0.11609245864714413,
+          0.11609245864714413
+        ],
+        "rules": [
+          [
+            1,
+            0,
+            1,
+            2,
+            2
+          ],
+          [
+            2,
+            1,
+            1,
+            3,
+            3
+          ]
+        ],
+        "support": [
+          10,
+          0
+        ]
+      },
+      "100_trained": {
+        "held_loss": 10.103927877569985,
+        "mass": [
+          0.4926191180351295,
+          0.16430213464696222
+        ],
+        "rules": [
+          [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1,
+            2,
+            1,
+            2
+          ]
+        ],
+        "support": [
+          5,
+          5
+        ]
+      }
+    },
+    "distinct_outputs": 31,
+    "profiles_sha": "e4af61796f57b97ebd15bcd12bbfe2cb0b2594255e0e4296464adabcb8f30a83"
+  },
+  "execution": {
+    "answers": "69f201db786d52f5b55369128b4240a9036bcb9309e4b61de6c98d54f3218599",
+    "executions": 2835000,
+    "graphs": "ec704fe1065147ab51dd1e833b15f9535d002b61a5f65280d6932fd150676652",
+    "peak": {
+      "bytes": 39749,
+      "cells": 17,
+      "charge": 18205,
+      "entries": 18011,
+      "longest": 2050,
+      "nodes": 194,
+      "projection_families": 130,
+      "tables": 19
+    },
+    "words": 18900
+  },
+  "practice": {
+    "block_shas": "2114e4462c206619bc1b06db566d2d5813d69015aff5eb30bd8f66ee5b4b2344",
+    "distinct_held": 500,
+    "distinct_training": 10000,
+    "shared_vectors": 0,
+    "splits": {
+      "held_cell": {
+        "actions": 11793,
+        "axes_2": 19,
+        "axes_3": 23,
+        "axes_4": 16,
+        "axes_5": 22,
+        "axes_6": 20,
+        "bad_homogeneous": 0,
+        "constant_catalog": 3,
+        "flexible": 22,
+        "investigations": 50,
+        "jobs": 10193,
+        "negative": 28,
+        "no_positive_catalog": 2,
+        "readings": 1600,
+        "resets": 1600
+      },
+      "held_weights": {
+        "actions": 177300,
+        "axes_2": 175,
+        "axes_3": 174,
+        "axes_4": 203,
+        "axes_5": 161,
+        "axes_6": 187,
+        "flexible": 227,
+        "investigations": 450,
+        "jobs": 162900,
+        "negative": 236,
+        "readings": 14400,
+        "repeated_target": 0,
+        "resets": 14400,
+        "target_reuses_support_pair": 8
+      },
+      "training_cell": {
+        "actions": 232126,
+        "axes_2": 407,
+        "axes_3": 391,
+        "axes_4": 389,
+        "axes_5": 406,
+        "axes_6": 407,
+        "bad_homogeneous": 0,
+        "constant_catalog": 64,
+        "flexible": 521,
+        "investigations": 1000,
+        "jobs": 200126,
+        "negative": 497,
+        "no_positive_catalog": 29,
+        "readings": 32000,
+        "resets": 32000
+      },
+      "training_weights": {
+        "actions": 3546000,
+        "axes_2": 3527,
+        "axes_3": 3649,
+        "axes_4": 3480,
+        "axes_5": 3632,
+        "axes_6": 3712,
+        "flexible": 4521,
+        "investigations": 9000,
+        "jobs": 3258000,
+        "negative": 4575,
+        "readings": 288000,
+        "repeated_target": 4,
+        "resets": 288000,
+        "target_reuses_support_pair": 80
+      }
+    }
+  },
+  "transitions": {
+    "Flexible": {
+      "equations": [
+        [
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "signatures": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        12,
+        13,
+        14
+      ],
+      "updates": 65536
+    },
+    "Queue": {
+      "equations": [
+        [
+          1,
+          1,
+          2,
+          1,
+          2
+        ],
+        [
+          1,
+          1,
+          3,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          2,
+          1,
+          2
+        ]
+      ],
+      "signatures": [
+        0,
+        1,
+        2,
+        5,
+        8,
+        9,
+        10,
+        13
+      ],
+      "updates": 6912
+    }
+  }
+}
