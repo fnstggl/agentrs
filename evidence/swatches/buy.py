@@ -73,8 +73,9 @@ def play(name,ask,seed):
         r=ask(v.copy())
         x.append(v.copy())
         y.append(r)
-        if name=='chain':
-            frequency+=np.bincount(v,minlength=64).astype(np.int32)
+        if name in ('chain','balanced'):
+            if j>=2 or name=='chain':
+                frequency+=np.bincount(v,minlength=64).astype(np.int32)
             observe(matrix,v,r,y[0][0])
             settled|=z.get('forecast',{}).get('confirmed',False)
     return dict(x=x,y=y,events=events,work=dict(confirmed=settled))
