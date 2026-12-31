@@ -48,7 +48,8 @@ def chain(matrix,frequency,rng,settled):
 def play(name,ask,seed):
     require(name in DESIGNS,'buyer')
     if name=='active':
-        from .review.rival import active
+        from .review.rival import active,next_edge
+        next_edge.cache_clear()
         return active(ask)
     x,y,events=[],[],[]
     rng=np.random.default_rng(seed if name=='plain' else 925801)

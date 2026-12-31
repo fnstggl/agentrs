@@ -38,7 +38,8 @@ def infer(x,y,name):
         word(v,i)
         require(len(y[i])==32 and all(type(t) is int and 0<=t<=1 for t in y[i]),'answer')
     if name in ('challenge','identity'):
-        from .review.rival import solve
+        from .review.rival import solve,next_edge
+        next_edge.cache_clear()
         return solve(x,y)
     if name=='old':
         return [0,[]],{}
