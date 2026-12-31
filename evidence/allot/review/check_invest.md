@@ -1,0 +1,14 @@
+# Learned acquisition audit
+
+Run the following after the trained 10,000-episode six-epoch CPU state is restored in the usual local work directory. An optional second argument after `allot` can give its local file. The checker checks the SHA-256 over the state data against the public end-of-training report.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python -B -m allot.review.check_invest
+```
+
+The reader uses the published comparison encoder, the trained moment module and its state. It replays the shared forward update at each prefix, including both rule alternatives. It uses separate code for the Gaussian draws, every proposed byte tuple, posterior forecasts, information, angular dispersion, order, and the logged controls. Every menu has 192 scheduled probes, each formed from an anchor and three distinct comparison operands, scored on 128 sampled directions from each of two rules. In a repeated-slot probe Queue counts the leading feasible block length. Elsewhere both mechanisms count the successful weighted blocks. A separate integer check on invented directions compares these vectorized tallies to a longest-chain and next-request calculation.
+
+Each schedule starts with two commissioning actions. From there the reader rebuilds the 30 selected menus, the 30 alternatives suppressing the learned adjustment and the 29 recomputations reversing only the latest observed residual about the previously fitted mid-count. The off-policy recomputations incur search work but consume no readings. The checker tests the selected index, pool hash, alternatives, seven-count predictions, scores, price coefficients, state hashes and every actual or alternative item retained. Repeated input histories are never pooled across devices. Only the paid prefix and public model enter candidate construction. No true rates, generated labels or evaluation goals enter the offer ranking. A price error or weight error in shared routines could propagate through both calculations. The separate site receipt checks the comparison evidence at the two scoring caps. The tests concern the recorded response path and conditional actions. A changed action under a fabricated observation does not by itself measure utility under that intervention.
+
+Over the eight groups and five laws, 1,200 actual choices, 1,200 analytic alternatives and 1,160 reversed-response alternatives replayed. Every logged value tested agreed, including all winner and runner-up forecasts. There were no winning score gaps below 1e−11. Suppressing the learned adjustment changed 983 of 1,200 actions. Reflecting the latest price changed 1,038 of 1,160. These are changes in decisions on the same recorded prefixes, including 24 control cases, with no independent outcome collected for the alternatives. Estimates cannot treat these dependent decisions as independent trials. The numerical check took about 52 CPU seconds in this environment.
