@@ -34,7 +34,7 @@ if __name__=='__main__':
     else:
         require(stage=='beam','stage')
         from .review.rival import solve
-        names=('beam','peak')
+        names=('beam','peak','medoid')
     for b in sys.argv[2:]:
         t,z=read('buy-'+b),read('base-'+b)
         archive(stage+'-'+b,lambda g,k:unit(t[g,k],z[g,k],solve,names))
