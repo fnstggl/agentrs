@@ -39,11 +39,11 @@ def check(t,v,r,n):
     return charge
 
 
-def primary(stages=STAGES,reference=REFERENCE):
+def primary(stages=STAGES,reference=REFERENCE,designs=DESIGNS):
     samples=defaultdict(dict)
     money={}
     roles={}
-    for b in DESIGNS:
+    for b in designs:
         t=read('buy-'+b)
         money[b]=dict(buy=total(*(r['cost'] for r in t.values())),
                       replay=total(*(r['replay'] for r in t.values())))
@@ -99,7 +99,7 @@ def primary(stages=STAGES,reference=REFERENCE):
                   lengths=[mean([r['strata'][i]/(128*length) if r['ok'] else 0. for r in rows])
                            for i,length in enumerate((23,23))])
     intervals={}
-    for b in DESIGNS:
+    for b in designs:
         for k in RULES:
             z=table[b][k]
             require(set(z)==set(roles),'complete methods')
@@ -111,7 +111,7 @@ def primary(stages=STAGES,reference=REFERENCE):
                             continue
                         label='/'.join([b,k,target,m,n])
                         intervals[label]=compare(ref['scores'],row['scores'])
-            for other in DESIGNS:
+            for other in designs:
                 if other==b:
                     continue
                 for n in ('16','32','fresh'):
@@ -119,7 +119,7 @@ def primary(stages=STAGES,reference=REFERENCE):
                         z[reference][n]['scores'],table[other][k][reference][n]['scores'])
     require(len(intervals)<=FAMILY and all(v['lower']<=0<=v['upper'] for v in intervals.values()),
             'power')
-    ceiling={b:{k:{n:100*(1-table[b][k][reference][n]['mean']) for n in ('16','32','fresh')}for k in RULES}for b in DESIGNS}
+    ceiling={b:{k:{n:100*(1-table[b][k][reference][n]['mean']) for n in ('16','32','fresh')}for k in RULES}for b in designs}
     return dict(ceiling=ceiling,roles=roles,table=table,cost=money,radius=RADIUS,
                 comparisons=len(intervals),grades=sum(len(v) for v in samples.values()),
                 failed=sum(not r['ok'] for v in samples.values() for r in v.values())),intervals
