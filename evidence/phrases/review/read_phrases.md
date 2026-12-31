@@ -1,0 +1,26 @@
+# Independent replay of the public quotation screen
+
+From `evidence/` with assertions and one numerical thread enabled
+
+```
+python -m phrases.review.read_phrases > /tmp/read_phrases.json
+python -m phrases.review.read_projection > /tmp/read_projection.json
+cmp /tmp/read_phrases.json phrases/review/read_phrases.json
+cmp /tmp/read_projection.json phrases/review/read_projection.json
+python -m unittest phrases.review.test_read_phrases
+```
+
+All five buyers, all forty cases and all 22 submitted graphs per buyer and case were included. A frozen graph receives independent calibrations at 16 and 32. A cold rebuild receives the latter only. All **6,800** grades matched, with zero cap failures and zero inverted hits. The replay checked 4,400 submitted graphs by digest and decoded structure, executing 1,446 distinct graphs counted separately per installation and buyer. Maximum D01 size was 40 instructions, five cells and 2,060 charged units.
+
+## Procedure and scope
+
+* Recreate the source relations, Key, orientations and fresh words independently. Compute target changes with the alternative path relaxation or repeated right scan in `phrase_bounds`. Verify the two commissioning words and entire fixed Uniform, Tour and Isolate schedules, all buyer pre-reply commitments, all paid responses, recorded zero-action replays and every prefix hash. For Resolve and Rival the chosen words and buyer-side work reports are inputs. Hashes establish record consistency, without attesting to wall-clock order or unrecorded data flows.
+* Inspect canonical D01 graphs down to the delay references, direction and contents of both tables, handling of space, exact minimum tables, selection and update order. Decode each spec from the raw program. Obtain charged units independently from the typed interpreter in `joints.review.integer_read`. Execute every distinct program on each batch, using 16 trailing spaces for equal-length batching of the paid words and retaining only their original 28 outputs. Confirm output equality with the independent change recurrence in `row_alias`. Check all graph commitments against their submitted specs and links to the corresponding method logs. Compare release commitments on the repeated Group runs and repeated Rival fit on its own schedule.
+* Refit signs from paid exact matches. Check hashes of all paid and fresh outputs, the 4 by 4 confusion tables, floor for an arbitrary final readout, both fresh regimes, whole words, terminal costs, opposite signs, permission errors, policy and exact source-spec equality. Every frozen graph produced identical answers after refit. The receipt names the aggregate columns in order. Each row sums over eight group draws of one law, including the count of installations at or above .95 in its final column. A tag ending in `-32` uses the frozen bytes. A tag ending in `-cold` uses fresh selection.
+* Recompute all 35 library losses at each prefix. For Random, Single, Group and Deep decode each saved matrix from its row masks and independently replay **all 86,464** candidate fits. Verify the first minimum, duplicate removal, unique minimum-loss pool, proxy seed, every agreement sum and selected tie. There were 63,536 pool members across the fits and 178,917,376 evaluated proxy positions. Projection selected a different index from the first minimum in 455 bank fits. These counts include both 16 and 32 fits. Proxy inputs are generated independently from the registered fresh words.
+* Separately reconstruct the above-budget 67-order demonstration. Check its three recorded clone charges of 32, 32 and 3, each pair word, the selected alternating witness or control, byte semantics, full paid execution and all held scores. It recovered every installed rule exactly. Those 2,010 actions per case are excluded from ordinary buying.
+* The 6,400 ordinary purchases cost 192,000 actions. A 16 prefix costs 480 actions and the nested 32 prefix costs 960 including the original 16. The largest recorded one-case buying path used 0.47782 CPU seconds, and the largest fit including export used 3.19737 seconds, rounded up. Maximum recorded high-water mark over these paths was 65,400 KiB. Cost sums count the shared fit once and each separate emission once. Checks of candidate counts, partition comparisons, consistency and repair bounds use saved banks. This analysis does not replay hidden intermediate native search moves, solver random choices or all reported counters. Rival is checked for its selected spec, paid errors, deployment and calibration. The receipt uses recorded resource measurements and does not authenticate timing.
+
+## Implication for this comparison
+
+With Rival purchases the Rival frozen procedure hit 42,221 of 45,056 Optimal changes and 41,386 of 45,056 Suffix changes. Two and one of eight installations respectively reached .95. No frozen Rival graph exactly recovered the structural source. At 32 fresh Rival and all eight first or projected bank rebuilds scored **45,056 of 45,056** in both laws. All were structurally exact. The [independent propagation certificate](row_alias.md) explains why even random completion can succeed on this schedule. These are development results on eight paired draws. They establish a ceiling for the observed cold comparison, without a general guarantee at 32 or a claim of learning.
