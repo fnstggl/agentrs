@@ -25,7 +25,8 @@ def grammar():
     return tuple(sorted(r[1] for r in choices.values()))
 
 
-def emit(rule,v):
+def emit(rule,v,edit='none'):
+    check(edit in ('none','cut','sham'))
     check(len(rule)==5 and all(type(j) is int for j in rule) and tuple(rule) in grammar())
     check(type(v) is list and len(v)==2 and all(type(row) is list and len(row)==8 and
           all(type(t) is int and -64<=t<=64 for t in row) for row in v))
@@ -53,7 +54,10 @@ def emit(rule,v):
             e.write(storage,e.choose(job,new,old))
             pos = e.add(e.add(old,offer),e.literal(1025))
             inputs.append(e.gather(pos,[0]*1025+[rule[0]]*1025))
-        for use,src in zip(rule[1:3],(up,left)):
+        routed = left
+        if rule[2] and edit!='none':
+            routed = e.node('affine',diagonal if edit=='cut' else left,1,0)
+        for use,src in zip(rule[1:3],(up,routed)):
             if use:
                 inputs.append(e.choose(e.eq(src,diagonal),zero,e.literal(use)))
         if rule[3]:
