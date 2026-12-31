@@ -1646,3 +1646,10 @@ Own over alien finds +.046, +.044, +.040, +.024 at 16, 32, 64, 128 labels (28 fi
 ## V113. The net between labels and language was the waste: 896 labels teach as much as 28,672 (practice, 21:54 UTC 2026-12-30; `DESIGN_DIRECT.md`, `direct.py`)
 
 **Limit seen:** a language cost 1,024 labels a find, because a net had to be fitted before it could be described. **Change:** the shared curves climb on the exact chance of the paid labels of all problems at once, each problem's own borders, names and blur summed out. **Outcome:** from 28 problems of 32 labels each the language is level with the one from four full finds (+.021 [-.016, .057] at 64 labels) and from 28 (+.003), and leads plain columns by +.085 [.024, .147]; the old route on short nets fails. **Next:** a life in which the language grows after every problem and nothing is paid for separately.
+
+## V114. Experience with formulas is a step, not a slope: 128 labels teach what 28,672 teach (practice, 00:08 UTC 2026-12-31; `DESIGN_DIRECT.md` "school", `SCHOOL_p1.json`)
+
+**Prediction:** +.025 saved by every doubling of the problems lived. **Outcome:** +.005 [-.007, .016] at 64 labels, +.009 [-.004, .023] at 32, 0 at 16: the falsifier strikes. Four problems of 32 labels give +.077 over plain columns at 64 labels, 28 give +.085, as many full discoveries +.082.
+**Binding limit, by replacement:** not the number of problems (4 = 28), not the labels per problem above 32 (V113), not the way to the language (V113: labels or nets), not the places (told columns +.002 at 64, V110), not joining operations (told ones +.001, V112), not a person's better language (+.001, V111). What is left: *few labels cannot tell the theories apart that this language can write* at 16 and 32, and *the language says most laws only nearly* at 128.
+**Consequence.** Third result in a row against growth of this kind of experience (V109, V113, V114): **no further round on languages of curves.** "Previous discoveries make later ones fundamentally cheaper": here once, by about .08 at 64 labels, then saturated. Next mechanisms change the *evidence* (own questions, `DESIGN_ASKS.md`) and not the prior.
+

@@ -39,3 +39,21 @@
 **Question.** V109 says more finds do not help, but a find cost 1,024 labels and four of them already hold what this language can hold. With 32 labels a problem the first four know little: here, if anywhere, *a learner can be seen to get better at learning with every problem it lives*. **Arms:** the first 4, 8, 16, 28 problems of a life at 32 labels (128, 256, 512, 896 labels in all); 28 problems at 16 labels (448); *again:* the first four laws in seven draws each (896); *alien:* 28 functions no book holds (896). Same asked problems, families left out.
 **Two explanations.** (a) Every problem adds evidence on what laws share: the loss falls with each doubling, different laws teach more than four laws often, alien ones do not teach it. (b) Climbing finds the logarithm at once or not at all: a step, no slope; *again* is as good.
 **Falsifier of (a):** loss saved by every doubling (4 to 28 problems) at 64 labels has a lower bound not above 0. **Expectation:** +.025 a doubling at 64, +.01 at 32; 28 over *again* +.03; over *alien* +.05; 28 at 16 labels as good as 16 at 32. Holds with 7 in 10. **If it holds:** the closed test is a life in which nothing is given and every label is counted.
+
+## Outcome of the school (read 00:08 UTC 2026-12-31, `SCHOOL_p1.json`, 41 problems, 38 families)
+
+| Language from | labels paid | loss at 16, 32, 64 | over plain columns at 64 |
+| --- | --- | --- | --- |
+| nothing (plain columns) | 0 | .911, .770, .670 | |
+| 4 problems, 32 labels | **128** | .910, .762, .593 | +.077 [.009, .145] |
+| 8 | 256 | .902, .763, .596 | +.075 [.004, .145] |
+| 16 | 512 | .922, .737, .579 | +.092 [.020, .163] |
+| 28 | 896 | .903, .742, .585 | +.085 [.024, .147] |
+| 28 at 16 labels | 448 | .922, .807, .637 | +.034 [-.030, .097] |
+| *again:* 4 laws, 7 draws each | 896 | .900, .766, .632 | +.039 [-.012, .089] |
+| *alien:* 28 functions no book holds | 896 | .936, .776, .613 | +.058 [.003, .112] |
+| 28 finds of 1,024 labels | 28,672 | .913, .761, .588 | |
+
+**The falsifier of (a) strikes:** every doubling of the problems, 4 to 28, saves +.005 [-.007, .016] at 64 labels and +.009 [-.004, .023] at 32. Experience is **a step, not a slope**: four problems of 32 labels teach what 28 full discoveries teach. Over *alien* +.028 [-.009, .064] at 64, +.033 [.007, .060] at 32; over *again* +.047 [-.011, .105], not shown. Problems with 16 labels teach less than half as many with 32 (+.052 [.012, .091] at 64).
+**I was wrong** on size (+.025 a doubling expected) and on "28 at 16 labels as good as 16 at 32".
+**Two thirds of the step do not need laws of physics at all:** the alien school gets +.058 of +.085. What is learned is mostly that numbers are bent before they are added.
