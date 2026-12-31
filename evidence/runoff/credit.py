@@ -114,7 +114,21 @@ def run():
             commit_once(path,canonical(r)+b'\n')
         result[arm] = json.loads(path.read_bytes())
         print(arm,result[arm]['validation'],flush=True)
-    commit_once(HERE/'credit.json',canonical(dict(blocks=blocks,arms=result))+b'\n')
+    path = HERE/'credit.json'
+    current = dict(blocks=blocks,arms=result)
+    if path.exists():
+        def scientific(payload):
+            def skip_time(row):
+                return {k:v for k,v in row.items() if k not in ('cpu','wall','peak')}
+            return dict(blocks=[skip_time(v) for v in payload['blocks']],
+                        arms={k:skip_time(v) for k,v in payload['arms'].items()})
+        for arm in ARMS:
+            check(read(CREDIT/f'{arm}.pt')['sha']==result[arm]['save']['sha'])
+        check(scientific(current)==scientific(json.loads(path.read_bytes())))
+        print('all branch and optimizer receipts match')
+    else:
+        commit_once(path,canonical(current)+b'\n')
+
 
 
 if __name__=='__main__':
