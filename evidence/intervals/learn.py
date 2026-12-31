@@ -1,0 +1,88 @@
+"""One pass through short interval investigations, with resumable training."""
+import json
+from pathlib import Path
+import resource
+import sys
+import numpy as np
+import torch
+from aggregate.train import key,serialize,SNAPS
+from lab.graph import check
+from lab.paired_edits import SHORT,signals
+from lab.joint_credit import describe,initialize,loss,target
+from rollup.practice import now,since
+from work.route import canonical,digest,atomic,commit_once
+from .lessons import logs
+
+
+def batch(rows,mode):
+    x,utility = [],[]
+    for row in rows:
+        q = logs(row['i'])
+        check(digest(q.astype('i1').tobytes())==row['x'])
+        values = signals(q[:16],SHORT)
+        features,_,_ = describe(values,row['y'],row['parent'],row['sites'],row['ids'])
+        x.append(features)
+        utility.append(target(row,mode))
+    return torch.from_numpy(np.stack(x)),torch.from_numpy(np.stack(utility))
+
+
+def train(root,run,end=500):
+    check(0<=end<=500)
+    mode = 'live' if run=='parity' else run
+    data = root/'lessons'
+    index = json.loads((data/'index').read_bytes())
+    check(len(index)==500)
+    out = root/('joint-'+run)
+    out.mkdir(exist_ok=True)
+    files = ('lab/joint_credit.py','lab/paired_edits.py','lab/interval_fit.py','intervals/learn.py',
+             'intervals/joint.md','intervals/credit.md','intervals/lessons.py','aggregate/train.py')
+    source = dict(history=digest(canonical(index)),mode=mode,
+                  files={p:digest(Path(p).read_bytes()) for p in files})
+    commit_once(out/'lock',canonical(source))
+    net = initialize(mode)
+    opt = torch.optim.Adam(net.parameters(),lr=.003)
+    ledger = []
+    state = out/'state.pt'
+    if state.exists():
+        prior = torch.load(state,weights_only=True)
+        check(prior['lock']==source)
+        net.load_state_dict(prior['net'])
+        opt.load_state_dict(prior['opt'])
+        ledger = prior['steps']
+        check(not ledger or ledger[-1]['key']==key(net))
+    def snapshot():
+        n = len(ledger)
+        if n in SNAPS:
+            dest = out/f'{n}.pt'
+            if not dest.exists():
+                commit_once(dest,serialize(net.state_dict()))
+            recovered = initialize(mode)
+            recovered.load_state_dict(torch.load(dest,weights_only=True))
+            check(key(recovered)==key(net))
+            print(run,n*20,key(net),flush=True)
+    snapshot()
+    for j in range(len(ledger),end):
+        t = now()
+        rows = json.loads((data/f'{j}.json').read_bytes())[0]
+        check(digest(canonical(rows))==index[j] and [r['i'] for r in rows]==list(range(20*j,20*j+20)))
+        x,utility = batch(rows,mode)
+        load = since(t)
+        t = now()
+        opt.zero_grad(set_to_none=True)
+        obj = loss(net,x,utility)
+        obj.backward()
+        norm = torch.nn.utils.clip_grad_norm_(net.parameters(),2.,error_if_nonfinite=True)
+        opt.step()
+        ledger.append(dict(block=j,key=key(net),loss=obj.item(),grad=norm.item(),
+                           features=digest(x.numpy().astype('<f4').tobytes()),
+                           labels=digest(utility.numpy().astype('<f4').tobytes()),
+                           read=load,update=since(t),peak=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss))
+        if (j+1)%5==0 or j+1==end:
+            atomic(state,serialize(dict(lock=source,net=net.state_dict(),opt=opt.state_dict(),steps=ledger)))
+        snapshot()
+    if len(ledger)==500:
+        commit_once(out/'steps.json',canonical(ledger))
+
+
+if __name__=='__main__':
+    train(Path(sys.argv[1]),sys.argv[2],*map(int,sys.argv[3:]))
