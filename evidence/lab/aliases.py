@@ -23,7 +23,7 @@ def pack(w):
     return code
 
 
-def build(kind,rule=(),*,always=False):
+def build(kind,rule=(),*,always=False,weights=None,edit='intact'):
     check(kind in ('Keep','Flip','Clear','Subscribe','Share'))
     dynamic = kind in ('Subscribe','Share')
     check(0<=len(rule)<=4 and all(len(p)==3 for p in rule))
@@ -31,6 +31,7 @@ def build(kind,rule=(),*,always=False):
     check(len(flags)==len(set(flags)) and all(type(a) is int and 0<=a<12 for a in flags))
     check(dynamic or not rule)
     check(type(always) is bool and (not always or (dynamic and not rule)))
+    check((weights is None and edit=='intact') or (weights is not None and dynamic and not rule and not always))
     e = Emitter()
     token = e.node('input')
     def field(f):
@@ -62,6 +63,9 @@ def build(kind,rule=(),*,always=False):
             def test(j):
                 return e.eq(e.gather(halves[j//6],[(x>>(j%6))&1 for x in range(64)]),one)
             fire = e.choose(test(a),e.choose(test(b),e.choose(test(c),fire,one),fire),fire)
+        if weights is not None:
+            from .interactions import emit
+            fire = emit(e,halves,weights,edit)
         join = e.eq(fire,one)
         # Row r records the set of names affected by a Set at r, including r.
         state = e.bank([1<<j for j in range(4)])
