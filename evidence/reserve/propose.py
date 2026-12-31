@@ -11,7 +11,7 @@ from .port import history
 from .records import HERE,FIRST,CACHE,read,archive,path,canonical,measure,digest,require
 from .solve import emit
 
-MODES = ('real','flat','scrambled','local','initial','random','fresh')
+MODES = ('real','flat','scrambled','zero','initial','random','fresh')
 PAIR = np.triu_indices(24,1)
 
 
@@ -43,7 +43,7 @@ def predict(values,weights,depth):
 
 def forecast(h,m,x,y):
     # h selects an independent training history. It is never a network input.
-    mode = {'fresh':'real','flat':'real','initial':'real'}.get(m,m)
+    mode = {'fresh':'real','flat':'real','initial':'real','zero':'local'}.get(m,m)
     if m=='random':
         rng = np.random.default_rng(772052)
         z = np.zeros((24,24))
@@ -119,4 +119,7 @@ if __name__=='__main__':
     b = sys.argv[1]
     data = read('tapes-'+b)
     for mode in sys.argv[2:] or MODES:
+        require(mode in MODES,'incompatible stage')
         archive(mode+'-'+b,lambda g,k:unit(data[g,k],mode))
+        for r in read(mode+'-'+b).values():
+            require({mode,mode+'-cold'}<=r.get('arms',{}).keys(),'wrong archive schema')
