@@ -29,7 +29,11 @@ def audit(b,t,fit,stage='fit',acquisition=True):
     result = dict(g=t['g'],k=t['k'],sha=t['sha'],actions=0)
     if acquisition:
         result['buy'],result['buyer_cost'] = measure(decisions,b,t)
-    second,cost = measure(solve_case,stage,t)
+    if stage=='real':
+        from .propose import unit
+        second,cost = measure(unit,t,stage)
+    else:
+        second,cost = measure(solve_case,stage,t)
     require(canonical(exact(second))==canonical(exact(fit)),'decision path')
     result['cost'] = cost
     result['fit_sha'] = digest(canonical(exact(second)))
