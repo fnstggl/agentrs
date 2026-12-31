@@ -51,6 +51,15 @@ def emit(spec):
     valid([0,rows])
     require(type(links) is list and len(links)==2 and all(type(i) is int for i in links),'links')
     check(np.array(links))
+    return lower(spec)
+
+
+def lower(spec):
+    links,rows=spec
+    valid([0,rows])
+    require(type(links) is list and 0<=len(links)<=15 and
+            all(type(i) is int and 0<=i<=30 for i in links) and
+            len({(i-1)//2 for i in links if i})==sum(i!=0 for i in links),'dependency set')
     e=Emitter()
     x=e.node('input')
     cmd=e.gather(x,[i%8 for i in range(104)])
