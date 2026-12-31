@@ -9,8 +9,11 @@ from work.route import require,commit_once,canonical,digest
 def invoke(arm,x,y):
     if arm=='search':
         return inverse.fit(x,y)
-    if arm=='challenge':
-        from .challenge import fit
+    if arm in ('challenge','paired'):
+        if arm=='challenge':
+            from .challenge import fit
+        else:
+            from .paired import fit
         (k,v),work = fit(x,y)
         return {arm:[k,v,None]},work
     raise ValueError('solver')
