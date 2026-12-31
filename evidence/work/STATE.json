@@ -1,17 +1,17 @@
 {
   "ticket": "D09",
   "gate": "G2-v2 development hold, historical G2 failed",
-  "source_sha": "f79788c441310bcdcc9a93530f7312d67962441a",
+  "source_sha": "371a9f01461085f0fc7f0bc48e4c90eda7999a0b",
   "source": "rollup",
   "revisions": 1,
   "question": "Does immediate credit on verified short contexts supply any of the larger programs missed by conventional synthesis at 16?",
   "last": "Active conventional rebuilding at 32 hit 2048/2048 terminal goals for each structural class. Three early misses, two recovered with 10x allowance. Independently checked 1,274,130 replacements and 2,000 updates.",
   "diagnosis": "Superiority retired here. Test the early coverage mechanism once without retuning.",
   "incumbent": "Fixed library, native synthesis at 16 and 32, union of both lists and a larger 16 search.",
-  "run": null,
-  "partial": "Training complete in rollup/.cache/train-{live,parity,shifted,single}. No learned writer deployment yet.",
+  "run": "Session 78352. python -m rollup.writer rollup/.cache BUYER for each of active dense paired, logs in rollup/.cache/writer-BUYER.log",
+  "partial": "At least 145 of 240 writer records graded in rollup/.cache/writer/BUYER. No updates from pilot answers. All 514 experience records packed and independently replayed. Source for active writer 1e5374692c9c3e33fe5649df065c58c020d0673b.",
   "budget": "CPU only. Four shared cores, 32 GiB physical limit. No monetary spend.",
-  "verification": "Pilot replay matched grades. Practice matches sampled D01. Live and resumed parameter hashes identical. Separate training reconstruction matched all steps.",
-  "next": "python -m unittest rollup.test_write rollup.test_practice_check",
+  "verification": "43 tests on source, solver, practice, writer, syntax and audits plus one action trace test passed. Reviewed 122 research records. Assembly review pending.",
+  "next": "wc -l rollup/.cache/writer-*.log && tail -n 2 rollup/.cache/writer-*.log",
   "contrast": "Write larger programs from paid traces using true credit, shifted credit, no messages, early weights, fixed and random rules. Compare coverage before and after initial population selection."
 }
