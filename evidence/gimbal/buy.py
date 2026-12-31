@@ -58,7 +58,7 @@ def collect(index,name,reply):
         y.append(a.copy())
         return a
     if name=='probe':
-        from .review.probe import buyer
+        from .review.hub import buyer
         result=buyer(ask)
     elif name=='rival':
         from .review.rival import buyer
