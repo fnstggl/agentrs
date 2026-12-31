@@ -39,7 +39,7 @@ def check(t,v,r,n):
     return charge
 
 
-def primary(stages=STAGES,reference=REFERENCE,designs=DESIGNS):
+def primary(stages=STAGES,reference=REFERENCE,designs=DESIGNS,extra=None):
     samples=defaultdict(dict)
     money={}
     roles={}
@@ -54,7 +54,7 @@ def primary(stages=STAGES,reference=REFERENCE,designs=DESIGNS):
             heads=[]
             grading=[]
             names={'base':{'old','simple','library','random','consensus','minimum','identity','whole','whole-minimum','pooled-medoid'},
-                   'alt':{'rival','peak','medoid'}}[stage]
+                   'alt':{'rival','peak','medoid'},**(extra or {})}[stage]
             for p in units():
                 g,k=p
                 z,v,receipt=f[p],a[p],t[p]
