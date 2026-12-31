@@ -25,9 +25,9 @@ clock, scores, examples or fitted history. An absent grouping
 sends an empty predicate. Wrong changes every nonanchor slot by
 a fixed cyclic role permutation. Keep the same receiver and
 binding cost. After the common openings buy one repeated timing
-test, eight additional paired tests against the anchor (half
-inside and half outside according to a slot-only fixed schedule
-independent of the packet, using even and odd positions), then
+test, eight additional paired tests against the anchor (four
+even and four odd nonzero slots drawn independently of packet
+contents, with no guarantee of a member in either half), then
 five mixed shapes. All arms see exactly the same orders. The
 guard requires at least one measured nonanchor member, at least
 one nonmember and agreement on every interpretable anchor
