@@ -4,7 +4,8 @@ from lab.graph import Program,check
 from .records import canonical,digest
 
 
-def build(sp):
+def build(sp,edit=None):
+    check(edit in (None,'cut','sham'))
     check(type(sp) is list and len(sp)==2)
     c=Emitter()
     x=c.node('input')
@@ -23,7 +24,9 @@ def build(sp):
         c.write(r,c.choose(done,v,z))
         return z
 
-    def branch(m,t,w):
+    selected=next((i for i,z in enumerate(sp) if z[0]),None)
+
+    def branch(index,m,t,w):
         check(type(m) is int and m in range(4) and type(t) is int)
         check(1<=t<=4 if m else t==0)
         check(len(w)==12 and all(type(a) is int and abs(a)<=8 for a in w))
@@ -39,17 +42,19 @@ def build(sp):
             old=store(old)
         if m==0:
             return z
+        if edit and index==selected:
+            old=c.node('affine',old,int(edit=='sham'),0)
         if m==1:
             return c.add(z,old)
         return sq(c.add(z,c.node('affine',old,-1 if m==2 else 1,0)),192)
 
-    f,g=(branch(*v) for v in sp)
+    f,g=(branch(i,*v) for i,v in enumerate(sp))
     out=c.add(f,c.node('affine',g,40000,0))
     return Program.load(canonical(dict(nodes=c.nodes,initial=c.initial,out=out)).decode())
 
 
-def emit(sp):
-    vm=build(sp)
+def emit(sp,edit=None):
+    vm=build(sp,edit)
     raw=vm.dump()
     return dict(sp=sp,raw=raw,sha=digest(raw.encode()),nodes=len(vm.ops),cells=len(vm.initial),
                 work=len(vm.ops)+sum(len(z[2]) for z in vm.ops if z[0]=='gather'))
