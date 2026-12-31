@@ -1,0 +1,34 @@
+{
+  "kind": "engineering",
+  "fixture": 922,
+  "records": [
+    {
+      "target": "demo-Default.json",
+      "error": "FileNotFoundError",
+      "cause": "missing local cache directory before atomic save",
+      "recovery": "create cache parent for three disjoint fixture artifacts",
+      "completed_before_failure": 0
+    },
+    {
+      "revision": "924b0a04",
+      "target": "test_search",
+      "fixture_ids": [
+        712,
+        442,
+        389
+      ],
+      "error": "ValueError",
+      "cause": "negative group index in synthetic fixed design",
+      "passed": 2,
+      "errors": 3,
+      "recovery": "add 2100000 to those three disjoint fixture IDs"
+    },
+    {
+      "revision": "924b0a04",
+      "target": "fixed geometry",
+      "cause": "on equality use random integer for replacement",
+      "recovery": "retain first tie without consuming stream"
+    }
+  ],
+  "paid_study_orders_in_failed_runs": 0
+}
