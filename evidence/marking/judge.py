@@ -17,7 +17,7 @@ def step(vm,state):
     x=np.arange(4096)
     values=[]
     later=list(state)
-    for op,a in vm.ops:
+    for op,*a in vm.ops:
         if op=='input':
             u=x
         elif op=='constant':
