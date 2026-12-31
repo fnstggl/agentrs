@@ -1,0 +1,16 @@
+Thu Dec 31 20:14:00 UTC 2026
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "despike/results.py", line 131, in <module>
+    z,i=primary()
+        ^^^^^^^^^
+  File "despike/results.py", line 66, in primary
+    require(set(z['arms'])==names|{m+'-cold'for m in names} and
+  File "work/route.py", line 34, in require
+    raise ValueError(why)
+ValueError: inventory
+
+The summary expected the previous divider, ranking and projection arms.
+The first inventory check failed before producing a table. The recorded
+purchases, releases, grades and registry in review/read.py are unchanged.
