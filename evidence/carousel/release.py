@@ -47,7 +47,7 @@ def choose(h,m,rows,n,bank):
 
 def change(v,kind):
     if kind=='restore':
-        return edits.emit(v['spec'])
+        return edits.lower(v['spec'])
     z=json.loads(v['raw'])
     ops=z['nodes']
     gates=[]

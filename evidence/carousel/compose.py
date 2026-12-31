@@ -62,9 +62,9 @@ def values(method,f,params,last):
     return (f[0]@params['joint'])[:,int(method=='exchange')]
 
 
-def path(h,method,rows,x,y):
+def path(h,method,rows,x,y,loader=train.load):
     r=np.random.default_rng([248911,len(x)])
-    params=train.load(h,100) if method not in ('random','paid') else None
+    params=loader(h,100) if method not in ('random','paid') else None
     current=np.zeros(15,np.int8)
     seq=[[]]
     events=[]
