@@ -21,15 +21,18 @@ def decisions(b,t):
 
 def exact(u):
     if type(u) is dict:
-        return {k:exact(v) for k,v in u.items() if k not in ('fit','cost','emission')}
+        return {k:exact(v) for k,v in u.items() if k not in ('fit','cost','emission','repair','parent_cost')}
     return u
 
 
-def audit(b,t,fit,stage='fit',acquisition=True):
+def audit(b,t,fit,stage='fit',acquisition=True,parent=None):
     result = dict(g=t['g'],k=t['k'],sha=t['sha'],actions=0)
     if acquisition:
         result['buy'],result['buyer_cost'] = measure(decisions,b,t)
-    if stage=='real':
+    if stage=='joint':
+        from .exchange import unit
+        second,cost = measure(unit,t,parent,stage)
+    elif stage=='real':
         from .propose import unit
         second,cost = measure(unit,t,stage)
     else:
@@ -46,4 +49,5 @@ if __name__=='__main__':
     b = sys.argv[1]
     stage = sys.argv[2] if len(sys.argv)>2 else 'fit'
     a,f = read('tapes-'+b),read(stage+'-'+b)
-    archive('replay-'+stage+'-'+b,lambda g,k:audit(b,a[g,k],f[g,k],stage,stage=='fit'))
+    source = read('real-'+b) if stage=='joint' else {}
+    archive('replay-'+stage+'-'+b,lambda g,k:audit(b,a[g,k],f[g,k],stage,stage=='fit',source.get((g,k))))
