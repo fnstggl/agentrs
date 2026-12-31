@@ -7,8 +7,10 @@ from .records import archive,read,measure,total,eligible,require,digest,canonica
 FIRST=773600
 
 
-def acquire(g,k):
+def acquire(g,k,narrow=False):
     opening=[[i]*24 for i in range(16)]
+    if narrow:
+        opening[2:]=np.random.default_rng(g+680000).integers(2,size=(14,24)).tolist()
     uniform=np.random.default_rng(g+380000).integers(30,size=(14,24)).tolist()
     recent=buy.WITNESS+uniform
     neutral=[[(i+16)%30]*24 for i in range(16)]
@@ -21,8 +23,8 @@ def acquire(g,k):
     return rows
 
 
-def unit(g,k,models):
-    tapes,acq=measure(acquire,g,k)
+def unit(g,k,models,narrow=False):
+    tapes,acq=measure(acquire,g,k,narrow)
     t=tapes['actual']
     params,load=models
     arms={}
@@ -78,16 +80,35 @@ def evaluate(t):
                 firstLateError=first((ph!=clean)&(np.arange(32)[:,None]>=16)))
 
 
+def check_repair(t):
+    z=evaluate(t)
+    pos=z['firstError']
+    repaired={}
+    if pos:
+        i,j=pos[0]-1,pos[1]-1
+        word=t['tapes']['actual']['x'][i]
+        answer=host.labels(*host.device(t['g'],t['k']),word)[j]
+        for key in ('open','held','fresh','rival','frozen','neutral','repeat','replay','mutate'):
+            pred=grade.predict(t['arms'][key]['raw'],[word])[0,j]^z['arms'][key][32]['head']
+            repaired[key]=bool(pred==answer)
+    return dict(z,repair=repaired)
+
+
 if __name__=='__main__':
+    name=sys.argv[2] if len(sys.argv)>2 else 'late'
+    require(name in ('late','narrow'),'cohort')
+    narrow=name=='narrow'
+    start=FIRST+100*narrow
     if sys.argv[1]=='fit':
         cache={}
         def do(g,k):
             if g not in cache:
-                cache[g]=follow.priors(g-FIRST)
-            return unit(g,k,cache[g])
-        archive('late',do,start=FIRST)
+                cache[g]=follow.priors(g-start)
+            return unit(g,k,cache[g],narrow)
+        archive(name,do,start=start)
     elif sys.argv[1]=='grade':
-        data=read('late',FIRST)
-        archive('grade-late',lambda g,k:evaluate(data[g,k]),start=FIRST)
+        data=read(name,start)
+        run=check_repair if narrow else evaluate
+        archive('grade-'+name,lambda g,k:run(data[g,k]),start=start)
     else:
         raise ValueError('action')
