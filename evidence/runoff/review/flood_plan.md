@@ -1,0 +1,8 @@
+# Pre-outcome protocol for the flood buyer
+
+Use the plan's eight groups and all five laws, once each. Expose only the noisy measurement function to flood.run. Keep every tape, choice and cost, including repeated queries. Evaluate the 16 choice on 16 and 32 prefix fits and the fresh 32 choice with the required D01 and signed least squares. Also check the supplied graph under both fits only as a diagnostic. Report group-level hits within 2 and total absolute error over all 128 lines. No retuning, resampling or case exclusion. Descriptive ceiling check only.
+
+The first two lines are mandatory. Next measure six consecutive maximum inputs with drying at each inlet separately. Select control or structural branch by Gaussian marginal likelihood on 48 gain midpoints. Controls get a distinct-site check and repeated calibration. Structural inference uses 1,536 particles initialized from all directed matchings with capacities summed out per link. Across 22 adaptive purchases use 384 particles and 1,068 candidate lines. Prioritize graph disagreement for six purchases and predicted count covariance on generated auxiliary lines thereafter. Resample conditional on each noisy outcome, apply one conditional capacity sweep and a symmetric graph proposal. Choose a particle by auxiliary posterior hits including a small squared-deviation penalty. Use fixed auxiliary words and inference randomness independent of the source. All internal designs are simulations, never measurements on the actual source.
+
+Before seeing the eight groups the implementation was checked on invented instances only. Solver SHA-256 below, scope limited to this classical, prior-informed screen.
+0ce9db25ec5987940538613c0c5a0854b6aebf04f276817e35c2e90b200432a6  flood.py
