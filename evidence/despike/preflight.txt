@@ -1,0 +1,21 @@
+Thu Dec 31 20:09:47 UTC 2026
+F
+======================================================================
+FAIL: test_react (despike.test_active.TestActive.test_react)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "despike/test_active.py", line 12, in test_react
+    self.assertEqual(a['events'][:14],b['events'][:14])
+AssertionError: Lists differ: [{'fo[10790 chars]': 'c57e4fad6e39d2aba3cfc9c6fe850724fa47615e7a[20 chars]a9'}] != [{'fo[10790 chars]': 'cbcc9991cf1cdc523d4d7051469c82f459abe00b56[20 chars]48'}]
+
+First differing element 13:
+{'ind[775 chars]': 'c57e4fad6e39d2aba3cfc9c6fe850724fa47615e7a[19 chars]7a9'}
+{'ind[775 chars]': 'cbcc9991cf1cdc523d4d7051469c82f459abe00b56[19 chars]048'}
+
+Diff is 18008 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 1 test in 1.222s
+
+FAILED (failures=1)
+Thu Dec 31 20:09:49 UTC 2026
