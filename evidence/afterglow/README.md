@@ -40,7 +40,7 @@ are in the review notes on [exposure](review/afterglow_limits.md),
 [reads](review/read_world.md), [deployment](review/read_deploy.md),
 [proposal training](review/practice_check.md), [edits](review/read_pairs.md),
 [walks](review/walk_proof.md), [survival training](review/retained_check.md)
-and [retained programs](review/read_terminal.md).
+[retained programs](review/read_terminal.md) and [supplemental comparisons](review/check_extra.md).
 Hash checks depend on the recorded floating-point environment.
 
 ## Generation order
