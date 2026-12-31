@@ -45,6 +45,9 @@ def conventional(x,y,stage):
     if stage=='deep':
         solve = longer
         labels = ('deep','best')
+    elif stage=='atlas':
+        from .atlas import solve
+        labels = ('atlas','direct')
     else:
         from .rival import solve
         labels = ('rival','first')
@@ -66,7 +69,7 @@ def solve_case(stage,tape):
     g,k = tape['g'],tape['k']
     if stage=='base':
         arms = base(g,k)
-    elif stage in ('fit','deep'):
+    elif stage in ('fit','deep','atlas'):
         arms = conventional(x,y,stage)
     else:
         raise ValueError(stage)
