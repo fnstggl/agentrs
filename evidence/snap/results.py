@@ -22,12 +22,12 @@ def compare(a,b):
                 wins=sum(t>0 for t in z),losses=sum(t<0 for t in z),pairs=z)
 
 
-def classify(stage,m):
+def classify(stage,m,reference=REFERENCE):
     if m.startswith('identity'):
         return 'replay'
     if m=='oracle':
         return 'diagnostic'
-    return 'ranker' if stage+'.'+m.removesuffix('-cold')==REFERENCE else 'competitor'
+    return 'ranker' if stage+'.'+m.removesuffix('-cold')==reference else 'competitor'
 
 
 def check(t,v,r,n):
@@ -39,7 +39,7 @@ def check(t,v,r,n):
     return charge
 
 
-def primary():
+def primary(stages=STAGES,reference=REFERENCE):
     samples=defaultdict(dict)
     money={}
     roles={}
@@ -47,7 +47,7 @@ def primary():
         t=read('buy-'+b)
         money[b]=dict(buy=total(*(r['cost'] for r in t.values())),
                       replay=total(*(r['replay'] for r in t.values())))
-        for stage in STAGES:
+        for stage in stages:
             f=read(stage+'-'+b)
             a=read('grade-'+stage+'-'+b)
             bills=[]
@@ -55,7 +55,8 @@ def primary():
             grading=[]
             names={'base':{'old','library','random','divider','consensus','minimum','identity','whole','whole-minimum'},
                    'alt':{'projection','peak','medoid'},'choose':{'paired','untrained','value','shuffle',
-                           'paired-100','paired-1000','identity'}}[stage]
+                           'paired-100','paired-1000','identity'},
+                   'project':{'protected','free','value','vote','shuffle','identity'}}[stage]
             for p in units():
                 g,k=p
                 z,v,receipt=f[p],a[p],t[p]
@@ -71,7 +72,7 @@ def primary():
                     key=stage+'.'+m.removesuffix('-cold')
                     grade=v['arms'][m]
                     cold=m.endswith('-cold')
-                    roles[key]=classify(stage,m)
+                    roles[key]=classify(stage,m,reference)
                     if cold:
                         require(set(grade)=={'32'},'cold')
                     else:
@@ -107,8 +108,8 @@ def primary():
             for m,u in z.items():
                 for n,row in u.items():
                     for target in (('32','fresh') if n=='fresh' else (n,)):
-                        ref=z[REFERENCE][target]
-                        if m==REFERENCE and n==target:
+                        ref=z[reference][target]
+                        if m==reference and n==target:
                             continue
                         label='/'.join([b,k,target,m,n])
                         intervals[label]=compare(ref['scores'],row['scores'])
@@ -117,7 +118,7 @@ def primary():
                     continue
                 for n in ('16','32','fresh'):
                     intervals['/'.join([b,k,n,'investigation',other])]=compare(
-                        z[REFERENCE][n]['scores'],table[other][k][REFERENCE][n]['scores'])
+                        z[reference][n]['scores'],table[other][k][reference][n]['scores'])
     require(len(intervals)<=FAMILY and all(v['lower']<=0<=v['upper'] for v in intervals.values()),
             'power')
     return dict(roles=roles,table=table,cost=money,radius=RADIUS,
