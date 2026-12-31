@@ -1,0 +1,81 @@
+--- a/backlog/review/pair_bound.cpp
++++ b/backlog/review/pair_bound.cpp
+@@ -73,13 +73,13 @@
+     Beta b{};
+     bool undo=false;
+ };
+-Prediction cold(const Tape &t,int n=32){
+-    auto h=law(t,false,n),u=law(t,true,n);
++Prediction cold(const Tape &t){
++    auto h=law(t,false,32),u=law(t,true,32);
+     // Independent type prior. Constants have unit mass, signed Stripe 1/26.
+     double fixed[28];
+     fill_n(fixed,28,1./26.);
+     fixed[0]=fixed[1]=1.;
+-    for(int j=0;j<n;++j){
++    for(int j=0;j<32;++j){
+         int i=type(j),d=j==1?-1:1;
+         int sum=accumulate(t.pattern[j],t.pattern[j]+12,0)*d;
+         double f=ldexp(pow(3.,(12+sum)/2),-12);
+@@ -94,19 +94,13 @@
+     Prediction p;
+     double stripe=accumulate(fixed+2,fixed+28,0.);
+     if(max({fixed[0],fixed[1],stripe})>max(h.mass,u.mass)){
+-        p.key=winner/2;
+-        int agreement=0;
+-        for(int j=0;j<n;++j){
+-            int side=(j==1?-1:1)*(p.key&&p.key==type(j)?-1:1);
+-            agreement+=side*accumulate(t.pattern[j],t.pattern[j]+12,0);
+-        }
+-        p.sign=agreement<0?-1:1;return p;
++        p.key=winner/2;p.sign=1-2*(winner%2);return p;
+     }
+     p.undo=u.mass>h.mass;
+     const auto &q=p.undo?u:h;
+     for(int i=1;i<=13;++i)p.b[i]=med(q.p[i]);
+     int powers[19]{};
+-    for(int j=0;j<n;++j){
++    for(int j=0;j<32;++j){
+         double a=0,b=0,c=0;
+         int d=j==1?-1:1;
+         for(int y:t.pattern[j]){
+@@ -115,14 +109,13 @@
+             field(a,b,c,p.undo,y,d*p.b[type(j)]);
+         }
+     }
+-    long double ratio=0;bool nonzero=false;
++    long double ratio=0;
+     for(int prime:{2,3,5,7,11,13,17}){
+         int e=0;
+         for(int i=prime;i<=18;i+=prime)
+             for(int k=i;k%prime==0;k/=prime)e+=powers[i];
+-        nonzero|=e!=0;ratio+=e*log((long double)prime);
++        ratio+=e*log((long double)prime);
+     }
+-    assert(!nonzero||abs(ratio)>1.e-10L);
+     p.sign=ratio<0?-1:1;
+     return p;
+ }
+@@ -159,8 +152,7 @@
+     double same[9]{},opposite[9]{}, first[9]{},second[9]{},sum=0;
+     void add(double w,int a,int b){
+         sum+=w;first[abs(a)]+=w;second[abs(b)]+=w;
+-        int r=abs(a)<abs(b)?abs(a):abs(b);
+-        if(a*b>=0)same[r]+=w;else opposite[r]+=w;
++        (a*b>=0?same:opposite)[min(abs(a),abs(b))]+=w;
+     }
+     pair<double,double> minimum()const{
+         double support[9]{},lf[9]{},ls[9]{};
+@@ -264,11 +256,8 @@
+     for(auto &s:scores)cout<<" "<<s.sum<<" "<<s.square;
+     cout<<endl;
+ }
+-
+-#ifndef PAIR_TEST
+ int main(int argc,char **argv){
+     cout<<setprecision(17);
+     int n=argc==2?stoi(argv[1]):262144;
+-    run(0,n);run(1,n);return 0;
++    run(0,n);run(1,n);
+ }
+-#endif
