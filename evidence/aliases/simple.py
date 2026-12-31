@@ -133,7 +133,7 @@ def table(k,w):
                 j = op[1]
                 marks[i] = marks[j]
                 fan = [v & ~(1<<i) for v in fan]
-                fan[i] |= 1<<i
+                fan[i] = 1<<i if k=="Share" else fan[i] | (1<<i)
                 if mask&1:
                     if k=='Subscribe':
                         fan[j] |= 1<<i
