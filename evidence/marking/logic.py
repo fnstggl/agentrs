@@ -45,10 +45,14 @@ def lower(tree):
             return c.choose(yes(x),y,zero)
         if op=='or':
             return c.choose(yes(x),one,y)
-        if op=='hold':
+        if op in ('hold','track','cut','sham'):
             cell=c.cell()
             old=c.read(cell)
-            c.write(cell,c.choose(yes(x),one,c.choose(yes(y),zero,old)))
+            carry=old
+            if op!='hold':
+                test=c.eq(zero,zero if op=='track' else one)
+                carry=c.choose(test,zero,old) if op=='sham' else c.choose(test,old,zero)
+            c.write(cell,c.choose(yes(x),one,c.choose(yes(y),zero,carry)))
             return old
         raise ValueError('operator')
     out=emit(tree)
