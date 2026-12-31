@@ -10,8 +10,11 @@ UNION=tuple(x|y for y in range(64) for x in range(64))
 
 
 def emit(spec):
-    spec_ok(spec)
     m,p=spec
+    direct=m in (4,5)
+    if direct:
+        m-=2
+    spec_ok([m,p])
     c=Emitter()
     x=c.node('input')
     z,one=c.literal(0),c.literal(1)
@@ -31,17 +34,18 @@ def emit(spec):
         rhs=c.load(cells,b)
         out=c.gather(c.add(prefix,rhs),FLAG)
         conflict=c.eq(out,one)
-        with_b=c.gather(c.add(c.node('affine',b,64,0),rhs),ADD)
+        extend=tuple(1<<(i//64) for i in range(384)) if direct else ADD
+        with_b=c.gather(c.add(c.node('affine',b,64,0),rhs),extend)
         offset=c.node('affine',with_b,64,0)
         cleared=c.gather(c.add(prefix,with_b),DROP)
         for i,cell in enumerate(cells):
             col=c.add(prefix,old[i])
-            has=c.gather(col,FLAG)
+            has=c.gather(col,(0,)*384 if direct else FLAG)
             source=c.eq(a,c.literal(i))
             include=c.eq(c.choose(source,one,has),one)
             newer=c.choose(include,c.gather(c.add(offset,old[i]),UNION),old[i])
             if m==3:
-                revised=c.choose(source,cleared,c.gather(col,DROP))
+                revised=c.choose(source,newer if direct else cleared,c.gather(col,DROP))
             else:
                 revised=old[i]
             c.write(cell,c.choose(conflict,revised,newer))
