@@ -42,9 +42,8 @@ three had been the most frequent proposal at 16 in the buyer.
 A [competitive rival](stable_plan.md) regenerated shorter-prefix
 candidates and checked their full-data mass. The [independent audit](review/telemetry_rival.md)
 shows the recovered candidates alone gave log evidence at least 85.30
-above the previous estimate on each miss. This is a search failure,
-not loss of identifiability at 32. Full history by itself did not
-ensure the search found the right program.
+above the previous estimate on each miss. These failures came from the
+search. Access to the full history did not guarantee recovery.
 
 The resulting cold solver recovered all 40 actual graphs and clocks
 on the adaptive data. A [word-level calculation](ceiling.py) rules
@@ -97,7 +96,7 @@ safe use. Eight groups afford no population safety result. The
 simultaneous paired radius of 1.949 over 100,000 exploratory contrasts
 is uninformative. The same conservative formula gives 76,010 groups
 for a .02 radius. This is a sufficient count under its independence
-assumptions, not a minimum. No expansion on these data.
+assumptions. Smaller samples may suffice with tighter bounds. No expansion on these data.
 
 ## Accounting and limits
 
