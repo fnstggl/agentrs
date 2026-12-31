@@ -1,7 +1,7 @@
 """Repeated release requests. Cost every attempted cache hit and rebuild."""
 import json
 import numpy as np
-from . import walk,terminal,survivors as s,search,grade,host,diagnose as d,retrain,late
+from . import walk,terminal,survivors as s,search,grade,host,diagnose as d,retrain,service_alt
 from .compile import emit
 from .records import require,measure,total,canonical,digest,archive,FIRST,read
 
@@ -80,7 +80,7 @@ def issue(h,x,y,mode,state):
     if miss:
         stats=None
         if mode in ('alt','fast'):
-            body,_=late.other(x,y)
+            body,_=service_alt.other(x,y)
             bank=search.pack(body['s'])[None]
             j=0
         else:
@@ -119,3 +119,15 @@ def unit(t,r):
 if __name__=='__main__':
     t,r=read('buy-active'),read('last-active')
     archive('service',lambda g,k:unit(t[g,k],r[g,k]))
+
+
+def shard(index,parts=2):
+    from .records import CACHE,units,commit_once
+    require(index in range(parts),'service shard')
+    t,r=read('buy-active'),read('last-active')
+    for g,k in units()[index::parts]:
+        p=CACHE/'service'/f'{g}-{k}.json'
+        p.parent.mkdir(parents=True,exist_ok=True)
+        if not p.exists():
+            commit_once(p,canonical(unit(t[g,k],r[g,k])))
+        print(g,k,flush=True)
