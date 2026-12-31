@@ -8,7 +8,7 @@ from lab.graph import check
 from work.route import canonical,digest,commit_once,atomic
 from .local import library
 
-MODES = ('real','shuffled')
+MODES = ('real','shuffled','cross')
 STAGES = (0,100,1000,10000)
 BATCH = 25
 REPEATS = 5
@@ -60,6 +60,11 @@ def segment(net,opt,mode,part,rows,ix,tables):
     if mode=='shuffled':
         perm = torch.rand(len(y),22,generator=generator).argsort(1)
         y[:,10:] = y[:,10:].gather(1,perm)
+    if mode=='cross':
+        cycles = torch.rand(len(y),22,generator=generator).argsort(0)
+        source = cycles.roll(1,0).gather(0,cycles.argsort(0))
+        check((source!=torch.arange(len(y))[:,None]).all())
+        y[:,10:] = y[:,10:].gather(0,source)
     curves = []
     for _ in range(REPEATS):
         for split in torch.randperm(100,generator=rng).split(BATCH):
