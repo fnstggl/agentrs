@@ -55,8 +55,8 @@ def fit(z,y):
     return w if sum(y)>=0 else -w
 
 
-def predict(z,w):
-    s = 1 if w[0]>=0 else -1
+def predict(z,w,sign):
+    s = sign
     return s*np.floor(np.maximum(0,s*(z@w))+.5+1e-9).astype(np.int64)
 
 
@@ -67,4 +67,4 @@ def score(pred,truth):
 
 def deploy(raw,words,y,goals):
     w = fit(features(raw,words),y)
-    return w.tolist(),predict(features(raw,goals),w)
+    return w.tolist(),predict(features(raw,goals),w,1 if sum(y)>=0 else -1)
