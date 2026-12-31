@@ -1,0 +1,7 @@
+# Saturating prefix challenge
+
+This separate prospective schedule retains the conventional contraction control. The specialized case is Fill. Begin with seven doubled jobs. In this case two identical requests cover both their eligible benches and saturate them. Given a saturated union of earlier endpoints, a doubled edge has an admission count equal to the number of its previously uncovered endpoints. A doubled edge with one gain needs only its first copy to continue the saturation invariant.
+
+Build a template by recording new vertices in order. A two-gain edge adds a paired group, a one-gain edge adds an individual vertex. Restart from a compressed known prefix when possible to avoid excess paired groups. For an unknown label q, use two copies before the compressed template. At each step of the template its original count drops by exactly the number of q endpoints in that group. Induction holds because every earlier group is completely covered after replaying its block. At most twelve tokens suffice. An untested final single vertex is determined by exclusion.
+
+Translate every known endpoint block into allowed edge sets and enforce distinct assignments and logged counts by bounded constraint search. Additional purchases can split remaining alternative orientations. Use the earlier contraction method for other cases and as a fallback. Budget and report these invocations as a whole. Measure only invented fixtures while implementing. This construction observes no bench names, uses no hidden fields, and supplies no truth to the final solver.
