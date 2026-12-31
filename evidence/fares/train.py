@@ -100,13 +100,17 @@ def train(h,shuffle=False,end=10000):
     history=[]
     start=0
     (net,ma,sq),init=measure(blank,h)
+    latest=max((n for n in STOPS if n<=end and checkpoint(h,shuffle,n).exists()),default=-1)
     for n in STOPS:
+        if n<latest:
+            continue
         if n>end:
             break
         if checkpoint(h,shuffle,n).exists():
             (net,v),fee=measure(restore,h,shuffle,n)
             ma,sq,history=v['ma'],v['sq'],v['history']
-            history[-1].update(load=fee)
+            history[-1].update(load=fee,restart_init=init,write=None,
+                               storage=checkpoint(h,shuffle,n).stat().st_size)
         else:
             rows,c=measure(segment,net,ma,sq,h,shuffle,start,n)
             record=dict(n=n,sha=fingerprint(net.parameters()),cost=c,rows=rows,
