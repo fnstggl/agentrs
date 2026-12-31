@@ -25,10 +25,11 @@ def conventional(x,y):
     arms = {}
     for n,tag in [(16,''),(32,'-cold')]:
         d,cost = measure(solve,x[:n],y[:n])
-        row,fee = measure(emit,d['kind'],d['jobs'])
-        total = dict(cpu=cost['cpu']+fee['cpu'],wall=cost['wall']+fee['wall'],
-                     kib=max(cost['kib'],fee['kib']))
-        arms['rival'+tag] = dict(row,cost=total,fit=cost,emission=fee,work=d['work'])
+        for label,choice in [('rival',d),('first',d['work']['first'])]:
+            row,fee = measure(emit,choice['kind'],choice['jobs'])
+            total = dict(cpu=cost['cpu']+fee['cpu'],wall=cost['wall']+fee['wall'],
+                         kib=max(cost['kib'],fee['kib']))
+            arms[label+tag] = dict(row,cost=total,fit=cost,emission=fee,work=d['work'])
     return arms
 
 
