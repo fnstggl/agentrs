@@ -2,9 +2,10 @@ import unittest
 import itertools
 import numpy as np
 if __package__:
-    from . import residency_math as m
+    from . import residency_math as m, residency_bounds as bounds
 else:
     import residency_math as m
+    import residency_bounds as bounds
 
 
 def explicit(mode,w,row,cap):
@@ -45,10 +46,29 @@ class Checks(unittest.TestCase):
         for target in signed:
             for mode in (2,3):
                 lo,hi=m.intervals(mode,population,words,target.tolist())
+                equations=bounds.inequalities(mode,words,target.tolist())
+                if equations is None:
+                    self.assertFalse(np.all(lo<=hi,axis=1).any())
+                else:
+                    c,d=equations
+                    ok=(np.asarray(population)@c.T<=d).all(1)
+                    np.testing.assert_array_equal(ok,(lo<=hi).all(1))
                 for i,w in enumerate(population):
                     by=(m.traces([mode,w],words)==target).all(2)
                     levels=np.arange(16,19)[:,None]
                     np.testing.assert_array_equal(by,(levels>=lo[i])&(levels<=hi[i]))
+
+    def test_capped(self):
+        for mode in (2,3):
+            words=[[0,1,2,0]]
+            answers=[[0,0,0,1]]
+            done,part,_=bounds.feasible(mode,words,answers,leaf_cap=8)
+            self.assertFalse(done)
+            self.assertEqual(len(part),8)
+            self.assertTrue(all(sum(w[:3])<=18 for w in part))
+            done,part,_=bounds.feasible(mode,words,[[0,1,0,1]])
+            self.assertTrue(done)
+            self.assertEqual(part,[])
 
     def test_inequality(self):
         word=[0,1,2,0,3,4,5,3]
