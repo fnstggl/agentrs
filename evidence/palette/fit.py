@@ -37,15 +37,19 @@ def library(inp,old,miss):
 def infer(x,y,method):
     if method=='old':
         return [0,[0]],dict(count=1)
+    if method=='challenger':
+        from .review.active import solve
+        return solve(x,y)
+    if method=='quota':
+        from .review.quota import solve
+        return solve(x,y)
+    require(method in METHODS,'unknown solver')
     inp=local.unpack(x,y)
     old,miss=local.single(inp)
     if not miss or method=='single':
         return old,dict(count=8,miss=miss)
     if method=='library':
         return library(inp,old,miss)
-    if method=='challenger':
-        from .review.active import solve
-        return solve(x,y)
     feasible=local.supports(inp)
     raw={str(m):list(map(len,sets)) for m,sets in feasible.items()}
     work=dict(local=raw,count=8)
@@ -93,5 +97,4 @@ def unit(t,methods):
 if __name__=='__main__':
     for name in sys.argv[1:]:
         t=read('buy-'+name)
-        methods=METHODS+(('challenger',) if name=='active' else ())
-        archive('fit-'+name,lambda g,k:unit(t[g,k],methods))
+        archive('fit-'+name,lambda g,k:unit(t[g,k],METHODS))
