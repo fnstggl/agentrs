@@ -26,8 +26,8 @@ def fit(x,y):
     (s,w),c=measure(search.solve,x,y,80,6144,1)
     out['whole']=package(s,w,c,prefix)
     out['whole-minimum']=package(w['minimum'],w,c,prefix)
-    require(out['divider']['work']['loss'][out['divider']['s'][0]-1]==out['consensus']['work']['errors'][0],
-            'divider')
+    require(min(out['lag']['work']['loss'])==out['consensus']['work']['errors'][0],
+            'lag enumeration')
     require(out['identity']['raw']==out['consensus']['raw'] and
             out['identity']['work']==out['consensus']['work'],'inference replay')
     return out
