@@ -71,6 +71,8 @@ def run(name,limit):
             return dict(x=w,y=list(map(ask,w)),events=[],work=dict(precomputed=len(w)))
     elif name=='active':
         from .active import probe as policy
+    elif name=='hub':
+        from .hub import probe as policy
     else:
         raise ValueError('buyer')
     archive('tapes',name,lambda g,k:buy(g,k,policy),limit)
