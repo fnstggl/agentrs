@@ -23,13 +23,14 @@ def pack(w):
     return code
 
 
-def build(kind,rule=()):
+def build(kind,rule=(),*,always=False):
     check(kind in ('Keep','Flip','Clear','Subscribe','Share'))
     dynamic = kind in ('Subscribe','Share')
     check(0<=len(rule)<=4 and all(len(p)==3 for p in rule))
     flags = [a for p in rule for a in p]
     check(len(flags)==len(set(flags)) and all(type(a) is int and 0<=a<12 for a in flags))
     check(dynamic or not rule)
+    check(type(always) is bool and (not always or (dynamic and not rule)))
     e = Emitter()
     token = e.node('input')
     def field(f):
@@ -56,7 +57,7 @@ def build(kind,rule=()):
             old = e.read(reg)
             e.write(reg,e.choose(e.eq(field(lambda v:v//64),e.literal(h)),field(lambda v:v%64),old))
             halves.append(old)
-        fire = zero
+        fire = one if always else zero
         for a,b,c in rule:
             def test(j):
                 return e.eq(e.gather(halves[j//6],[(x>>(j%6))&1 for x in range(64)]),one)
