@@ -193,7 +193,7 @@ def _fresh_choice(bank):
 
 
 def solve(x,y):
-    if len(x) not in (16,32) or len(x)!=len(y):
+    if len(x) not in (16,20,24,32) or len(x)!=len(y):
         raise ValueError('prefix')
     for order,reply in zip(x,y,strict=True):
         if len(order)!=2:
