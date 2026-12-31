@@ -147,7 +147,8 @@ def line(r):
     return [0]+[r.randrange(64) for _ in range(r.randint(2,5))]
 
 
-def acquire(fn,ask,key,policy):
+def acquire(fn,ask,policy,key):
+    check(type(key) is int and policy in ("active","uniform","pair"))
     r = Random(183000+key)
     x = [[0],[0,0],[0,0,0]]
     y = [ask(w) for w in x]
