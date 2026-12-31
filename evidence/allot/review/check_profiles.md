@@ -1,0 +1,9 @@
+# Independent finite search and accounting review
+
+Use `OPENBLAS_NUM_THREADS=1 python -B -m allot.review.check_profiles` from the evidence directory. The public tapes and search archives suffice. The run costs about seven CPU seconds.
+
+All 240 fits match on the 12,000 static evaluations, 1,966,080 initial dense random candidates and 1,920 retained vectors. The reader reconstructs 32-bit MT19937 words with the recorded seeds and applies the bounded multiply-and-reject transform for this build. A separate vectorized count computation gives the random library traces. The score fits two regularized coefficients by eliminating the offset, explicitly sums residual, prior and range penalties, and checks the score of every retained candidate in both changed families. Maximum absolute loss discrepancy is below 1.5e-11.
+
+The one-shot arm uses the first Flexible draw, since the specified seed is odd. The random minima are checked by membership and objective value with numerical tolerance. On the challenge tapes 24 of 160 random banks have more than one candidate within 1e-8 of the minimum. The reader does not try to reproduce exact tie ordering under different floating point formulas. It checks which timing won using the verified logged scores, the supplied log evidence values for the centroid, every protected fallback and the arithmetic of proposals, epochs and effective-size evaluations. The bill field `paid` counts search profiles in these records. Physical readings are accounted for in [the acquisition receipt](check_orders.md).
+
+Particle paths after initialization, discarded coordinate proposals, resampling and reported evidence values are taken from the search. The review checks self-consistency of these summaries and scores. It does not independently estimate the quality of mixing, recompute the centroid from final particle populations or assert exhaustive optimality.
