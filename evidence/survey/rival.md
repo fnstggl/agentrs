@@ -1,0 +1,17 @@
+# Conventional rival for moving comparisons
+
+Prospective development control. No access to case seeds, unknown maps, goals, signs, classes, other schedules, learned models or evaluation feedback. Every purchase and fit takes only the actual ordered commands and replies from a single device. Use the two prescribed stationary openings. Preserve all replay conditions and charges of the public plan. Freeze executable code before any panel measurements with this rival.
+
+## Paths and evidence
+
+For each hypothesized reference, turn every measured change into a parity equation between two visited sites. Test consistency on cycles. Each connected component determines all its relative labels up to one common flip. Keep the control and key hypotheses if consistent. Use the public sign calibration. When the classification remains uncertain, include tests to resolve it, in particular a move across an observed change and its reversal. No observation arrives until all twelve moves are fixed.
+
+Keep a common phase in the adaptive survey when practical by revisiting at least one site of previous paths. Use geometrically spaced traversals and seek uncertain regions. Compare feasible path alternatives approximately by conditional uncertainty over encountered sites or relevant sensor decisions, penalizing redundant travel. Draw on the known stationary covariance, public motion law, coverage and visible comparisons. A connected history is a useful design choice, not an assumption about other buyers. No extra exposures are permitted.
+
+## Reconstruction
+
+Use a toroidal covariance derived from the known Gaussian smoothing kernel. Apply spatial conditioning to the parity observations. Consider component flips, including competing orientations of distant neighborhoods. For disconnected histories use a bounded probabilistic approximation such as a Gaussian sign surrogate, importance sampling or an ensemble over component orientations. For fixed orientations use Gaussian-field inference conditioned on site signs. A principal method to test is a harmonic Gaussian trajectory with reflections at sign constraints. Use cheaper approximations for buying where needed. No presumption of mixing, exact posterior probabilities or guaranteed recovery from a finite schedule.
+
+Generate a single executable candidate for each live structural law. Estimate joint agreement probabilities from conditional fields. Project toward accurate comparisons, using the actual endpoint displacement weights implied by the two public movement regimes, with local optimization or multiple starts on binary assignments. Constrain the solution to the paid equations when feasible. Resolve residual ambiguity deterministically using the measured record and the public prior. Keep matching simple controls. Report any approximations, failed inference and fallback decisions rather than dropping cases. Use single-thread fixed work limits and local pseudorandom streams. A fresh fit uses all 32 observations from scratch. Do not alter frozen deployments.
+
+Use only independently generated fixtures in designing this method. Report CPU, memory and replay checks on those draws separately from the development evidence. At most ten CPU seconds total for all purchasing decisions and five for each solver including export, peak 512 MiB. This source can be retired for superiority by a conventional ceiling. Synthetic success is not a gate evaluation.
