@@ -1,0 +1,18 @@
+[
+  {
+    "stage": "development witness",
+    "command": "python -B -m unittest carousel.test_source",
+    "inputs": [[0,0,0,1,1,0],[0,0,1,0,1,0]],
+    "observed": [[2,2],[2,2],[2,2]],
+    "failure": "A test expected a difference at site 0. Both destinations stayed in view.",
+    "repair": "Retain the original readings and test moving the counter one site on both orders.",
+    "field_calls": 0
+  },
+  {
+    "stage": "readiness",
+    "command": "python -B -m carousel.grade base plain pulse",
+    "failure": "FileNotFoundError for base-plain.json.gz. The producer had only 39 complete records. No grade was emitted.",
+    "repair": "Wait for the immutable archive and rerun the same command.",
+    "field_calls": 0
+  }
+]

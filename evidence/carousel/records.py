@@ -6,7 +6,7 @@ from backlog.records import (HERE,measure,eligible,digest,canonical,total,requir
 
 FIRST=1046400
 RULES=('Keep','Code','Direct','Yield','Dwell')
-DESIGNS=('plain','pulse','pairs','mixed','rival')
+DESIGNS=('plain','pulse','pairs','mixed','rival','single')
 ROOT=Path(__file__).resolve().parent
 CACHE=HERE/'.cache'/'carousel'
 

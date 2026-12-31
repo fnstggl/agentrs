@@ -46,6 +46,9 @@ def collect(index,name,reply):
     if name=='rival':
         from .review.rival import buyer
         result=buyer(ask)
+    elif name=='single':
+        from .review.single import buyer
+        result=buyer(ask)
     else:
         result=fixed(index,name,ask)
     port.check(x,y)
