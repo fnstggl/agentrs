@@ -1,0 +1,10 @@
+--- a/backlog/review/rival.cpp
++++ b/backlog/review/rival.cpp
+@@ -329,6 +329,7 @@
+         auto w=script(0,id);
+         for(int m=0;m<10;++m){
+             signed char a[4096]{},b[4096]{},c[4096]{};
++            entropy[m]=0.;
+             auto row=p[m];
+             row[0]=1.;
+             for(int t=0;t<12;++t){

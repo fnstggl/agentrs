@@ -8,7 +8,10 @@ from .records import (FIRST,DESIGNS,archive,read,measure,require,
 
 def play(name,ask,seed):
     require(name in DESIGNS,'schedule')
-    if name=='active':
+    if name in ('active','corrected'):
+        import os
+        require(os.getenv('BACKLOG_RIVAL_LIB')==('work/.cache/backlog/reset.so'
+               if name=='corrected' else None),'buyer build')
         from .review.rival import active
         return active(ask)
     x,y,events=[],[],[]

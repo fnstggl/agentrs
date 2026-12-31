@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parent
 CACHE=HERE/'.cache'/'backlog'
 FIRST=963200
 RULES=('Keep','Flip','Stripe','Hold','Undo')
-DESIGNS=('plain','cover','repeat','active')
+DESIGNS=('plain','cover','repeat','active','corrected')
 
 
 def units(start=FIRST):
