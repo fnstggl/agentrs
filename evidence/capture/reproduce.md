@@ -21,6 +21,8 @@ python -m capture.archive unpack "$a"
 python -m capture.questions unpack "$a"
 python -m capture.review.mass_check "$a" | cmp - capture/review/mass_check.json
 python -m capture.review.screen_check "$a" | cmp - capture/review/screen_check.json
+python -m unittest capture.review.test_timing_check
+python -m capture.review.timing_check "$a" | cmp - capture/review/timing_check.json
 python -m capture.report "$a" | cmp - capture/report.json
 ```
 
