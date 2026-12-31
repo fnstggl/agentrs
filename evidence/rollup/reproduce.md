@@ -74,3 +74,26 @@ Use a fresh path for any new version. Matching ignores measured resource
 fields. Readers that include historical timing sums or hashes must run
 against the extracted archive for byte comparison. CPU arithmetic and
 floating-point digests can depend on library versions and hardware.
+
+## Reconstruct assembly and service
+
+In the shell above, `a` is the extracted pilot directory. A separate
+`d` includes locally regenerated numerical snapshots. The [writer
+reader](review/writer_check.md) gives a shorter way to recover just the
+required snapshots from archived practice. The operational reader
+compares the recorded selection charges, so use the original archive.
+
+```sh
+python -m rollup.experience unpack assembly "$a"
+python -m rollup.experience match assembly "$d"
+python -m rollup.summary "$a" | cmp - rollup/summary.json
+python -m rollup.paired_effect "$a" | cmp - rollup/effects.json
+python -m unittest rollup.review.test_writer_check rollup.test_service rollup.test_summary
+python -m rollup.review.writer_check "$a" "$d" | cmp - rollup/review/writer_check.json
+base64 -d rollup/service.xz.b64 | xz -d > "$a/service.json"
+python -m rollup.service "$a" "$a/new-service.json"
+```
+
+A new service run measures its own times. The decision is based on the
+archived service. Regenerated writer predictions and numerical scores
+are deterministic in the recorded environment.
