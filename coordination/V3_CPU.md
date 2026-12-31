@@ -10,17 +10,17 @@
 - **More finds (V109):** small gain at 16 to 64 labels up to 16 finds, none at 128.
 - **A flexible function beside the theory, on the columns it names (V110; registered on 50 laws of other sources, verified, cut; `mend.py` closed form):** lead over the six conventional parts -.041, +.041, +.073, +.085 at 16, 32, 64, 128 labels, rising relative performance from 32 on, **without experience as well**. Sum over plain average +.010 [.003, .017] at 128, level in practice.
 - **A language from own finds in physics helps on other sources (V111):** over plain columns +.052, over alien +.040 at 64; as good as a hand-written one; nothing at 128 once both have the flexible part. **Rival to beat: corrected plain columns.**
-- **A language from paid labels alone (V113, practice, `direct.py`):** 28 problems of 32 labels (896) as good as 28 full finds (28,672).
+- **Experience with formulas is a step (V113, V114, practice, `direct.py`):** a language from 4 problems of 32 paid labels is as good as from 28 or from 28,672 labels; an alien school gets two thirds. In a whole life beside six conventional parts it is worth +.006 [-.011, .023]; learned trust helps every arm (+.035).
 - **Operations kept or free on two found parts (V112): dropped.** Registered on other sources: kept over free -.005 [-.010, -.001], told ones +.001, free ones +.002 at 128.
 - *Limit now:* laws that multiply by something signed: the *joining of two parts* is missing. Told the parts, not the operation, a free function takes a large part of the gap (`DESIGN_PLANES.md`).
 - *Controls:* never random curves (they do harm): plain columns (*line*) and alien memory; plain sums under the same reader belong into every rival.
 
 **Running**
-- `school_p1` (practice, `school.py`, `DESIGN_DIRECT.md`): what every further problem of 32 labels teaches; `school.py read runs/school_p1 runs/direct_p1 runs/growth_p1`.
-- `one_life.py` (`DESIGN_ONE_LIFE.md`): practice pair with salt `trial`, then registered with a new salt.
+- **Registered:** `runs/ages1` (`ages.py`, `DESIGN_AGES.md`, salt `key_a1`, clone `a_clone`): early language frozen, or learned on? Read once when 192 `ask-*.pt` are there.
+- `runs/asks_p1` (practice, `asking.py`, `DESIGN_ASKS.md`): do own theories ask better questions?
 
 **Open with the GPU worker**
 - BOOK1 and NESTED2: judge their answers once (`formulas_packet.py judge`, `deployment.py judge`), then publish the private files (`b1_private`, `n2_private`). Until then nothing by formula.
 - The fork (F141 to F163): `regrade.py fork EXPORT` against `FORK57_expected.json`; patch in `fork57_F161.patch`; writer weights are only there. V2, C1, C3, D1, T1 wait for answers.
 
-**Next:** read `school_p1`, practice pair of `one_life.py`, freeze, registered lives. Poll both branches at least every 30 minutes.
+**Next:** read both; own questions (if they hold) into the closed test; no more languages of curves. Poll both branches at least every 30 minutes.

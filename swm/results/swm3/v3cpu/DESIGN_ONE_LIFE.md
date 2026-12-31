@@ -33,3 +33,9 @@ First written 23:08 UTC 2026-12-30, before `school_p1` was read and before any l
 - Rank likeness counts formulas of the same number of inputs as different up to .99 (see the check of ELSE1): some laws of a life are near kin. That is what a language is for, but it is not discovery of something nobody had.
 - Column units come from the first 256 rows of a problem, most of them without labels, in every arm.
 - The language is climbed anew at each school; growth is in the evidence, not in a carried state (V72, V107).
+
+## Practice pair, and why this test is not run as designed (00:41 UTC 2026-12-31, `ONE_LIFE_trial.json`; 28 laws, two mirrored lives, first shape)
+
+- **O1** own over plain columns late in a life, everything beside six conventional parts: +.006 [-.011, .023] (32 and 64 labels). With the flexible part in every arm *the language is worth next to nothing here.* O3 over alien +.021 [.008, .033], O4 over conventional +.045 [.011, .079], O6 +.010 [-.002, .021], O7 +.002 [-.002, .005].
+- **The same law is foretold better late in a life than early, by every arm:** own +.034 [.012, .056], plain columns about +.033, the conventional learner +.037, +.045, +.028 at 16, 32, 64 labels. What pays over a life is the learned *trust* in forecasters, not the language.
+- **R000111/F164:** O1 and O2 could both hold if nothing were learned after the fourth problem, and lives share laws and trust. Right: the falsifier planted there is now a test of the reader of `DESIGN_AGES.md`, which replaces this design. A second shape (short lives) was written and not run. O1, O2 of the practice pair are descriptive only.

@@ -1,4 +1,4 @@
-"""One life, nothing given beforehand, every label counted (results/swm3/v3cpu/DESIGN_ONE_LIFE.md). LONG problems from many sources come one after another; each brings PAID labels and is forecast from the first 16, 32, 64 of them before the others are read. What is learned (a shared language, trust in parts) is learned from these paid labels and from nothing else.
+"""One life, nothing given beforehand, every label counted (results/swm3/v3cpu/DESIGN_ONE_LIFE.md). LONG (8) problems from many sources come one after another; after the fourth the learner goes to school with what it paid for; each brings PAID labels and is forecast from the first 16, 32, 64 of them before the others are read. What is learned (a shared language, trust in parts) is learned from these paid labels and from nothing else.
 Lives come in mirrored pairs: the same problems in the opposite order, so that every law is met early in one life and late in the other
   one_life.py common SALT DIR PART PARTS [PAIRS]      what does not hang on a life: six conventional parts, plain columns
   one_life.py live SALT DIR PAIR WAY KIND     KIND own (school on the problems of the life) or alien (school on as many functions no book holds); WAY 0 or 1 (mirrored)
@@ -19,7 +19,8 @@ import growth as GR                                                             
 from swm2.investigation import sources as S                                                  # noqa: E402
 from swm2.v3cpu import book as BK, chains as CH, correction as CO, direct as DI, formulas as FM, laws as LA, mend as ME, pins, revise as RV      # noqa: E402
 
-PAIRS, LONG, PAID, AT, SCHOOLS, ROUNDS, ASK, MOST = 4, 28, 96, (16, 32, 64), (4, 8, 16), 4, 512, 48
+PAID, AT, ROUNDS, ASK, MOST = 96, (16, 32, 64), 4, 512, 48
+PAIRS, LONG, SCHOOLS = {"long": (4, 28, (4, 8, 16)), "short": (14, 8, (4,))}[os.environ.get("ONE_LIFE", "short")]      # "long" was the first shape, used for the practice pair "trial" only
 PARTS = ("theory", "mended", "free")
 ARMS = {"own": ("own", (0, 1, 2)), "line": ("line", (0, 1, 2)), "alien": ("alien", (0, 1, 2)), "conventional": (None, ()), "own, theory alone": ("own", (0,)), "own, never summed": ("own", (0, 2)), "line, theory alone": ("line", (0,))}
 
@@ -120,7 +121,7 @@ def read(d, salt, pairs=PAIRS):
     E = {(q, w): get(q, w) for q in [*ARMS, *[f"{a}, alone" for a in ("own", "line", "alien")]] for w in ("early", "late")}
     lead = lambda a, b, w: E[b, w] - E[a, w]
     few = lambda v: v[:, 1:].mean(1)                                                         # mean of 32 and 64 labels
-    reg = {"O1 late in a life: own over plain columns": few(lead("own", "line", "late")), "O2 the same law late over early, own over plain columns": few(lead("own", "line", "late") - lead("own", "line", "early")),
+    reg = {"O1 late in a life: own over plain columns": few(lead("own", "line", "late")), "O2 the same law with the same labels, own late over own early": few(E["own", "early"] - E["own", "late"]),
            "O3 late in a life: own over alien": few(lead("own", "alien", "late")), "O4 late in a life: own over conventional": few(lead("own", "conventional", "late")),
            "O5 this lead grows with the labels, 16 to 64": lead("own", "conventional", "late")[:, -1] - lead("own", "conventional", "late")[:, 0],
            "O6 late, most labels: own over its theories alone": lead("own", "own, theory alone", "late")[:, -1], "O7 late, most labels: own over the same parts never summed": lead("own", "own, never summed", "late")[:, -1]}
@@ -132,7 +133,7 @@ def read(d, salt, pairs=PAIRS):
     curve = {f"{a} to {b}": {m: round(float(np.mean([loss["line", n, w, m] - loss["own", n, w, m] for n in names for w in (0, 1) if a <= pos(n, w) < b])), 4) for m in AT} for a, b in zip((0, *SCHOOLS), (*SCHOOLS, LONG))}
     return {"laws": len(names), "labels": AT, "paid a problem": PAID, "registered": {q: {"interval": one(v), "holds": one(v)[1] > 0, "median": round(float(np.median(v)), 4), "laws ahead": f"{int((v > 0).sum())} of {len(v)}", "chance after Holm": holm[q]} for q, v in reg.items()},
             "loss": {f"{q}, {w}": np.round(v.mean(0), 4).tolist() for (q, w), v in E.items()}, "over": {f"{a} over {b}, {w}": say(lead(a, b, w)) for w in ("early", "late") for a, b in (("own", "line"), ("own", "alien"), ("own", "conventional"), ("line", "conventional"), ("own, alone", "line, alone"), ("own, alone", "alien, alone"), ("own", "own, theory alone"), ("own", "own, never summed"), ("line", "line, theory alone"))},
-            "own over plain columns by position in the life": curve}
+            "late over early": {q: say(E[q, "early"] - E[q, "late"]) for q in ARMS}, "own over plain columns by position in the life": curve}
 
 
 if __name__ == "__main__":
