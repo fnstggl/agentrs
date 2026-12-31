@@ -98,7 +98,7 @@ def evaluate(t,z):
     require(t['sha']==z['sha'],'tape')
     g,k=t['g'],t['k']
     goal=host.goals(g)
-    actual=host.response(*host.device(g,k),goal)
+    actual=host.expected(*host.device(g,k),goal)
     arms={}
     for m,calls in z['methods'].items():
         fees=[]
