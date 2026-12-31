@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parent
 CACHE=HERE/'.cache'/'swatches'
 FIRST=825600
 RULES=('Keep','Flip','Recode','Anchor','Consensus')
-DESIGNS=('plain','deck','star','chain','active')
+DESIGNS=('plain','deck','star','spread','chain','active')
 
 
 def units(start=FIRST):

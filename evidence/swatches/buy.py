@@ -63,8 +63,8 @@ def play(name,ask,seed):
             v=rng.integers(64,size=32).tolist()
         elif name=='deck':
             v=rng.permutation(64)[:32].tolist()
-        elif name=='star':
-            a=j-2
+        elif name in ('star','spread'):
+            a=((j-2)*(17 if name=='spread' else 1))%64
             v=[c for i in range(1,17) for c in (a,(a+i)%64)]
         else:
             v,z=chain(matrix,frequency,rng,settled)
